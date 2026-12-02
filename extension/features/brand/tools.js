@@ -181,7 +181,11 @@ const applyFont = {
     // v1.0.2: say 'ltr' out loud. A text layer nobody gave a direction to reports RIGHT_TO_LEFT in After Effects
     // 26.5.3x9, so leaving it alone left English paragraphs running right-to-left — and justification is relative
     // to the direction, so "left" then aligned right.
-    return host.call('text.setStyle', { compId: ctx.comp.id, label: 'MOE: Brand Font', items: prepared.items.map((i) => ({ layerId: i.layer.id, font: i.font.ps, direction: i.rtl ? 'rtl' : 'ltr', universal: i.rtl })) });
+    // 1.0.2 (review): 'ltr' only on text with no right-to-left script in it — an Arabic / Hebrew / mixed layer given the
+    // English font keeps the direction it has (it used to be forced left-to-right).
+    const RTL_SCRIPT = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+    const dir = (i) => (i.rtl ? 'rtl' : RTL_SCRIPT.test(String(i.layer.text || '')) ? undefined : 'ltr');
+    return host.call('text.setStyle', { compId: ctx.comp.id, label: 'MOE: Brand Font', items: prepared.items.map((i) => ({ layerId: i.layer.id, font: i.font.ps, direction: dir(i), universal: i.rtl })) });
   },
   verify({ result, prepared }) {
     const checks = result.layers.map((L) => {

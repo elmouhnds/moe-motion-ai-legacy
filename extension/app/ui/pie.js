@@ -45,8 +45,11 @@ let current = null;
 
 function close() {
   if (!current) return;
-  current.cleanup();
+  // 1.0.2 (review): the pie is closed BEFORE its onClose runs — MOE Quick's onClose asks isOpen() to tell a user's
+  // close from a redraw, and saw its own, still-open pie, so the window never closed itself.
+  const c = current;
   current = null;
+  c.cleanup();
 }
 
 /**

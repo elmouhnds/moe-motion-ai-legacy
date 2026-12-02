@@ -227,3 +227,12 @@ test('pie (v1.0): the centre searches After Effects effects; Enter applies to th
   assert.ok([...document.querySelectorAll('.pie-res-item .pn')].some((n) => /anchor/i.test(n.textContent)));
   pie.close();
 });
+
+test('pie (1.0.2 review): onClose runs with the pie already closed, so MOE Quick can close its window', async () => {
+  const { app } = await makeApp();
+  let seen = null;
+  pie.open(app, 100, 100, { onClose: () => { seen = pie.isOpen(); } });
+  document.querySelector('.pie-x').click();
+  assert.equal(seen, false, 'isOpen() is false inside onClose');
+  assert.equal(pie.isOpen(), false);
+});

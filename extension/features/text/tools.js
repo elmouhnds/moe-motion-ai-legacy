@@ -94,9 +94,12 @@ const animate = {
       const off = [];
       if (!okTime) off.push(`keys at ${L.firstKey.toFixed(2)}–${L.lastKey.toFixed(2)} s, wanted ${want.startTime.toFixed(2)}–${want2.toFixed(2)} s`);
       if (L.keys !== 2) off.push(`${L.keys} key(s) on the selector, wanted 2`);
-      if (L.props !== prepared.spec.props.length) off.push(`${L.props} animator propert${L.props === 1 ? 'y' : 'ies'} set, wanted ${prepared.spec.props.length} (${prepared.spec.props.map((p) => (p && p.matchName) || p).join(', ')})${L.hiddenSkipped && L.hiddenSkipped.length ? ` — After Effects hid ${L.hiddenSkipped.join(', ')}` : ''}`);
+      // 1.0.2 (review): a property After Effects hid in this context was skipped and NAMED (setShown) — it is not a
+      // failure (CLAUDE.md: never let one hidden setting fail a tool), so it counts as accounted for.
+      const hiddenAnim = (L.hiddenSkipped || []).filter((x) => /^Animator /.test(String(x))).length;
+      if (L.props + hiddenAnim !== prepared.spec.props.length) off.push(`${L.props} animator propert${L.props === 1 ? 'y' : 'ies'} set, wanted ${prepared.spec.props.length} (${prepared.spec.props.map((p) => (p && p.matchName) || p).join(', ')})${L.hiddenSkipped && L.hiddenSkipped.length ? ` — After Effects hid ${L.hiddenSkipped.join(', ')}` : ''}`);
       const ok = !off.length && !wig;
-      return { ok, label: L.name, detail: ok ? `${L.animator}: ${L.props} propert${L.props === 1 ? 'y' : 'ies'}${L.wiggly ? ` + Wiggly Selector (${L.wiggly.set.length} settings by name)` : ''}, keys ${L.firstKey.toFixed(2)}–${L.lastKey.toFixed(2)}s${L.replaced ? ' · replaced previous' : ''}` : (wig || `animator read-back mismatch — ${off.join(' · ')}`) };
+      return { ok, label: L.name, detail: ok ? `${L.animator}: ${L.props} propert${L.props === 1 ? 'y' : 'ies'}${hiddenAnim ? ` (${hiddenAnim} hidden by After Effects: ${L.hiddenSkipped.join(', ')})` : ''}${L.wiggly ? ` + Wiggly Selector (${L.wiggly.set.length} settings by name)` : ''}, keys ${L.firstKey.toFixed(2)}–${L.lastKey.toFixed(2)}s${L.replaced ? ' · replaced previous' : ''}` : (wig || `animator read-back mismatch — ${off.join(' · ')}`) };
     });
     return { ok: checks.length > 0 && checks.every((c) => c.ok), checks };
   },

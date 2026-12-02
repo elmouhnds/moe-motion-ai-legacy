@@ -93,3 +93,12 @@ test('the read-back counts the properties this run set, not every one the animat
     `the group offers ${group.numProperties} animator properties and the run set ${L.props} — if these are equal the mock is lazier than After Effects again`);
   assert.ok(L.props >= 1 && L.props <= 4, `a preset sets a handful of properties, read ${L.props}`);
 });
+
+test('1.0.2 review: an animator property After Effects hid is named, not a failure', () => {
+  const { animate } = require('../extension/features/text/tools');
+  const prepared = { fd: 1 / 25, duration: 1, spec: { props: [{ matchName: 'ADBE Text Position 3D' }, { matchName: 'ADBE Text Opacity' }] }, layers: [{ layerId: 7, name: 'T', startTime: 0 }] };
+  const L = { layerId: 7, name: 'T', animator: 'MOE In', keys: 2, firstKey: 0, lastKey: 1, props: 1, hiddenSkipped: ['Animator ADBE Text Opacity'] };
+  const r = animate.verify({ result: { layers: [L] }, prepared, args: {} });
+  assert.equal(r.ok, true, JSON.stringify(r.checks));
+  assert.match(r.checks[0].detail, /hidden by After Effects/);
+});

@@ -341,9 +341,9 @@
             fs = num(doc.fontSize) || 100; lead = fs * 1.2;
             try { if (!doc.autoLeading && doc.leading > 0) { lead = num(doc.leading); } } catch (eL) { }
             return U.withUndo('MOE: Split Text', function () {
-                var M = L.duplicate(), pieces = [], ln, tk, j, full, shift, pw, pr, x, P, pd, a, pos, sc, rot, c0, c1, dx, dy, cs, sn, Ptg, wasOn;
+                /* 1.0.2 (review): no unused duplicate of the layer here any more - each measure() makes and removes its own */
+                var pieces = [], ln, tk, j, full, shift, pw, pr, x, P, pd, a, pos, sc, rot, c0, c1, dx, dy, cs, sn, Ptg, wasOn;
                 try {
-                    dropAnimators(M);
                     for (li = 0; li < lines.length; li++) {
                         ln = lines[li]; tk = tokensOf(ln, by);
                         if (!tk.length) { continue; }
@@ -365,7 +365,7 @@
                             pieces.push({ text: ln.substring(tk[j].s, tk[j].e), line: li, box: [x + shift, li * lead + pw.top, pw.width, pw.height], own: [pw.left, pw.top], pr: [pr.left, pr.width], str: ln.substring(0, tk[j].e) });
                         }
                     }
-                } finally { M.remove(); }
+                } finally { /* nothing of its own to remove */ }
                 a = tg.property('ADBE Anchor Point').value; pos = tg.property('ADBE Position').value; sc = tg.property('ADBE Scale').value;
                 rot = num(tg.property('ADBE Rotate Z').value) * Math.PI / 180; cs = Math.cos(rot); sn = Math.sin(rot);
                 for (j = 0; j < pieces.length; j++) {
