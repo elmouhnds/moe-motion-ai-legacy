@@ -23,8 +23,9 @@ const MAX_PX = 4000;
 function script() {
   return [
     'Add-Type -TypeDefinition @"',
-    'using System; using System.Runtime.InteropServices;',
+    'using System; using System.Runtime.InteropServices; using System.Diagnostics;',
     'public static class MoeShape {',
+    '  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);',
     '  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }',
     '  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X; public int Y; }',
     '  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);',
@@ -37,8 +38,17 @@ function script() {
     '  [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);',
     /* The page measures in its own client box; the region is in window coordinates, so the client's offset inside
        the window is added here (zero once the frame is off, but never assumed). RGN_OR is 2. */
-    '  public static string Apply(string spec) {',
+    /* 1.0.2 (review): a window is MOE Quick only if it is titled so AND belongs to After Effects (its CEP host) -
+       never another program that happens to use the same title. */
+    '  static IntPtr Quick() {',
     '    IntPtr w = FindWindow(null, "MOE Quick");',
+    '    if (w == IntPtr.Zero) { return IntPtr.Zero; }',
+    '    uint pid; GetWindowThreadProcessId(w, out pid); string n = "";',
+    '    try { n = Process.GetProcessById((int)pid).ProcessName; } catch { }',
+    '    return (n == "AfterFX" || n == "CEPHtmlEngine") ? w : IntPtr.Zero;',
+    '  }',
+    '  public static string Apply(string spec) {',
+    '    IntPtr w = Quick();',
     '    if (w == IntPtr.Zero) { return "no window"; }',
     '    if (spec == "all") { SetWindowRgn(w, IntPtr.Zero, true); return "all"; }',
     '    RECT wr; if (!GetWindowRect(w, out wr)) { return "no rect"; }',

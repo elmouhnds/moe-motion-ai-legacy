@@ -66,7 +66,7 @@ test('every change of state asks for a render, so Settings never shows a stale a
     services: { settings: { get: () => ({ ui: { pie: { globalKey: 'ctrl+alt+space' } } }) }, logger: { info() {} } }
   };
   const cs = { requestOpenExtension: () => {}, addEventListener: () => {}, dispatchEvent: () => {} };
-  QL.attach(app, cs, { spawn });
+  QL.attach(app, cs, { spawn, platform: 'win32' });
   await tick(); await tick();
   assert.equal(app.quickKey.on, true, 'the helper answered READY');
   assert.ok(renders >= 1, 'the panel was asked to draw the new state');
@@ -85,10 +85,20 @@ test('v1.0.2 the shortcut MOE ships with is Ctrl+Shift+Space', async () => {
     scheduleRender: () => {},
     services: { settings: { get: () => ({ ui: {} }) }, logger: { info() {} } }   // nothing saved: the default
   };
-  QL.attach(app, { requestOpenExtension: () => {}, addEventListener: () => {}, dispatchEvent: () => {} }, { spawn });
+  QL.attach(app, { requestOpenExtension: () => {}, addEventListener: () => {}, dispatchEvent: () => {} }, { spawn, platform: 'win32' });
   await tick(); await tick();
   assert.equal(app.quickKey.label, 'Ctrl+Shift+Space');
   const sent = Buffer.from(calls[0].args[calls[0].args.length - 1], 'base64').toString('utf16le');
   const c = HK.COMBOS['ctrl+shift+space'];
   assert.ok(sent.includes(`Run(${c.mods}, ${c.vk})`), 'and that is the combo the script registers');
+});
+
+test('1.0.2 review: the helpers touch a "MOE Quick" window only when After Effects owns it', () => {
+  const S = require('../extension/core/platform/shapeWin');
+  const shape = S.script();
+  assert.match(shape, /static IntPtr Quick\(\)/);
+  assert.match(shape, /IntPtr w = Quick\(\);/);
+  assert.match(shape, /n == "AfterFX" \|\| n == "CEPHtmlEngine"/);
+  const hk = HK.script(3, 32, true);
+  assert.match(hk, /wn != "AfterFX" && wn != "CEPHtmlEngine"/);
 });

@@ -68,6 +68,8 @@ function script(mods, vk, bare) {
     '  static void PlaceAtCursor(POINT p) {',
     '    for (int i = 0; i < 25; i++) {',
     '      IntPtr w = FindWindow(null, "MOE Quick");',
+    /* 1.0.2 (review): only a "MOE Quick" window that After Effects (or its CEP host) owns is ever touched */
+    '      if (w != IntPtr.Zero) { uint wp; GetWindowThreadProcessId(w, out wp); string wn = ""; try { wn = Process.GetProcessById((int)wp).ProcessName; } catch { } if (wn != "AfterFX" && wn != "CEPHtmlEngine") { w = IntPtr.Zero; } }',
     '      if (w != IntPtr.Zero) {',
     '        RECT r; if (!GetWindowRect(w, out r)) { return; }',
     '        int cw = r.Right - r.Left, ch = r.Bottom - r.Top;',
