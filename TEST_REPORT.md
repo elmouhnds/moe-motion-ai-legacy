@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.0.2 (2026-12-02)
+- Hand retest of 1.0.1 in After Effects 26.5.3x9 (`docs/handoff/reports/RETEST_1.0.md`): Tile Test 352 pass · 0 fail ·
+  100 undo not measured (checked by hand on 4 runs, one Ctrl+Z each); Self-Test 27 / 30, the 3 failures fixed and
+  re-run green in After Effects (text, textArabic, exploder).
+- After that, review fixes (MOE Quick close, Brand Font direction, hidden animator settings, window ownership) and two
+  new Self-Test checks — **mock only** (`npm run check`). The full Tile Test and Self-Test must run once more in After
+  Effects on 1.0.2.
+
 ## 1.0.1 (2026-11-20)
 - The one tile that failed in the full Tile Test, `layout/cloneSun`, is removed at the owner's request (saved refs
   migrate to `layout/cloneGrid`). Mock only.

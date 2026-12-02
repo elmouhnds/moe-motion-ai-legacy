@@ -2,7 +2,21 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
-## [Unreleased] — MOE Quick: the wheel, and nothing else
+## [1.0.2] — 2026-12-02 — Retested by hand in After Effects; MOE Quick is only the wheel
+
+From the hand retest of 1.0.1 in After Effects 26.5.3 (docs/handoff/reports/RETEST_1.0.md): 352 / 352 tiles run, 0 fail.
+- **Text Cloner** places words where the title was again (English and Arabic — they were piled into one blob):
+  After Effects reports every text layer as right-to-left, so the script of the text now decides. **Explode** no longer
+  fails its read-back (it counted all 103 animator properties After Effects offers).
+- **The global shortcut** is now **Ctrl+Shift+Space** (Ctrl+Alt+Space is taken by another program on the owner's PC),
+  and Settings says why it is not listening instead of "stopped".
+- **Brand Font** puts English text left-to-right; Arabic, Hebrew or mixed text keeps its direction.
+- From the review: MOE Quick closes itself after a pick again; an animator setting After Effects hides is named, not
+  a failure; the helpers only ever touch a "MOE Quick" window that After Effects owns. Two new Self-Test checks
+  (English left- / right-justified) settle how After Effects lays out plain English.
+- NOT yet run in After Effects since these changes: the full Tile Test and the full Self-Test.
+
+### MOE Quick: the wheel, and nothing else
 
 - **No window around it** (the owner): the MOE Quick window loses its frame, its title bar and its background — the
   helper that hears the shortcut strips the window's styles and makes the page's key colour see-through (Win32

@@ -39,6 +39,10 @@ const CHECKS = [
   { id: 'points', label: 'Points: clones on a mask\'s 4 points', run: checkPoints },
   { id: 'text', label: 'Text Cloner: words where the title was', run: (T) => checkText(T, { text: 'Make it move', justification: 'center' }) },
   { id: 'textArabic', label: 'Text Cloner: Arabic words (right to left)', run: (T) => checkText(T, { text: 'مرحبا بالعالم', justification: 'right', rtl: true }) },
+  // 1.0.2 (review): centre text lays out the same either way, so it cannot tell whether After Effects lays plain English
+  // out left-to-right (the direction it reports is right-to-left for every layer). Left- and right-justified English do.
+  { id: 'textLeft', label: 'Text Cloner: English, left-justified', run: (T) => checkText(T, { text: 'Make it move', justification: 'left' }) },
+  { id: 'textRight', label: 'Text Cloner: English, right-justified', run: (T) => checkText(T, { text: 'Make it move', justification: 'right' }) },
   { id: 'trail', label: 'Clone Trail: copies = the source, later', run: checkTrail },
   { id: 'bake', label: 'Bake: keyframes = the live grid', run: checkBake },
   { id: 'speed', label: 'Speed: 48 clones, Spring on vs off', run: checkSpeed },
