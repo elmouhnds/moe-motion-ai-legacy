@@ -118,6 +118,8 @@ function apply(stage, version, E = PANELS) {
   edit('core/updater.js', (s) => s.replace("const PRODUCT = 'tv.madtomato.moe.motionai';", `const PRODUCT = '${E.bundle}';`));
   edit('app/quickLauncher.js', (s) => s.replace("const QUICK_ID = 'tv.madtomato.moe.motionai.quick';", `const QUICK_ID = '${E.bundle}.quick';`).replace("const PANEL_ID = 'tv.madtomato.moe.motionai.panel';", `const PANEL_ID = '${E.bundle}.panel';`));
   edit('app/main.js', (s) => s.replace('const EDITION_PANELS = false;', 'const EDITION_PANELS = true;'));
+  // the Motion Kit is the panel named "MOE Motion" in this edition: its header says Motion, like the other panels
+  edit('app/ui/shell.js', (s) => s.replace("h('div', { class: 'title' }, 'Motion Kit')", "h('div', { class: 'title' }, 'Motion')"));
   edit('app/ui/chrome.js', (s) => s.replace("h('div', { class: 'about-name' }, 'MOE Motion AI')", `h('div', { class: 'about-name' }, '${E.name}')`));
   fs.writeFileSync(path.join(stage, 'CSXS', 'manifest.xml'), manifest(E, version)); changed.push('CSXS/manifest.xml');
   return changed;

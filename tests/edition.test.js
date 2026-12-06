@@ -59,6 +59,12 @@ test('the renamed host loads and answers under MOEP — and the full edition\'s 
   assert.deepEqual(sandbox.MOE, { mine: 'full edition' });
 });
 
+test('v1.1.2: the Motion Kit is the MOE Motion panel — its header says Motion in this edition only', () => {
+  const dir = staged();
+  assert.match(fs.readFileSync(path.join(dir, 'app/ui/shell.js'), 'utf8'), /h\('div', \{ class: 'title' \}, 'Motion'\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8'), /h\('div', \{ class: 'title' \}, 'Motion Kit'\)/);
+});
+
 test('the edition installer never touches the full edition', () => {
   const out = E.nsi(fs.readFileSync(path.join(__dirname, '../installer/moe-motion-ai.nsi'), 'utf8'));
   assert.match(out, /!define BUNDLE {4}"tv\.madtomato\.moe\.panels"/);
