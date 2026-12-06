@@ -27,19 +27,21 @@ function render(app) {
   const studio = require('../studio/sections');
   const presets = app.services.presets.list();
 
+  const oneLook = !!(app.env && (app.env.mode === 'panel' || app.env.mode === 'kit'));
   return h('div', { class: 'view' },
     updatesSection(app, st),
     h('div', { class: 'section-h' }, 'Appearance'),
     h('div', { class: 'set-group' },
-      h('div', { class: 'field', title: 'Bento (default): one page, tile size = importance · Glass: four spaces by stage of work · MOE: AE-named tabs with every shortcut in a sidebar (docs/features/STYLES_V2.md)' }, h('label', {}, 'Panel style'),
+      // v1.1.2 MOE Panels: one look for every panel — the style choice is only in the full panel
+      oneLook ? null : h('div', { class: 'field', title: 'Bento (default): one page, tile size = importance · Glass: four spaces by stage of work · MOE: AE-named tabs with every shortcut in a sidebar (docs/features/STYLES_V2.md)' }, h('label', {}, 'Panel style'),
         seg([['bento', 'Bento'], ['glass', 'Glass'], ['moe', 'MOE'], ['control', 'Control']], require('../layouts').layoutOf(app), (v) => { app.services.settings.update({ ui: { layout: v } }); app.state.set({ layMenu: null, view: 'home' }); app.render(); })),
-      require('../layouts').layoutOf(app) === 'glass' ? h('div', { class: 'field', title: 'The frosted blur behind the Glass bar, Now card and menus. Turn it off if After Effects feels slower.' }, h('label', {}, 'Glass blur'),
+      !oneLook && require('../layouts').layoutOf(app) === 'glass' ? h('div', { class: 'field', title: 'The frosted blur behind the Glass bar, Now card and menus. Turn it off if After Effects feels slower.' }, h('label', {}, 'Glass blur'),
         seg([['on', 'On'], ['off', 'Off']], st.ui.glassBlur === false ? 'off' : 'on', (v) => updUi({ glassBlur: v === 'on' }))) : null,
       h('div', { class: 'field' }, h('label', {}, 'Theme'), seg(theme.THEMES, st.ui.theme || 'auto', (v) => updUi({ theme: v }))),
       h('div', { class: 'field' }, h('label', {}, 'Accent'), h('div', { class: 'accent-row', role: 'radiogroup', 'aria-label': 'Accent colour' },
         theme.ACCENTS.map(([id, label, hex]) => h('button', { class: `accent-sw ${(st.ui.accent || 'moe') === id ? 'on' : ''}`, role: 'radio', 'aria-checked': String((st.ui.accent || 'moe') === id), title: label, 'aria-label': label, style: { background: hex }, onclick: () => updUi({ accent: id }) })))),
       h('div', { class: 'field' }, h('label', {}, 'Motion'), seg([['calm', 'Calm'], ['full', 'Full'], ['reduced', 'Off']], st.ui.motion || 'calm', (v) => updUi({ motion: v }))),
-      h('div', { class: 'field' }, h('label', {}, 'Headings'), seg([['display', 'Sora'], ['system', 'System']], st.ui.headings || 'display', (v) => updUi({ headings: v }))),
+      h('div', { class: 'field' }, h('label', {}, 'Headings'), seg([['display', 'Alexandria'], ['system', 'System']], st.ui.headings || 'display', (v) => updUi({ headings: v }))),
       h('div', { class: 'field' }, h('label', {}, 'Section banners'), h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(st.ui.banners !== false), onclick: () => updUi({ banners: st.ui.banners === false }) }),
         hiddenBanners.length || seenBanners.length ? h('button', { class: 'btn ghost', title: 'Show every section intro in full again', onclick: () => { app.services.store.set('banners-hidden', []); app.services.store.set('banners-seen', []); app.toast('Section intros will show in full again', 2200, 'ok'); app.render(); } }, 'Show intros again') : null),
       h('div', { class: 'field' }, h('label', {}, 'Tiles'), seg([['auto', 'Auto'], ['comfortable', 'Large'], ['compact', 'Compact']], st.ui.tiles || 'auto', (v) => { app.services.settings.update({ ui: { tiles: v } }); app.applyDensity(); app.render(); })),

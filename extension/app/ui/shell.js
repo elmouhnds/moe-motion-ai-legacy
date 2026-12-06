@@ -299,12 +299,12 @@ function createApp(root, services, env = {}) {
      page renderers, the selection strip, toasts and dialogs. Nothing else: no sidebar, no Home, no splash. */
   function renderOnePanel(s) {
     const PN = require('./panels'), P = PN.PANELS[env.panel] || PN.PANELS.animate;
-    const view = s.view && views[s.view] ? s.view : PN.startPage(env.panel, s.ctx);
+    const view = s.view && (views[s.view] || s.view === PN.groupsTab(env.panel)) ? s.view : PN.startPage(env.panel, s.ctx);
     const foreign = !PN.owns(env.panel, view);
     const tabs = h('div', { class: 'op-tabs', role: 'tablist' },
       P.pages.map(([id, label]) => h('button', { class: `op-tab${id === view ? ' on' : ''}`, role: 'tab', 'aria-selected': String(id === view), onclick: () => app.go(id) }, label)),
-      foreign ? h('button', { class: 'op-tab on foreign', role: 'tab', 'aria-selected': 'true', title: 'Back to this panel', onclick: () => app.go(P.pages[0][0]) }, (studio.byId(view) || {}).label || view, icon('x', 'xs')) : null);
-    const appEl = h('div', { class: `app one-panel panel-${env.panel} ${s.compact ? 'compact' : ''} ${(studio.byId(view) || {}).kind === 'library' || view === 'text' ? 'has-actbar' : ''}` },
+      foreign ? h('button', { class: 'op-tab on foreign', role: 'tab', 'aria-selected': 'true', title: 'Back to this panel', onclick: () => app.go(P.pages[0][0]) }, (studio.byId(view) || {}).label || view.charAt(0).toUpperCase() + view.slice(1), icon('x', 'xs')) : null);
+    const appEl = h('div', { class: `app one-panel layout-moe panel-${env.panel} ${s.compact ? 'compact' : ''} ${(studio.byId(view) || {}).kind === 'library' || view === 'text' ? 'has-actbar' : ''}` },
       h('div', { class: 'main' },
         h('div', { class: 'hdr op-hdr' },
           h('span', { class: 'brand-mark', html: art.logo(16) }),
@@ -315,7 +315,8 @@ function createApp(root, services, env = {}) {
         P.pages.length > 1 || foreign ? tabs : null,
         contextStrip(s),
         require('./retune').strip(app, s),
-        h('div', { class: 'content' }, views[view] ? views[view].render(app) : h('div', { class: 'empty' }, 'Open it from search (Ctrl+K)'))),
+        h('div', { class: 'content' }, view === PN.groupsTab(env.panel) ? require('./layoutAE').panelGroups(app, s, P.ae)
+          : views[view] ? views[view].render(app) : h('div', { class: 'empty' }, 'Open it from search (Ctrl+K)'))),
       quickbar.popover(app),
       app.activityBar(s), s.toast ? h('div', { class: `toast ${s.toastKind || ''}`, role: 'status' }, s.toastKind ? h('span', { class: 'toast-ic' }, icon(TOAST_ICON[s.toastKind] || 'info', 'sm')) : null, h('span', {}, s.toast)) : null,
       s.modal ? chrome.sheet(app, s.modal) : null);

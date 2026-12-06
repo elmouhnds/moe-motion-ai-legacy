@@ -2,6 +2,19 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.1.2] — 2026-12-06 — One look for every panel (built on the MOE style)
+
+The owner decided which style suits panels that each do one job:
+- Every panel has **one look built on the MOE style** — After Effects' words and twirl-down groups. A panel opens on
+  MOE's own groups for its job (Animate: Animate In / Out · Text Animators · Expressions; Design: Product UI · Templates ·
+  Shapes & Icons · Backgrounds · Brand · Style Kits · Guides & Safe Areas · Deliver & Project; Look: Styles · Glass ·
+  Key & Color · Camera & Zoom), then its library pages. MoGraph stays one page.
+- The Motion Control stays only in **MOE Motion**. Settings shows no style choice in the panels; **MOE Full Panel**
+  keeps Bento · Glass · MOE · Control.
+- Tile names in MOE's groups wrap to two lines instead of "…" (narrow docks); the cut-name audit now checks every panel
+  page at 320 px (208 screens, 0 cut).
+- NOT run in After Effects yet (mock tests and the web preview only).
+
 ## [1.1.1] — 2026-12-06 — MOE's own identity (moemotion.com)
 
 The owner asked for the brand of moemotion.com in the plugin, read from the site itself:

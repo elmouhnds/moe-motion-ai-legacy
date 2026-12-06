@@ -1,5 +1,12 @@
 # Test Report
 
+## 1.1.2 (2026-12-06) — one look for the panels (branch editions/panels)
+
+- Mock: `npm run check` 709 / 709 pass (the groups tab renders MOE's groups in order without the Motion Control; no
+  style choice in a panel). `audit-cut`: 208 screens, 0 cut names (every panel page at 320 px added).
+- Web preview: Animate, Design, Look, MoGraph panels rendered with no page errors.
+- After Effects: NOT run yet.
+
 ## 1.1.1 (2026-12-06) — MOE Panels with MOE's identity (branch editions/panels)
 
 - Mock: `npm run check` 707 / 707 pass; `check-contrast` 156 / 156 (4 themes × 9 accents, MOE Violet + MOE Black new);

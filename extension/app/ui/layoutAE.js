@@ -337,7 +337,7 @@ function groupBody(app, g, t) {
     // v0.31: a pair (Flip ↔ / ↕) is one control, a labelled row (Loop: Cycle · Ping-Pong …) is one line
     const hero = g.hero || [], minor = g.minor || [];
     const paired = (g.pairs || []).flatMap(([, ...refs]) => refs);
-    const lead = (g.lead || []).map(([id, label]) => h('button', { class: 'ae-lead', 'data-key': `lead-${id}`, onclick: () => app.go(id) }, icon((studio.byId(id) || {}).icon || 'chev', 'sm'), h('span', {}, label), icon('chev', 'xs')));
+    const lead = (g.lead || []).map(([id, label]) => h('button', { class: 'ae-lead', 'data-key': `lead-${id}`, title: label, onclick: () => app.go(id) }, icon((studio.byId(id) || {}).icon || 'chev', 'sm'), h('span', {}, label), icon('chev', 'xs')));
     const inRows = (g.rows || []).flatMap((rw) => rw[1]);
     const std = g.refs.filter((r) => !hero.includes(r) && !minor.includes(r) && !paired.includes(r) && !inRows.includes(r));
     return [...lead, row('ae-hero flow', hero, 'l'),
@@ -657,12 +657,24 @@ function build(app, s, body) {
   };
 }
 
+/**
+ * MOE Panels (v1.1.2, docs/features/PANELS_EDITION.md): a panel's first tab is MOE's own groups for its job — the same
+ * twirl-down groups, order, Recent and quick menu state as the MOE style's tab, WITHOUT the Motion Control (that is the
+ * MOE Motion panel's whole job). tabIds: the layoutAE tabs the panel gathers (Design = Design + Deliver).
+ */
+function panelGroups(app, s, tabIds) {
+  const kind = A.profile(s.ctx);
+  return h('div', { class: 'view kit ae-page op-groups' }, tabIds.map((id) => TABS.find((t) => t.id === id)).filter(Boolean).map((tab) =>
+    groupsOf(app, tab).filter((g) => g.kind !== 'recent' || recentRefs(app, tab).length).map((g) => twirl(app, tab, g, kind, () => groupBody(app, g, tab),
+      g.kind === 'recent' ? h('button', { class: 'ae-more', 'data-key': `clear-${tab.id}`, title: `Clear Recent in ${tab.label}`, onclick: () => clearRecent(app, tab) }, 'Clear') : groupExtra(app, g)))));
+}
+
 /** The panel menu button (≡), shared by the v0.24 style proposals. */
 function menuButton(app, s) {
   return h('button', { class: 'icon-btn ae-menubtn', title: 'Panel menu', 'aria-label': 'Panel menu', 'aria-haspopup': 'true', 'aria-expanded': String(!!s.aeMenu),
     onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(), box = require('./quickbar').fixedBox(e.currentTarget.closest('.app') || document.body); app.state.set({ aeMenu: !s.aeMenu, aeMenuAt: { top: Math.round(r.bottom - box.top + 2), right: Math.max(4, Math.round(box.left + box.width - r.right)) } }); } }, icon('menu', 'sm'));
 }
 
-module.exports = { placeToggle, placeHidden, PLACE_KEY, readLayers, readerBody, runsOf, nextStrip, controlTop, controlFull, tabControl, controlShows, shownRefs, tileCols, animMode, TABS, TAB_IDS, RECENT, UTIL, ownerOf, isOpen, setOpen, build, tabItems, groupsOf, moveGroup, resetOrder, remember, recentRefs, recentItem,
+module.exports = { panelGroups, placeToggle, placeHidden, PLACE_KEY, readLayers, readerBody, runsOf, nextStrip, controlTop, controlFull, tabControl, controlShows, shownRefs, tileCols, animMode, TABS, TAB_IDS, RECENT, UTIL, ownerOf, isOpen, setOpen, build, tabItems, groupsOf, moveGroup, resetOrder, remember, recentRefs, recentItem,
   // building blocks reused by the v0.24 style proposals (layoutGlass / layoutApple / layoutBento)
   twirl, actButton, keysHint, groupBody, tileStrip, moreLink, groupExtra, subRow, pairControl, linkRow, searchBox, searchResults, panelMenu, menuButton, openTile };

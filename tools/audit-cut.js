@@ -9,19 +9,8 @@
 const { chromium } = require('playwright');
 const VIEWS = ['home', 'scene', 'kits', 'kit', 'animate', 'text', 'layout', 'looks', 'zoom', 'expressions', 'shapes', 'backgrounds', 'compositing', 'deliver', 'quick', 'select', 'brand', 'tools', 'favorites', 'history', 'settings', 'diagnostics', 'templates', 'productui'];
 const STYLES = ['bento', 'glass', 'moe', 'control'];
-const WIDTHS = [420, 740];
-(async () => {
-  const b = await chromium.launch();
-  const bad = {}, ok = {}, errs = [];
-  for (const style of STYLES) for (const w of WIDTHS) {
-    const p = await b.newPage({ viewport: { width: w + 20, height: 900 } });
-    p.on('pageerror', (e) => errs.push(`${style}@${w}: ${e.message}`));
-    await p.goto(`http://localhost:5173/?w=${w}`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(500);
-    // the MOE sidebar open wide is the tightest case: the page gets the least room
-    await p.evaluate((s) => { const a = window.__app; a.services.settings.update({ ui: { layout: s } }); a.services.store.set('moe-rail-wide', true); a.services.store.set('bento-fold', Object.fromEntries(require('/extension/app/ui/workflow.js').STAGES.map((x) => [x.id, false]))); /* v0.82: stages are folded by default — open them so their names are checked */ const qb = require('/extension/app/ui/quickbar.js'); a.services.store.set('quick-bar', qb.ACTIONS.map((x) => x.id)); a.render(); }, style);
-    for (const v of VIEWS) {
-      await p.evaluate((v) => window.__app.go(v), v); await p.waitForTimeout(450);
-      const found = await p.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => {
+// the cut-name finder (runs in the page)
+const FIND = () => [...document.querySelectorAll('body *')].filter((e) => {
         if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return false;
         const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || e.offsetParent === null) return false;
         const clamped = cs.textOverflow === 'ellipsis' || cs.webkitLineClamp !== 'none';
@@ -35,13 +24,41 @@ const WIDTHS = [420, 740];
         for (let k = 0; k < 4 && t; k++, t = t.parentElement) if (t.title) { tip = t.title; break; }
         const key = (e.closest('[data-key]') || { dataset: {} }).dataset.key || '';
         return { id: `${key} | ${e.className || e.tagName.toLowerCase()} | ${text.slice(0, 50)}`, tipped: tip.indexOf(text.slice(0, 40)) >= 0 };
-      }));
+      });
+const WIDTHS = [420, 740];
+(async () => {
+  const b = await chromium.launch();
+  const bad = {}, ok = {}, errs = [];
+  for (const style of STYLES) for (const w of WIDTHS) {
+    const p = await b.newPage({ viewport: { width: w + 20, height: 900 } });
+    p.on('pageerror', (e) => errs.push(`${style}@${w}: ${e.message}`));
+    await p.goto(`http://localhost:5173/?w=${w}`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(500);
+    // the MOE sidebar open wide is the tightest case: the page gets the least room
+    await p.evaluate((s) => { const a = window.__app; a.services.settings.update({ ui: { layout: s } }); a.services.store.set('moe-rail-wide', true); a.services.store.set('bento-fold', Object.fromEntries(require('/extension/app/ui/workflow.js').STAGES.map((x) => [x.id, false]))); /* v0.82: stages are folded by default — open them so their names are checked */ const qb = require('/extension/app/ui/quickbar.js'); a.services.store.set('quick-bar', qb.ACTIONS.map((x) => x.id)); a.render(); }, style);
+    for (const v of VIEWS) {
+      await p.evaluate((v) => window.__app.go(v), v); await p.waitForTimeout(450);
+      const found = await p.evaluate(FIND);
       found.forEach((f) => { const m = f.tipped ? ok : bad; (m[f.id] = m[f.id] || []).push(`${style}@${w}/${v}`); });
     }
     await p.close();
   }
+  // v1.1.2 MOE Panels: every panel page at a narrow docked width (one look, no style choice)
+  const PN = require('../extension/app/ui/panels.js');
+  let panelScreens = 0;
+  for (const [pid, P] of Object.entries(PN.PANELS)) {
+    const p = await b.newPage({ viewport: { width: 340, height: 900 } });
+    p.on('pageerror', (e) => errs.push(`panel ${pid}: ${e.message}`));
+    await p.goto(`http://localhost:5173/?w=320&mode=panel&panel=${pid}`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(500);
+    for (const [v] of P.pages) {
+      panelScreens++;
+      await p.evaluate((v) => window.__app.go(v), v); await p.waitForTimeout(450);
+      const found = await p.evaluate(FIND);
+      found.forEach((f) => { const m = f.tipped ? ok : bad; (m[f.id] = m[f.id] || []).push(`panel ${pid}@320/${v}`); });
+    }
+    await p.close();
+  }
   await b.close();
-  console.log(`${STYLES.length * WIDTHS.length * VIEWS.length} screens · cut names ${Object.keys(bad).length} · shortened with full tooltip ${Object.keys(ok).length} · JS errors ${errs.length}`);
+  console.log(`${STYLES.length * WIDTHS.length * VIEWS.length + panelScreens} screens · cut names ${Object.keys(bad).length} · shortened with full tooltip ${Object.keys(ok).length} · JS errors ${errs.length}`);
   Object.keys(bad).forEach((k) => console.log(` ✗ ${k}  ←  ${bad[k].slice(0, 3).join(', ')}${bad[k].length > 3 ? ` +${bad[k].length - 3}` : ''}`));
   errs.slice(0, 10).forEach((e) => console.log(` ✗ ${e}`));
   process.exitCode = Object.keys(bad).length || errs.length ? 1 : 0;

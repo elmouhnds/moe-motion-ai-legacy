@@ -14,10 +14,13 @@ function copyDir(a, b) { fs.mkdirSync(b, { recursive: true }); for (const d of f
 function staged() { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'moep-')); copyDir(path.join(__dirname, '../extension'), dir); E.apply(dir, '9.9.9'); return dir; }
 
 test('every page a panel shows is a page of the full panel (no second copy of any tool)', () => {
+  const AE = require('../extension/app/ui/layoutAE');
   const ids = new Set([...S.SECTIONS.map((s) => s.id), 'deliver', 'settings', 'diagnostics', 'kit']);
-  for (const [k, p] of Object.entries(P.PANELS)) for (const [id] of p.pages) assert.ok(ids.has(id), `${k}: ${id}`);
+  for (const [k, p] of Object.entries(P.PANELS)) for (const [id] of p.pages) assert.ok(ids.has(id) || id === P.groupsTab(k), `${k}: ${id}`);
+  // v1.1.2: the groups tab is MOE's own tab (layoutAE) — the same groups, never a copy
+  for (const [k, p] of Object.entries(P.PANELS)) for (const t of p.ae || []) assert.ok(AE.TAB_IDS.includes(t), `${k}: ${t}`);
   assert.equal(P.startPage('animate', { layers: [{ type: 'text' }, { type: 'text' }] }), 'text');
-  assert.equal(P.startPage('animate', { layers: [{ type: 'shape' }] }), 'animate');
+  assert.equal(P.startPage('animate', { layers: [{ type: 'shape' }] }), 'ae-animate');
   assert.equal(P.startPage('mograph', {}), 'layout');
 });
 
@@ -76,4 +79,32 @@ test('only one panel holds the global shortcut; another takes over when the hold
   t += QL.CLAIM_MS / 3; assert.equal(a.take(), true, 'the holder renews');
   t += QL.CLAIM_MS + 1; assert.equal(b.take(), true, 'a stale claim is taken over');
   b.release(); assert.equal(data[QL.CLAIM_KEY], null);
+});
+
+test('v1.1.2: a panel opens on MOE\'s twirl-down groups for its job, without the Motion Control', async () => {
+  const { JSDOM } = require('jsdom');
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  global.window = dom.window; global.document = dom.window.document; global.Node = dom.window.Node;
+  // tile thumbnails draw later on a canvas; jsdom has none — a context that accepts every call
+  const noop = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : noop), apply: () => noop, set: () => true });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => noop;
+  const { createTestServices } = require('./helpers/harness');
+  const { createState } = require('../extension/app/ui/state');
+  const { services } = await createTestServices(require('../dev/preview-fixture.js'));
+  const ctx = await services.executor.readContext();
+  const AE = require('../extension/app/ui/layoutAE');
+  const app = { services, env: { mode: 'panel', panel: 'design' }, state: createState({ ctx, studio: {}, args: {}, running: null, view: 'ae-design' }), toast: () => {}, go: () => {}, render: () => {}, scheduleRender: () => {} };
+  const el = AE.panelGroups(app, app.state.get(), P.PANELS.design.ae);
+  const names = [...el.querySelectorAll('.ae-twirl span')].map((e) => e.textContent);
+  const want = ['ae-design', 'ae-comp'].flatMap((id) => AE.TABS.find((t) => t.id === id).groups.map((g) => g.label));
+  assert.deepEqual(names, want, 'Design gathers MOE\'s Design and Deliver groups, in their order');
+  assert.equal(el.querySelector('.ae-control'), null, 'no Motion Control in a panel (it is the MOE Motion panel)');
+});
+
+test('v1.1.2: the panels have one look — Settings offers the style choice only in the full panel', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../extension/app/ui/views/settings.js'), 'utf8');
+  assert.match(src, /const oneLook = !!\(app\.env && \(app\.env\.mode === 'panel' \|\| app\.env\.mode === 'kit'\)\)/);
+  assert.match(src, /oneLook \? null : h\('div', \{ class: 'field', title: 'Bento \(default\)/);
+  const shell = fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8');
+  assert.match(shell, /class: `app one-panel layout-moe /, 'a panel is drawn in the MOE style');
 });
