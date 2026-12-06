@@ -74,7 +74,7 @@ VIAddVersionKey "LegalCopyright" "© ${PUBLISHER}"
 ; ---------------------------------------------------------------- look (v0.65.1)
 ; One dark surface like the panel: welcome, finish and the page headers share MUI_BGCOLOR, and the artwork
 ; (tools/build-installer-art.js) is drawn on the same colour so it has no edge. Keep BG in sync with that script.
-!define MUI_BGCOLOR   "111116"
+!define MUI_BGCOLOR   "0B0B0B"
 !define MUI_TEXTCOLOR "EDEDF2"
 !ifdef SIDEBAR
   !define MUI_WELCOMEFINISHPAGE_BITMAP "${SIDEBAR}"

@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.1.1 (2026-12-06) — MOE Panels with MOE's identity (branch editions/panels)
+
+- Mock: `npm run check` 707 / 707 pass; `check-contrast` 156 / 156 (4 themes × 9 accents, MOE Violet + MOE Black new);
+  the Tomato → MOE Violet move is tested (`tests/settings.identity.test.js`).
+- Web preview: the four panels, the full panel (MOE Black and Auto) and Animate in the light theme rendered with no
+  page errors.
+- After Effects: NOT run yet — panel icons, Alexandria in CEP and the panels themselves still need the owner's test.
+
 ## 1.0.2 (2026-12-02)
 - Hand retest of 1.0.1 in After Effects 26.5.3x9 (`docs/handoff/reports/RETEST_1.0.md`): Tile Test 352 pass · 0 fail ·
   100 undo not measured (checked by hand on 4 runs, one Ctrl+Z each); Self-Test 27 / 30, the 3 failures fixed and

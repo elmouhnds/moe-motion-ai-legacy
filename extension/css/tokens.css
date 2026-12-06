@@ -1,6 +1,22 @@
-/* Display face for headings (Sora, SIL OFL 1.1 — assets/fonts/LICENSE-sora-OFL.txt). */
+/* Display face for headings — Alexandria, the MOE Studios brand face (moemotion.com), SIL OFL 1.1
+   (assets/fonts/LICENSE-alexandria-OFL.txt). Latin + Arabic, variable weight. Sora stays as the fallback. */
 @font-face {
   font-family: "MOE Display";
+  src: url("../assets/fonts/alexandria-arabic-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: "MOE Display";
+  src: url("../assets/fonts/alexandria-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+/* Sora (SIL OFL 1.1 — assets/fonts/LICENSE-sora-OFL.txt): the fallback for anything Alexandria does not cover. */
+@font-face {
+  font-family: "MOE Sora";
   src: url("../assets/fonts/sora-latin-wght.woff2") format("woff2");
   font-weight: 100 800;
   font-display: swap;
@@ -41,7 +57,7 @@
   --focus: 0 0 0 2px rgba(255, 122, 89, 0.55);
 
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --display: "MOE Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --display: "MOE Display", "MOE Sora", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Code", "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
   --fs-xs: 10.5px;
   --fs-sm: 11px;
@@ -69,7 +85,10 @@
   --s4: 16px;
   --row: 28px;
   --ctl: 24px;
-  --t: 120ms cubic-bezier(0.2, 0, 0, 1);
+  --t: 120ms cubic-bezier(0.16, 1, 0.3, 1); /* MOE Studios ease (moemotion.com) */
+  --brand-violet: #8052ff;
+  --brand-amber: #ffb829;
+  --brand-pink: #f2b9ef;
 }
 
 :root[data-theme="light"] {
@@ -114,7 +133,23 @@
   --bg-elev: #24242b;
 }
 
+/* Black: the MOE Studios look (moemotion.com) — pure black, white type, violet. */
+:root[data-theme="black"] {
+  --bg: #0b0b0b;
+  --bg-raised: #171717;
+  --bg-sunken: #000000;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --text: #ffffff;
+  --text-2: #bdbdbd;
+  --text-3: #9a9a9a;
+  --bg-elev: #242424;
+}
+
 /* Accent colours (Settings › Appearance). Dark/midnight values first, then light-theme variants. */
+:root[data-accent="moe"] { --accent: #8052ff; --accent-hover: #9069ff; --accent-ink: #ffffff; --accent-soft: rgba(128, 82, 255, 0.16); --focus: 0 0 0 2px rgba(128, 82, 255, 0.6); --accent-2: #ffb829; }
 :root[data-accent="electric"] { --accent: #4d8dff; --accent-hover: #6ba0ff; --accent-ink: #050d1f; --accent-soft: rgba(77, 141, 255, 0.15); --focus: 0 0 0 2px rgba(77, 141, 255, 0.55); }
 :root[data-accent="violet"] { --accent: #a78bfa; --accent-hover: #b9a2fb; --accent-ink: #160c33; --accent-soft: rgba(167, 139, 250, 0.15); --focus: 0 0 0 2px rgba(167, 139, 250, 0.55); }
 :root[data-accent="mint"] { --accent: #34d399; --accent-hover: #55dcab; --accent-ink: #04210f; --accent-soft: rgba(52, 211, 153, 0.14); --focus: 0 0 0 2px rgba(52, 211, 153, 0.55); }
@@ -122,6 +157,7 @@
 :root[data-accent="rose"] { --accent: #fb7185; --accent-hover: #fc8b9b; --accent-ink: #2a0710; --accent-soft: rgba(251, 113, 133, 0.15); --focus: 0 0 0 2px rgba(251, 113, 133, 0.55); }
 :root[data-accent="sky"] { --accent: #38bdf8; --accent-hover: #5ccafa; --accent-ink: #031925; --accent-soft: rgba(56, 189, 248, 0.14); --focus: 0 0 0 2px rgba(56, 189, 248, 0.55); }
 :root[data-accent="lime"] { --accent: #a3e635; --accent-hover: #b4ec5a; --accent-ink: #142002; --accent-soft: rgba(163, 230, 53, 0.14); --focus: 0 0 0 2px rgba(163, 230, 53, 0.55); }
+:root[data-theme="light"][data-accent="moe"] { --accent: #6a3df0; --accent-hover: #5a30d8; --accent-ink: #ffffff; --accent-soft: rgba(106, 61, 240, 0.12); --focus: 0 0 0 2px rgba(106, 61, 240, 0.45); --accent-2: #b7791f; }
 :root[data-theme="light"][data-accent="electric"] { --accent: #1d4ed8; --accent-hover: #1a44bd; --accent-ink: #ffffff; --accent-soft: rgba(29, 78, 216, 0.12); --focus: 0 0 0 2px rgba(29, 78, 216, 0.45); }
 :root[data-theme="light"][data-accent="violet"] { --accent: #6d28d9; --accent-hover: #5f22be; --accent-ink: #ffffff; --accent-soft: rgba(109, 40, 217, 0.12); --focus: 0 0 0 2px rgba(109, 40, 217, 0.45); }
 :root[data-theme="light"][data-accent="mint"] { --accent: #047857; --accent-hover: #03684b; --accent-ink: #ffffff; --accent-soft: rgba(4, 120, 87, 0.12); --focus: 0 0 0 2px rgba(4, 120, 87, 0.45); }

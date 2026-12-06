@@ -43,8 +43,11 @@ test('Appearance: auto follows AE brightness; explicit themes win', () => {
   assert.equal(theme.resolveTheme({ theme: 'auto' }, { red: 220, green: 220, blue: 220 }), 'light');
   assert.equal(theme.resolveTheme({ theme: 'midnight' }, { red: 220, green: 220, blue: 220 }), 'midnight');
   assert.equal(theme.resolveTheme({}, null), 'dark');
-  assert.equal(theme.ACCENTS.length, 8);
-  assert.equal(new Set(theme.ACCENTS.map((a) => a[0])).size, 8);
+  assert.equal(theme.ACCENTS.length, 9);
+  assert.equal(new Set(theme.ACCENTS.map((a) => a[0])).size, 9);
+  // v1.1 identity (moemotion.com): MOE Violet first, and the site's black as a theme
+  assert.deepEqual(theme.ACCENTS[0], ['moe', 'MOE Violet', '#8052ff']);
+  assert.equal(theme.resolveTheme({ theme: 'black' }, null), 'black');
 });
 
 test('Artwork: logo + an illustration for every sidebar section; banners have copy', () => {

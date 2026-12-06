@@ -14,7 +14,7 @@ const DEFAULTS = {
   permissions: Object.assign({}, DEFAULT_POLICY),
   limits: { maxLayers: 200, maxProps: 200 },
   updates: { feedUrl: '', autoCheck: true, lastCheck: '' },
-  ui: { density: 'auto', workspace: 'home', theme: 'auto', accent: 'tomato', motion: 'calm', motionV: 2, headings: 'display', banners: true, splash: true, seenVersion: '', tiles: 'auto', hiddenSections: [], wsLast: {}, pie: { mode: 'smart', mine: [], holdQ: true, rightHold: true } }
+  ui: { density: 'auto', workspace: 'home', theme: 'auto', accent: 'moe', brandV: 1, motion: 'calm', motionV: 2, headings: 'display', banners: true, splash: true, seenVersion: '', tiles: 'auto', hiddenSections: [], wsLast: {}, pie: { mode: 'smart', mine: [], holdQ: true, rightHold: true } }
 };
 
 function merge(base, over) {
@@ -25,15 +25,25 @@ function merge(base, over) {
   return out;
 }
 
+/**
+ * v1.1 identity (moemotion.com): the old default accent "Tomato" becomes "MOE Violet" once. Read from the STORED
+ * object (DEFAULTS would hide an old file's missing brandV); a user who picks Tomato again keeps it (brandV: 1 saved).
+ */
+function upgrade(raw) {
+  const ui = raw && raw.ui;
+  if (!ui || ui.brandV === 1) return raw || {};
+  return Object.assign({}, raw, { ui: Object.assign({}, ui, { accent: !ui.accent || ui.accent === 'tomato' ? 'moe' : ui.accent, brandV: 1 }) });
+}
+
 function createSettings(store) {
-  let current = merge(DEFAULTS, store.get('settings', {}));
+  let current = merge(DEFAULTS, upgrade(store.get('settings', {})));
   let seen = store.version ? store.version('settings') : 0;
   const listeners = new Set();
   // The other MOE panel may have saved settings: pick them up before reading or changing them.
   const fresh = () => {
     if (!store.version) return;
     const v = store.version('settings');
-    if (v !== seen) { seen = v; current = merge(DEFAULTS, store.get('settings', {})); }
+    if (v !== seen) { seen = v; current = merge(DEFAULTS, upgrade(store.get('settings', {}))); }
   };
   return {
     get: () => { fresh(); return current; },
@@ -50,4 +60,4 @@ function createSettings(store) {
   };
 }
 
-module.exports = { createSettings, DEFAULTS, merge };
+module.exports = { createSettings, DEFAULTS, merge, upgrade };

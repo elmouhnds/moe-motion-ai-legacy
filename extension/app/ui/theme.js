@@ -5,10 +5,10 @@
  * token sets in css/tokens.css take over.
  */
 const ACCENTS = [
-  ['tomato', 'Tomato', '#ff7a59'], ['electric', 'Electric', '#4d8dff'], ['violet', 'Violet', '#a78bfa'], ['mint', 'Mint', '#34d399'],
+  ['moe', 'MOE Violet', '#8052ff'], ['tomato', 'Tomato', '#ff7a59'], ['electric', 'Electric', '#4d8dff'], ['violet', 'Violet', '#a78bfa'], ['mint', 'Mint', '#34d399'],
   ['gold', 'Gold', '#f5b942'], ['rose', 'Rose', '#fb7185'], ['sky', 'Sky', '#38bdf8'], ['lime', 'Lime', '#a3e635']
 ];
-const THEMES = [['auto', 'Auto'], ['dark', 'Dark'], ['midnight', 'Midnight'], ['light', 'Light']];
+const THEMES = [['auto', 'Auto'], ['black', 'MOE Black'], ['dark', 'Dark'], ['midnight', 'Midnight'], ['light', 'Light']];
 
 let aeColor = null;
 
@@ -34,7 +34,7 @@ function apply(ui = {}) {
   // Auto + dark: match AE's exact panel grey.
   if ((ui.theme || 'auto') === 'auto' && theme === 'dark' && aeColor) root.style.setProperty('--bg', `rgb(${Math.round(aeColor.red)}, ${Math.round(aeColor.green)}, ${Math.round(aeColor.blue)})`);
   else root.style.removeProperty('--bg');
-  root.setAttribute('data-accent', ui.accent || 'tomato');
+  root.setAttribute('data-accent', ui.accent || 'moe');
   root.setAttribute('data-motion', ui.motion || 'calm');
   root.setAttribute('data-headings', ui.headings || 'display');
 }

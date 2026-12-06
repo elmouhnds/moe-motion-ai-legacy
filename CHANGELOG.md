@@ -2,6 +2,22 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.1.1] — 2026-12-06 — MOE's own identity (moemotion.com)
+
+The owner asked for the brand of moemotion.com in the plugin, read from the site itself:
+- **Logo:** the site's M mark (one folded stroke) replaces the rounded tile — in the panel header (drawn in the accent
+  colour so every accent and theme keeps it), the After Effects panel icons (monochrome, light and dark interface) and
+  the installer icon (violet on black).
+- **Colour:** a new default accent **MOE Violet** `#8052ff` (light theme `#6a3df0` for contrast), amber `#ffb829` as the
+  second accent, and a new **MOE Black** theme (the site's black surfaces, white type). A saved Tomato accent — the old
+  default — moves to MOE Violet once; picking Tomato again keeps it. Every theme × accent passes `check-contrast`
+  (156 / 156).
+- **Type:** headings in **Alexandria** (the site's display face, Arabic + Latin, bundled with its OFL licence); Sora
+  stays as the fallback.
+- **Motion:** UI transitions use the site's ease `cubic-bezier(.16, 1, .3, 1)`.
+- **Installer:** black surface, violet M, "Directed, not just animated.", amber keyframe on the brand's ease curve.
+- NOT run in After Effects yet (mock tests and the web preview only).
+
 ## [1.1.0] — 2026-12-06 — MOE Panels: the same tools, one job per panel (a separate product)
 
 - **MOE Panels** (the owner: the full panel has too many tools — the user should focus on the tool the work needs) is a

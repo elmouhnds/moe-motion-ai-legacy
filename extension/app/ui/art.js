@@ -16,15 +16,10 @@ let uid = 0;
 const id = (p) => `${p}${++uid}`;
 
 /** Logo mark: rounded tile, accent gradient, motion "M" with a keyframe diamond. */
+/* The MOE mark from moemotion.com (owner identity, v1.1): one folded stroke making an "M", violet on black. */
+const MARK_PATH = 'M155.45,159.3c-2.13,0-4.24-.75-5.92-2.22l-77.04-67.24L15.75,154.2c-2.61,2.96-6.84,3.88-10.44,2.26-3.6-1.62-5.72-5.39-5.24-9.31L14.07,33.59c.41-3.31,2.61-6.12,5.72-7.3,3.11-1.19,6.62-.56,9.13,1.63l41.91,36.58L125,3.05c2.3-2.6,5.88-3.66,9.22-2.7,3.34.95,5.83,3.74,6.4,7.17l23.7,141.3c.63,3.75-1.17,7.49-4.49,9.34-1.37.77-2.88,1.14-4.39,1.14ZM84.4,76.33l58.02,50.64-16.41-97.84-41.61,47.2ZM29.86,52.62l-8.37,67.84,37.44-42.47-29.07-25.37Z';
 function logo(size = 28) {
-  const g = id('moeLogo');
-  return `<svg class="moe-logo" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true">
-<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent-2, #ff3d6e)"/></linearGradient></defs>
-<rect x="1" y="1" width="30" height="30" rx="8.5" fill="url(#${g})"/>
-<rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="none" stroke="rgba(255,255,255,.25)"/>
-<path d="M8 22.5V11.5l8 7.2 8-7.2v11" fill="none" stroke="var(--accent-ink)" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M24.5 5.2l2.3 2.3-2.3 2.3-2.3-2.3z" fill="var(--accent-ink)"/>
-</svg>`;
+  return `<svg class="moe-logo" width="${size}" height="${size}" viewBox="-4 -6.5 172.45 172.3" aria-hidden="true"><path d="${MARK_PATH}" style="fill:var(--accent)"/></svg>`;
 }
 
 const wrap = (w, h, body, cls = '') => `<svg class="moe-art ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${body}</svg>`;
@@ -149,4 +144,4 @@ const EMPTY = {
 function art(sectionId) { return (ART[sectionId] || ART.tools)(); }
 function empty(kind) { return (EMPTY[kind] || EMPTY.box)(); }
 
-module.exports = { logo, art, empty, ART, EMPTY };
+module.exports = { MARK_PATH, logo, art, empty, ART, EMPTY };

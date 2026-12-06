@@ -11,7 +11,7 @@ for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
 const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const base = blocks[':root'];
-const THEMES = { dark: base, midnight: Object.assign({}, base, blocks[':root[data-theme="midnight"]']), light: Object.assign({}, base, blocks[':root[data-theme="light"]']) };
+const THEMES = { dark: base, midnight: Object.assign({}, base, blocks[':root[data-theme="midnight"]']), black: Object.assign({}, base, blocks[':root[data-theme="black"]']), light: Object.assign({}, base, blocks[':root[data-theme="light"]']) };
 const ACCENTS = ['tomato', ...Object.keys(blocks).map((k) => (k.match(/^:root\[data-accent="(\w+)"\]$/) || [])[1]).filter(Boolean)];
 const PAIRS = [['text', 'bg', 4.5], ['text-2', 'bg', 4.5], ['text-3', 'bg', 4.5], ['text-3', 'bg-sunken', 4.5], ['text-2', 'bg-raised', 4.5], ['text-3', 'bg-raised', 4.5], ['text', 'bg-elev', 4.5], ['text-2', 'bg-elev', 4.5], ['text-3', 'bg-elev', 4.5], ['accent', 'bg', 3], ['accent', 'bg-raised', 3], ['accent-ink', 'accent', 4.5], ['ok', 'bg', 3], ['err', 'bg', 3], ['warn', 'bg', 3]];
 let bad = 0, n = 0;
