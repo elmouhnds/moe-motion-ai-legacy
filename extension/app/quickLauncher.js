@@ -48,10 +48,58 @@ function openFor(cs, app) {
   if (where === 'panel') openInPanel(cs, app); else openQuick(cs, app);
 }
 
+/*
+ * MOE Panels edition: several small panels may be open at once, and only ONE of them may hold the global shortcut
+ * (a second RegisterHotKey of the same keys fails, and the shortcut would open MOE Quick twice). The panels share the
+ * data folder, so the holder writes a claim there and renews it; another panel takes over only when the claim is
+ * older than CLAIM_MS (its panel was closed). One panel alone behaves exactly as before.
+ */
+const CLAIM_KEY = 'quick-listener';
+const CLAIM_MS = 15000;
+
+function claimer(services, who, now = () => Date.now()) {
+  const token = `${who}:${Math.random().toString(36).slice(2, 10)}`;
+  const read = () => { try { return services.store.get(CLAIM_KEY, null); } catch (_) { return null; } };
+  return {
+    token,
+    /** true when this panel holds (or just took) the shortcut */
+    take() {
+      const c = read();
+      if (c && c.token !== token && now() - c.at < CLAIM_MS) return false;
+      try { services.store.set(CLAIM_KEY, { token, at: now() }); } catch (_) { return true; }
+      const back = read();
+      return !back || back.token === token;
+    },
+    release() { const c = read(); if (c && c.token === token) { try { services.store.set(CLAIM_KEY, null); } catch (_) { /* gone */ } } }
+  };
+}
+
 function attach(app, cs, deps = {}) {
   const services = app.services;
   if (!cs || !cs.requestOpenExtension) return { stop() {} };
-  if (cs.addEventListener) cs.addEventListener(REQUEST, () => openQuick(cs, app));
+  if (deps.shared) return attachShared(app, cs, deps);
+  return attachOne(app, cs, deps);
+}
+
+/** Several panels: the one that holds the claim listens; the others check again every CLAIM_MS / 3. */
+function attachShared(app, cs, deps) {
+  const c = claimer(app.services, deps.who || 'panel', deps.now);
+  let mine = null;
+  const tick = () => {
+    if (c.take()) { if (!mine) mine = attachOne(app, cs, deps); }
+    else if (mine) { mine.stop(); mine = null; }
+  };
+  tick();
+  const timer = (deps.setInterval || setInterval)(tick, CLAIM_MS / 3);
+  const stop = () => { (deps.clearInterval || clearInterval)(timer); if (mine) mine.stop(); mine = null; c.release(); };
+  if (typeof window !== 'undefined') window.addEventListener('beforeunload', stop);
+  return { stop, holds: () => !!mine };
+}
+
+function attachOne(app, cs, deps = {}) {
+  const services = app.services;
+  let onRequest = () => openQuick(cs, app);
+  if (cs.addEventListener) cs.addEventListener(REQUEST, (e) => onRequest(e));
   let hk = { stop() {} };
   const apply = () => {
     hk.stop();
@@ -74,7 +122,7 @@ function attach(app, cs, deps = {}) {
   apply();
   app.applyQuickKey = apply;
   if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => hk.stop());
-  return { stop: () => hk.stop() };
+  return { stop: () => { hk.stop(); onRequest = () => {}; } };
 }
 
-module.exports = { attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };
+module.exports = { claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };

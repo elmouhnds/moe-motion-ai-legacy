@@ -2,6 +2,21 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.1.0] — 2026-12-06 — MOE Panels: the same tools, one job per panel (a separate product)
+
+- **MOE Panels** (the owner: the full panel has too many tools — the user should focus on the tool the work needs) is a
+  second product built from the same source (`npm run release -- --edition panels`, `tools/edition.js`). It installs
+  beside MOE Motion AI — its own bundle, data folder, host global (`MOEP`) and installer — and gives five small panels
+  in Window › Extensions: **MOE Motion** (ease, anchor, align, keys), **MOE Animate** (Layer · Text · Expressions —
+  opens on Text when text is selected), **MOE MoGraph** (cloners, effectors, fields, trails, tracer, bake),
+  **MOE Design** (templates, Product UI, shapes, backgrounds, brand, guides & deliver), **MOE Look** (looks & glass,
+  zoom, key & colour), plus **MOE Quick** and the full panel as an option (**MOE Full Panel**).
+- A panel is the full panel's own pages as tabs — no second copy of any tool; a page it does not own (Settings, a
+  result's link) opens as a temporary tab with a way back. No splash, no Home.
+- Several panels can be open: one of them holds the global shortcut at a time and another takes over when it closes.
+- The full MOE Motion AI edition is unchanged in what it shows.
+- NOT run in After Effects yet (mock tests and the web preview only).
+
 ## [1.0.2] — 2026-12-02 — Retested by hand in After Effects; MOE Quick is only the wheel
 
 From the hand retest of 1.0.1 in After Effects 26.5.3 (docs/handoff/reports/RETEST_1.0.md): 352 / 352 tiles run, 0 fail.

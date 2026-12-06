@@ -80,6 +80,7 @@ function createApp(root, services, env = {}) {
     const kept = fk ? { fk, value: active.value, a: active.selectionStart, b: active.selectionEnd } : null;
     if (env.mode === 'kit') return renderKitPanel(s);
     if (env.mode === 'quick') return renderQuickPanel(s);
+    if (env.mode === 'panel') return renderOnePanel(s);
     // v0.29: three styles only (Bento, Glass, MOE) — the Sidebar layout and the other retired ones are gone
     return renderLayout(s, require('./layouts').layoutOf(app), kept);
   };
@@ -178,6 +179,7 @@ function createApp(root, services, env = {}) {
   /** First paint: splash (optional), then What's New once per version. */
   app.boot = () => {
     const ui = services.settings.get().ui;
+    if (env.mode === 'panel') return; // MOE Panels: a one-job panel opens straight on its tools
     const next = () => { if (ui.seenVersion !== services.version) { app.state.set({ modal: 'whatsnew' }); services.settings.update({ ui: { seenVersion: services.version } }); } };
     if (ui.splash !== false) document.body.appendChild(chrome.splash(next)); else next();
     // Quiet update check at most twice a day, only when a feed is set.
@@ -290,6 +292,39 @@ function createApp(root, services, env = {}) {
     else { clear(root); root.appendChild(appEl); }
     const c2 = root.querySelector('.content');
     if (c2) c2.scrollTop = top;
+    if (!app._densityPending) { app._densityPending = true; setTimeout(() => { app._densityPending = false; app.applyDensity(); }, 0); }
+  }
+
+  /* MOE Panels edition (docs/features/PANELS_EDITION.md): one job per panel — its pages as tabs, the full panel's own
+     page renderers, the selection strip, toasts and dialogs. Nothing else: no sidebar, no Home, no splash. */
+  function renderOnePanel(s) {
+    const PN = require('./panels'), P = PN.PANELS[env.panel] || PN.PANELS.animate;
+    const view = s.view && views[s.view] ? s.view : PN.startPage(env.panel, s.ctx);
+    const foreign = !PN.owns(env.panel, view);
+    const tabs = h('div', { class: 'op-tabs', role: 'tablist' },
+      P.pages.map(([id, label]) => h('button', { class: `op-tab${id === view ? ' on' : ''}`, role: 'tab', 'aria-selected': String(id === view), onclick: () => app.go(id) }, label)),
+      foreign ? h('button', { class: 'op-tab on foreign', role: 'tab', 'aria-selected': 'true', title: 'Back to this panel', onclick: () => app.go(P.pages[0][0]) }, (studio.byId(view) || {}).label || view, icon('x', 'xs')) : null);
+    const appEl = h('div', { class: `app one-panel panel-${env.panel} ${s.compact ? 'compact' : ''} ${(studio.byId(view) || {}).kind === 'library' || view === 'text' ? 'has-actbar' : ''}` },
+      h('div', { class: 'main' },
+        h('div', { class: 'hdr op-hdr' },
+          h('span', { class: 'brand-mark', html: art.logo(16) }),
+          h('div', { class: 'title' }, P.label),
+          h('span', { class: 'spacer' }),
+          h('button', { class: 'icon-btn', title: 'Search tools, presets and After Effects (Ctrl+K)', 'aria-label': 'Search', onclick: () => require('./palette').open(app) }, icon('search', 'sm')),
+          h('button', { class: 'icon-btn', title: 'Settings', 'aria-label': 'Settings', onclick: () => app.go('settings') }, icon('gear', 'sm'))),
+        P.pages.length > 1 || foreign ? tabs : null,
+        contextStrip(s),
+        require('./retune').strip(app, s),
+        h('div', { class: 'content' }, views[view] ? views[view].render(app) : h('div', { class: 'empty' }, 'Open it from search (Ctrl+K)'))),
+      quickbar.popover(app),
+      app.activityBar(s), s.toast ? h('div', { class: `toast ${s.toastKind || ''}`, role: 'status' }, s.toastKind ? h('span', { class: 'toast-ic' }, icon(TOAST_ICON[s.toastKind] || 'info', 'sm')) : null, h('span', {}, s.toast)) : null,
+      s.modal ? chrome.sheet(app, s.modal) : null);
+    const content = root.querySelector('.content');
+    const top = content ? content.scrollTop : 0;
+    if (root.firstChild && root.firstChild.classList && root.firstChild.classList.contains('app')) morph(root.firstChild, appEl);
+    else { clear(root); root.appendChild(appEl); }
+    const c2 = root.querySelector('.content');
+    if (c2 && content && view === s.view) c2.scrollTop = top;
     if (!app._densityPending) { app._densityPending = true; setTimeout(() => { app._densityPending = false; app.applyDensity(); }, 0); }
   }
 

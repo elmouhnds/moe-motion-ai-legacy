@@ -2081,3 +2081,14 @@ html.moe-scrub-x, html.moe-scrub-x * { cursor: ew-resize !important; -webkit-use
 .app .adv-toggle { min-height: var(--h-s); }
 
 .kit-anchor.mini .kit-dot { min-height: var(--h-s); }
+
+/* ---------- MOE Panels edition: one job per panel (docs/features/PANELS_EDITION.md) ---------- */
+.one-panel .op-hdr { gap: 6px; }
+.one-panel .op-hdr .title { font-weight: 600; }
+.op-tabs { display: flex; gap: 2px; padding: 0 8px 6px; overflow-x: auto; scrollbar-width: none; }
+.op-tabs::-webkit-scrollbar { display: none; }
+.op-tab { flex: none; display: inline-flex; align-items: center; gap: 4px; height: var(--h-m); padding: 0 10px; border: 0; border-radius: var(--r); background: none; color: var(--text-2); font-size: var(--fs-sm); cursor: pointer; white-space: nowrap; }
+.op-tab:hover { color: var(--text); background: var(--bg-raised); }
+.op-tab.on { color: var(--text); background: var(--accent-soft); }
+.op-tab.foreign { color: var(--accent); }
+.op-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

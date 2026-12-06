@@ -8,8 +8,10 @@ const { createApp } = require('./ui/shell');
 const theme = require('./ui/theme');
 
 const QUICK_EVENT = require('./quickLauncher').SHOW;
+/* true in the MOE Panels build (tools/edition.js sets it); the full edition keeps its single listener */
+const EDITION_PANELS = false;
 
-async function start({ cs, root, platform, mount, ui, mode }) {
+async function start({ cs, root, platform, mount, ui, mode, panel }) {
   const plat = platform || require('../core/platform/node').createNodePlatform();
   const services = createServices({ platform: plat, evalScript: (script, cb) => cs.evalScript(script, cb), rootPath: root });
   // Appearance: follow AE's interface brightness unless the user picked a theme.
@@ -19,7 +21,7 @@ async function start({ cs, root, platform, mount, ui, mode }) {
   }
   if (ui) services.settings.update({ ui }); // preview / tests: appearance overrides
   theme.apply(services.settings.get().ui);
-  const app = createApp(mount || document.getElementById('app'), services, { cs, mode: mode || 'main' });
+  const app = createApp(mount || document.getElementById('app'), services, { cs, mode: mode || 'main', panel: panel || null });
   /*
    * v1.0.2 MOE Quick: the window IS the pie, so the pie is the first thing painted — nothing else.
    *
@@ -90,7 +92,11 @@ async function start({ cs, root, platform, mount, ui, mode }) {
   services.logger.info('app', `MOE Motion AI ${services.version} starting${mode === 'kit' ? ' (Motion Kit panel)' : ''}`, plat.info);
   await app.reconnect();
   // v1.0: the main panel opens MOE Quick for the global shortcut and for the "MOE Quick" script (quickLauncher.js)
-  if (mode !== 'kit') require('./quickLauncher').attach(app, cs);
+  // MOE Panels edition: every panel can hold the shortcut, one at a time (quickLauncher claim); the full edition as before
+  if (EDITION_PANELS || mode === 'panel') require('./quickLauncher').attach(app, cs, { shared: true, who: panel || mode });
+  else if (mode !== 'kit') require('./quickLauncher').attach(app, cs);
+  // a one-job panel opens on the page that fits the selection (Animate: text selected → Text)
+  if (mode === 'panel') app.go(require('./ui/panels').startPage(panel, app.state.get().ctx));
   // v0.99 Claude Test Bridge: back on after a reload the bridge itself was asked for (moe_deploy), never otherwise
   if (mode !== 'kit') {
     try {
