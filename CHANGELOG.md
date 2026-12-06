@@ -15,6 +15,8 @@ The owner asked for the brand of moemotion.com in the plugin, read from the site
 - **Type:** headings in **Alexandria** (the site's display face, Arabic + Latin, bundled with its OFL licence); Sora
   stays as the fallback.
 - **Motion:** UI transitions use the site's ease `cubic-bezier(.16, 1, .3, 1)`.
+- **All four styles** (Bento · Glass · MOE · Control) take it from the same tokens; Control's slider fill and its ring
+  were fixed orange and now follow the accent. Glass keeps its own colour field (owner-approved look).
 - **Installer:** black surface, violet M, "Directed, not just animated.", amber keyframe on the brand's ease curve.
 - NOT run in After Effects yet (mock tests and the web preview only).
 

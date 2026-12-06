@@ -316,14 +316,14 @@
   --line: rgba(255, 255, 255, 0.07); --line-strong: rgba(255, 255, 255, 0.16);
   --text: #f4f4f6; --text-2: #c8c8cf; --text-3: #9d9da8;
   --r: 8px; --r-lg: 18px;
-  --cc-sq: #1a1a1f; --cc-sq-hi: #222228; --cc-fill: rgba(255, 122, 89, 0.30); --cc-stage: #0f0f12; --cc-cap-bg: rgba(10, 10, 12, 0.82);
+  --cc-sq: #1a1a1f; --cc-sq-hi: #222228; --cc-fill: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--accent-soft); /* follows the accent (twice the soft tint; no color-mix in Chromium 99) */ --cc-stage: #0f0f12; --cc-cap-bg: rgba(10, 10, 12, 0.82);
   background: var(--bg); color: var(--text);
 }
 :root[data-theme="light"] .app.layout-control {
   --bg: #e9e8ec; --bg-raised: #ffffff; --bg-sunken: #f2f2f5; --bg-elev: #ffffff; --bg-hover: rgba(0, 0, 0, 0.04); --bg-active: rgba(0, 0, 0, 0.07);
   --line: rgba(0, 0, 0, 0.08); --line-strong: rgba(0, 0, 0, 0.16);
   --text: #121216; --text-2: #3b3b44; --text-3: #5f5f6a;
-  --cc-sq: #ffffff; --cc-sq-hi: #f6f6f9; --cc-fill: rgba(194, 65, 12, 0.18); --cc-stage: #f3f1ee; --cc-cap-bg: rgba(255, 255, 255, 0.88);
+  --cc-sq: #ffffff; --cc-sq-hi: #f6f6f9; --cc-fill: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--accent-soft); --cc-stage: #f3f1ee; --cc-cap-bg: rgba(255, 255, 255, 0.88);
 }
 .app.layout-control .main, .app.layout-control .hdr, .app.layout-control .ctx, .app.layout-control .ae-searchrow, .app.layout-control .copilot { background: var(--bg); border-color: transparent; }
 .app.layout-control .hdr .title { font-family: var(--display); font-size: 15px; letter-spacing: -0.01em; }
@@ -639,7 +639,7 @@
 .app.layout-control .cc-slider .cc-fill { transition: height 140ms cubic-bezier(0.2, 0.9, 0.3, 1.2), width 140ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 
 /* a round switch answers with one soft ring; the small switch's knob lands with a little elastic */
-@keyframes cc-ring { from { box-shadow: 0 0 0 0 var(--accent); } to { box-shadow: 0 0 0 12px rgba(255, 122, 89, 0); } }
+@keyframes cc-ring { from { box-shadow: 0 0 0 0 var(--accent); } to { box-shadow: 0 0 0 12px transparent; } }
 .app.layout-control .cc-round[aria-pressed="true"] { animation: cc-ring 520ms ease-out 1; }
 .app.layout-control .cc-mini-switch i { transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), background 200ms ease; }
 
