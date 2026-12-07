@@ -426,3 +426,9 @@ moe-motion-ai/
 - Host calls are serialized and small; selection reads are capped (`limits.maxLayers/maxProps`, expression text truncated).
 - No polling while the pointer is outside the panel; light 1.5 s refresh only while hovering (AE exposes no selection-change event to CEP).
 - Mutations are batched: one host call + one undo group per tool run (300-layer stagger = 1 call in tests).
+
+## Editions (v1.1 → v1.2)
+One source, several products (`tools/edition.js`, docs/features/PANELS_EDITION.md): the full MOE Motion AI, and the
+MOE plugins — each a staged copy with its own bundle id, host global (`MOEP<letter>`, renamed by `hostRename`),
+manifest and installer, sharing the data folder `%APPDATA%\MOE Panels`. A plugin is `mode: 'panel'` drawn by
+`app/ui/layoutPanel.js` from the Control style's parts; MOE Quick's window is one extension every plugin opens.

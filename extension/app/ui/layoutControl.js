@@ -263,15 +263,21 @@ function selectionHead(app, s, kind) {
 }
 
 /** v0.71: every page in one row that scrolls sideways (it was a 17-button wall under the squares). */
-function libraries(app) {
-  const ids = studio.NAV.filter((id) => id !== 'home');
+function libraries(app, only) {
+  const ids = only || studio.NAV.filter((id) => id !== 'home');
+  if (!ids.length) return null;
   return h('section', { class: 'cc-libs', 'data-key': 'cc-libs', 'aria-label': 'Libraries' },
     h('div', { class: 'cc-cap' }, 'Libraries'),
     h('div', { class: 'cc-lib-row' }, ids.map((id) => { const sec = studio.byId(id); return sec ? h('button', { class: 'cc-lib', 'data-key': `cc-lib-${id}`, title: `Open ${sec.label}`, onclick: () => app.go(id) }, icon(sec.icon, 'sm'), h('span', {}, sec.label)) : null; })));
 }
 
 /** v0.71: the Motion Control as a card — open for keys (it is their tool), one line you open for layers. */
-function controlCard(app, s, kind) {
+function controlCard(app, s, kind, mode) {
+  // v1.2 MOE Motion plugin: the Motion Control is its whole job — always open, the full graph for keys
+  if (mode === 'full') {
+    const full = kind === 'none' ? null : kind === 'keys' ? AE.controlFull(app, kind) : AE.controlTop(app, kind, ['bar', 'rail']);
+    return full ? h('div', { class: 'cc-control open', 'data-key': 'cc-control' }, full) : null;
+  }
   const ctl = kind === 'none' ? null : AE.controlTop(app, kind);
   if (!ctl) return null;
   if (kind === 'keys') return h('div', { class: 'cc-control open', 'data-key': 'cc-control' }, ctl, h('div', { class: 'cc-place' }, AE.placeToggle(app, kind)));
@@ -364,6 +370,22 @@ function mixBar(app, s, kind) {
       h('button', { class: 'btn primary cc-apply', 'data-key': 'cc-apply', disabled: !!(notReady || s.running), title: notReady ? notReady.rd.hint : `${runs.map((r) => r.label).join(' → ')} (Enter)`, onclick: () => applyMix(app) }, icon('play', 'sm'), 'Apply')));
 }
 
+/**
+ * The Animate page's body (squares, Mix, Motion Control, libraries) — shared by the Control style and the MOE plugins
+ * (v1.2, app/ui/layoutPanel.js). o.control: 'full' keeps the Motion Control open with the graph (MOE Motion);
+ * o.libs: the libraries row (a plugin lists only its own; [] hides it).
+ */
+function moveBody(app, s, kind, o = {}) {
+  const sq = squares(app, s, kind);
+  const group = (id, label, kids) => kids.length ? h('section', { class: `cc-group g-${id}`, 'data-key': `cc-g-${id}`, 'aria-label': label }, h('div', { class: 'cc-cap' }, label), h('div', { class: `cc-grid k-${kind}`, 'data-key': `cc-grid-${id}` }, kids)) : null;
+  return [
+    sq.empty ? h('div', { class: 'cc-grid', 'data-key': 'cc-grid-none' }, sq.empty) : null,
+    kind === 'keys' ? h('section', { class: 'cc-group', 'data-key': 'cc-g-keys', 'aria-label': 'Keys' }, h('div', { class: 'cc-cap' }, 'Keys'), controlCard(app, s, kind, o.control)) : null,
+    o.control === 'full' && kind !== 'keys' && kind !== 'none' ? h('section', { class: 'cc-group', 'data-key': 'cc-g-control', 'aria-label': 'Motion Control' }, h('div', { class: 'cc-cap' }, 'Motion Control'), controlCard(app, s, kind, 'full')) : null,
+    group('move', 'Move', sq.move), group('add', 'Add', sq.add),
+    myMixes(app, s, kind), kind === 'keys' || o.control === 'full' ? null : controlCard(app, s, kind), libraries(app, o.libs)];
+}
+
 function build(app, s, body) {
   if (!s.cc && !build.restored) { build.restored = true; setTimeout(() => restoreTune(app), 0); }
   const kind = A.profile(s.ctx);
@@ -372,16 +394,10 @@ function build(app, s, body) {
   if (q) { content = h('div', { class: 'view ae-page cc-page' }, AE.searchResults(app, q)); title = 'Search'; }
   else if (s.view === 'home' || AE.TAB_IDS.includes(s.view) || require('./workflow').STAGE_IDS.includes(s.view)) {
     title = 'Control';
-    const sq = squares(app, s, kind);
-    const group = (id, label, kids) => kids.length ? h('section', { class: `cc-group g-${id}`, 'data-key': `cc-g-${id}`, 'aria-label': label }, h('div', { class: 'cc-cap' }, label), h('div', { class: `cc-grid k-${kind}`, 'data-key': `cc-grid-${id}` }, kids)) : null;
     const P = require('./layoutControlPages');
     page = P.pageOf(app);
     content = page !== 'move' ? h('div', { class: `view cc-page p-${page}`, 'data-key': `cc-page-${page}` }, selectionHead(app, s, kind), P.tabs(app, s, kind), P.render(app, s, page))
-      : h('div', { class: 'view cc-page', 'data-key': 'cc-page' }, selectionHead(app, s, kind), P.tabs(app, s, kind),
-      sq.empty ? h('div', { class: 'cc-grid', 'data-key': 'cc-grid-none' }, sq.empty) : null,
-      kind === 'keys' ? h('section', { class: 'cc-group', 'data-key': 'cc-g-keys', 'aria-label': 'Keys' }, h('div', { class: 'cc-cap' }, 'Keys'), controlCard(app, s, kind)) : null,
-      group('move', 'Move', sq.move), group('add', 'Add', sq.add),
-      myMixes(app, s, kind), kind === 'keys' ? null : controlCard(app, s, kind), libraries(app));
+      : h('div', { class: 'view cc-page', 'data-key': 'cc-page' }, selectionHead(app, s, kind), P.tabs(app, s, kind), moveBody(app, s, kind));
   } else {
     const sec = studio.byId(s.view);
     title = (sec || { label: s.view.charAt(0).toUpperCase() + s.view.slice(1) }).label;
@@ -395,4 +411,4 @@ function build(app, s, body) {
     content, bottom: !home ? null : page === 'move' ? mixBar(app, s, kind) : require('./layoutControlPages').pickBar(app, s, page), overlay: s.aeMenu ? AE.panelMenu(app, s) : null, menuBtn: AE.menuButton(app, s) };
 }
 
-module.exports = { build, plan, modulesFor, ccOf, soloRun, applyMix, MOVES, LOOPS, DEFAULTS, BLUR_PX, WIGGLES, numbersOf, saveMix, mixesOf, loadMix, removeMix, restoreTune, TUNE_KEY, MIX_KEY };
+module.exports = { build, moveBody, selectionHead, mixBar, restoreTune, plan, modulesFor, ccOf, soloRun, applyMix, MOVES, LOOPS, DEFAULTS, BLUR_PX, WIGGLES, numbersOf, saveMix, mixesOf, loadMix, removeMix, TUNE_KEY, MIX_KEY };

@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.2.0 (2026-12-07) — one installer per plugin, Control style (branch editions/panels)
+
+- Mock: `npm run check` 713 / 713 pass — every plugin tab is a Control page or a full-panel page; each plugin's
+  bundle / global / installer is its own; two plugins load in ONE ExtendScript engine beside a `MOE` global and both
+  answer; the installer keeps the shared data unless asked and removes MOE Panels 1.1; no shortcut without MOE Quick.
+- Web preview: the five panel plugins rendered in the Control style with no page errors.
+- After Effects: NOT run yet.
+
 ## 1.1.2 (2026-12-06) — one look for the panels (branch editions/panels)
 
 - Mock: `npm run check` 709 / 709 pass (the groups tab renders MOE's groups in order without the Motion Control; no

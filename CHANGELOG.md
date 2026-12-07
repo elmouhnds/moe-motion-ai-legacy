@@ -2,6 +2,25 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.2.0] — 2026-12-07 — Every MOE plugin in its own installer, in the Control style
+
+The owner: "every plugin in its own file, and the approved style is Control".
+- **Six plugins, six installers**: MOE Motion · MOE Animate · MOE MoGraph · MOE Design · MOE Look · MOE Quick
+  (`node tools/build-release.js --edition plugins`). Install only what the work needs. Each has its own bundle id,
+  extension folder, host global and update feed; all share one data folder (`%APPDATA%\MOE Panels`), so settings,
+  clients and presets are the same in each. The first plugin installer removes the combined MOE Panels 1.1.
+- **Control style** in every plugin, made of Control's own parts:
+  - **MOE Motion**: the Move / Add squares and the Mix, with the **Motion Control always open** — the full ease graph
+    when keys are selected, the ease bar, anchor and align for layers;
+  - **MOE Animate**: Text (Control's Text page) · Layer presets · Expressions;
+  - **MOE MoGraph**: Layout & Grid;
+  - **MOE Design**: Control's Design and Deliver pages;
+  - **MOE Look**: Control's Look page.
+- **MOE Quick** is its own plugin (the floating pie); whichever plugin holds the shortcut opens it, and without it no
+  plugin takes the shortcut.
+- The full MOE Motion AI is unchanged.
+- NOT run in After Effects yet (mock tests and the web preview only).
+
 ## [1.1.2] — 2026-12-06 — One look for every panel (built on the MOE style)
 
 The owner decided which style suits panels that each do one job:

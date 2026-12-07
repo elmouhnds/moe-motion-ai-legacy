@@ -95,8 +95,8 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
   // MOE Panels edition: every panel can hold the shortcut, one at a time (quickLauncher claim); the full edition as before
   if (EDITION_PANELS || mode === 'panel') require('./quickLauncher').attach(app, cs, { shared: true, who: panel || mode });
   else if (mode !== 'kit') require('./quickLauncher').attach(app, cs);
-  // a one-job panel opens on the page that fits the selection (Animate: text selected → Text)
-  if (mode === 'panel') app.go(require('./ui/panels').startPage(panel, app.state.get().ctx));
+  // a plugin opens on its first tab (Control page or library)
+  if (mode === 'panel') app.go(require('./ui/panels').startPage(panel));
   // v0.99 Claude Test Bridge: back on after a reload the bridge itself was asked for (moe_deploy), never otherwise
   if (mode !== 'kit') {
     try {

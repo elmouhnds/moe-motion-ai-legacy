@@ -445,3 +445,7 @@ Opus (Claude Code on the owner's PC) tests every tile and tool inside After Effe
 - Keyboard shortcut registration (`registerKeyEventsInterest`), panel flyout menu
 - Performance profiling on large comps (1000+ layers)
 - UXP host adapter spike once AE UXP is public (CEP retirement end of 2029)
+
+## MOE plugins (v1.1 – v1.2, branch editions/panels)
+- ✅ One job per panel (1.1.0), MOE identity (1.1.1), one look (1.1.2), one installer per plugin in the Control style (1.2.0).
+- ⏳ After Effects test of every plugin (side session, docs/handoff/reports/PANELS_1.2_TEST.md).

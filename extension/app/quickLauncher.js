@@ -81,8 +81,16 @@ function attach(app, cs, deps = {}) {
   return attachOne(app, cs, deps);
 }
 
+/** v1.2 separate plugins: MOE Quick is its own plugin — without it there is no window to open, so no plugin takes the
+    shortcut (a held key that does nothing). CSInterface.getExtensions lists the installed extensions by id. */
+function quickInstalled(cs) {
+  if (!cs.getExtensions) return true;
+  try { const l = cs.getExtensions([QUICK_ID]); return !Array.isArray(l) || l.some((x) => x && x.id === QUICK_ID); } catch (_) { return true; }
+}
+
 /** Several panels: the one that holds the claim listens; the others check again every CLAIM_MS / 3. */
 function attachShared(app, cs, deps) {
+  if (!quickInstalled(cs)) { app.services.logger.info('quick', 'MOE Quick is not installed: no global shortcut'); return { stop() {}, holds: () => false }; }
   const c = claimer(app.services, deps.who || 'panel', deps.now);
   let mine = null;
   const tick = () => {
@@ -125,4 +133,4 @@ function attachOne(app, cs, deps = {}) {
   return { stop: () => { hk.stop(); onRequest = () => {}; } };
 }
 
-module.exports = { claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };
+module.exports = { quickInstalled, claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };

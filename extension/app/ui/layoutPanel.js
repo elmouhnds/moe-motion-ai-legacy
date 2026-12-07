@@ -1,0 +1,48 @@
+'use strict';
+/**
+ * One MOE plugin drawn in the Control style (v1.2, docs/features/PANELS_EDITION.md — the owner chose Control).
+ * Made only of Control's own parts (layoutControl / layoutControlPages): the selection head, the page tabs, the squares
+ * and the Mix for Motion, a page's hero + squares + its Apply bar for Text / Design / Deliver / Look, and the full
+ * panel's library pages. No second engine: every square is the same tool + args as in the Control style.
+ */
+const { h, icon } = require('./dom');
+const A = require('./actions');
+const studio = require('./studio/sections');
+const PN = require('./panels');
+
+/** The plugin's tabs, in Control's look (icons + names; a dot where the selection fits). */
+function tabs(app, s, P, view) {
+  if (P.tabs.length < 2 && PN.owns(P.id, view)) return null;
+  const kind = A.profile(s.ctx);
+  const fit = require('./layoutControlPages').fitsPage(kind);
+  const foreign = !P.tabs.some(([id]) => id === view);
+  return h('nav', { class: 'cc-pages op-cc-tabs', 'data-key': 'op-tabs', role: 'tablist', 'aria-label': `${P.label} pages` },
+    P.tabs.map(([id, label, ic]) => {
+      const on = id === view, dot = !on && PN.ccPage(id) === fit && P.tabs.length > 1;
+      return h('button', { class: `cc-tab ${on ? 'on' : ''}`, role: 'tab', 'data-key': `op-tab-${id}`, 'aria-selected': String(on), title: dot ? `${label} — fits what you selected` : label, onclick: () => app.go(id) },
+        icon(ic, 'sm'), h('span', {}, label), dot ? h('span', { class: 'ae-dot', 'aria-hidden': 'true' }) : null);
+    }),
+    foreign ? h('button', { class: 'cc-tab on op-foreign', role: 'tab', 'data-key': 'op-tab-foreign', 'aria-selected': 'true', title: `Back to ${P.tabs[0][1]}`, onclick: () => app.go(P.tabs[0][0]) },
+      icon((studio.byId(view) || {}).icon || 'chev', 'sm'), h('span', {}, (studio.byId(view) || {}).label || view.charAt(0).toUpperCase() + view.slice(1)), icon('x', 'xs')) : null);
+}
+
+/** { top, content, bottom, hideCtx } for one plugin and its current view. body(view) draws a full-panel page. */
+function build(app, s, panelId, view, body) {
+  const P = Object.assign({ id: panelId }, PN.PANELS[panelId] || PN.PANELS.motion);
+  const C = require('./layoutControl'), CP = require('./layoutControlPages');
+  if (!s.cc && !build.restored) { build.restored = true; setTimeout(() => C.restoreTune(app), 0); }
+  const kind = A.profile(s.ctx);
+  const page = PN.ccPage(view);
+  const nav = tabs(app, s, P, view);
+  if (page === 'move') {
+    return { hideCtx: !s.hostError, top: null, bottom: C.mixBar(app, s, kind),
+      content: h('div', { class: 'view cc-page', 'data-key': 'cc-page' }, C.selectionHead(app, s, kind), nav, C.moveBody(app, s, kind, { control: P.control, libs: P.libs })) };
+  }
+  if (page) {
+    return { hideCtx: !s.hostError, top: null, bottom: CP.pickBar(app, s, page),
+      content: h('div', { class: `view cc-page p-${page}`, 'data-key': `cc-page-${page}` }, C.selectionHead(app, s, kind), nav, CP.render(app, s, page)) };
+  }
+  return { hideCtx: false, top: nav ? h('div', { class: 'op-cc-top' }, nav) : null, bottom: null, content: body(view) };
+}
+
+module.exports = { build, tabs };

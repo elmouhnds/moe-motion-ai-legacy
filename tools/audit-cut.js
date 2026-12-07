@@ -42,14 +42,14 @@ const WIDTHS = [420, 740];
     }
     await p.close();
   }
-  // v1.1.2 MOE Panels: every panel page at a narrow docked width (one look, no style choice)
+  // v1.2 MOE plugins: every plugin tab at a narrow docked width (Control style, no style choice)
   const PN = require('../extension/app/ui/panels.js');
   let panelScreens = 0;
   for (const [pid, P] of Object.entries(PN.PANELS)) {
     const p = await b.newPage({ viewport: { width: 340, height: 900 } });
     p.on('pageerror', (e) => errs.push(`panel ${pid}: ${e.message}`));
     await p.goto(`http://localhost:5173/?w=320&mode=panel&panel=${pid}`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(500);
-    for (const [v] of P.pages) {
+    for (const [v] of P.tabs) {
       panelScreens++;
       await p.evaluate((v) => window.__app.go(v), v); await p.waitForTimeout(450);
       const found = await p.evaluate(FIND);
