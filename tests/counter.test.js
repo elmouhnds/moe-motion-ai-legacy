@@ -14,7 +14,7 @@ const runExpr = (expr, v) => new Function('effect', `${expr.replace(/\n(moeCount
 const CASES = [
   {}, { decimals: 2 }, { style: 'compact', decimals: 1 }, { style: 'mmss' }, { style: 'hms', decimals: 1 }, { group: 'dot', decimals: 2 },
   { group: 'space' }, { group: 'none', pad: 5 }, { sign: 'both' }, { digits: 'arabic', decimals: 1 }, { currency: 'usd' }, { currency: 'sar' },
-  { currency: 'sarText', digits: 'arabic' }, { currency: 'aed', currencyAt: 'after' }, { currency: 'aedText' }, { currency: 'percent', sign: 'both' },
+  { currency: 'sar', digits: 'arabic', style: 'compact', decimals: 1 }, { currency: 'aed', currencyAt: 'after' }, { style: 'compact', digits: 'arabic' }, { currency: 'percent', sign: 'both' }, { currency: 'percent', digits: 'arabic' },
   { currency: 'eur', mark: 'comma', group: 'dot', decimals: 2 }, { prefix: '+', suffix: ' users' }, { separator: false }
 ];
 const VALUES = [0, 0.4, -0.4, 7, 12.5, 999.5, 1000, 48200, -50000, 123456.789, 999999, 3725.25, 1e9];
@@ -41,15 +41,23 @@ test('the formats read right: grouping, marks, short numbers, time, zeros, sign,
   assert.equal(f(1500.5, { digits: 'arabic', decimals: 1 }), '١٬٥٠٠٫٥', 'Arabic-Indic digits with the Arabic separators');
 });
 
-test('the symbols: $ before; the new riyal and dirham signs (U+20C1, U+20C3) before with a space; ر.س, د.إ and % after', () => {
+test('the riyal and dirham are SIGNS (U+20C1, U+20C3): always left of the value with a space, held left-to-right; no letters', () => {
+  const L = (x) => `\u202A${x}\u202C`;
+  assert.equal(CF.format(1500, { currency: 'sar' }), L('\u20C1\u00A01,500'));
+  assert.equal(CF.format(1500, { currency: 'sar', currencyAt: 'after' }), L('\u20C1\u00A01,500'), 'the rules fix the place: after is ignored');
+  assert.equal(CF.format(2500, { currency: 'aed' }), L('\u20C3\u00A02,500'));
   assert.equal(CF.format(-50000, { currency: 'usd' }), '-$50,000');
-  assert.equal(CF.format(1500, { currency: 'sar' }), '⃁ 1,500');
-  assert.equal(CF.format(2500, { currency: 'aed' }), '⃃ 2,500');
-  assert.equal(CF.format(1500, { currency: 'sarText' }), '1,500 ر.س');
-  assert.equal(CF.format(2500, { currency: 'aedText' }), '2,500 د.إ');
   assert.equal(CF.format(25, { currency: 'percent' }), '25%');
-  assert.equal(CF.format(1500, { currency: 'sar', currencyAt: 'after' }), '1,500 ⃁', 'your place wins over auto');
-  for (const id of ['usd', 'sar', 'sarText', 'aed', 'aedText']) assert.ok(CF.CURRENCIES.some((c) => c[0] === id), id);
+  assert.deepEqual(CF.CURRENCIES.map((c) => c[0]), ['none', 'sar', 'aed', 'usd', 'eur', 'gbp', 'percent'], 'no letter abbreviations');
+  for (const c of CF.CURRENCIES) assert.ok([...c[1]].length <= 1, `${c[0]} is one character`);
+});
+
+test('Arabic digits: Short says ألف · مليون (never K); the percent is ٪; the line stays readable left-to-right with the sign at the left', () => {
+  assert.equal(CF.format(48200, { style: 'compact', decimals: 1, digits: 'arabic' }), '\u202A\u0664\u0668\u066B\u0662\u00A0\u0623\u0644\u0641\u202C');
+  assert.equal(CF.format(2500000, { style: 'compact', decimals: 1, digits: 'arabic' }).includes('\u0645\u0644\u064A\u0648\u0646'), true, 'مليون');
+  assert.equal(CF.format(48200, { style: 'compact', decimals: 1, digits: 'arabic', currency: 'sar' }), '\u202A\u20C1\u00A0\u0664\u0668\u066B\u0662\u00A0\u0623\u0644\u0641\u202C', 'the sign first, then the number and its word');
+  assert.equal(CF.format(25, { currency: 'percent', digits: 'arabic' }), '\u202A\u0662\u0665\u066A\u202C');
+  assert.equal(CF.format(48200, { style: 'compact', decimals: 1 }), '48.2K', 'Latin digits keep K');
 });
 
 test('a counter made before v1.6 (decimals, prefix, suffix, separator) writes the same text as before', () => {
@@ -83,7 +91,7 @@ test('Quick Counter in the mock: the new symbol is written as the real character
   assert.ok((await services.executor.restore(r.checkpointId)).ok);
 });
 
-test('the composer: every setting is a valid Quick Counter arg; the panel shows SAR / AED for a sign its font lacks, and says so', async () => {
+test('the composer: every setting is a valid Quick Counter arg; the riyal shows as its sign, always left, no Place; one big button on the Text page', async () => {
   const { JSDOM } = require('jsdom');
   const dom = new JSDOM('<!doctype html><html><body></body></html>');
   global.window = dom.window; global.document = dom.window.document; global.Node = dom.window.Node;
@@ -101,12 +109,15 @@ test('the composer: every setting is a valid Quick Counter arg; the panel shows 
   const app = { services, env: { mode: 'panel' }, state: createState({ ctx, studio: {}, args: {}, running: null, view: 'counter' }), toast: () => {}, go: () => {}, render: () => {}, scheduleRender: () => {} };
   const el = V.render(app);
   const keys = [...el.querySelectorAll('[data-key]')].map((x) => x.getAttribute('data-key'));
-  for (const k of ['cn-stage', 'ccx-f-cn-from', 'ccx-f-cn-to', 'ccx-b-cn-dur', 'ccx-sw-cn-settle', 'ccx-cn-style-compact', 'cn-sym-sar', 'cn-sym-aed', 'cn-sym-usd', 'cn-sym-sarText', 'cn-bar']) assert.ok(keys.includes(k), k);
-  assert.match(el.textContent, /SAR stands in for the new sign/, 'the stand-in is said, never passed off as the sign');
-  assert.equal(V.shown('⃁ 5'), 'SAR 5');
+  for (const k of ['cn-stage', 'ccx-f-cn-from', 'ccx-f-cn-to', 'ccx-b-cn-dur', 'ccx-sw-cn-settle', 'ccx-cn-style-compact', 'ccx-cn-sym-sar', 'ccx-cn-sym-aed', 'ccx-cn-sym-usd', 'ccx-mod-count', 'ccx-mod-number', 'ccx-mod-symbol', 'cn-bar']) assert.ok(keys.includes(k), k);
+  assert.ok(!keys.includes('ccx-strip-cn-at'), 'no Place for the riyal: its rules fix it on the left');
+  assert.match(el.textContent, /always left · a space/);
+  assert.ok(el.textContent.includes('\u20C1'), 'the sign itself (drawn by the bundled sign font), never letters');
   void noop;
   const CP = require('../extension/app/ui/layoutControlPages');
   const g = CP.groupsFor({ services }, 'text', {}).find((x) => x.id === 'tx-count');
-  assert.deepEqual(g.links, [['counter', 'Number Counter']], 'the Text page opens the counter');
-  assert.ok(require('../extension/app/ui/panels').PANELS.animate.tabs.some(([id]) => id === 'counter'), 'MOE Animate has a Counter tab');
+  assert.equal(g.big[0], 'counter', 'v1.8: one big Counter button on the Text page');
+  assert.ok(!require('../extension/app/ui/panels').PANELS.animate.tabs.some(([id]) => id === 'counter'), 'no Counter tab (the owner: one place)');
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../extension/css/tokens.css'), 'utf8');
+  assert.match(css, /saudi-riyal-sign\.woff2[\s\S]*unicode-range: U\+20C1/); assert.match(css, /uae-dirham-sign\.woff2[\s\S]*unicode-range: U\+20C3/);
 });

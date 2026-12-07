@@ -123,7 +123,7 @@ body { margin: 0; background: var(--pv-bg); color: var(--pv-text); font: 13px/1.
       <div class="pv-lguide" data-for="control"><h2>Control — the default (v${VERSION})</h2><ol>
         <li>Its tabs are every MOE plugin: <b>Entry · Text · Motion · MoGraph · Backgrounds · Design · Styles · Looks · Deliver</b> (<kbd>Ctrl</kbd> <kbd>1</kbd>–<kbd>9</kbd>).</li>
         <li><b>Entry</b>: the stage plays the real keys and the <b>cascade timeline</b> under it. Pick a move, In / Out / <b>In + Out</b>; drag the <b>Duration</b> square, the <b>bars</b> (Delay, Distance, Stagger), turn the <b>dials</b> (Blur, From %, Turn); the chips draw their ease, order and gaps. Widen the panel (<i>Wide</i>) for two columns.</li>
-        <li><b>Text › Count</b> opens the <b>Number Counter</b>: the number counts live; try Short, Arabic digits, the new <b>riyal</b> / <b>dirham</b> signs (SAR / AED stand in where this page's font lacks them), ر.س, د.إ, $.</li>
+        <li><b>Text</b> starts with one big <b>Number Counter</b> button: the number counts live; try Short (ألف with Arabic digits), the new <b>riyal</b> and <b>dirham</b> signs (always left, with a space).</li>
         <li>Try <i>Plugin</i> above: each separate plugin opens on its own job (Animate on Entry, Design on the animated Backgrounds).</li></ol></div>
     </aside>
   </div>

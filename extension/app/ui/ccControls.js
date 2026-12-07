@@ -50,7 +50,7 @@ function knob(key, o) {
 function bar(key, o) {
   const p = Math.max(0, Math.min(1, (o.value - o.min) / (o.max - o.min)));
   const input = number(key, o);
-  const box = h('div', { class: `cc-sq ccx-bar ${o.disabled ? 'off' : ''}`, 'data-key': `ccx-b-${key}`, style: { '--p': `${Math.round(p * 1000) / 10}%` }, title: o.disabled || o.title },
+  const box = h('div', { class: `cc-sq ccx-bar ${o.slim ? 'slim' : ''} ${o.disabled ? 'off' : ''}`, 'data-key': `ccx-b-${key}`, style: { '--p': `${Math.round(p * 1000) / 10}%` }, title: o.disabled || o.title },
     h('span', { class: 'ccx-bar-fill', 'aria-hidden': 'true' }),
     h('span', { class: 'ccx-name' }, o.label, o.sub ? h('span', { class: 'ccx-sub' }, ` · ${o.disabled ? o.disabledShort || o.sub : o.sub}`) : null),
     h('span', { class: 'ccx-num' }, input, o.unit ? h('span', { class: 'ccx-unit', 'aria-hidden': 'true' }, o.unit) : null));
@@ -119,4 +119,21 @@ function text(key, o) {
 /** A chip picture that is a sample of the real output (a word, not a drawing). */
 const samplePic = (txt, cls) => h('span', { class: `ccx-sample ${cls || ''}`, 'aria-hidden': 'true', dir: 'auto' }, txt);
 
-module.exports = { knob, bar, dpad, toggle, drawnChips, curvePic, orderPic, spreadPic, field, text, samplePic, PAD_BOXES };
+/**
+ * v1.8 (the owner: "buttons designed with deep study — size, shape, room, no big gaps"): a STRIP is one control made of
+ * equal cells with hairline dividers (no gaps), each cell a picture + a word; the picked cell is tinted with an accent
+ * underline. o.iconOnly: pictures only (the name is the cell's title and the module header says the picked one).
+ */
+function strip(key, items, cur, onPick, o = {}) {
+  return h('div', { class: `ccx-strip ${o.iconOnly ? 'icons' : ''} ${o.cls || ''}`, role: 'radiogroup', 'aria-label': o.label || key, 'data-key': `ccx-strip-${key}`, style: { '--n': String(items.length) } },
+    items.map(([id, name, pic]) => h('button', { class: 'ccx-cell', role: 'radio', 'aria-checked': String(id === cur), 'aria-label': name, title: o.titleOf ? o.titleOf(id, name) : name, 'data-key': `ccx-${key}-${id}`, disabled: !!o.disabled, onclick: () => onPick(id) },
+      pic || null, o.iconOnly ? null : h('span', { class: 'ccx-cell-t' }, name))));
+}
+/** v1.8: a module — one card: a header (its name, and on the right a value or a small control) and tight rows. */
+function card(id, title, right, kids, cls) {
+  return h('section', { class: `ccx-mod ${cls || ''}`, 'aria-label': title, 'data-key': `ccx-mod-${id}` },
+    h('header', { class: 'ccx-mod-h' }, h('span', { class: 'ccx-mod-t' }, title), right ? h('span', { class: 'ccx-mod-r' }, right) : null),
+    h('div', { class: 'ccx-mod-b' }, kids));
+}
+
+module.exports = { strip, card, knob, bar, dpad, toggle, drawnChips, curvePic, orderPic, spreadPic, field, text, samplePic, PAD_BOXES };

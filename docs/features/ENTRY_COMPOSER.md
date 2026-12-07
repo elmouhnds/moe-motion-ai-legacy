@@ -19,6 +19,17 @@ nothing set twice. Built from Control's own squares (sliders through `scrub.js`)
 A text selection gets one line under the stage: "Animate the words instead → Text" (the Text tab's presets move words or
 lines, Arabic-safe).
 
+## Designed as modules (v1.8 — the owner: "no layer bars in the preview; buttons designed with deep study — place, size,
+shape, room; no big gaps")
+- The stage shows only the layers moving — the stagger reads in them (no layer bars under it).
+- Five modules (`ccControls.card`), 8 px apart, 6 px between rows: **Move** (a strip of six; In · Out · In + Out in the
+  header; a slide's side as a strip of four arrows) · **Feel** (a strip of five drawn curves; the header gives the
+  influences, e.g. "out 12% · in 88%") · **Timing** · **Finish** (slim 32 px rows: name left, value right, the fill is the
+  value; + Fade and Overshoot as two switches) · **Cascade** (Order as seven pictures in one strip, the picked name beside
+  it; Spread as a strip).
+- A strip (`ccControls.strip`) is one control of equal cells, hairline dividers, no gaps; the picked cell is tinted with an
+  accent underline. Heights: 44 (picture + word), 32 (pictures, slim rows, switches), 28 (arrows).
+
 ## Order of the decision (v1.7 — the owner: "re-order by what a motion designer needs; drop Delay and Done")
 **Move** (the six moves; In · Out · In + Out on the same row; a slide's side as four arrows) → **Feel** (the curves) →
 **Timing** (Duration; Stagger only with 2+ layers; Hold only with In + Out) → **Finish** (the move's one number, Blur, +

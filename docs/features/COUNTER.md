@@ -13,10 +13,28 @@ our style, make sure it really works; add symbols like the new riyal sign and th
 | Places 0–4 | decimals | **Decimals** 0–4 (segmented) |
 | 123 · 1.2K · mm:ss · h:m:s · ss.ff | — | **Style**: Number · Short (K M B T, never "1000.0K") · Minutes (m:ss) · Hours (h:mm:ss), decimals carry into seconds |
 | Zeros | — | **Zeros** dial (at least N digits — 007) |
-| $ · % | prefix / suffix text | **Symbol**: $ · the new **Saudi riyal sign** (U+20C1, Unicode 17) · **ر.س** · the new **UAE dirham sign** (U+20C3, Unicode 18) · **د.إ** · € · £ · % — Auto / Before / After, a no-break space where the sign wants one; prefix / suffix stay |
+| $ · % | prefix / suffix text | **Symbol**: the new **Saudi riyal sign** (U+20C1) and **UAE dirham sign** (U+20C3) — always left with a space (v1.8) · $ · € · £ · % — prefix / suffix stay |
 | — | — | **Arabic-Indic digits** ٠–٩ with the Arabic separators ٬ ٫ (ours only) |
 | Linear · Smooth · Settle · Snappy · Expo | ease menu | **Feel** chips that draw their curve + **Settle** switch (a key 4 % past the end, on the same timing) |
 | Switch / Roll digits | — | not yet: a rolling odometer needs one animator per digit — queued, not faked |
+
+## The riyal and dirham signs (v1.8 — the owner, with SAMA's usage rules for the riyal sign)
+- **Signs, never letters**: the Saudi riyal sign is U+20C1 and the UAE dirham sign U+20C3 — one character each. The
+  letter abbreviations (ر.س, د.إ) were removed.
+- **Position**: always to the LEFT of the value, in every language. The counter holds the line left-to-right (LRE … PDF
+  around it) so the sign stays left even in a right-to-left paragraph; the place cannot be changed for these two.
+- **Spacing**: one space (no-break) between the sign and the number.
+- **Proportion, geometry, direction, alignment** come from the font: the sign is a real character of the layer's font —
+  never scaled, rotated, mirrored or drawn. The card warns that the font must have it.
+- **The panel draws them** with two bundled one-glyph fonts in MOE Display: `saudi-riyal-sign.woff2` (from
+  @emran-alhaddad/saudi-riyal-font 1.1.0, SIL OFL 1.1) and `uae-dirham-sign.woff2` (from dirham 1.5.3, MIT) — licences next
+  to them in assets/fonts. Those files can also be installed on Windows if a design needs the sign in a fallback font.
+- **Arabic digits**: Short writes ألف · مليون · مليار · تريليون (never K), the percent is ٪.
+
+## Where
+One big **Number Counter** button at the top of the Text page (MOE Animate › Text, Control › Text) — no tab (the owner:
+one place). The page uses the same modules as the Entry composer: Count (From → To, Duration, Settle, Feel), Number
+(Style, Decimals, Digits, Grouping, Mark, Sign, Zeros), Symbol.
 
 ## How it works
 - `features/quick/counterFormat.js` holds the formatter as ONE ES3 source text (`SRC`). The panel runs it for the

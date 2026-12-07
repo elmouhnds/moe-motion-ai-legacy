@@ -19,7 +19,7 @@
  *   skip     Control page groups another tab already is
  */
 const PANELS = {
-  animate: { label: 'Animate', control: 'full', noMove: true, libs: [], tabs: [['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['counter', 'Counter', 'counter'], ['cc-move', 'Motion', 'easeCurve'], ['animate', 'Presets', 'presets'], ['expressions', 'Expressions', 'expr']] },
+  animate: { label: 'Animate', control: 'full', noMove: true, libs: [], tabs: [['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['cc-move', 'Motion', 'easeCurve'], ['animate', 'Presets', 'presets'], ['expressions', 'Expressions', 'expr']] },
   mograph: { label: 'MoGraph', tabs: [['layout', 'MoGraph', 'grid']] },
   design: { label: 'Design', skip: ['bg'], tabs: [['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Design', 'palette'], ['cc-deliver', 'Deliver', 'gTiktok']] },
   // v1.5 (the owner): Styles and Looks stay separate pages — each grows into kits for several design directions

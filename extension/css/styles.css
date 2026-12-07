@@ -824,3 +824,71 @@
 .en-g-finish .ccx-bar { margin-bottom: 8px; }
 .en-shape { margin-top: 0; }
 .en-g-move .en-moves { margin-bottom: 0; }
+
+/* v1.8 the counter: one strip of signs (characters, never letters); the Text page's big Counter button */
+.cn-syms { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--cc-sq); }
+.cn-sym { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: none; color: var(--text-3); font: 600 10px var(--ui, inherit); cursor: pointer; }
+.cn-sym:first-child { border-left: 0; }
+.cn-sym:hover { color: var(--text); background: var(--bg-hover); }
+.cn-sym.on { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.cn-glyph { font: 700 20px/1.1 var(--display); color: var(--text); }
+.cn-sym.on .cn-glyph { color: var(--accent); }
+.cc-big { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; cursor: pointer; text-align: left; font: inherit; }
+.cc-big:hover { border-color: var(--accent); }
+.cc-big-sample { font: 800 22px/1 var(--display); color: var(--accent); white-space: nowrap; }
+.cc-big-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cc-big-t b { font: 700 13px var(--display); color: var(--text); }
+.cc-big-t span { font-size: 11px; color: var(--text-3); }
+.cc-big-chev .svg-i, .cc-big .cc-big-chev { color: var(--text-3); }
+
+/* ---------- v1.8 Entry, designed as modules (the owner: "deep study of each button's place, size, shape; no big gaps")
+   Rhythm: 8 px between modules, 6 px between rows; one row height per kind — strips 44 (picture + word) / 32 (pictures,
+   arrows), sliders 32, switches 32; corners --r inside a module, --r-lg for the module itself. ---------- */
+.en, .en-l, .en-r { gap: 8px; }
+.ccx-mod { padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--cc-sq); min-width: 0; }
+.ccx-mod-h { display: flex; align-items: center; gap: 8px; min-height: 24px; margin-bottom: 6px; }
+.ccx-mod-t { font: 800 10px var(--ui, inherit); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
+.ccx-mod-r { margin-left: auto; font-size: 11px; color: var(--text-2); white-space: nowrap; }
+.ccx-mod-b { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ccx-strip { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--bg-sunken); }
+.ccx-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 44px; padding: 4px 2px; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: none; color: var(--text-3); font: 600 10px/1.1 var(--ui, inherit); cursor: pointer; }
+.ccx-cell:first-child { border-left: 0; }
+.ccx-cell:hover:not([disabled]) { background: var(--bg-hover); color: var(--text); }
+.ccx-cell[aria-checked="true"] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.ccx-cell[aria-checked="true"] .svg-i, .ccx-cell[aria-checked="true"] .ccx-svg { color: var(--accent); }
+.ccx-cell .svg-i { width: var(--ic-m, 14px); height: var(--ic-m, 14px); }
+.ccx-cell-t { max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+.ccx-cell:focus-visible { outline: none; box-shadow: var(--focus); }
+.ccx-strip.icons .ccx-cell { min-height: 32px; }
+.en-from .ccx-cell { flex-direction: row; gap: 4px; min-height: 28px; }
+.en-moves .ccx-cell .svg-i { width: var(--ic-l, 16px); height: var(--ic-l, 16px); }
+.ccx-bar.slim { min-height: 32px; padding: 0 10px; border-radius: var(--r); background: var(--bg-sunken); }
+.ccx-bar.slim .ccx-name { font-size: 11px; }
+.ccx-bar.slim .ccx-val { font-size: 14px; }
+.en-switches { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.en-switches .ccx-switch { min-height: 32px; border-radius: var(--r); background: var(--bg-sunken); }
+.en-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.en-row-k { display: flex; flex-direction: column; gap: 1px; font-size: 10px; color: var(--text-3); }
+.en-row-k b { font: 600 11px var(--ui, inherit); color: var(--text); }
+.en-stage .en-canvas { height: 168px; }
+.app.roomy .en-stage .en-canvas { height: 248px; }
+.en-stage-cap { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 10px 8px; }
+.en-stage-cap b { font-size: 12px; min-width: 0; }
+.en-stage-cap span { font-size: 10px; white-space: nowrap; }
+.en-g-move .en-life { margin-left: 0; }
+.ccx-mod-h .en-life { width: auto; flex: none; }
+.ccx-mod-h .en-life .cc-segb { flex: none; height: var(--h-s); padding: 0 8px; font-size: 11px; white-space: nowrap; }
+/* v1.8 the counter in the same modules */
+.cn-pair { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 6px; }
+.cn-cap { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 10px; color: var(--text-3); }
+.cn-small .ccx-cell { min-height: 28px; font-size: 11px; }
+.ccx-cell .ccx-sample { font: 700 12px/1.1 var(--display); color: var(--text); }
+.ccx-cell[aria-checked="true"] .ccx-sample { color: var(--accent); }
+.ccx-strip.icons .ccx-cell .ccx-sample { font-size: 13px; }
+.cn-syms .ccx-cell { min-height: 48px; }
+.cn-time { margin-top: 0; }
+.cn-time .ccx-switch { min-height: 32px; border-radius: var(--r); background: var(--bg-sunken); }
+.cn .ccx-field { min-height: 48px; border-radius: var(--r); background: var(--bg-sunken); }
+.cn-range { gap: 6px; }
+.cn-syms .ccx-cell { padding: 4px 0; }
+.cn-syms .ccx-cell-t { overflow-wrap: normal; word-break: keep-all; font-size: 10px; letter-spacing: -0.01em; }

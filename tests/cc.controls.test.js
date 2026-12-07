@@ -70,7 +70,7 @@ test('a switch says its state; a disabled one says why', () => {
   assert.equal(no.getAttribute('aria-checked'), 'false'); assert.equal(no.title, 'A fade has nothing to overshoot');
 });
 
-test('the Entry composer uses each shape for its job (bars for time and distance, dials for size / turn / blur) in the order of the decision', async () => {
+test('the Entry composer: modules in the order of the decision — strips for choices, slim rows for numbers, switches for on / off', async () => {
   const { createTestServices } = require('./helpers/harness');
   const { createState } = require('../extension/app/ui/state');
   const { services } = await createTestServices(require('../dev/preview-fixture.js'));
@@ -80,13 +80,25 @@ test('the Entry composer uses each shape for its job (bars for time and distance
   const keys = (el) => [...el.querySelectorAll('[data-key]')].map((x) => x.getAttribute('data-key'));
   services.store.set(EC.KEY, { move: 'slide', life: 'both' });
   let k = keys(EC.render(app, app.state.get()));
-  // v1.7 (the owner): in the order of the decision; no Delay, no Done
-  for (const want of ['en-g-move', 'en-from-R', 'en-g-feel', 'ccx-feel-snappy', 'en-g-time', 'ccx-b-en-dur', 'ccx-b-en-stag', 'ccx-b-en-hold', 'en-g-finish', 'ccx-b-en-amt', 'ccx-k-en-blur', 'ccx-sw-en-fade', 'en-g-cascade', 'ccx-order-edges', 'ccx-spread-slowDown']) assert.ok(k.includes(want), want);
+  // v1.7 (the owner): in the order of the decision; no Delay, no Done. v1.8: modules, strips, slim rows
+  for (const want of ['ccx-mod-move', 'ccx-strip-mv', 'ccx-mv-rise', 'ccx-from-R', 'ccx-mod-feel', 'ccx-feel-snappy', 'ccx-mod-time', 'ccx-b-en-dur', 'ccx-b-en-stag', 'ccx-b-en-hold', 'ccx-mod-finish', 'ccx-b-en-amt', 'ccx-b-en-blur', 'ccx-sw-en-fade', 'ccx-mod-cascade', 'ccx-order-edges', 'ccx-spread-slowDown']) assert.ok(k.includes(want), want);
   for (const gone of ['ccx-b-en-delay', 'en-done']) assert.ok(!k.includes(gone), `${gone} is gone`);
-  const order = ['en-g-move', 'en-g-feel', 'en-g-time', 'en-g-finish', 'en-g-cascade'].map((x) => k.indexOf(x));
+  const order = ['ccx-mod-move', 'ccx-mod-feel', 'ccx-mod-time', 'ccx-mod-finish', 'ccx-mod-cascade'].map((x) => k.indexOf(x));
   assert.deepEqual(order.slice().sort((a2, b2) => a2 - b2), order, 'Move → Feel → Timing → Finish → Cascade');
   services.store.set(EC.KEY, { move: 'spin', life: 'in' });
   k = keys(EC.render(app, app.state.get()));
-  assert.ok(k.includes('ccx-k-en-amt'), 'a turn is a dial'); assert.ok(!k.includes('en-from-row'), 'no side when it does not slide');
+  assert.ok(k.includes('ccx-b-en-amt'), 'the turn is a slim row like every number'); assert.ok(!k.includes('ccx-strip-from'), 'no side when it does not slide');
   assert.ok(!k.includes('ccx-b-en-hold'), 'In only: no Hold');
+});
+
+test('v1.8 a strip is one control of equal cells: one picked, each named, a click picks', () => {
+  let got = null;
+  const el = X.strip('t', [['a', 'Alpha', null], ['b', 'Beta', null], ['c', 'Gamma', null]], 'b', (v) => { got = v; }, { label: 'Test' });
+  const cells = [...el.querySelectorAll('[role="radio"]')];
+  assert.equal(cells.length, 3); assert.equal(el.style.getPropertyValue('--n'), '3');
+  assert.deepEqual(cells.map((c) => c.getAttribute('aria-checked')), ['false', 'true', 'false']);
+  assert.ok(cells.every((c) => c.getAttribute('aria-label')), 'every cell is named, pictures-only ones too');
+  cells[2].click(); assert.equal(got, 'c');
+  const card = X.card('m', 'Move', 'right', [el]);
+  assert.equal(card.querySelector('.ccx-mod-t').textContent, 'Move'); assert.ok(card.querySelector('.ccx-mod-b [data-key="ccx-strip-t"]'));
 });

@@ -65,10 +65,10 @@ function rawGroups(app, page, s) {
     const kind = (s.ccText && s.ccText.kind) || 'in';
     const presets = (app.services.textLibrary ? app.services.textLibrary.all() : []).filter((p) => !p.previewOnly && p.kind === kind);
     return [
+      // v1.6: the counter has its own composer (views/counter.js); v1.8 (the owner): ONE big button, first on the page, no tab
+      { id: 'tx-count', label: 'Count', big: ['counter', 'Number Counter', 'From → to · K / ألف · the riyal and dirham signs · Arabic digits'] },
       { id: 'tx', label: kind === 'in' ? 'Text in' : 'Text out', switcher: 'text', items: presets.slice(0, 12).map(textItem), more: 'text' },
-      { id: 'tx-add', label: 'Add', items: ['typewriter'].map(quickItem).filter(Boolean), small: true },
-      // v1.6: the counter has its own composer (views/counter.js) — one click opens it
-      { id: 'tx-count', label: 'Count', links: [['counter', 'Number Counter']] }
+      { id: 'tx-add', label: 'Add', items: ['typewriter'].map(quickItem).filter(Boolean), small: true }
     ];
   }
   if (page === 'design') {
@@ -169,6 +169,14 @@ function linkSquare(app, id, label) {
   return h('button', { class: 'cc-sq cc-link', 'data-key': `cc-ln-${id}`, title: `Open ${label}`, onclick: () => app.go(id) }, icon(sec ? sec.icon : ({ counter: 'counter' })[id] || 'chev', ''), h('span', {}, label), icon('chev', 'xs cc-link-chev'));
 }
 
+/** v1.8: a page's one big way into its own composer (the Number Counter): a sample of what it makes, its name, what it does. */
+function bigLink(app, [id, label, sub]) {
+  const sample = id === 'counter' ? require('../../features/quick/counterFormat').format(50000, { currency: 'sar' }) : '';
+  return h('button', { class: 'cc-sq cc-big', 'data-key': `cc-big-${id}`, title: `Open ${label}`, onclick: () => app.go(id) },
+    sample ? h('span', { class: 'cc-big-sample', 'aria-hidden': 'true' }, sample) : null,
+    h('span', { class: 'cc-big-t' }, h('b', {}, label), h('span', {}, sub)), icon('chev', 'sm cc-big-chev'));
+}
+
 /** The hero: the picked item, big, with its name. */
 function hero(app, s, page, it) {
   if (!it) return null;
@@ -186,7 +194,8 @@ function render(app, s, page, o) {
     h('div', { class: 'cc-cap cc-cap-row' }, h('span', {}, g.label),
       g.switcher === 'text' ? h('div', { class: 'cc-seg cc-seg-mini', role: 'radiogroup', 'aria-label': 'In or out' }, [['in', 'In'], ['out', 'Out']].map(([id, l]) => h('button', { class: 'cc-segb', role: 'radio', 'data-key': `cc-tk-${id}`, 'aria-checked': String(((s.ccText && s.ccText.kind) || 'in') === id), onclick: () => app.state.set({ ccText: { kind: id } }) }, l))) : null,
       g.more ? h('button', { class: 'cc-more', 'data-key': `cc-more-${g.id}`, title: `All in ${(studio.byId(g.more) || {}).label || g.more}`, onclick: () => app.go(g.more) }, 'All', icon('chev', 'xs')) : null),
-    g.links ? h('div', { class: 'cc-links' }, g.links.map(([id, label]) => linkSquare(app, id, label)))
+    g.big ? bigLink(app, g.big)
+      : g.links ? h('div', { class: 'cc-links' }, g.links.map(([id, label]) => linkSquare(app, id, label)))
       : g.strips ? h('div', { class: 'cc-strips' }, g.items.map((x) => stripSquare(app, s, page, x, it && it.key === x.key)))
         : h('div', { class: `cc-items ${g.small ? 'small' : ''}` }, g.items.map((x) => itemSquare(app, s, page, x, it && it.key === x.key, g)))))];
 }

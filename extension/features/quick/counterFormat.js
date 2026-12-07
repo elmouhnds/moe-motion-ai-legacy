@@ -11,9 +11,10 @@
  *   group    comma 1,000 · dot 1.000 · space 1 000 · none 1000        mark   dot 0.5 · comma 0,5
  *   sign     minus (−5 / 5) · both (−5 / +5)                           pad    zeros to at least N integer digits
  *   digits   latin 0–9 · arabic ٠–٩ (Arabic-Indic, with the Arabic separators ٬ ٫)
- *   currency none · usd $ · sar ⃁ (Saudi riyal sign, U+20C1, Unicode 17) · sarText ر.س · aed ⃃ (UAE dirham sign,
- *            U+20C3, Unicode 18) · aedText د.إ · eur € · gbp £ · percent %
- *   at       auto (signs before, Arabic abbreviations and % after) · before · after
+ *   currency none · sar ⃁ (Saudi riyal sign, U+20C1, Unicode 17) · aed ⃃ (UAE dirham sign, U+20C3, Unicode 18) · usd $
+ *            · eur € · gbp £ · percent % (٪ with Arabic digits) — v1.8: the riyal and dirham are signs, always left + space
+ *   at       auto (signs before, % after) · before · after — ignored for the riyal and dirham (their rules fix it)
+ *   short    K M B T — with Arabic digits: ألف · مليون · مليار · تريليون
  * The new riyal and dirham signs need a font that has them — the tool's card says so (a missing glyph is a box in AE).
  */
 
@@ -26,7 +27,7 @@ function moeCountFmt(v, o) {
   function grp(x) { var g = o.group, out = '', n = 0, k; if (!g) return x; for (k = x.length - 1; k >= 0; k--) { out = x.charAt(k) + out; n++; if (n % 3 === 0 && k > 0) out = g + out; } return out; }
   function fix(x, d) { var f = x.toFixed(d).split('.'); while (f[0].length < o.pad) f[0] = '0' + f[0]; return grp(f[0]) + (f.length > 1 ? o.mark + f[1] : ''); }
   function two(x) { return x < 10 ? '0' + x : String(x); }
-  if (o.style === 'compact') { u = ['', 'K', 'M', 'B', 'T']; i = 0; while (a >= 999.5 && i < 4) { a = a / 1000; i++; } s = fix(a, o.dec) + u[i]; }
+  if (o.style === 'compact') { u = o.arabic ? ['', '\u00A0\u0623\u0644\u0641', '\u00A0\u0645\u0644\u064A\u0648\u0646', '\u00A0\u0645\u0644\u064A\u0627\u0631', '\u00A0\u062A\u0631\u064A\u0644\u064A\u0648\u0646'] : ['', 'K', 'M', 'B', 'T']; i = 0; while (a >= 999.5 && i < 4) { a = a / 1000; i++; } s = fix(a, o.dec) + u[i]; }
   else if (o.style === 'mmss' || o.style === 'hms') {
     t = o.dec > 0 ? a : Math.floor(a + 1e-9); h = Math.floor(t / 3600); m = Math.floor((t - h * 3600) / 60); sec = t - h * 3600 - m * 60;
     ss = sec.toFixed(o.dec); if (Number(ss) < 10) ss = '0' + ss; ss = ss.replace('.', o.mark);
@@ -35,7 +36,8 @@ function moeCountFmt(v, o) {
   if (o.arabic) { r = ''; for (i = 0; i < s.length; i++) { c = s.charCodeAt(i); r += c >= 48 && c <= 57 ? String.fromCharCode(1632 + c - 48) : s.charAt(i); } s = r; }
   zero = Number(a.toFixed(o.dec)) === 0; sg = neg && !zero ? '-' : (o.plus && v > 0 && !zero ? '+' : '');
   if (o.sym) s = o.symAt === 'after' ? s + o.gap + o.sym : o.sym + o.gap + s;
-  return sg + o.prefix + s + o.suffix;
+  s = sg + o.prefix + s + o.suffix;
+  return o.ltr ? '\u202A' + s + '\u202C' : s;
 }
 /* eslint-enable no-var, prefer-template, one-var */
 const SRC = moeCountFmt.toString();
@@ -43,17 +45,19 @@ const SRC = moeCountFmt.toString();
 const STYLES = ['number', 'compact', 'mmss', 'hms'];
 const GROUPS = { comma: ',', dot: '.', space: ' ', none: '' };
 const MARKS = { dot: '.', comma: ',' };
-/** Symbols: [id, the text, where it goes when "auto", a space between, label, needs a new font]. */
+/**
+ * Symbols: [id, the character, where it goes when "auto", a space between, label, needs a new font, place is fixed].
+ * v1.8 (the owner, with SAMA's usage rules for the riyal sign): the riyal and dirham are SIGNS — one character each,
+ * never letters (ر.س / د.إ were removed) — always LEFT of the value in every language, with a space between them.
+ */
 const CURRENCIES = [
-  ['none', '', 'before', false, 'None', false],
-  ['usd', '$', 'before', false, 'Dollar', false],
-  ['sar', '⃁', 'before', true, 'Riyal sign', true],
-  ['sarText', 'ر.س', 'after', true, 'Riyal (ر.س)', false],
-  ['aed', '⃃', 'before', true, 'Dirham sign', true],
-  ['aedText', 'د.إ', 'after', true, 'Dirham (د.إ)', false],
-  ['eur', '€', 'before', false, 'Euro', false],
-  ['gbp', '£', 'before', false, 'Pound', false],
-  ['percent', '%', 'after', false, 'Percent', false]
+  ['none', '', 'before', false, 'None', false, false],
+  ['sar', '\u20C1', 'before', true, 'Riyal', true, true],
+  ['aed', '\u20C3', 'before', true, 'Dirham', true, true],
+  ['usd', '$', 'before', false, 'Dollar', false, false],
+  ['eur', '\u20AC', 'before', false, 'Euro', false, false],
+  ['gbp', '\u00A3', 'before', false, 'Pound', false, false],
+  ['percent', '%', 'after', false, 'Percent', false, false]
 ];
 const currency = (id) => CURRENCIES.find((c) => c[0] === id) || CURRENCIES[0];
 
@@ -72,7 +76,10 @@ function optionsOf(a) {
     style: STYLES.includes(a.style) ? a.style : 'number', dec: Math.max(0, Math.min(6, a.decimals | 0)),
     group: g, mark, pad: Math.max(0, Math.min(12, a.pad | 0)),
     plus: a.sign === 'both', arabic,
-    sym: c[1], symAt: a.currencyAt === 'before' || a.currencyAt === 'after' ? a.currencyAt : c[2], gap: c[1] && c[3] ? ' ' : '',
+    sym: arabic && c[0] === 'percent' ? '\u066A' : c[1], symAt: c[6] ? 'before' : a.currencyAt === 'before' || a.currencyAt === 'after' ? a.currencyAt : c[2], gap: c[1] && c[3] ? '\u00A0' : '',
+    // a fixed-left sign, or Arabic text, is held left-to-right (LRE … PDF) so the sign stays LEFT of the value even in a
+    // right-to-left paragraph, while the Arabic number and its word keep their own order inside
+    ltr: !!(c[6] || (arabic && (a.style === 'compact' || c[1]))),
     prefix: String(a.prefix || ''), suffix: String(a.suffix || '')
   };
 }

@@ -18,26 +18,8 @@ const TOOL = 'quick.counter';
 const DEFAULTS = { from: 0, to: 50000, duration: 2, decimals: 0, prefix: '', suffix: '', ease: 'smooth', settle: false,
   style: 'number', group: 'comma', mark: 'dot', sign: 'minus', pad: 0, digits: 'latin', currency: 'none', currencyAt: 'auto' };
 const FEELS = [['linear', 'Linear'], ['smooth', 'Smooth'], ['gentle', 'Gentle'], ['snappy', 'Snappy'], ['expo', 'Expo']];
-/**
- * The new official signs (riyal U+20C1, Unicode 17 · dirham U+20C3, Unicode 18) are not in the panel's fonts yet, so the
- * panel cannot draw them: it shows the ISO code in their place and SAYS so (a labelled stand-in — LIVE_PREVIEW rule).
- * After Effects gets the real character; the tool's card asks for a font that has it.
- */
-const STAND_IN = { '\u20C1': 'SAR', '\u20C3': 'AED' };
-const drawable = {};
-function canDraw(ch) {
-  if (ch in drawable) return drawable[ch];
-  let ok = false;
-  try {
-    const c = document.createElement('canvas').getContext('2d');
-    if (c) { c.font = '32px sans-serif'; const w = c.measureText(ch).width, none = c.measureText('\u0378').width; ok = w > 0 && Math.abs(w - none) > 0.5; }
-  } catch (_) { ok = false; }
-  drawable[ch] = ok;
-  return ok;
-}
-/** The text to draw in the panel: the real one, or the stand-in code where the panel has no glyph. */
-const shown = (txt) => Object.keys(STAND_IN).reduce((t, ch) => (t.includes(ch) && !canDraw(ch) ? t.split(ch).join(STAND_IN[ch]) : t), txt);
-const standsIn = (a) => { const g = CF.currency(a.currency)[1]; return !!(STAND_IN[g] && !canDraw(g)); };
+/** v1.8: the riyal and dirham signs are drawn by the bundled sign fonts (css/tokens.css, MOE Display) — no stand-in. */
+const shown = (txt) => txt;
 
 function argsOf(app) {
   let saved = null;
@@ -74,50 +56,54 @@ function stage(a) {
   });
   return h('div', { class: 'cc-sq en-stage cn-stage', 'data-key': 'cn-stage' }, cv,
     h('div', { class: 'en-stage-cap' }, h('b', { dir: 'auto' }, shown(`${CF.format(a.from, a)} → ${CF.format(a.to, a)}`)),
-      h('span', {}, standsIn(a) ? `${CF.currency(a.currency)[4]}: ${STAND_IN[CF.currency(a.currency)[1]]} stands in for the new sign this panel's font lacks — After Effects gets the real sign` : `${a.duration} s${a.settle ? ' · settles' : ''} · the text After Effects will show`)));
+      h('span', {}, `${a.duration} s${a.settle ? ' · settles' : ''} · the text After Effects will show`)));
 }
 
-const seg = (key, label, items, cur, onPick) => h('div', { class: 'ccx-row', 'data-key': `cn-row-${key}` }, h('span', { class: 'ccx-k' }, label),
-  h('div', { class: 'cc-seg cn-seg', role: 'radiogroup', 'aria-label': label }, items.map(([id, name]) => h('button', { class: 'cc-segb', role: 'radio', 'aria-checked': String(id === cur), 'data-key': `cn-${key}-${id}`, onclick: () => onPick(id) }, name))));
-
+/**
+ * v1.8: the same design as the Entry composer (the owner: one studied design, not a page of loose buttons) — MODULES
+ * (ccControls.card) on an 8 px rhythm; choices are STRIPS whose cells show their own output; numbers are slim rows.
+ */
 function render(app) {
   const a = argsOf(app);
   const s = app.state.get();
   const with_ = (patch) => Object.assign({}, a, patch);
-  const sample = (v, patch) => X.samplePic(CF.format(v, with_(patch)));
-  const styleSample = { number: 1234.5, compact: 48200, mmss: 125, hms: 3725 };
+  const plain = { currency: 'none', prefix: '', suffix: '', pad: 0, sign: 'minus' };
+  const sample = (v, patch) => X.samplePic(CF.format(v, with_(Object.assign({}, plain, patch))));
   const cur = CF.currency(a.currency);
+  const strip = (key, items, val, pick, o) => X.strip(key, items, val, pick, o);
+  const count = X.card('count', 'Count', null, [
+    h('div', { class: 'cn-range' },
+      X.field('cn-from', { label: 'From', value: a.from, step: 1, min: -1e9, max: 1e9, commit: (v) => set(app, { from: v }) }),
+      h('span', { class: 'cn-arrow', 'aria-hidden': 'true' }, icon('chev', 'sm')),
+      X.field('cn-to', { label: 'To', value: a.to, step: 1, min: -1e9, max: 1e9, commit: (v) => set(app, { to: v }) })),
+    h('div', { class: 'cn-time' },
+      X.bar('cn-dur', { slim: true, label: 'Duration', unit: 's', value: a.duration, min: 0.1, max: 10, step: 0.05, reset: DEFAULTS.duration, title: 'How long it counts', commit: (v) => set(app, { duration: v }) }),
+      X.toggle('cn-settle', 'Settle', a.settle, () => set(app, { settle: !a.settle }), 'Goes a little past the end number and settles back')),
+    strip('cn-feel', FEELS.map(([id, label]) => [id, label, X.curvePic(id)]), a.ease, (v) => set(app, { ease: v }), { label: 'Feel' })
+  ], 'cn-g-count');
+  const number = X.card('number', 'Number', null, [
+    strip('cn-style', ['number', 'compact', 'mmss', 'hms'].map((id) => [id, { number: 'Number', compact: 'Short', mmss: 'Minutes', hms: 'Hours' }[id], sample({ number: 1234.5, compact: 48200, mmss: 125, hms: 3725 }[id], { style: id })]), a.style, (v) => set(app, { style: v, decimals: v === 'compact' && !a.decimals ? 1 : a.decimals }), { label: 'Style' }),
+    h('div', { class: 'cn-pair' },
+      h('div', { class: 'cn-cap' }, 'Decimals', strip('cn-dec', [0, 1, 2, 3, 4].map((d) => [d, String(d), null]), a.decimals, (v) => set(app, { decimals: v }), { label: 'Decimals', cls: 'cn-small' })),
+      h('div', { class: 'cn-cap' }, 'Digits', strip('cn-digits', ['latin', 'arabic'].map((id) => [id, id === 'latin' ? 'Latin' : 'Arabic', sample(123, { digits: id, style: 'number', decimals: 0 })]), a.digits, (v) => set(app, { digits: v }), { label: 'Digits', iconOnly: true }))),
+    strip('cn-group', ['comma', 'dot', 'space', 'none'].map((id) => [id, { comma: 'Comma', dot: 'Dot', space: 'Space', none: 'None' }[id], sample(1234567, { group: id, style: 'number', decimals: 0 })]), a.group, (v) => set(app, { group: v, separator: v !== 'none' }), { label: 'Grouping' }),
+    h('div', { class: 'cn-pair' },
+      h('div', { class: 'cn-cap' }, 'Mark', strip('cn-mark', ['dot', 'comma'].map((id) => [id, id === 'dot' ? 'Point' : 'Comma', sample(0.5, { mark: id, decimals: 1, style: 'number', group: 'none' })]), a.mark, (v) => set(app, { mark: v }), { label: 'Mark', iconOnly: true })),
+      h('div', { class: 'cn-cap' }, 'Sign', strip('cn-sign', ['minus', 'both'].map((id) => [id, id === 'minus' ? 'Minus only' : 'Plus too', sample(25, { sign: id, style: 'number', decimals: 0 })]), a.sign, (v) => set(app, { sign: v }), { label: 'Sign', iconOnly: true }))),
+    X.bar('cn-pad', { slim: true, label: 'Zeros', unit: '', value: a.pad, min: 0, max: 6, step: 1, reset: 0, sub: a.pad ? CF.format(7, with_({ style: 'number', decimals: 0, currency: 'none', prefix: '', suffix: '', group: 'none' })) : 'off', title: 'At least this many digits (007)', commit: (v) => set(app, { pad: v }) })
+  ], 'cn-g-number');
+  // v1.8 (the owner + SAMA's rules): signs, never letters; the riyal and dirham always left of the value with a space
+  const symbol = X.card('symbol', 'Symbol', cur[6] ? h('span', { title: 'The official usage rules: the sign always on the left of the value, in every language, with a space; never letters' }, 'always left · a space') : null, [
+    strip('cn-sym', CF.CURRENCIES.map(([id, glyph, , , label]) => [id, label, h('span', { class: 'cn-glyph' }, glyph || '—')]), a.currency, (v) => set(app, { currency: v }), { label: 'Symbol', cls: 'cn-syms' }),
+    a.currency !== 'none' && !cur[6] ? strip('cn-at', [['auto', 'Auto', null], ['before', 'Before', null], ['after', 'After', null]], a.currencyAt, (v) => set(app, { currencyAt: v }), { label: 'Place', cls: 'cn-small' }) : null,
+    h('div', { class: 'cn-two' },
+      X.text('cn-prefix', { label: 'Before', value: a.prefix, placeholder: 'e.g. +', commit: (v) => set(app, { prefix: v }) }),
+      X.text('cn-suffix', { label: 'After', value: a.suffix, placeholder: 'e.g. users', commit: (v) => set(app, { suffix: v }) }))
+  ], 'cn-g-symbol');
   return h('div', { class: 'view cn', 'data-key': 'cn' },
     h('div', { class: 'en' },
-      h('div', { class: 'en-l' },
-        stage(a),
-        h('section', { class: 'cc-group', 'aria-label': 'Count', 'data-key': 'cn-g-count' }, h('div', { class: 'cc-cap' }, 'Count'),
-          h('div', { class: 'cn-range' },
-            X.field('cn-from', { label: 'From', value: a.from, step: 1, min: -1e9, max: 1e9, commit: (v) => set(app, { from: v }) }),
-            h('span', { class: 'cn-arrow', 'aria-hidden': 'true' }, icon('chev', 'sm')),
-            X.field('cn-to', { label: 'To', value: a.to, step: 1, min: -1e9, max: 1e9, commit: (v) => set(app, { to: v }) })),
-          h('div', { class: 'cn-time' },
-            X.bar('cn-dur', { label: 'Duration', unit: 's', value: a.duration, min: 0.1, max: 10, step: 0.05, reset: DEFAULTS.duration, title: 'How long it counts', commit: (v) => set(app, { duration: v }) }),
-            X.toggle('cn-settle', 'Settle', a.settle, () => set(app, { settle: !a.settle }), 'Goes a little past the end number and settles back')),
-          X.drawnChips('cn-feel', 'Feel', FEELS.map(([id, label]) => [id, label, X.curvePic(id)]), a.ease, (v) => set(app, { ease: v })))),
-      h('div', { class: 'en-r' },
-        h('section', { class: 'cc-group', 'aria-label': 'Number', 'data-key': 'cn-g-number' }, h('div', { class: 'cc-cap' }, 'Number'),
-          X.drawnChips('cn-style', 'Style', ['number', 'compact', 'mmss', 'hms'].map((id) => [id, { number: 'Number', compact: 'Short', mmss: 'Minutes', hms: 'Hours' }[id], sample(styleSample[id], { style: id, currency: 'none', prefix: '', suffix: '' })]), a.style, (v) => set(app, { style: v, decimals: v === 'compact' && !a.decimals ? 1 : a.decimals })),
-          seg('dec', 'Decimals', [0, 1, 2, 3, 4].map((d) => [d, String(d)]), a.decimals, (v) => set(app, { decimals: v })),
-          X.drawnChips('cn-group', 'Grouping', ['comma', 'dot', 'space', 'none'].map((id) => [id, { comma: 'Comma', dot: 'Dot', space: 'Space', none: 'None' }[id], sample(1234567, { group: id, style: 'number', decimals: 0, currency: 'none', prefix: '', suffix: '', pad: 0, sign: 'minus' })]), a.group, (v) => set(app, { group: v, separator: v !== 'none' })),
-          X.drawnChips('cn-mark', 'Mark', ['dot', 'comma'].map((id) => [id, id === 'dot' ? 'Point' : 'Comma', sample(0.5, { mark: id, decimals: 1, style: 'number', currency: 'none', prefix: '', suffix: '', pad: 0, group: 'none' })]), a.mark, (v) => set(app, { mark: v })),
-          h('div', { class: 'cn-two' },
-            X.drawnChips('cn-sign', 'Sign', ['minus', 'both'].map((id) => [id, id === 'minus' ? 'Minus only' : 'Plus too', sample(25, { sign: id, style: 'number', decimals: 0, currency: 'none', prefix: '', suffix: '', pad: 0 })]), a.sign, (v) => set(app, { sign: v })),
-            X.knob('cn-pad', { label: 'Zeros', unit: '', value: a.pad, min: 0, max: 6, step: 1, reset: 0, sub: a.pad ? `${CF.format(7, with_({ style: 'number', decimals: 0, currency: 'none', prefix: '', suffix: '', group: 'none' }))}` : 'off', title: 'At least this many digits (007)', commit: (v) => set(app, { pad: v }) })),
-          X.drawnChips('cn-digits', 'Digits', ['latin', 'arabic'].map((id) => [id, id === 'latin' ? 'Latin' : 'Arabic', sample(123, { digits: id, style: 'number', decimals: 0, currency: 'none', prefix: '', suffix: '', pad: 0 })]), a.digits, (v) => set(app, { digits: v }))),
-        h('section', { class: 'cc-group', 'aria-label': 'Symbol', 'data-key': 'cn-g-symbol' }, h('div', { class: 'cc-cap cc-cap-row' }, h('span', {}, 'Symbol'), cur[5] ? h('span', { class: 'en-note', title: 'A font without the new sign shows a box in After Effects' }, 'needs a font with the new sign') : null),
-          h('div', { class: 'cn-syms', role: 'radiogroup', 'aria-label': 'Symbol' }, CF.CURRENCIES.map(([id, glyph, , , label, fresh]) => h('button', {
-            class: `cc-sq cn-sym ${id === a.currency ? 'on' : ''}`, role: 'radio', 'aria-checked': String(id === a.currency), 'data-key': `cn-sym-${id}`, title: `${label}${fresh ? ' — the new official sign (needs a font that has it)' : ''}`, onclick: () => set(app, { currency: id })
-          }, STAND_IN[glyph] && !canDraw(glyph) ? h('span', { class: 'cn-glyph cn-code' }, STAND_IN[glyph], h('i', {}, 'new')) : h('span', { class: 'cn-glyph', dir: 'auto' }, glyph || '—'), h('span', {}, label)))),
-          a.currency !== 'none' ? seg('at', 'Place', [['auto', 'Auto'], ['before', 'Before'], ['after', 'After']], a.currencyAt, (v) => set(app, { currencyAt: v })) : null,
-          h('div', { class: 'cn-two' },
-            X.text('cn-prefix', { label: 'Before', value: a.prefix, placeholder: 'e.g. +', commit: (v) => set(app, { prefix: v }) }),
-            X.text('cn-suffix', { label: 'After', value: a.suffix, placeholder: 'e.g. users', commit: (v) => set(app, { suffix: v }) }))))),
+      h('div', { class: 'en-l' }, stage(a), count),
+      h('div', { class: 'en-r' }, number, symbol)),
     bar(app, s, a));
 }
 
@@ -139,4 +125,4 @@ function bar(app, s, a) {
       icon('play', 'sm'), 'Count')));
 }
 
-module.exports = { render, argsOf, keysOf, shown, STAND_IN, DEFAULTS, KEY };
+module.exports = { render, argsOf, keysOf, shown, DEFAULTS, KEY };

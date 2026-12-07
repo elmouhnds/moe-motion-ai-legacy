@@ -2,6 +2,20 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.8.0] — 2026-12-07 — Entry designed as modules; the riyal and dirham as true signs
+
+The owner: "the counter must follow the sign's rules — signs not letters, left with the right spacing; Arabic short is
+ألف; the Counter tab becomes a big button on the Text page; Entry: no layer bars in the preview, and buttons designed with
+deep study — place, size, shape, room, no big gaps".
+- **Entry**: five modules (Move · Feel · Timing · Finish · Cascade) on an 8 px rhythm; choices are strips of equal cells
+  (moves, arrows, drawn curves, order pictures, spread), numbers are slim 32 px rows, + Fade / Overshoot are switches;
+  the preview shows only the layers moving (no layer bars).
+- **Counter**: the riyal (U+20C1) and dirham (U+20C3) are signs only — always left of the value with a space, held
+  left-to-right; the letter options are gone; Arabic Short says ألف / مليون / مليار, the percent is ٪; the panel draws the
+  signs with two bundled one-glyph fonts (OFL / MIT). The Counter page uses the same modules as Entry.
+- **One big Number Counter button** at the top of the Text page; the Counter tab is gone.
+- NOT run in After Effects yet (mock tests and the web preview only).
+
 ## [1.7.0] — 2026-12-07 — Entry in the order a motion designer decides
 
 The owner: "Entry needs re-ordering by priority — what a motion designer needs; Delay and Done are of little use".

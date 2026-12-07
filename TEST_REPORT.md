@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.8.0 (2026-12-07) — Entry modules, true currency signs (branch editions/panels)
+
+- Mock: `npm run check` 740 / 740 pass — the riyal / dirham are always left with a space and held left-to-right, never
+  letters; Arabic Short words; the expression still equals the preview on every option; modules and strips render in the
+  decided order; one big Counter button on the Text page, no Counter tab.
+- After Effects: NOT run yet — to check there: the sign with a font that has it, the left position in an RTL paragraph
+  (LRE / PDF), ألف in Arabic text.
+
 ## 1.7.0 (2026-12-07) — Entry re-ordered (branch editions/panels)
 
 - Mock: `npm run check` 738 / 738 pass — the page reads Move → Feel → Timing → Finish → Cascade; Delay and Done are gone;
