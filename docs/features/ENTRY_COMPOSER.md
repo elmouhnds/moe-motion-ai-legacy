@@ -19,6 +19,25 @@ nothing set twice. Built from Control's own squares (sliders through `scrub.js`)
 A text selection gets one line under the stage: "Animate the words instead → Text" (the Text tab's presets move words or
 lines, Arabic-safe).
 
+## The Instrument (v1.9 — the owner chose direction A of three: "its smart use of the arrows; keep putting each tool
+in the right place, the best use of room, the simplest experience, the best look — in our plugin's style")
+Three directions were shown as working prototypes (Instrument · Sentence · After Effects); the owner chose the first.
+Each control lives on what it changes and takes no room of its own when it can ride on something else:
+- **The stage** carries **In · Out · In + Out** (its top-right corner) and, for a slide, **four arrows on its edges** —
+  you point at the edge the layer comes from; the arrow points the way it travels. Its caption carries **+ Fade** and
+  **Overshoot** as two small lights (a fade says why it has neither). The stage takes the comp's own shape (16:9, 9:16…),
+  capped in height — no dead bands around the frame.
+- **The moves** are six tiles whose picture is the move itself — a small square doing it, under the mouse (Calm; Reduced
+  motion holds it still).
+- **One deck of 36 px dials** (`ccControls.knob { mini }`, drag up / down, double-click resets, Shift / Ctrl): Duration ·
+  Stagger (2+ layers) · Hold (In + Out) · the move's number (Distance / From / Turn — none for a fade) · Blur. Only the
+  dials the choice uses (Controls on demand); a pointer shows the turn, the arc the value.
+- **The feel** is one drawing of the five curves, the picked one lit (its influences in the corner), names under it.
+- **The cascade** (2+ layers) is one row: seven order pictures + three spread pictures, the picked names above them.
+  Random clicked again reshuffles — no separate Shuffle button.
+- Wide panels (≥ 600 px): the stage and the moves on the left, the dials, feel and cascade on the right.
+- The bar names the choice in a few words ("Slide from right · In + Out"); the runs' full names are Apply's tooltip.
+
 ## Designed as modules (v1.8 — the owner: "no layer bars in the preview; buttons designed with deep study — place, size,
 shape, room; no big gaps")
 - The stage shows only the layers moving — the stagger reads in them (no layer bars under it).

@@ -38,10 +38,12 @@ function wire(input, box, o, axis, span) {
 function knob(key, o) {
   const p = Math.max(0, Math.min(1, (o.value - o.min) / (o.max - o.min)));
   const input = number(key, o);
-  const box = h('div', { class: `cc-sq ccx-knob ${o.disabled ? 'off' : ''}`, 'data-key': `ccx-k-${key}`, style: { '--p': `${Math.round(p * 1000) / 10}%` }, title: o.disabled || o.title },
+  // v1.9 o.mini: a 36 px dial in a row of dials (the Entry deck) — the number under it, then the name; a pointer shows the turn
+  const box = h('div', { class: `cc-sq ccx-knob ${o.mini ? 'mini' : ''} ${o.disabled ? 'off' : ''}`, 'data-key': `ccx-k-${key}`, style: { '--p': `${Math.round(p * 1000) / 10}%`, '--pa': `${Math.round(-135 + 270 * p)}deg` }, title: o.disabled || o.title },
     h('span', { class: 'ccx-dial', 'aria-hidden': 'true' }, h('span', { class: 'ccx-dial-in' })),
     h('span', { class: 'ccx-num' }, input, o.unit ? h('span', { class: 'ccx-unit', 'aria-hidden': 'true' }, o.unit) : null),
-    h('span', { class: 'ccx-name' }, o.label), o.sub ? h('span', { class: 'ccx-sub' }, o.disabled ? o.disabledShort || o.sub : o.sub) : null);
+    o.mini ? h('span', { class: 'ccx-name' }, o.label, o.sub ? h('span', { class: 'ccx-sub' }, ` · ${o.disabled ? o.disabledShort || o.sub : o.sub}`) : null) : h('span', { class: 'ccx-name' }, o.label),
+    !o.mini && o.sub ? h('span', { class: 'ccx-sub' }, o.disabled ? o.disabledShort || o.sub : o.sub) : null);
   wire(input, box, o, 'y', 120);
   return box;
 }

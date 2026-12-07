@@ -1,5 +1,12 @@
 # Test Report
 
+## 1.9.0 (2026-12-07) — Entry as an Instrument (branch editions/panels)
+
+- Mock: `npm run check` 740 / 740 pass — the In / Out switch and a slide's four arrows are on the stage, + Fade /
+  Overshoot on its caption; one deck of dials holding only what the choice uses (5 for a slide in + out; no Distance /
+  Hold / arrows for a fade in); Random clicked again reshuffles; the runs are the same Quick Animate args as 1.8.
+- After Effects: NOT run yet (the page writes the same runs as 1.7–1.8; nothing new reaches the host).
+
 ## 1.8.0 (2026-12-07) — Entry modules, true currency signs (branch editions/panels)
 
 - Mock: `npm run check` 740 / 740 pass — the riyal / dirham are always left with a space and held left-to-right, never

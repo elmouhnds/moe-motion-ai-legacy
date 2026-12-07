@@ -2,6 +2,19 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.9.0] — 2026-12-07 — Entry as an Instrument (the owner's choice of three directions)
+
+The owner did not like the 1.8 modules and asked for a different direction; three working prototypes were shown
+(Instrument · Sentence · After Effects) and the owner chose the Instrument: "its smart use of the arrows; keep putting each
+tool in the right place, the best use of room, the simplest experience, the best look — in our plugin's style".
+- **The stage carries its own controls**: In · Out · In + Out in its corner; a slide's four sides as arrows on its edges;
+  + Fade and Overshoot as two lights on its caption. It takes the comp's shape (no dead bands).
+- **Moves** are six tiles whose picture is a small square doing the move (under the mouse).
+- **One deck of small dials** (Duration · Stagger · Hold · the move's number · Blur), only the ones the choice uses.
+- **Feel**: the five curves in one drawing, the picked one lit. **Cascade**: one row of order and spread pictures;
+  Random clicked again reshuffles.
+- NOT run in After Effects yet (mock tests and the web preview only).
+
 ## [1.8.0] — 2026-12-07 — Entry designed as modules; the riyal and dirham as true signs
 
 The owner: "the counter must follow the sign's rules — signs not letters, left with the right spacing; Arabic short is

@@ -892,3 +892,80 @@
 .cn-range { gap: 6px; }
 .cn-syms .ccx-cell { padding: 4px 0; }
 .cn-syms .ccx-cell-t { overflow-wrap: normal; word-break: keep-all; font-size: 10px; letter-spacing: -0.01em; }
+
+/* ---------- v1.9 Entry as an Instrument (the owner chose direction A): controls live on what they change ----------
+   The stage carries In · Out · In + Out and a slide's sides; its caption the two lights; one deck of 36 px dials;
+   one drawing of the curves; one cascade row. Sizes stay the design system's: 24 / 28 / 32 targets, --r / --r-lg. */
+.en19 .en-stage { padding: 0; }
+.en-frame { position: relative; }
+.en19 .en-stage .en-canvas { height: auto; max-height: 240px; aspect-ratio: 16 / 9; }
+.app.roomy .en19 .en-stage .en-canvas { height: auto; max-height: 340px; }
+.en-life { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-raised); }
+.en-life-b { height: var(--h-s); padding: 0 8px; border: 0; border-radius: 4px; background: none; color: var(--text-2); font: 600 11px var(--ui, inherit); white-space: nowrap; cursor: pointer; }
+.en-life-b:hover { color: var(--text); background: var(--bg-hover); }
+.en-life-b[aria-checked="true"] { background: var(--text); color: var(--bg); }
+.en-edge { position: absolute; display: grid; place-items: center; width: var(--h-s); height: var(--h-s); padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--bg-raised); color: var(--text-2); cursor: pointer; }
+.en-edge:hover { color: var(--text); border-color: var(--accent); }
+.en-edge[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.en-edge .svg-i { width: var(--ic-s, 12px); height: var(--ic-s, 12px); }
+.en-edge.e-R { right: 6px; top: calc(50% - 12px); } .en-edge.e-R .svg-i { transform: rotate(180deg); } /* chev points right; it points the way it travels */
+.en-edge.e-L { left: 6px; top: calc(50% - 12px); }
+.en-edge.e-T { top: 6px; left: calc(50% - 12px); } .en-edge.e-T .svg-i { transform: rotate(90deg); }
+.en-edge.e-B { bottom: 6px; left: calc(50% - 12px); } .en-edge.e-B .svg-i { transform: rotate(-90deg); }
+.en19 .en-stage-cap { display: flex; flex-direction: row; align-items: center; gap: 6px; padding: 6px 8px 6px 10px; border-top: 1px solid var(--line); }
+.en-cap-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.en-cap-t b { font: 700 12px var(--display); color: var(--text); }
+.en-cap-t span { font-size: 10px; color: var(--text-3); white-space: nowrap; }
+.en-led { display: inline-flex; align-items: center; gap: 6px; height: var(--h-s); padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; color: var(--text-2); font: 600 11px var(--ui, inherit); white-space: nowrap; cursor: pointer; }
+.en-led::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
+.en-led:hover:not([disabled]) { color: var(--text); }
+.en-led.on { color: var(--text); border-color: var(--accent); }
+.en-led.on::before { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.en-led[disabled] { opacity: .45; cursor: default; }
+/* the moves: a small square doing each move */
+.en19 .en-moves { margin: 0; border-radius: var(--r-lg); }
+.en19 .en-moves .ccx-cell { min-height: 52px; gap: 5px; font-size: 11px; }
+.en-gl { position: relative; display: block; width: 22px; height: 22px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; }
+.en-gl i { position: absolute; left: 6px; top: 6px; width: 10px; height: 10px; border-radius: 2px; background: currentColor; animation: 1.5s cubic-bezier(.2, .9, .1, 1) infinite both; }
+.ccx-cell[aria-checked="true"] .en-gl i { background: var(--accent); }
+.ccx-cell:hover .en-gl-slide i { animation-name: en-k-slide; }
+.ccx-cell:hover .en-gl-rise i { animation-name: en-k-rise; }
+.ccx-cell:hover .en-gl-fade i { animation-name: en-k-fade; }
+.ccx-cell:hover .en-gl-pop i { animation-name: en-k-pop; }
+.ccx-cell:hover .en-gl-zoom i { animation-name: en-k-zoom; }
+.ccx-cell:hover .en-gl-spin i { animation-name: en-k-spin; }
+@keyframes en-k-slide { 0%, 10% { transform: translateX(16px); } 60%, 100% { transform: none; } }
+@keyframes en-k-rise { 0%, 10% { transform: translateY(14px); } 60%, 100% { transform: none; } }
+@keyframes en-k-fade { 0%, 10% { opacity: 0; } 60%, 100% { opacity: 1; } }
+@keyframes en-k-pop { 0%, 10% { transform: scale(0); } 60%, 100% { transform: none; } }
+@keyframes en-k-zoom { 0%, 10% { transform: scale(2.2); opacity: 0; } 60%, 100% { transform: none; opacity: 1; } }
+@keyframes en-k-spin { 0%, 10% { transform: rotate(-180deg) scale(.4); } 60%, 100% { transform: none; } }
+/* the deck: one card of small dials, only the ones this choice uses */
+.en-deck { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); padding: 8px 2px 6px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--cc-sq); }
+.ccx-knob.mini { min-height: 0; padding: 2px 0; gap: 0; border: 0; border-radius: var(--r); background: none; overflow: visible; }
+.ccx-knob.mini:hover { background: var(--bg-hover); }
+.ccx-knob.mini .ccx-dial { width: 36px; height: 36px; }
+.ccx-knob.mini .ccx-dial-in { inset: 5px; }
+.ccx-knob.mini .ccx-dial-in::after { content: ""; position: absolute; left: calc(50% - 1px); top: 2px; width: 2px; height: 8px; border-radius: 1px; background: var(--text); transform-origin: 1px 11px; transform: rotate(var(--pa, -135deg)); }
+.ccx-knob.mini .ccx-num { margin: 1px 0 -2px; }
+.ccx-knob.mini .ccx-val { font-size: 14px; text-align: center; height: 24px; }
+.ccx-knob.mini .ccx-unit { font-size: 10px; margin-left: 2px; }
+.ccx-knob.mini .ccx-name { font: 500 11px var(--ui, inherit); color: var(--text-3); }
+.ccx-knob.mini .ccx-sub { font-size: 10px; line-height: 1; }
+/* the feel: the five curves in one drawing, names under it */
+.en-feel { padding: 8px 8px 6px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--cc-sq); }
+.en-feel-pic { position: relative; color: var(--text); }
+.en-curve, .en-curve svg { display: block; width: 100%; height: 44px; }
+.en-feel-v { position: absolute; top: 0; left: 2px; font-size: 10px; color: var(--text-3); }
+.en-feel-names { margin-top: 4px; border: 0; background: none; }
+.en-feel-names .ccx-cell { min-height: var(--h-m); border-left: 0; border-radius: var(--r); font-size: 11px; }
+.en-feel-names .ccx-cell[aria-checked="true"] { background: var(--bg-active); box-shadow: none; color: var(--text); }
+/* the cascade: one row of pictures */
+.en-casc { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 6px 8px 8px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--cc-sq); }
+.en-casc-g { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.en-casc-g:first-child { flex: 7 1 190px; } .en-casc-g:last-child { flex: 3 1 84px; }
+.en-casc-k { font-size: 10px; color: var(--text-3); white-space: nowrap; }
+.en-casc-k b { font-weight: 600; color: var(--text); }
+.en-casc .ccx-cell { min-height: var(--h-m); }
+@media (prefers-reduced-motion: reduce) { .en-gl i { animation: none !important; } }
+:root[data-motion="reduced"] .en-gl i { animation: none !important; }

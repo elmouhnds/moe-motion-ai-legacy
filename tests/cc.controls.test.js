@@ -70,7 +70,7 @@ test('a switch says its state; a disabled one says why', () => {
   assert.equal(no.getAttribute('aria-checked'), 'false'); assert.equal(no.title, 'A fade has nothing to overshoot');
 });
 
-test('the Entry composer: modules in the order of the decision — strips for choices, slim rows for numbers, switches for on / off', async () => {
+test('v1.9 the Entry Instrument: each control sits on what it changes — the stage carries In / Out and a slide\'s sides, one deck of dials, only what the choice uses', async () => {
   const { createTestServices } = require('./helpers/harness');
   const { createState } = require('../extension/app/ui/state');
   const { services } = await createTestServices(require('../dev/preview-fixture.js'));
@@ -78,17 +78,33 @@ test('the Entry composer: modules in the order of the decision — strips for ch
   const EC = require('../extension/app/ui/entryComposer');
   const app = { services, env: { mode: 'panel' }, state: createState({ ctx, studio: {}, args: {}, running: null, view: 'entry' }), toast: () => {}, go: () => {}, render: () => {}, scheduleRender: () => {} };
   const keys = (el) => [...el.querySelectorAll('[data-key]')].map((x) => x.getAttribute('data-key'));
-  services.store.set(EC.KEY, { move: 'slide', life: 'both' });
-  let k = keys(EC.render(app, app.state.get()));
-  // v1.7 (the owner): in the order of the decision; no Delay, no Done. v1.8: modules, strips, slim rows
-  for (const want of ['ccx-mod-move', 'ccx-strip-mv', 'ccx-mv-rise', 'ccx-from-R', 'ccx-mod-feel', 'ccx-feel-snappy', 'ccx-mod-time', 'ccx-b-en-dur', 'ccx-b-en-stag', 'ccx-b-en-hold', 'ccx-mod-finish', 'ccx-b-en-amt', 'ccx-b-en-blur', 'ccx-sw-en-fade', 'ccx-mod-cascade', 'ccx-order-edges', 'ccx-spread-slowDown']) assert.ok(k.includes(want), want);
-  for (const gone of ['ccx-b-en-delay', 'en-done']) assert.ok(!k.includes(gone), `${gone} is gone`);
-  const order = ['ccx-mod-move', 'ccx-mod-feel', 'ccx-mod-time', 'ccx-mod-finish', 'ccx-mod-cascade'].map((x) => k.indexOf(x));
-  assert.deepEqual(order.slice().sort((a2, b2) => a2 - b2), order, 'Move → Feel → Timing → Finish → Cascade');
-  services.store.set(EC.KEY, { move: 'spin', life: 'in' });
+  assert.ok(ctx.layers.length > 1, 'the fixture selects several layers (the cascade shows)');
+  services.store.set(EC.KEY, { move: 'slide', life: 'both', side: 'T' });
+  let el = EC.render(app, app.state.get());
+  let k = keys(el);
+  for (const want of ['en-frame', 'en-life-in', 'en-life-both', 'en-edge-R', 'en-edge-L', 'en-edge-T', 'en-edge-B', 'en-led-fade', 'en-led-over', 'ccx-strip-mv', 'ccx-mv-rise',
+    'en-deck', 'ccx-k-en-dur', 'ccx-k-en-stag', 'ccx-k-en-hold', 'ccx-k-en-amt', 'ccx-k-en-blur', 'en-feel', 'ccx-feel-snappy', 'en-cascade', 'ccx-order-edges', 'ccx-spread-slowDown']) assert.ok(k.includes(want), want);
+  for (const gone of ['ccx-mod-move', 'ccx-strip-from', 'ccx-b-en-dur', 'ccx-b-en-delay', 'en-done', 'en-shuffle']) assert.ok(!k.includes(gone), `${gone} is gone`);
+  // the arrows and the In / Out switch are ON the stage; the lights on its caption
+  const frame = el.querySelector('[data-key="en-frame"]');
+  assert.ok(frame.querySelector('[data-key="en-edge-T"]') && frame.querySelector('[data-key="en-life-both"]'), 'on the stage itself');
+  assert.equal(frame.querySelector('[data-key="en-edge-T"]').getAttribute('aria-checked'), 'true');
+  assert.ok(el.querySelector('[data-key="en-cap"] [data-key="en-led-fade"]'), 'the lights ride on the caption');
+  assert.ok(k.indexOf('en-frame') < k.indexOf('ccx-strip-mv') && k.indexOf('ccx-strip-mv') < k.indexOf('en-deck') && k.indexOf('en-deck') < k.indexOf('en-feel') && k.indexOf('en-feel') < k.indexOf('en-cascade'), 'stage → moves → dials → feel → cascade');
+  assert.equal(el.querySelector('[data-key="en-deck"]').style.getPropertyValue('--n'), '5', 'five dials for a slide in and out');
+  // only what the choice uses (Controls on demand)
+  services.store.set(EC.KEY, { move: 'fade', life: 'in' });
   k = keys(EC.render(app, app.state.get()));
-  assert.ok(k.includes('ccx-b-en-amt'), 'the turn is a slim row like every number'); assert.ok(!k.includes('ccx-strip-from'), 'no side when it does not slide');
-  assert.ok(!k.includes('ccx-b-en-hold'), 'In only: no Hold');
+  for (const gone of ['en-edge-R', 'ccx-k-en-hold', 'ccx-k-en-amt']) assert.ok(!k.includes(gone), `a fade in: no ${gone}`);
+  el = EC.render(app, app.state.get());
+  assert.ok(el.querySelector('[data-key="en-led-fade"]').disabled && el.querySelector('[data-key="en-led-over"]').disabled, 'a fade says why it has no + Fade / Overshoot');
+  // Random clicked again reshuffles (no separate button)
+  services.store.set(EC.KEY, { order: 'random', seed: 4 });
+  el = EC.render(app, app.state.get());
+  el.querySelector('[data-key="ccx-order-random"]').click();
+  assert.equal(EC.stateOf(app).seed, 5); assert.equal(EC.stateOf(app).order, 'random');
+  el.querySelector('[data-key="ccx-order-center"]').click();
+  assert.equal(EC.stateOf(app).order, 'center'); assert.equal(EC.stateOf(app).seed, 5);
 });
 
 test('v1.8 a strip is one control of equal cells: one picked, each named, a click picks', () => {

@@ -158,7 +158,19 @@ function drawStage(cv, st, n, comp, text, now) {
   c.restore();
 }
 
-function stage(app, st, n, s) {
+/* ---------- v1.9: the Instrument (the owner chose direction A of three) ----------
+ * Each control sits where the hand already is, and takes no room of its own when it can live on something else:
+ *   the STAGE carries In · Out · In + Out (its top corner) and, for a slide, the four sides as arrows on its edges —
+ *     you point at the edge it comes from; its caption carries + Fade and Overshoot as two small lights
+ *   the MOVES are six tiles whose picture is the move itself (a small square doing it, under the mouse)
+ *   the NUMBERS are one deck of small dials (Duration · Stagger · Hold · the move's number · Blur) — only the ones this
+ *     choice uses (Controls on demand): Stagger with 2+ layers, Hold with In + Out, no Distance for a fade
+ *   the FEEL is one drawing of the five curves, the picked one lit, its names under it
+ *   the CASCADE (2+ layers) is one row: the orders as pictures, the spreads as pictures; Random clicked again reshuffles
+ */
+const EDGES = [['R', 'right'], ['L', 'left'], ['T', 'top'], ['B', 'bottom']];
+
+function stage(app, st, n, s, m) {
   const comp = s.ctx && s.ctx.comp && s.ctx.comp.width ? { width: s.ctx.comp.width, height: s.ctx.comp.height } : { width: 1920, height: 1080 };
   const layers = (s.ctx && s.ctx.layers) || [];
   const textOnly = layers.length > 0 && layers.every((l) => l.type === 'text');
@@ -166,26 +178,42 @@ function stage(app, st, n, s) {
   const text = textOnly ? (layers.some((l) => /[؀-ۿ]/.test(l.text || l.name || '')) ? 'مو موشن' : 'MOE Motion') : null;
   const N = Math.max(1, Math.min(n || 4, 12));
   const sig = JSON.stringify([st.move, st.side, st.life, st.duration, st.delay, st.hold, st.feel, st.blur, st.fade, st.over, st.amounts, st.stagger, st.order, st.spread, st.seed, N, comp.width, comp.height, text]);
-  const cv = h('canvas', { class: 'en-canvas', 'data-key': `en-canvas|${sig}`, 'aria-label': 'Preview of the entrance' });
+  // the stage takes the comp's own shape (a 9:16 comp is a tall stage, capped in CSS) — no dead bands around the frame
+  const cv = h('canvas', { class: 'en-canvas', 'data-key': `en-canvas|${sig}`, 'aria-label': 'Preview of the entrance', style: { aspectRatio: `${comp.width} / ${comp.height}` } });
   W.animated(cv, (now) => drawStage(cv, st, N, comp, text, now));
-  return h('div', { class: 'cc-sq en-stage', 'data-key': 'en-stage' }, cv,
-    h('div', { class: 'en-stage-cap' }, h('b', {}, runs(st, N).map((r) => r.label).join(' → ')),
-      h('span', {}, `${n > 1 ? `${n} layers` : n === 1 ? '1 layer' : 'a preview of 4 layers'} · from the playhead`)));
+  const life = h('div', { class: 'en-life', role: 'radiogroup', 'aria-label': 'In or out', 'data-key': 'en-life' }, LIVES.map(([id, label]) => h('button', {
+    class: 'en-life-b', role: 'radio', 'aria-checked': String(st.life === id), 'data-key': `en-life-${id}`,
+    title: id === 'both' ? 'Comes in, holds, goes out — on the same cascade' : id === 'in' ? 'The entrance' : 'The exit', onclick: () => setSt(app, { life: id }) }, label)));
+  // a slide's side: an arrow on each edge of the frame, pointing the way the layer travels
+  const edges = m.id === 'slide' ? EDGES.map(([id, name]) => h('button', {
+    class: `en-edge e-${id}`, role: 'radio', 'aria-checked': String(st.side === id), 'data-key': `en-edge-${id}`, 'aria-label': `From the ${name}`, title: `Comes from the ${name}`,
+    onclick: () => setSt(app, { side: id }) }, icon('chev', 'sm'))) : [];
+  const fade = fadeOn(st, m), over = overOn(st, m) && st.life !== 'out';
+  const led = (key, label, on, tap, title, why) => h('button', { class: `en-led ${on && !why ? 'on' : ''}`, role: 'switch', 'aria-checked': String(!!on && !why), 'data-key': `en-led-${key}`, disabled: !!why, title: why || title, onclick: tap }, label);
+  const side = m.id === 'slide' ? ` from ${(EDGES.find(([id]) => id === st.side) || EDGES[0])[1]}` : '';
+  return h('div', { class: 'cc-sq en-stage', 'data-key': 'en-stage' },
+    h('div', { class: 'en-frame', 'data-key': 'en-frame' }, cv, life, edges),
+    h('div', { class: 'en-stage-cap', 'data-key': 'en-cap' },
+      h('span', { class: 'en-cap-t', title: `${runs(st, N).map((r) => r.label).join(' → ')} · ${n > 1 ? `${n} layers` : n === 1 ? '1 layer' : 'a preview of 4 layers'} · from the playhead` },
+        h('b', {}, `${m.label}${side}`), h('span', {}, `${(LIVES.find(([id]) => id === st.life) || LIVES[0])[1]} · ${span(st, N).toFixed(2)} s`)),
+      led('fade', '+ Fade', fade, () => setSt(app, { fade: !fade }), 'Opacity on the same timing', m.id === 'fade' ? 'It is a fade already' : null),
+      led('over', 'Overshoot', over, () => setSt(app, { over: !overOn(st, m) }), 'Goes a little past and settles (the entrance only)', m.id === 'fade' ? 'A fade has nothing to overshoot' : st.life === 'out' ? 'Overshoot is for entrances' : null)));
 }
 
-/* ---------- controls (v1.5: their shapes live in app/ui/ccControls.js) ---------- */
-/**
- * v1.7 (the owner: "re-order it by what a motion designer needs first; drop options of little use like Delay and Done").
- * v1.8 (the owner: "buttons designed with deep study — their place, size, shape and room; no big gaps"): the page is a
- * column of MODULES (ccControls.card) on an 8 px rhythm — each one card: a header (its name; on the right a value or a
- * small control) and tight rows. Choices are STRIPS (one control of equal cells, no gaps, a picture + a word); numbers
- * are slim 32 px slider rows (name left, value right, the fill is the value); on / off are switches. Order:
- *   Move (strip of six; In · Out · In + Out in the header; a slide's side as a strip of four arrows)
- *   Feel (strip of five curves; the header says the ease's influences)
- *   Timing (Duration; Stagger with 2+ layers; Hold with In + Out)
- *   Finish (the move's number, Blur, + Fade · Overshoot)
- *   Cascade (2+ layers: Order as pictures, Spread)
- */
+/** The move's picture: a small square doing it (plays under the mouse — Calm). */
+const glyph = (id) => h('span', { class: `en-gl en-gl-${id}`, 'aria-hidden': 'true' }, h('i', {}));
+
+/** The five curves in one drawing — the picked one lit (zoom/math EASES: the same influences the tool writes). */
+function feelPic(cur) {
+  const { EASES } = require('../../features/zoom/math');
+  const Wd = 300, Hd = 44, P = 5;
+  const X = (v) => (P + v * (Wd - 2 * P)).toFixed(1), Y = (v) => (Hd - P - v * (Hd - 2 * P)).toFixed(1);
+  const path = (name) => { const e = EASES[name]; const x1 = e ? e.out / 100 : 0.33, x2 = e ? 1 - e.in / 100 : 0.67, y1 = e ? 0 : 0.33, y2 = e ? 1 : 0.67; return `M${X(0)} ${Y(0)} C ${X(x1)} ${Y(y1)}, ${X(x2)} ${Y(y2)}, ${X(1)} ${Y(1)}`; };
+  const body = FEELS.filter(([id]) => id !== cur).map(([id]) => `<path d="${path(id)}" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`).join('')
+    + `<path d="${path(cur)}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+  return h('span', { class: 'en-curve', 'aria-hidden': 'true', html: `<svg viewBox="0 0 ${Wd} ${Hd}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${body}</svg>` });
+}
+
 function render(app, s) {
   const X = require('./ccControls');
   const { EASES } = require('../../features/zoom/math');
@@ -196,53 +224,44 @@ function render(app, s) {
   const am = m.amount;
   const amount = amountOf(st, m);
   const many = n > 1;
-  const slim = (key, o) => X.bar(key, Object.assign({ slim: true }, o));
+  const dial = (key, o) => X.knob(key, Object.assign({ mini: true }, o));
 
-  const life = h('div', { class: 'cc-seg cc-seg-mini en-life', role: 'radiogroup', 'aria-label': 'In or out', 'data-key': 'en-life' }, LIVES.map(([id, label]) => h('button', {
-    class: 'cc-segb', role: 'radio', 'aria-checked': String(st.life === id), 'data-key': `en-life-${id}`, title: id === 'both' ? 'Comes in, holds, goes out — on the same cascade' : `${label} only`, onclick: () => setSt(app, { life: id }) }, label)));
-  const moves = X.strip('mv', MOVES.map((x) => [x.id, x.label, icon(x.icon, '')]), m.id, (v) => setSt(app, { move: v, fade: null, over: null }), { label: 'Move', cls: 'en-moves' });
-  // a slide's side: the arrow points the way the layer travels
-  const from = m.id === 'slide' ? X.strip('from', SIDES.map(([id, label, ic]) => [id, label, icon(ic, 'sm')]), st.side, (v) => setSt(app, { side: v }), { label: 'Comes from', cls: 'en-from', titleOf: (id, name) => `From the ${name.toLowerCase()}` }) : null;
+  const moves = X.strip('mv', MOVES.map((x) => [x.id, x.label, glyph(x.id)]), m.id, (v) => setSt(app, { move: v, fade: null, over: null }), { label: 'Move', cls: 'en-moves' });
+
+  const knobs = [
+    dial('en-dur', { label: 'Duration', unit: 's', value: st.duration, min: 0.1, max: 4, step: 0.05, reset: DEFAULTS.duration, title: 'How long each layer takes\nDrag up / down · double-click: 0.6 s · Shift: bigger steps · Ctrl: fine', commit: (v) => setSt(app, { duration: v }) }),
+    many ? dial('en-stag', { label: 'Stagger', unit: 's', value: st.stagger, min: 0, max: 1, step: 0.01, reset: DEFAULTS.stagger, title: `Time between one layer and the next (${n} layers)\nDrag up / down · double-click: 0.08 s`, commit: (v) => setSt(app, { stagger: v }) }) : null,
+    st.life === 'both' ? dial('en-hold', { label: 'Hold', unit: 's', value: st.hold, min: 0, max: 20, step: 0.1, reset: DEFAULTS.hold, title: 'How long it stays before it leaves\nDrag up / down · double-click: 1.5 s', commit: (v) => setSt(app, { hold: v }) }) : null,
+    am ? dial('en-amt', { label: am.label, unit: am.unit, value: amount, min: am.min, max: am.max, step: am.step, reset: am.def, sub: am.zero && amount === 0 ? am.zero : null, title: `${am.label} of the ${m.label.toLowerCase()}${am.zero ? ` · 0 = ${am.zero}` : ''}\nDrag up / down · double-click: ${am.def}${am.unit}`, commit: (v) => setSt(app, { amounts: Object.assign({}, st.amounts, { [m.id]: v }) }) }) : null,
+    dial('en-blur', { label: 'Blur', unit: 'px', value: st.blur, min: 0, max: 120, step: 1, reset: 0, sub: st.blur ? null : 'off', title: 'Comes in sharp from this blur (a MOE Blur effect) · 0 = off\nDrag up / down · double-click: off', commit: (v) => setSt(app, { blur: v }) })
+  ].filter(Boolean);
+  const deck = h('div', { class: 'en-deck', 'data-key': 'en-deck', role: 'group', 'aria-label': 'Timing and amounts', style: { '--n': String(knobs.length) } }, knobs);
 
   const e = EASES[st.feel];
-  const feelInfo = e ? `out ${e.out}% · in ${e.in}%` : 'linear';
-  const feel = X.strip('feel', FEELS.map(([id, label]) => [id, label, X.curvePic(id)]), st.feel, (v) => setSt(app, { feel: v }), { label: 'Feel' });
-
-  const timing = [
-    slim('en-dur', { label: 'Duration', unit: 's', value: st.duration, min: 0.1, max: 4, step: 0.05, reset: DEFAULTS.duration, title: 'How long each layer takes\nDrag · click sets the level · double-click: 0.6 s · Shift: bigger steps · Ctrl: fine', commit: (v) => setSt(app, { duration: v }) }),
-    many ? slim('en-stag', { label: 'Stagger', unit: 's', value: st.stagger, min: 0, max: 1, step: 0.01, reset: DEFAULTS.stagger, title: `Time between one layer and the next (${n} layers)`, commit: (v) => setSt(app, { stagger: v }) }) : null,
-    st.life === 'both' ? slim('en-hold', { label: 'Hold', unit: 's', value: st.hold, min: 0, max: 20, step: 0.1, reset: DEFAULTS.hold, title: 'How long it stays before it leaves', commit: (v) => setSt(app, { hold: v }) }) : null
-  ];
-
-  const finish = [
-    am ? slim('en-amt', { label: am.label, unit: am.unit, value: amount, min: am.min, max: am.max, step: am.step, reset: am.def, sub: am.zero && amount === 0 ? am.zero : null, title: `${am.label} of the ${m.label.toLowerCase()}${am.zero ? ` · 0 = ${am.zero}` : ''}\nDrag · click sets the level · double-click: ${am.def}${am.unit}`, commit: (v) => setSt(app, { amounts: Object.assign({}, st.amounts, { [m.id]: v }) }) }) : null,
-    slim('en-blur', { label: 'Blur', unit: 'px', value: st.blur, min: 0, max: 120, step: 1, reset: 0, sub: st.blur ? null : 'off', title: 'Comes in sharp from this blur (a MOE Blur effect) · 0 = off', commit: (v) => setSt(app, { blur: v }) }),
-    h('div', { class: 'en-switches', 'data-key': 'en-switches' },
-      X.toggle('en-fade', '+ Fade', fadeOn(st, m), () => setSt(app, { fade: !fadeOn(st, m) }), 'Opacity on the same timing', m.id === 'fade' ? 'It is a fade already' : null),
-      X.toggle('en-over', 'Overshoot', overOn(st, m) && st.life !== 'out', () => setSt(app, { over: !overOn(st, m) }), 'Goes a little past and settles (the entrance only)', m.id === 'fade' ? 'A fade has nothing to overshoot' : st.life === 'out' ? 'Overshoot is for entrances' : null))
-  ];
+  const feel = h('div', { class: 'en-feel', 'data-key': 'en-feel', role: 'group', 'aria-label': 'Feel' },
+    h('div', { class: 'en-feel-pic', title: e ? `Ease out ${e.out}% · in ${e.in}%` : 'Linear' }, feelPic(st.feel), h('span', { class: 'en-feel-v' }, e ? `${e.out}% · ${e.in}%` : 'linear')),
+    X.strip('feel', FEELS.map(([id, label]) => [id, label, null]), st.feel, (v) => setSt(app, { feel: v }), { label: 'Feel', cls: 'en-feel-names' }));
 
   const orderName = (ORDERS.find(([id]) => id === st.order) || ORDERS[0])[1];
-  const cascade = many ? X.card('cascade', 'Cascade', `${n} layers · ${(st.stagger * (n - 1)).toFixed(2)} s`, [
-    h('div', { class: 'en-row', 'data-key': 'en-order-row' }, h('span', { class: 'en-row-k' }, 'Order', h('b', {}, orderName)),
-      X.strip('order', ORDERS.map(([id, label]) => [id, label, X.orderPic(id, st.seed)]), st.order, (v) => setSt(app, { order: v }), { label: 'Order', iconOnly: true }),
-      st.order === 'random' ? h('button', { class: 'icon-btn en-shuffle', 'data-key': 'en-shuffle', title: 'Another random order', 'aria-label': 'Shuffle', onclick: () => setSt(app, { seed: (st.seed % 999) + 1 }) }, icon('refresh', 'sm')) : null),
-    X.strip('spread', SPREADS.map(([id, label]) => [id, label, X.spreadPic(id)]), st.spread, (v) => setSt(app, { spread: v }), { label: 'Spread' })
-  ], 'en-g-cascade') : null;
+  const cascade = many ? h('div', { class: 'en-casc', 'data-key': 'en-cascade', role: 'group', 'aria-label': 'Cascade' },
+    h('div', { class: 'en-casc-g' }, h('span', { class: 'en-casc-k' }, 'Order ', h('b', {}, orderName)),
+      X.strip('order', ORDERS.map(([id, label]) => [id, label, X.orderPic(id, st.seed)]), st.order,
+        (v) => setSt(app, v === 'random' && st.order === 'random' ? { seed: (st.seed % 999) + 1 } : { order: v }),
+        { label: 'Order', iconOnly: true, titleOf: (id, name) => (id === 'random' ? 'Random — click again for another order' : name) })),
+    h('div', { class: 'en-casc-g' }, h('span', { class: 'en-casc-k' }, 'Spread ', h('b', {}, (SPREADS.find(([id]) => id === st.spread) || SPREADS[0])[1])),
+      X.strip('spread', SPREADS.map(([id, label]) => [id, label, X.spreadPic(id)]), st.spread, (v) => setSt(app, { spread: v }), { label: 'Spread', iconOnly: true }))) : null;
 
-  return h('div', { class: 'en', 'data-key': 'en' },
+  return h('div', { class: 'en en19', 'data-key': 'en' },
     h('div', { class: 'en-l', 'data-key': 'en-l' },
-      stage(app, st, n, s),
+      stage(app, st, n, s, m),
       kind === 'text' ? h('button', { class: 'en-hint', 'data-key': 'en-hint-text', title: 'Text presets animate the words or lines of the text itself (Arabic-safe)', onclick: () => app.go('cc-text') }, icon('type', 'sm'), h('span', {}, 'Animate the words instead → Text'), icon('chev', 'xs')) : null,
-      X.card('move', 'Move', life, [moves, from], 'en-g-move'),
-      X.card('feel', 'Feel', feelInfo, feel, 'en-g-feel')),
-    h('div', { class: 'en-r', 'data-key': 'en-r' },
-      X.card('time', 'Timing', null, timing, 'en-g-time'),
-      X.card('finish', 'Finish', null, finish, 'en-g-finish'),
-      cascade));
+      moves),
+    h('div', { class: 'en-r', 'data-key': 'en-r' }, deck, feel, cascade));
 }
 
 /* ---------- the bar: what it will do, and Apply ---------- */
+/** v1.9: the move and its life in a few words ("Slide from right · In + Out") — the runs' full names are the Apply tooltip. */
+const short = (st) => { const m = moveOf(st); return `${m.label}${m.id === 'slide' ? ` from ${(EDGES.find(([id]) => id === st.side) || EDGES[0])[1]}` : ''} · ${(LIVES.find(([id]) => id === st.life) || LIVES[0])[1]}`; };
 const fullArgs = (app, r) => { const tool = app.services.registry.get(r.tool); return Object.assign(require('../../core/schema').defaults((tool && tool.params) || {}), r.args); };
 
 function bar(app, s) {
@@ -258,7 +277,7 @@ function bar(app, s) {
   return h('div', { class: `cc-mix cc-pick ${rd.ok ? '' : 'blocked'}`, 'data-key': 'en-bar', role: 'region', 'aria-label': 'Entry' },
     h('div', { class: 'cc-mix-row' },
       h('span', { class: 'cc-mix-dot', 'aria-hidden': 'true' }),
-      h('span', { class: 'cc-mix-t', title: line || '' }, h('b', {}, rs.map((r) => r.label).join(' + ')), line ? ` · ${line}` : ''),
+      h('span', { class: 'cc-mix-t', title: line || '' }, h('b', {}, short(st)), line ? ` · ${line}` : ''),
       h('button', { class: 'btn primary cc-apply', 'data-key': 'en-apply', disabled: !!(!rd.ok || s.running), title: rd.ok ? `${rs.map((r) => r.label).join(' → ')} (Enter)` : rd.hint, onclick: () => apply(app) }, icon('play', 'sm'), 'Apply')));
 }
 
@@ -283,4 +302,4 @@ async function apply(app) {
   return ok;
 }
 
-module.exports = { render, bar, apply, runs, span, stateOf, layoutItems, itemAt, MOVES, SIDES, LIVES, FEELS, ORDERS, SPREADS, DEFAULTS, KEY };
+module.exports = { render, bar, apply, runs, span, stateOf, layoutItems, itemAt, MOVES, SIDES, EDGES, LIVES, FEELS, ORDERS, SPREADS, DEFAULTS, KEY };
