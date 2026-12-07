@@ -1,6 +1,6 @@
 # Features (v0.26.0)
 
-**MOE plugins** (v1.2.0, branch editions/panels): the same tools as six separate plugins, one installer each — MOE Motion (squares, Mix, Motion Control with the full graph) · MOE Animate · MOE MoGraph · MOE Design · MOE Look · MOE Quick — all in the Control style, sharing one data folder (docs/features/PANELS_EDITION.md).
+**MOE plugins** (v1.3.0, branch editions/panels): the same tools as five separate plugins, one installer each — MOE Animate (the Entry composer: live stage + cascade timeline, In / Out / In + Out, amount, blur, stagger, order, spread; the Motion Control) · MOE MoGraph · MOE Design (animated Backgrounds first) · MOE Look · MOE Quick — all in the Control style, sharing one data folder (docs/features/PANELS_EDITION.md, ENTRY_COMPOSER.md).
 
 **Brand in action** (v0.26.0): Apply Whole Brand (fonts by script + colours by role on the selection or the whole comp, contrast-checked, one Undo), active client in NOW / Design › Brand, brand gradients as Backgrounds presets, Brand ease (docs/features/BRAND_IN_ACTION.md).
 

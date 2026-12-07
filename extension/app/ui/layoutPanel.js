@@ -28,19 +28,26 @@ function tabs(app, s, P, view) {
 
 /** { top, content, bottom, hideCtx } for one plugin and its current view. body(view) draws a full-panel page. */
 function build(app, s, panelId, view, body) {
-  const P = Object.assign({ id: panelId }, PN.PANELS[panelId] || PN.PANELS.motion);
+  const P = Object.assign({ id: panelId }, PN.PANELS[panelId] || PN.PANELS.animate);
   const C = require('./layoutControl'), CP = require('./layoutControlPages');
   if (!s.cc && !build.restored) { build.restored = true; setTimeout(() => C.restoreTune(app), 0); }
   const kind = A.profile(s.ctx);
   const page = PN.ccPage(view);
   const nav = tabs(app, s, P, view);
+  if (view === 'entry') {
+    // v1.3: the Entry composer (app/ui/entryComposer.js) — Quick Animate's own args, previewed with its own maths
+    const EC = require('./entryComposer');
+    return { hideCtx: !s.hostError, top: null, bottom: EC.bar(app, s),
+      content: h('div', { class: 'view cc-page p-entry', 'data-key': 'cc-page-entry' }, C.selectionHead(app, s, kind), nav, EC.render(app, s)) };
+  }
   if (page === 'move') {
     return { hideCtx: !s.hostError, top: null, bottom: C.mixBar(app, s, kind),
-      content: h('div', { class: 'view cc-page', 'data-key': 'cc-page' }, C.selectionHead(app, s, kind), nav, C.moveBody(app, s, kind, { control: P.control, libs: P.libs })) };
+      content: h('div', { class: 'view cc-page', 'data-key': 'cc-page' }, C.selectionHead(app, s, kind), nav, C.moveBody(app, s, kind, { control: P.control, libs: P.libs, noMove: P.noMove })) };
   }
   if (page) {
-    return { hideCtx: !s.hostError, top: null, bottom: CP.pickBar(app, s, page),
-      content: h('div', { class: `view cc-page p-${page}`, 'data-key': `cc-page-${page}` }, C.selectionHead(app, s, kind), nav, CP.render(app, s, page)) };
+    const o = { skip: P.skip };
+    return { hideCtx: !s.hostError, top: null, bottom: CP.pickBar(app, s, page, o),
+      content: h('div', { class: `view cc-page p-${page}`, 'data-key': `cc-page-${page}` }, C.selectionHead(app, s, kind), nav, CP.render(app, s, page, o)) };
   }
   return { hideCtx: false, top: nav ? h('div', { class: 'op-cc-top' }, nav) : null, bottom: null, content: body(view) };
 }

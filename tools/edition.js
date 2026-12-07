@@ -2,8 +2,8 @@
 /**
  * Editions (docs/features/PANELS_EDITION.md). The same source builds products that install side by side:
  *   full     MOE Motion AI — the full panel (+ Motion Kit + MOE Quick), as always. Nothing is changed for it.
- *   plugins  v1.2 (the owner: "every plugin in its own file"): MOE Motion · MOE Animate · MOE MoGraph · MOE Design ·
- *            MOE Look · MOE Quick — each its OWN installer, bundle id, extension folder and host global, so a user
+ *   plugins  v1.2 (the owner: "every plugin in its own file"): MOE Animate (v1.3: with Motion merged in) · MOE MoGraph ·
+ *            MOE Design · MOE Look · MOE Quick — each its OWN installer, bundle id, extension folder and host global, so a user
  *            installs only what the work needs. They share one data folder (%APPDATA%\MOE Panels: settings, clients,
  *            presets, the shortcut claim) so a choice made in one is seen by the others; MOE Quick's window is
  *            opened by whichever plugin holds the shortcut (QUICK_WINDOW, across bundles).
@@ -15,13 +15,16 @@ const path = require('path');
 const SHARED_DATA = 'MOE Panels';
 const QUICK_BUNDLE = 'tv.madtomato.moe.quick';
 const QUICK_WINDOW = `${QUICK_BUNDLE}.window`;
-// the combined MOE Panels 1.1.x bundle: the separate plugins replace it (the installer removes it once)
-const OLD_PANELS = { bundle: 'tv.madtomato.moe.panels', uninstKey: 'MOEPanels', name: 'MOE Panels' };
+// products the plugins replace (each plugin installer removes them once, so no menu item shows twice):
+//   MOE Panels 1.1.x — every panel in one bundle; MOE Motion 1.2.0 — merged into MOE Animate in 1.3
+const RETIRED = [
+  { bundle: 'tv.madtomato.moe.panels', uninstKey: 'MOEPanels', name: 'MOE Panels', why: 'replaced by the separate MOE plugins' },
+  { bundle: 'tv.madtomato.moe.motion', uninstKey: 'MOEMotion', name: 'MOE Motion', why: 'merged into MOE Animate' }
+];
 
 /** [id, menu / product name, host global, page, width, height] */
 const LIST = [
-  ['motion', 'MOE Motion', 'MOEPM', 'panel-motion.html', 300, 700],
-  ['animate', 'MOE Animate', 'MOEPA', 'panel-animate.html', 340, 680],
+  ['animate', 'MOE Animate', 'MOEPA', 'panel-animate.html', 340, 720],
   ['mograph', 'MOE MoGraph', 'MOEPG', 'panel-mograph.html', 360, 680],
   ['design', 'MOE Design', 'MOEPD', 'panel-design.html', 360, 700],
   ['look', 'MOE Look', 'MOEPL', 'panel-look.html', 340, 680],
@@ -141,16 +144,16 @@ function apply(stage, version, E) {
 /** The installer script for one plugin, from the full one (names, bundle, shared data folder, Apps entry). */
 function nsi(src, E) {
   if (!E) throw new Error('nsi: which plugin?');
-  const old = `  ; MOE Panels 1.1.x (every panel in one bundle) is replaced by the separate plugins: remove it once
-  \${If} \${FileExists} "$R1\\${OLD_PANELS.bundle}\\CSXS\\manifest.xml"
-    RMDir /r "$R1\\${OLD_PANELS.bundle}"
-    DeleteRegKey HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${OLD_PANELS.uninstKey}"
-    Delete "$LOCALAPPDATA\\Programs\\${OLD_PANELS.name}\\moe.ico"
-    Delete "$LOCALAPPDATA\\Programs\\${OLD_PANELS.name}\\Uninstall ${OLD_PANELS.name}.exe"
-    RMDir "$LOCALAPPDATA\\Programs\\${OLD_PANELS.name}"
-    DetailPrint "Removed ${OLD_PANELS.name} 1.1 (replaced by the separate MOE plugins)"
+  const gone = RETIRED.filter((r) => r.bundle !== E.bundle).map((r) => `  ; ${r.name} (${r.why}): remove it once
+  \${If} \${FileExists} "$R1\\${r.bundle}\\CSXS\\manifest.xml"
+    RMDir /r "$R1\\${r.bundle}"
+    DeleteRegKey HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${r.uninstKey}"
+    Delete "$LOCALAPPDATA\\Programs\\${r.name}\\moe.ico"
+    Delete "$LOCALAPPDATA\\Programs\\${r.name}\\Uninstall ${r.name}.exe"
+    RMDir "$LOCALAPPDATA\\Programs\\${r.name}"
+    DetailPrint "Removed ${r.name} (${r.why})"
   \${EndIf}
-`;
+`).join('');
   return src
     // the data folder is shared by every MOE plugin: name it, and say so before deleting it
     .replace(/\$APPDATA\\MOE Motion AI\)"/g, () => `$APPDATA\\${E.dataDir} — shared by every MOE plugin)"`)
@@ -158,8 +161,8 @@ function nsi(src, E) {
     .replace('!define BUNDLE    "tv.madtomato.moe.motionai"', () => `!define BUNDLE    "${E.bundle}"`)
     .replace(/MOEMotionAI/g, E.uninstKey)
     .replace('"$R1\\moe-motion-ai*"', () => `"$R1\\${E.file.toLowerCase()}*"`)
-    .replace('  StrCpy $R0 "$R1\\MOE Motion AI"\n  Call RemoveIfOurs\n', (m) => m + old)
+    .replace('  StrCpy $R0 "$R1\\MOE Motion AI"\n  Call RemoveIfOurs\n', (m) => m + gone)
     .replace(/MOE Motion AI/g, E.name);
 }
 
-module.exports = { PLUGINS, SHARED_DATA, QUICK_BUNDLE, QUICK_WINDOW, OLD_PANELS, apply, nsi, manifest, hostRename };
+module.exports = { PLUGINS, SHARED_DATA, QUICK_BUNDLE, QUICK_WINDOW, RETIRED, apply, nsi, manifest, hostRename };

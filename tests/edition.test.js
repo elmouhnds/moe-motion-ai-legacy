@@ -11,7 +11,7 @@ const P = require('../extension/app/ui/panels');
 const S = require('../extension/app/ui/studio/sections');
 
 function copyDir(a, b) { fs.mkdirSync(b, { recursive: true }); for (const d of fs.readdirSync(a, { withFileTypes: true })) { const s = path.join(a, d.name), t = path.join(b, d.name); if (d.isDirectory()) copyDir(s, t); else fs.copyFileSync(s, t); } }
-function staged(id = 'motion') { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'moep-')); copyDir(path.join(__dirname, '../extension'), dir); E.apply(dir, '9.9.9', E.PLUGINS[id]); return dir; }
+function staged(id = 'animate') { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'moep-')); copyDir(path.join(__dirname, '../extension'), dir); E.apply(dir, '9.9.9', E.PLUGINS[id]); return dir; }
 const NSI = () => fs.readFileSync(path.join(__dirname, '../installer/moe-motion-ai.nsi'), 'utf8');
 
 test('v1.2: every tab of a plugin is a Control page or a page of the full panel (no second copy of any tool)', () => {
@@ -19,10 +19,15 @@ test('v1.2: every tab of a plugin is a Control page or a page of the full panel 
   const ids = new Set([...S.SECTIONS.map((s) => s.id), 'deliver']);
   for (const [k, p] of Object.entries(P.PANELS)) {
     assert.ok(p.tabs.length, k);
-    for (const [id] of p.tabs) { const cc = P.ccPage(id); assert.ok(cc ? CP.PAGES.some((x) => x.id === cc) : ids.has(id), `${k}: ${id}`); }
+    for (const [id] of p.tabs) { const cc = P.ccPage(id); assert.ok(cc ? CP.PAGES.some((x) => x.id === cc) : P.OWN.includes(id) || ids.has(id), `${k}: ${id}`); }
     assert.equal(P.startPage(k), p.tabs[0][0]);
   }
-  assert.equal(P.PANELS.motion.control, 'full', 'MOE Motion keeps the Motion Control open (graph for keys)');
+  // v1.3: Motion is merged into Animate — Entry first, the Motion Control open on its Motion tab, no Move squares twice
+  assert.equal(P.PANELS.motion, undefined);
+  assert.equal(P.startPage('animate'), 'entry');
+  assert.equal(P.PANELS.animate.control, 'full'); assert.equal(P.PANELS.animate.noMove, true);
+  // v1.3: Design opens on the animated Backgrounds, and its Design page does not show them again
+  assert.equal(P.startPage('design'), 'backgrounds'); assert.deepEqual(P.PANELS.design.skip, ['bg']);
   // one plugin per job: no Control page in two plugins
   const all = Object.values(P.PANELS).flatMap((p) => p.tabs.map(([id]) => id));
   assert.equal(new Set(all).size, all.length);
@@ -30,17 +35,17 @@ test('v1.2: every tab of a plugin is a Control page or a page of the full panel 
 
 test('v1.2: each plugin is its own product — bundle, host global, installer; one shared data folder', () => {
   const ids = Object.keys(E.PLUGINS);
-  assert.deepEqual(ids, ['motion', 'animate', 'mograph', 'design', 'look', 'quick']);
+  assert.deepEqual(ids, ['animate', 'mograph', 'design', 'look', 'quick']);
   const uniq = (f) => new Set(ids.map((i) => E.PLUGINS[i][f])).size === ids.length;
   for (const f of ['bundle', 'global', 'file', 'uninstKey', 'name']) assert.ok(uniq(f), `${f} is unique per plugin`);
   for (const i of ids) {
     assert.equal(E.PLUGINS[i].dataDir, 'MOE Panels');
-    assert.ok(!/motionai/.test(E.PLUGINS[i].bundle) && E.PLUGINS[i].bundle !== E.OLD_PANELS.bundle);
+    assert.ok(!/motionai/.test(E.PLUGINS[i].bundle) && !E.RETIRED.some((r) => r.bundle === E.PLUGINS[i].bundle));
     assert.match(E.PLUGINS[i].global, /^MOEP[A-Z]$/);
   }
 });
 
-for (const id of ['motion', 'look', 'quick']) {
+for (const id of ['animate', 'look', 'quick']) {
   test(`v1.2: the ${id} plugin rewrites the host global, bundle, data folder and manifest — and only its own window`, () => {
     const X = E.PLUGINS[id], dir = staged(id), g = X.global;
     const host = fs.readFileSync(path.join(dir, 'host/index.jsx'), 'utf8');
@@ -70,23 +75,24 @@ test('v1.2: two plugins load side by side in one ExtendScript engine — and bes
   const context = vm.createContext(sandbox);
   installAE(sandbox, { comp: { name: 'C', width: 100, height: 100, duration: 5, frameRate: 25, layers: [] } }, { readFile: (p) => fs.readFileSync(p, 'utf8'), evalCode: (c) => vm.runInContext(c, context) });
   sandbox.MOE = { mine: 'full edition' };
-  for (const id of ['motion', 'design']) {
+  for (const id of ['animate', 'design']) {
     const dir = staged(id), g = E.PLUGINS[id].global;
     vm.runInContext(`$.global.${g}_ROOT = ${JSON.stringify(dir)};`, context);
     const ready = vm.runInContext(`String($.evalFile(new File(${JSON.stringify(path.join(dir, 'host/index.jsx'))})))`, context);
     assert.ok(ready.indexOf(`${g}_HOST_READY`) === 0, ready);
   }
-  for (const id of ['motion', 'design']) {
+  for (const id of ['animate', 'design']) {
     const r = JSON.parse(vm.runInContext(`${E.PLUGINS[id].global}_dispatch("host.ping", "{}")`, context));
     assert.equal(r.ok, true, JSON.stringify(r));
   }
   assert.deepEqual(sandbox.MOE, { mine: 'full edition' });
 });
 
-test('v1.2: a plugin\'s installer never touches the full edition, keeps the shared data unless asked, removes MOE Panels 1.1', () => {
-  const out = E.nsi(NSI(), E.PLUGINS.motion);
-  assert.match(out, /!define BUNDLE {4}"tv\.madtomato\.moe\.motion"/);
-  assert.match(out, /Uninstall\\MOEMotion"/);
+test('v1.2: a plugin\'s installer never touches the full edition, keeps the shared data unless asked, removes the retired MOE Panels 1.1 and MOE Motion 1.2', () => {
+  const out = E.nsi(NSI(), E.PLUGINS.animate);
+  assert.match(out, /!define BUNDLE {4}"tv\.madtomato\.moe\.animate"/);
+  assert.match(out, /Uninstall\\MOEAnimate"/);
+  assert.match(out, /RMDir \/r "\$R1\\tv\.madtomato\.moe\.motion"/, 'MOE Motion 1.2.0 (merged into Animate) is removed');
   assert.match(out, /MessageBox MB_YESNO[^\n]*AskData[\s\S]*RMDir \/r "\$APPDATA\\MOE Panels"/, 'the shared data goes only after the question');
   assert.match(out, /shared by every MOE plugin/);
   assert.match(out, /RMDir \/r "\$R1\\tv\.madtomato\.moe\.panels"/, 'the combined 1.1 bundle is removed');

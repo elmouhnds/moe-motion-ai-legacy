@@ -1,0 +1,39 @@
+# Entry composer (v1.3 — MOE Animate › Entry)
+
+The owner (2026-12-07): "merge Motion and Animate; in Animate an Entry page with a preview and control of the entrance —
+duration, value and so on, cascade, stagger… be creative in this area and smart in how the functions are built."
+
+## What it is
+One instrument, so one composer (LOOK_AND_FEEL.md): a live stage of the real result, the main choices always visible,
+nothing set twice. Built from Control's own squares (sliders through `scrub.js`), `app/ui/entryComposer.js`.
+
+| Block | Controls | Quick Animate args |
+|---|---|---|
+| Stage | the comp frame with one item per selected layer (4 when none; "MOE Motion" / "مو موشن" for text) + a **cascade timeline**: one row per layer, its In bar (and Out bar), the playhead | — (plays the plan) |
+| Move | Slide (From: right · left · top · bottom) · Rise · Fade · Pop · Zoom · Spin | `kind` (+ the move's defaults: Rise = up 120 px with a fade, Pop overshoots, Zoom from 130 % with a fade) |
+| Life | In · Out · **In + Out** | `dir`; In + Out = two runs, the exit `delay` = delay + duration + hold |
+| Timing | Duration · Delay (after the playhead) · Hold (In + Out) | `duration`, `delay` |
+| Shape | **Amount** — the one number the move has (Distance px, 0 = off-screen / From % / Turn °), each move remembers its own · Blur · + Fade · Overshoot · Feel (Snappy · Smooth · Gentle · Expo · Linear) | `distance` / `away` / `angle`, `blur`, `fade`, `overshoot`, `ease` |
+| Cascade | Stagger · Order (Selection · Reverse · Screen ↘ · Screen ↙ · Centre out · Edges in · Random + Shuffle) · Spread (Even · Speeds up · Slows down) | `stagger`, `order`, `spread`, `seed` |
+
+A text selection gets one line under the stage: "Animate the words instead → Text" (the Text tab's presets move words or
+lines, Arabic-safe).
+
+## Rules
+- **Not a second engine.** Every setting is an arg of `quick.animate` (`entryComposer.runs`, pure, tested: every move ×
+  side × life validates against the tool's schema). Apply runs the tool through the executor — two runs for In + Out in
+  one `executor.batch`; it stops at the first that does not succeed and says what ran.
+- **One maths, two places.** The stage plays `animatePlan.animate / fade / blur` keys with `valueAt`; who moves first and
+  when is `animatePlan.rankOf` + `startOffsets`; "away" is `animatePlan.offsetFor` — the same functions Quick Animate
+  writes with (tests/entry.cascade.test.js compares the written key times with the plan).
+- **Cascade maths** (append-only menus — the tool stores the words): the whole cascade lasts stagger × (n − 1) whatever
+  the spread; Speeds up = gaps shrink (1 − (1 − x)²), Slows down = gaps grow (x²); Random is a seeded hash (never an
+  LCG's first value); Edges in = Centre out reversed. Screen orders read the boxes After Effects measures at the
+  playhead (the preview reads its own layout).
+- The stage keeps playing in Calm (you are tuning it: `.en-stage` in `widgets.animated`); Reduced motion draws the
+  finished pose.
+- The settings are the user's, remembered in the shared data folder (`entry`).
+
+## Status
+Mock tests and the web preview only — Quick Animate's new args (`delay`, `spread`, `seed`, orders reverse / edges /
+random) are NOT run in After Effects yet.

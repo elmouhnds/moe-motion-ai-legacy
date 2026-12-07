@@ -142,4 +142,60 @@ function screenOrder(boxes, mode) {
   return rank;
 }
 
-module.exports = { easePair, keysFor, animate, fade, blur, trim, valueAt, endOf, screenOrder };
+/** Where "away" is for a move (comp px): a fixed distance against the motion, or fully off the frame (box = the
+    layer's [l, t, r, b] at the playhead, 20 px past the edge). Quick Animate and the Entry composer's stage. */
+function offsetFor(kind, dir, distance, box, W, H, margin = 20) {
+  const enter = dir === 'in';
+  if (distance) {
+    const s = enter ? -1 : 1; // in: start opposite to the motion
+    return { moveRL: [-distance * s, 0], moveLR: [distance * s, 0], moveTB: [0, distance * s], moveBT: [0, -distance * s] }[kind] || [0, 0];
+  }
+  switch (kind) {
+    case 'moveRL': return enter ? [W - box[0] + margin, 0] : [-box[2] - margin, 0];
+    case 'moveLR': return enter ? [-box[2] - margin, 0] : [W - box[0] + margin, 0];
+    case 'moveTB': return enter ? [0, -box[3] - margin] : [0, H - box[1] + margin];
+    case 'moveBT': return enter ? [0, H - box[1] + margin] : [0, -box[3] - margin];
+    default: return [0, 0];
+  }
+}
+
+/*
+ * v1.3 Cascade (docs/features/ENTRY_COMPOSER.md): who moves first and when — the same maths for Quick Animate and the
+ * Entry composer's preview. ORDERS and SPREADS are append-only menus (the tool stores their values).
+ *   rankOf(n, order, boxes, seed) → rank of each item (0 = first)
+ *     selection · reverse · screen ↘ · screen ↙ · centre out (boxes) · edges in (boxes) · random (seeded hash, never an LCG)
+ *   startOffsets(ranks, { stagger, spread, delay }) → seconds after the playhead for each item
+ *     the whole cascade lasts stagger × (n − 1) whatever the spread; spread shapes the gaps:
+ *     even (equal gaps) · speedUp (gaps shrink: 1 − (1 − x)²) · slowDown (gaps grow: x²)
+ */
+const ORDERS = ['selection', 'screen', 'screenRtl', 'center', 'reverse', 'edges', 'random'];
+const BOXED = ['screen', 'screenRtl', 'center', 'edges'];
+const SPREADS = ['even', 'speedUp', 'slowDown'];
+/** A hash in [0, 1) of an index and a seed (the same on every machine). */
+function hs(i, seed) {
+  let x = Math.imul((i + 1) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((seed | 0) + 0x632be5ab, 0xc2b2ae35);
+  x ^= x >>> 16; x = Math.imul(x, 0x7feb352d); x ^= x >>> 15; x = Math.imul(x, 0x846ca68b); x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+}
+function rankOf(n, order, boxes, seed = 1) {
+  const idx = Array.from({ length: n }, (_, i) => i);
+  if (order === 'reverse') return idx.map((i) => n - 1 - i);
+  if (order === 'random') {
+    const rank = new Array(n);
+    idx.slice().sort((a, b) => hs(a, seed) - hs(b, seed) || a - b).forEach((i, k) => { rank[i] = k; });
+    return rank;
+  }
+  if (BOXED.includes(order) && boxes && boxes.length === n) {
+    const r = screenOrder(boxes, order === 'edges' ? 'center' : order);
+    return order === 'edges' ? r.map((k) => n - 1 - k) : r;
+  }
+  return idx;
+}
+const SHAPE = { even: (x) => x, speedUp: (x) => 1 - (1 - x) * (1 - x), slowDown: (x) => x * x };
+function startOffsets(ranks, o = {}) {
+  const n = ranks.length, stagger = Math.max(0, Number(o.stagger) || 0), delay = Math.max(0, Number(o.delay) || 0);
+  const f = SHAPE[o.spread] || SHAPE.even;
+  return ranks.map((r) => delay + (n > 1 ? stagger * (n - 1) * f(r / (n - 1)) : 0));
+}
+
+module.exports = { offsetFor, easePair, keysFor, animate, fade, blur, trim, valueAt, endOf, screenOrder, ORDERS, BOXED, SPREADS, hs, rankOf, startOffsets };

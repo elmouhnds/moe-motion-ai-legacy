@@ -44,8 +44,9 @@ function quickItem(id) {
 }
 
 /** The items each page shows, in groups (pure enough to test: it reads only the library and the text presets). */
-function groupsFor(app, page, s) {
-  return rawGroups(app, page, s).map((g) => (g.items ? Object.assign({}, g, { items: g.items.filter((it) => oneClick(app, it)) }) : g));
+function groupsFor(app, page, s, o = {}) {
+  // v1.3: a plugin can leave out a group another of its tabs already is (MOE Design: Backgrounds)
+  return rawGroups(app, page, s).filter((g) => !(o.skip || []).includes(g.id)).map((g) => (g.items ? Object.assign({}, g, { items: g.items.filter((it) => oneClick(app, it)) }) : g));
 }
 /** A square is one click only when its tile needs no setup (a layer to pick, a file): those stay on their library page (All ›). */
 function oneClick(app, it) {
@@ -93,11 +94,11 @@ function rawGroups(app, page, s) {
 }
 
 /** Every item on a page (for the picked one and tests). */
-const itemsOf = (app, page, s) => groupsFor(app, page, s).reduce((all, g) => all.concat(g.items || []), []);
+const itemsOf = (app, page, s, o) => groupsFor(app, page, s, o).reduce((all, g) => all.concat(g.items || []), []);
 
 /** The item picked on a page (or the first one). */
-function pickedOf(app, page, s) {
-  const items = itemsOf(app, page, s);
+function pickedOf(app, page, s, o) {
+  const items = itemsOf(app, page, s, o);
   const key = ((s.ccPick || {})[page]) || null;
   return items.find((x) => x.key === key) || items[0] || null;
 }
@@ -163,9 +164,9 @@ function hero(app, s, page, it) {
 }
 
 /** A page's content: the hero, then its groups. */
-function render(app, s, page) {
-  const it = pickedOf(app, page, s);
-  const groups = groupsFor(app, page, s);
+function render(app, s, page, o) {
+  const it = pickedOf(app, page, s, o);
+  const groups = groupsFor(app, page, s, o);
   return [hero(app, s, page, it), groups.map((g) => h('section', { class: 'cc-group', 'data-key': `cc-g-${g.id}`, 'aria-label': g.label },
     h('div', { class: 'cc-cap cc-cap-row' }, h('span', {}, g.label),
       g.switcher === 'text' ? h('div', { class: 'cc-seg cc-seg-mini', role: 'radiogroup', 'aria-label': 'In or out' }, [['in', 'In'], ['out', 'Out']].map(([id, l]) => h('button', { class: 'cc-segb', role: 'radio', 'data-key': `cc-tk-${id}`, 'aria-checked': String(((s.ccText && s.ccText.kind) || 'in') === id), onclick: () => app.state.set({ ccText: { kind: id } }) }, l))) : null,
@@ -176,8 +177,8 @@ function render(app, s, page) {
 }
 
 /** The bar under a page: what the picked item will do (its tool's card), and Apply. */
-function pickBar(app, s, page) {
-  const it = pickedOf(app, page, s);
+function pickBar(app, s, page, o) {
+  const it = pickedOf(app, page, s, o);
   if (!it) return null;
   const L = lib();
   const tool = app.services.registry.get(it.tile.tool);

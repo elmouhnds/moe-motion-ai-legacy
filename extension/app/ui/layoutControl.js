@@ -373,7 +373,8 @@ function mixBar(app, s, kind) {
 /**
  * The Animate page's body (squares, Mix, Motion Control, libraries) — shared by the Control style and the MOE plugins
  * (v1.2, app/ui/layoutPanel.js). o.control: 'full' keeps the Motion Control open with the graph (MOE Motion);
- * o.libs: the libraries row (a plugin lists only its own; [] hides it).
+ * o.libs: the libraries row (a plugin lists only its own; [] hides it). o.noMove: the Move squares are another tab's
+ * (MOE Animate's Entry composer runs the same tool).
  */
 function moveBody(app, s, kind, o = {}) {
   const sq = squares(app, s, kind);
@@ -382,7 +383,7 @@ function moveBody(app, s, kind, o = {}) {
     sq.empty ? h('div', { class: 'cc-grid', 'data-key': 'cc-grid-none' }, sq.empty) : null,
     kind === 'keys' ? h('section', { class: 'cc-group', 'data-key': 'cc-g-keys', 'aria-label': 'Keys' }, h('div', { class: 'cc-cap' }, 'Keys'), controlCard(app, s, kind, o.control)) : null,
     o.control === 'full' && kind !== 'keys' && kind !== 'none' ? h('section', { class: 'cc-group', 'data-key': 'cc-g-control', 'aria-label': 'Motion Control' }, h('div', { class: 'cc-cap' }, 'Motion Control'), controlCard(app, s, kind, 'full')) : null,
-    group('move', 'Move', sq.move), group('add', 'Add', sq.add),
+    o.noMove ? null : group('move', 'Move', sq.move), group('add', 'Add', sq.add),
     myMixes(app, s, kind), kind === 'keys' || o.control === 'full' ? null : controlCard(app, s, kind), libraries(app, o.libs)];
 }
 
@@ -411,4 +412,4 @@ function build(app, s, body) {
     content, bottom: !home ? null : page === 'move' ? mixBar(app, s, kind) : require('./layoutControlPages').pickBar(app, s, page), overlay: s.aeMenu ? AE.panelMenu(app, s) : null, menuBtn: AE.menuButton(app, s) };
 }
 
-module.exports = { build, moveBody, selectionHead, mixBar, restoreTune, plan, modulesFor, ccOf, soloRun, applyMix, MOVES, LOOPS, DEFAULTS, BLUR_PX, WIGGLES, numbersOf, saveMix, mixesOf, loadMix, removeMix, TUNE_KEY, MIX_KEY };
+module.exports = { build, moveBody, sliderSquare, roundSwitch, selectionHead, mixBar, restoreTune, plan, modulesFor, ccOf, soloRun, applyMix, MOVES, LOOPS, DEFAULTS, BLUR_PX, WIGGLES, numbersOf, saveMix, mixesOf, loadMix, removeMix, TUNE_KEY, MIX_KEY };

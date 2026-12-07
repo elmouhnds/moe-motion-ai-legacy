@@ -194,22 +194,8 @@ const KINDS = [
   { value: 'fade', label: 'Fade' }, { value: 'scale', label: 'Scale' }, { value: 'spin', label: 'Spin' }
 ];
 
-/** Offscreen offset so the layer box fully leaves the frame. */
-function offscreen(kind, dir, box, W, H, margin = 20) {
-  const enter = dir === 'in';
-  // Motion direction: RL = moving left. For "in", the start is on the opposite side.
-  switch (kind) {
-    case 'moveRL': return enter ? [W - box[0] + margin, 0] : [-box[2] - margin, 0];
-    case 'moveLR': return enter ? [-box[2] - margin, 0] : [W - box[0] + margin, 0];
-    case 'moveTB': return enter ? [0, -box[3] - margin] : [0, H - box[1] + margin];
-    case 'moveBT': return enter ? [0, H - box[1] + margin] : [0, -box[3] - margin];
-    default: return [0, 0];
-  }
-}
-function fixedOffset(kind, dir, d) {
-  const s = dir === 'in' ? -1 : 1; // in: start opposite to the motion
-  return { moveRL: [-d * s, 0], moveLR: [d * s, 0], moveTB: [0, d * s], moveBT: [0, -d * s] }[kind] || [0, 0];
-}
+/** Offscreen offset so the layer box fully leaves the frame (animatePlan.offsetFor — the same maths as the Entry composer's stage). */
+const offscreen = (kind, dir, box, W, H, margin = 20) => PLAN.offsetFor(kind, dir, 0, box, W, H, margin);
 
 const animate = {
   id: 'quick.animate', version: '1.0.0', category: 'tools', group: 'Quick · Animate', name: 'Quick Animate',
@@ -230,7 +216,13 @@ const animate = {
     blur: { type: 'number', label: 'Blur', min: 0, max: 200, step: 1, default: 0, unit: 'px', description: '0 = none. The layer comes in sharp from this blur (or leaves into it), on the same timing — a MOE Blur effect, removed by Restore' },
     stagger: { type: 'number', label: 'Stagger', min: 0, max: 2, step: 0.01, default: 0, unit: 's', advanced: true, description: 'Delay between layers' },
     // v0.60 (SAAS_INTERACTION.md): UI Reveal — the order comes from where each layer really is on screen (measured by AE)
-    order: { type: 'enum', label: 'Order', default: 'selection', advanced: true, options: [{ value: 'selection', label: 'Selection order' }, { value: 'screen', label: 'Screen ↘ (rows, left → right)' }, { value: 'screenRtl', label: 'Screen ↙ (rows, right → left)' }, { value: 'center', label: 'From the centre out' }], description: 'Who moves first when Stagger is on. Screen orders read the boxes After Effects measures at the playhead, so a UI builds the way it is read', showIf: (a) => a.stagger > 0 }
+    order: { type: 'enum', label: 'Order', default: 'selection', advanced: true, options: [{ value: 'selection', label: 'Selection order' }, { value: 'screen', label: 'Screen ↘ (rows, left → right)' }, { value: 'screenRtl', label: 'Screen ↙ (rows, right → left)' }, { value: 'center', label: 'From the centre out' },
+      // v1.3 (ENTRY_COMPOSER.md): appended — the stored value is the menu's word, never its index
+      { value: 'reverse', label: 'Reverse selection' }, { value: 'edges', label: 'From the edges in' }, { value: 'random', label: 'Random' }], description: 'Who moves first when Stagger is on. Screen orders read the boxes After Effects measures at the playhead, so a UI builds the way it is read', showIf: (a) => a.stagger > 0 },
+    // v1.3: the cascade's shape, a start offset, and the random order's seed (animatePlan.rankOf / startOffsets)
+    spread: { type: 'enum', label: 'Cascade', default: 'even', advanced: true, options: [{ value: 'even', label: 'Even gaps' }, { value: 'speedUp', label: 'Speeds up' }, { value: 'slowDown', label: 'Slows down' }], description: 'The whole cascade lasts Stagger × (layers − 1); this shapes the gaps between the starts', showIf: (a) => a.stagger > 0 },
+    delay: { type: 'number', label: 'Delay', min: 0, max: 30, step: 0.05, default: 0, unit: 's', advanced: true, description: 'Starts this long after the playhead (an exit after a hold)' },
+    seed: { type: 'number', label: 'Shuffle', min: 1, max: 999, step: 1, default: 1, advanced: true, description: 'Which random order', showIf: (a) => a.stagger > 0 && a.order === 'random' }
   },
   requires: { comp: true, minLayers: 1 }, permissions: ['modify.keyframes', 'modify.effects'], recovery: 'undo+checkpoint',
   ai: { callable: true, hint: 'Quick in/out animation at the playhead: slide from a side, fade, scale up/down, spin; blur (px) adds an Apple-style blur in / out.' },
@@ -248,10 +240,11 @@ const animate = {
     const desc = await host.call('layers.describe', { compId: comp.id });
     const ids = prepared.layers.map((l) => l.id);
     const isMove = /^move/.test(args.kind);
-    const byScreen = args.stagger > 0 && args.order && args.order !== 'selection' && ids.length > 1;
+    const byScreen = args.stagger > 0 && PLAN.BOXED.includes(args.order) && ids.length > 1;
     const boxes = (isMove && !args.distance) || byScreen ? await host.call('layers.bounds', { compId: comp.id, layerIds: ids, times: [comp.time] }) : null;
-    // v0.60: the rank of each layer in the stagger — selection order, or the screen order of the measured boxes
-    const rank = byScreen ? PLAN.screenOrder(ids.map((id) => { const b = boxes.layers.find((x) => x.layerId === id); return b && b.boxes[0] ? b.boxes[0] : [0, 0, 0, 0]; }), args.order) : ids.map((_, i) => i);
+    // v0.60 / v1.3: the rank of each layer in the cascade and when it starts — animatePlan, the same maths as the preview
+    const rank = PLAN.rankOf(ids.length, args.stagger > 0 ? args.order : 'selection', byScreen ? ids.map((id) => { const b = boxes.layers.find((x) => x.layerId === id); return b && b.boxes[0] ? b.boxes[0] : [0, 0, 0, 0]; }) : null, args.seed);
+    const starts = PLAN.startOffsets(rank, { stagger: args.stagger, spread: args.spread, delay: args.delay });
     const e = easePair(args.ease);
     const items = [];
     const skipped = [];
@@ -263,7 +256,7 @@ const animate = {
     for (let i = 0; i < prepared.layers.length; i++) {
       const L = prepared.layers[i];
       const D = desc.layers.find((x) => x.id === L.id);
-      const t0 = FG.snap(comp.time + rank[i] * (args.stagger || 0), fd);
+      const t0 = FG.snap(comp.time + starts[i], fd);
       const job = { L, D, t0 };
       if (isMove) {
         if (D.parentId) { skipped.push(`${L.name} (parented)`); continue; }
@@ -285,7 +278,7 @@ const animate = {
       const t1 = t0 + args.duration;
       const k = (a, b, mid) => PLAN.keysFor(e, t0, t1 - t0, a, b, mid);
       if (isMove) {
-        const off = args.distance ? fixedOffset(args.kind, args.dir, args.distance) : offscreen(args.kind, args.dir, box, W, H);
+        const off = PLAN.offsetFor(args.kind, args.dir, args.distance, box, W, H);
         const p = separated ? [vals[pos[0]], vals[pos[1]]] : vals[pos[0]];
         const away = [p[0] + off[0], p[1] + off[1]].concat(p.length > 2 ? [p[2]] : []);
         const over = args.overshoot && args.dir === 'in' ? [p[0] - off[0] * 0.04, p[1] - off[1] * 0.04].concat(p.length > 2 ? [p[2]] : []) : undefined;
@@ -320,14 +313,14 @@ const animate = {
       const animated = [...new Set(items.map((it) => it.address.layerId))];
       fxRef = P.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Blur', layers: animated.map((id) => ({ layer: { layerId: id }, items: [{ key: 'MOE Blur', matchName: 'ADBE Gaussian Blur 2', before: [], params: [{ id: 'Repeat Edge Pixels', value: 1, names: ['Repeat Edge Pixels'] }] }] })) });
       animated.forEach((id) => {
-        const i = prepared.layers.findIndex((l) => l.id === id), t0 = FG.snap(comp.time + rank[i] * (args.stagger || 0), comp.frameDuration || 1 / 25);
+        const i = prepared.layers.findIndex((l) => l.id === id), t0 = FG.snap(comp.time + starts[i], comp.frameDuration || 1 / 25);
         items.push({ address: { layerId: id, matchNames: ['ADBE Effect Parade', 'name:MOE Blur', 'name:Blurriness'] }, keys: bl.keys.map((x) => Object.assign({}, x, { t: x.t + t0 })) });
       });
     }
     const keysRef = P.add('keys.write', { compId: comp.id, label: 'MOE: Quick Animate', items });
     await P.commit();
     const keys = keysRef.value(), fx = fxRef ? fxRef.value() : null;
-    return { keys, skipped, fx, order: byScreen ? prepared.layers.map((l, i) => ({ name: l.name, rank: rank[i] })).sort((a, b) => a.rank - b.rank).map((x) => x.name) : null };
+    return { keys, skipped, fx, order: args.stagger > 0 && args.order && args.order !== 'selection' ? prepared.layers.map((l, i) => ({ name: l.name, rank: rank[i] })).sort((a, b) => a.rank - b.rank).map((x) => x.name) : null };
   },
   verify({ result }) {
     const c = result.keys.items.map((it) => ({ ok: it.written.length >= 2, label: `${it.layerName} › ${it.name}`, detail: `${it.written.length} keys ${it.written[0].t.toFixed(2)}–${it.written[it.written.length - 1].t.toFixed(2)}s` }));

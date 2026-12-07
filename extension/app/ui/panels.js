@@ -4,27 +4,32 @@
  * user installs and docks only when the work needs them. Each plugin is ONE job, its OWN installer and extension
  * (tools/edition.js); the full MOE Motion AI panel stays a separate product.
  *
- *   Motion  — Control's Animate page: Move / Add squares, the Mix, and the Motion Control always open (graph for keys)
- *   Animate — Text (Control's Text page) · Layer presets · Expressions
+ *   Animate — v1.3 (the owner: "merge Motion and Animate"): Entry (the composer: preview + duration, amount, cascade…) ·
+ *             Text · Motion (the Motion Control, loop, wiggle, key jobs) · Presets · Expressions
  *   MoGraph — Layout & Grid: Cloner, Effectors, Fields, Trails, Tracer, Bake
- *   Design  — Control's Design and Deliver pages (backgrounds, templates, guides, safe zones) with their libraries
+ *   Design  — v1.3: opens on the animated Backgrounds (the composer, its live stage) · Design · Deliver
  *   Look    — Control's Look page (styles, glass, zoom & focus)
  *   Quick   — the pie and its search, over After Effects: mode 'quick' (its own plugin)
  *
- * v1.2 (the owner): the style of every plugin is CONTROL (docs/features/CONTROL_STYLE.md) — its head, page tabs,
- * squares and the bar that says what will happen and applies it. A tab is a Control page (`cc-<page>`) or a library
- * page of the full panel (never a copy of a tool); anything else opens with a way back to the plugin's first tab.
+ * v1.2 (the owner): every plugin is in the CONTROL style (docs/features/CONTROL_STYLE.md). A tab is a Control page
+ * (`cc-<page>`), the Entry composer (`entry`) or a library page of the full panel (never a copy of a tool); anything
+ * else opens with a way back to the plugin's first tab.
+ *   control  'full' — the Motion Control stays open (the graph for keys) on the cc-move tab
+ *   noMove   the cc-move tab leaves out Control's Move squares (the Entry composer is that job)
+ *   skip     Control page groups another tab already is
  */
 const PANELS = {
-  motion: { label: 'Motion', control: 'full', libs: [], tabs: [['cc-move', 'Motion', 'motion']] },
-  animate: { label: 'Animate', tabs: [['cc-text', 'Text', 'type'], ['animate', 'Layer', 'motion'], ['expressions', 'Expressions', 'expr']] },
+  animate: { label: 'Animate', control: 'full', noMove: true, libs: [], tabs: [['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['cc-move', 'Motion', 'easeCurve'], ['animate', 'Presets', 'presets'], ['expressions', 'Expressions', 'expr']] },
   mograph: { label: 'MoGraph', tabs: [['layout', 'MoGraph', 'grid']] },
-  design: { label: 'Design', tabs: [['cc-design', 'Design', 'palette'], ['cc-deliver', 'Deliver', 'gTiktok']] },
+  design: { label: 'Design', skip: ['bg'], tabs: [['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Design', 'palette'], ['cc-deliver', 'Deliver', 'gTiktok']] },
   look: { label: 'Look', tabs: [['cc-look', 'Look', 'sparkles']] }
 };
+/** Pages a plugin draws itself (not a full-panel view). */
+const OWN = ['entry'];
 
 /** A Control page id ('move', 'text', …) for a `cc-` tab, or null for a library page. */
 const ccPage = (view) => (/^cc-/.test(view || '') ? view.slice(3) : null);
+const isOwn = (view) => OWN.includes(view) || !!ccPage(view);
 
 /** The page a plugin opens on: its first tab. */
 function startPage(id) {
@@ -34,4 +39,4 @@ function startPage(id) {
 
 const owns = (id, view) => !!(PANELS[id] && PANELS[id].tabs.some(([p]) => p === view));
 
-module.exports = { PANELS, startPage, owns, ccPage };
+module.exports = { PANELS, OWN, startPage, owns, ccPage, isOwn };

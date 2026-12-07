@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.3.0 (2026-12-07) — Entry composer, Motion merged into Animate (branch editions/panels)
+
+- Mock: `npm run check` 722 / 722 pass — the cascade maths (every order a permutation, the same total whatever the
+  spread, seeded random); Quick Animate writes each layer's keys at the plan's start on the frame grid; every Entry
+  setting is a valid Quick Animate run; In + Out holds each layer the same time; the stage's offsets are the tool's.
+- Web preview: Animate (Entry, Motion), Design (Backgrounds) with no page errors.
+- After Effects: NOT run yet.
+
 ## 1.2.0 (2026-12-07) — one installer per plugin, Control style (branch editions/panels)
 
 - Mock: `npm run check` 713 / 713 pass — every plugin tab is a Control page or a full-panel page; each plugin's

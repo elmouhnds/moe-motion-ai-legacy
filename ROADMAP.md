@@ -447,5 +447,5 @@ Opus (Claude Code on the owner's PC) tests every tile and tool inside After Effe
 - UXP host adapter spike once AE UXP is public (CEP retirement end of 2029)
 
 ## MOE plugins (v1.1 – v1.2, branch editions/panels)
-- ✅ One job per panel (1.1.0), MOE identity (1.1.1), one look (1.1.2), one installer per plugin in the Control style (1.2.0).
-- ⏳ After Effects test of every plugin (side session, docs/handoff/reports/PANELS_1.2_TEST.md).
+- ✅ One job per panel (1.1.0), MOE identity (1.1.1), one look (1.1.2), one installer per plugin in the Control style (1.2.0), Entry composer + Motion merged into Animate (1.3.0).
+- ⏳ After Effects test of every plugin (side session, docs/handoff/reports/PANELS_1.3_TEST.md).

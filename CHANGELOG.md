@@ -2,6 +2,25 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.3.0] — 2026-12-07 — MOE Animate gets an Entry composer; Motion merged in; Design opens on animated backgrounds
+
+The owner: "merge Motion and Animate, an Entry page with a preview and control of the entrance — duration, value,
+cascade, stagger… be creative".
+- **MOE Animate › Entry** (docs/features/ENTRY_COMPOSER.md): a live stage that plays the real keys on one item per
+  selected layer, with a **cascade timeline** (each layer's bar, In and Out, and the playhead). Pick the move (Slide from
+  a side · Rise · Fade · Pop · Zoom · Spin), its life (**In · Out · In + Out** with a Hold), Duration, Delay, the move's
+  one **Amount** (distance / from % / turn), Blur, + Fade, Overshoot, the Feel, and the **Cascade**: Stagger, Order
+  (selection, reverse, screen ↘ ↙, centre out, **edges in**, **random** + shuffle) and Spread (**even, speeds up, slows
+  down**). One Apply.
+- **Quick Animate** learned it (the same engine, nothing new to learn elsewhere): `delay`, `spread`, `seed` and the
+  orders reverse / edges / random; the cascade and "off-screen" maths now live in `animatePlan` (rankOf, startOffsets,
+  offsetFor) and the tool and the preview share them.
+- **MOE Motion is merged into MOE Animate**: Entry · Text · Motion (the Motion Control always open, loop, wiggle, key
+  jobs) · Presets · Expressions. Five plugins now; installing one removes MOE Motion 1.2.0.
+- **MOE Design opens on Backgrounds** — the composer with the live, animated stage — then Design (no background squares
+  twice) and Deliver.
+- NOT run in After Effects yet (mock tests and the web preview only).
+
 ## [1.2.0] — 2026-12-07 — Every MOE plugin in its own installer, in the Control style
 
 The owner: "every plugin in its own file, and the approved style is Control".

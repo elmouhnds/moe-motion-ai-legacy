@@ -299,8 +299,8 @@ function createApp(root, services, env = {}) {
      its Control pages and library pages as tabs, the full panel's own page renderers, toasts and dialogs. No sidebar,
      no Home, no splash. */
   function renderOnePanel(s) {
-    const PN = require('./panels'), P = PN.PANELS[env.panel] || PN.PANELS.motion;
-    const view = s.view && (views[s.view] || PN.ccPage(s.view)) ? s.view : PN.startPage(env.panel);
+    const PN = require('./panels'), P = PN.PANELS[env.panel] || PN.PANELS.animate;
+    const view = s.view && (views[s.view] || PN.isOwn(s.view)) ? s.view : PN.startPage(env.panel);
     const body = (id) => [chrome.banner(app, id), views[id] ? views[id].render(app) : h('div', { class: 'empty' }, 'Open it from search (Ctrl+K)')];
     const p = require('./layoutPanel').build(app, s, env.panel, view, body);
     const appEl = h('div', { class: `app one-panel layout-control panel-${env.panel} ${s.kitBand || ''} ${s.compact ? 'compact' : ''} ${(studio.byId(view) || {}).kind === 'library' || view === 'text' ? 'has-actbar' : ''}` },
