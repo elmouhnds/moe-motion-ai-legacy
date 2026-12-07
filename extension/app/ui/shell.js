@@ -244,7 +244,7 @@ function createApp(root, services, env = {}) {
     const L = require('./layouts');
     const body = (id) => [chrome.banner(app, id), views[id] ? views[id].render(app) : h('div', { class: 'empty' }, 'This page moved — open it from Home or search (Ctrl+K)')];
     const p = L.build(app, s, layout, body);
-    const appEl = h('div', { class: `app layout-${layout} ${s.kitBand || ''} ${s.compact ? 'compact' : ''} ${s.wide ? 'wide' : ''} ${s.tilesCompact ? 'tiles-compact' : ''} ${(studio.byId(s.view) || {}).kind === 'library' || s.view === 'text' ? 'has-actbar' : ''} fab-${app.services.store.get('assistant-side', 'right') === 'left' ? 'left' : 'right'}` },
+    const appEl = h('div', { class: `app layout-${layout} ${s.kitBand || ''} ${s.compact ? 'compact' : ''} ${s.wide ? 'wide' : ''} ${s.studioWide ? 'roomy' : ''} ${s.tilesCompact ? 'tiles-compact' : ''} ${(studio.byId(s.view) || {}).kind === 'library' || s.view === 'text' ? 'has-actbar' : ''} fab-${app.services.store.get('assistant-side', 'right') === 'left' ? 'left' : 'right'}` },
       p.side || null, // v0.25: a layout's own sidebar (MOE)
       h('div', { class: 'main' },
         p.header,
@@ -305,7 +305,7 @@ function createApp(root, services, env = {}) {
     const view = s.view && (views[s.view] || PN.isOwn(s.view)) ? s.view : PN.startPage(env.panel);
     const body = (id) => [chrome.banner(app, id), views[id] ? views[id].render(app) : h('div', { class: 'empty' }, 'Open it from search (Ctrl+K)')];
     const p = require('./layoutPanel').build(app, s, env.panel, view, body);
-    const appEl = h('div', { class: `app one-panel layout-control panel-${env.panel} ${s.kitBand || ''} ${s.compact ? 'compact' : ''} ${(studio.byId(view) || {}).kind === 'library' || view === 'text' ? 'has-actbar' : ''}` },
+    const appEl = h('div', { class: `app one-panel layout-control panel-${env.panel} ${s.kitBand || ''} ${s.compact ? 'compact' : ''} ${s.studioWide ? 'roomy' : ''} ${(studio.byId(view) || {}).kind === 'library' || view === 'text' ? 'has-actbar' : ''}` },
       h('div', { class: 'main' },
         h('div', { class: 'hdr lay-hdr op-hdr' },
           h('button', { class: 'lay-logo', title: `${P.label} — About`, 'aria-label': 'About', onclick: () => app.state.set({ modal: 'about' }), html: art.logo(18) }),

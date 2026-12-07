@@ -17,27 +17,28 @@
  * The new riyal and dirham signs need a font that has them — the tool's card says so (a missing glyph is a box in AE).
  */
 
-// ASCII only: the expression is written into After Effects (non-ASCII as \u escapes).
-const SRC = [
-  'function moeCountFmt(v, o) {',
-  '  var neg = v < 0, a = Math.abs(v), s, i, u, t, h, m, sec;',
-  '  function grp(x) { var g = o.group, out = "", n = 0, k; if (!g) return x; for (k = x.length - 1; k >= 0; k--) { out = x.charAt(k) + out; n++; if (n % 3 === 0 && k > 0) out = g + out; } return out; }',
-  '  function fix(x, d) { var f = x.toFixed(d).split("."); while (f[0].length < o.pad) f[0] = "0" + f[0]; return grp(f[0]) + (f.length > 1 ? o.mark + f[1] : ""); }',
-  '  function two(x) { return x < 10 ? "0" + x : String(x); }',
-  '  if (o.style === "compact") { u = ["", "K", "M", "B", "T"]; i = 0; while (a >= 999.5 && i < 4) { a = a / 1000; i++; } s = fix(a, o.dec) + u[i]; }',
-  '  else if (o.style === "mmss" || o.style === "hms") {',
-  '    t = o.dec > 0 ? a : Math.floor(a + 1e-9); h = Math.floor(t / 3600); m = Math.floor((t - h * 3600) / 60); sec = t - h * 3600 - m * 60;',
-  '    var ss = sec.toFixed(o.dec); if (Number(ss) < 10) ss = "0" + ss; ss = ss.replace(".", o.mark);',
-  '    s = o.style === "hms" ? h + ":" + two(m) + ":" + ss : (h * 60 + m) + ":" + ss;',
-  '  } else s = fix(a, o.dec);',
-  '  if (o.arabic) { var r = ""; for (i = 0; i < s.length; i++) { var c = s.charCodeAt(i); r += c >= 48 && c <= 57 ? String.fromCharCode(1632 + c - 48) : s.charAt(i); } s = r; }',
-  '  var zero = Number(a.toFixed(o.dec)) === 0, sg = neg && !zero ? "-" : (o.plus && v > 0 && !zero ? "+" : "");',
-  '  if (o.sym) s = o.symAt === "after" ? s + o.gap + o.sym : o.sym + o.gap + s;',
-  '  return sg + o.prefix + s + o.suffix;',
-  '}'
-].join('\n');
-
-const moeCountFmt = new Function(`${SRC}\nreturn moeCountFmt;`)(); // eslint-disable-line no-new-func
+// ONE function, written once: the panel calls it, and its own source text (Function.prototype.toString) is what the
+// Source Text expression carries — no eval, no second copy. Keep it ES3 and ASCII only (it runs in After Effects'
+// expression engine): var, plain loops, no closures over this module, non-ASCII only as \u escapes.
+/* eslint-disable no-var, prefer-template, one-var */
+function moeCountFmt(v, o) {
+  var neg = v < 0, a = Math.abs(v), s, i, u, t, h, m, sec, ss, r, c, zero, sg;
+  function grp(x) { var g = o.group, out = '', n = 0, k; if (!g) return x; for (k = x.length - 1; k >= 0; k--) { out = x.charAt(k) + out; n++; if (n % 3 === 0 && k > 0) out = g + out; } return out; }
+  function fix(x, d) { var f = x.toFixed(d).split('.'); while (f[0].length < o.pad) f[0] = '0' + f[0]; return grp(f[0]) + (f.length > 1 ? o.mark + f[1] : ''); }
+  function two(x) { return x < 10 ? '0' + x : String(x); }
+  if (o.style === 'compact') { u = ['', 'K', 'M', 'B', 'T']; i = 0; while (a >= 999.5 && i < 4) { a = a / 1000; i++; } s = fix(a, o.dec) + u[i]; }
+  else if (o.style === 'mmss' || o.style === 'hms') {
+    t = o.dec > 0 ? a : Math.floor(a + 1e-9); h = Math.floor(t / 3600); m = Math.floor((t - h * 3600) / 60); sec = t - h * 3600 - m * 60;
+    ss = sec.toFixed(o.dec); if (Number(ss) < 10) ss = '0' + ss; ss = ss.replace('.', o.mark);
+    s = o.style === 'hms' ? h + ':' + two(m) + ':' + ss : (h * 60 + m) + ':' + ss;
+  } else s = fix(a, o.dec);
+  if (o.arabic) { r = ''; for (i = 0; i < s.length; i++) { c = s.charCodeAt(i); r += c >= 48 && c <= 57 ? String.fromCharCode(1632 + c - 48) : s.charAt(i); } s = r; }
+  zero = Number(a.toFixed(o.dec)) === 0; sg = neg && !zero ? '-' : (o.plus && v > 0 && !zero ? '+' : '');
+  if (o.sym) s = o.symAt === 'after' ? s + o.gap + o.sym : o.sym + o.gap + s;
+  return sg + o.prefix + s + o.suffix;
+}
+/* eslint-enable no-var, prefer-template, one-var */
+const SRC = moeCountFmt.toString();
 
 const STYLES = ['number', 'compact', 'mmss', 'hms'];
 const GROUPS = { comma: ',', dot: '.', space: ' ', none: '' };

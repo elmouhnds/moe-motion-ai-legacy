@@ -46,8 +46,8 @@ const texts = [...jsxFiles, ...jsonFiles].map((f) => `${asString(rel(f))}: ${asS
 
 const PV = path.join(ROOT, 'extension/assets/previews');
 const previewImgs = JSON.stringify(fs.existsSync(PV) ? Object.fromEntries(fs.readdirSync(PV).filter((f) => f.endsWith('.webp')).map((f) => [f, `data:image/webp;base64,${fs.readFileSync(path.join(PV, f)).toString('base64')}`])) : {});
-const font = fs.readFileSync(path.join(ROOT, 'extension/assets/fonts/sora-latin-wght.woff2')).toString('base64');
-const css = fs.readFileSync(path.join(ROOT, 'extension/css/tokens.css'), 'utf8').replace('url("../assets/fonts/sora-latin-wght.woff2")', `url("data:font/woff2;base64,${font}")`)
+// every bundled font (Sora, and since v1.1 Alexandria latin + arabic) as a data URL — the page has no files next to it
+const css = fs.readFileSync(path.join(ROOT, 'extension/css/tokens.css'), 'utf8').replace(/url\("\.\.\/assets\/fonts\/([a-z0-9-]+\.woff2)"\)/g, (m, f) => `url("data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, 'extension/assets/fonts', f)).toString('base64')}")`)
   + '\n' + fs.readFileSync(path.join(ROOT, 'extension/css/app.css'), 'utf8')
   + '\n' + fs.readFileSync(path.join(ROOT, 'extension/css/styles.css'), 'utf8');
 
@@ -95,6 +95,8 @@ body { margin: 0; background: var(--pv-bg); color: var(--pv-text); font: 13px/1.
     <div class="pv-name"><b>MOE Motion AI</b><span>v${VERSION} · live preview</span></div>
     <div class="pv-ctl"><label for="pv-w">Panel</label><div class="pv-seg" id="pv-w" role="group" aria-label="Panel width">
       <button data-w="280" data-mode="kit" title="The Motion Kit as its own slim panel (Window › Extensions › MOE Motion Kit)">Kit panel</button><button data-w="340">Narrow</button><button data-w="420">Docked</button><button data-w="640">Wide</button><button data-w="920">Full</button></div></div>
+    <div class="pv-ctl"><label for="pv-plug">Plugin</label><div class="pv-seg" id="pv-plug" role="group" aria-label="Which plugin">
+      <button data-plug="" title="MOE Motion AI — the main plugin (every tool; Control is its default style)">Main</button><button data-plug="animate" title="MOE Animate — Entry · Text · Counter · Motion · Presets · Expressions">Animate</button><button data-plug="mograph" title="MOE MoGraph — Layout &amp; Grid">MoGraph</button><button data-plug="design" title="MOE Design — animated Backgrounds · Design · Deliver">Design</button><button data-plug="look" title="MOE Look — Styles · Looks · Zoom · Key &amp; Colour">Look</button></div></div>
     <div class="pv-ctl pv-layout"><label for="pv-layout">Layout</label><div class="pv-seg" id="pv-layout" role="group" aria-label="Panel style">
       <button data-layout="bento" title="Default — one page by how often you use things: NOW, Power tools, stages">Bento</button><button data-layout="glass" title="Frosted glass, the five stages as spaces, Now card, floating bottom bar">Glass</button><button data-layout="moe" title="AE-named tabs and twirl-down groups, with every shortcut in a sidebar">MOE</button><button data-layout="control" title="New in 0.70 — a Control Center for motion: squares that are the tools, the Mix, one Apply">Control</button></div></div>
     <div class="pv-ctl"><label for="pv-scene">Comp</label><div class="pv-seg" id="pv-scene" role="group" aria-label="Sample composition">
@@ -118,10 +120,11 @@ body { margin: 0; background: var(--pv-bg); color: var(--pv-text); font: 13px/1.
         <li>The <b>sidebar</b> holds <b>Select</b> (every filter, one click — it opens beside it) and <b>your whole Quick Bar</b>. Each tab's <b>▾</b> is its quick menu; the round button is the Assistant.</li>
         <li><b>⇔</b> at its top shows the names; right-click a shortcut for its options; <i>Customize</i> edits them.</li>
         <li>Above the tools only the AE tabs (<kbd>Ctrl</kbd> <kbd>1</kbd>–<kbd>6</kbd>) and search remain — two rows freed for the graphs.</li></ol></div>
-      <div class="pv-lguide" data-for="control"><h2>Control — a Control Center for motion (new in 0.70)</h2><ol>
-        <li>Every <b>square is the tool</b>: <b>Motion</b> plays the move it will write (Fade · Pop · Rise · Slide · Spin, In / Out); <b>Duration</b> and <b>Stagger</b> are tall sliders — drag up or down; <b>Blur · Overshoot · Expo · Order</b> are round switches.</li>
-        <li>The squares <b>follow the selection</b>: <b>Wiggle</b> and <b>Beats</b> for layers, <b>Typewriter</b> for text, the <b>Motion Control</b> and <b>Loop</b> for keys — switch the <i>Comp</i> above.</li>
-        <li>Switched-on squares gather in the <b>Mix</b> at the bottom: one line says what will happen, <b>Apply</b> runs them in order (each its own Undo). Double-click a square to run it alone; right-click opens its page.</li></ol></div>
+      <div class="pv-lguide" data-for="control"><h2>Control — the default (v${VERSION})</h2><ol>
+        <li>Its tabs are every MOE plugin: <b>Entry · Text · Motion · MoGraph · Backgrounds · Design · Styles · Looks · Deliver</b> (<kbd>Ctrl</kbd> <kbd>1</kbd>–<kbd>9</kbd>).</li>
+        <li><b>Entry</b>: the stage plays the real keys and the <b>cascade timeline</b> under it. Pick a move, In / Out / <b>In + Out</b>; drag the <b>Duration</b> square, the <b>bars</b> (Delay, Distance, Stagger), turn the <b>dials</b> (Blur, From %, Turn); the chips draw their ease, order and gaps. Widen the panel (<i>Wide</i>) for two columns.</li>
+        <li><b>Text › Count</b> opens the <b>Number Counter</b>: the number counts live; try Short, Arabic digits, the new <b>riyal</b> / <b>dirham</b> signs (SAR / AED stand in where this page's font lacks them), ر.س, د.إ, $.</li>
+        <li>Try <i>Plugin</i> above: each separate plugin opens on its own job (Animate on Entry, Design on the animated Backgrounds).</li></ol></div>
     </aside>
   </div>
 </div>
@@ -161,7 +164,7 @@ window.__PREVIEW_IMG = ${previewImgs};
 
   /* ---------- options (kept for this tab only) ---------- */
   var KEY = 'moe-preview-options';
-  var opts = { w: 420, scene: 'layout', theme: 'dark', mode: 'main', layout: 'control' }; // 0.70: opens on the new Control style
+  var opts = { w: 420, scene: 'layout', theme: 'dark', mode: 'main', layout: 'control', plug: '' }; // 1.4: Control is the default style; 1.2+: plugins
   var HASH = { moe: 'moe', glass: 'glass', bento: 'bento', control: 'control' };
   try { var saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (saved) for (var k in saved) opts[k] = saved[k]; } catch (e) { /* storage blocked: defaults */ }
   function save() { try { sessionStorage.setItem(KEY, JSON.stringify(opts)); } catch (e) { /* ignore */ } }
@@ -176,7 +179,9 @@ window.__PREVIEW_IMG = ${previewImgs};
     [].forEach.call(document.querySelectorAll('#pv-scene button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.scene === opts.scene)); });
     [].forEach.call(document.querySelectorAll('#pv-theme button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.themeV === opts.theme)); });
     [].forEach.call(document.querySelectorAll('#pv-layout button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.layout === opts.layout)); });
-    [].forEach.call(document.querySelectorAll('.pv-lguide'), function (g) { g.hidden = g.dataset.for !== opts.layout; });
+    [].forEach.call(document.querySelectorAll('.pv-lguide'), function (g) { g.hidden = g.dataset.for !== (opts.plug ? 'control' : opts.layout); });
+    [].forEach.call(document.querySelectorAll('#pv-plug button'), function (b) { b.setAttribute('aria-pressed', String((b.dataset.plug || '') === (opts.plug || ''))); });
+    var lay = document.querySelector('.pv-layout'); if (lay) lay.hidden = !!opts.plug; // a plugin has one look (Control)
   }
   mark();
   // Search, dialogs and popovers are attached to <body> by the panel; here they belong inside the
@@ -186,7 +191,7 @@ window.__PREVIEW_IMG = ${previewImgs};
 
   var evalOk = true;
   try { evalOk = new Function('return 1')() === 1; } catch (e) { evalOk = false; }
-  if (!evalOk) document.getElementById('pv-noeval').hidden = false;
+  var noEval = document.getElementById('pv-noeval'); if (!evalOk && noEval) noEval.hidden = false;
 
   /* ---------- simulated After Effects ---------- */
   try {
@@ -217,7 +222,7 @@ window.__PREVIEW_IMG = ${previewImgs};
     };
     var mem = require('/dev/platform-mem.js');
     var platform = mem.createMemPlatform({ apiKey: 'sk-ant-preview-demo', http: require('/dev/demo-ai.js') });
-    require('/extension/app/main.js').start({ cs: cs, root: '/extension', platform: platform, mode: opts.mode === 'kit' ? 'kit' : undefined, ui: { layout: opts.layout, theme: opts.theme, accent: 'tomato', splash: false, banners: true, motion: 'calm', motionV: 2, /* v0.75: like the panel — previews play under the mouse */ seenVersion: opts.seen ? '${VERSION}' : '' } }).then(function (app) {
+    require('/extension/app/main.js').start({ cs: cs, root: '/extension', platform: platform, mode: opts.plug ? 'panel' : opts.mode === 'kit' ? 'kit' : undefined, panel: opts.plug || undefined, ui: { layout: opts.layout, theme: opts.theme, accent: 'moe', splash: false, banners: true, motion: 'calm', motionV: 2, /* v0.75: like the panel — previews play under the mouse */ seenVersion: '${VERSION}' /* the page opens on the panel itself, not on What's new */ } }).then(function (app) {
       window.__app = app;
       opts.seen = true; save();
       var start = (location.hash || '').slice(1);
@@ -255,6 +260,7 @@ window.__PREVIEW_IMG = ${previewImgs};
   }
   document.getElementById('pv-layout').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setLayout(b.dataset.layout); });
   document.getElementById('pv-scene').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; opts.scene = b.dataset.scene; save(); location.reload(); });
+  document.getElementById('pv-plug').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; opts.plug = b.dataset.plug || ''; if (opts.plug) opts.mode = 'main'; save(); location.reload(); });
   document.getElementById('pv-reset').addEventListener('click', function () { location.reload(); });
 }());
 </script>
