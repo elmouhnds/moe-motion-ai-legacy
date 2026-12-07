@@ -1,5 +1,12 @@
 # Test Report
 
+## 1.9.1 (2026-12-07) — the Counter as an Instrument (branch editions/panels)
+
+- Mock: `npm run check` 740 / 740 pass — the digits switch and the sign's side arrows are on the stage (the riyal: only the
+  left arrow, fixed; the dollar: its right-edge arrow writes `currencyAt: after`); From → To and Settle on its caption; the
+  signs beside the stage; the Style, dials, Feel and format as tested keys.
+- After Effects: NOT run yet.
+
 ## 1.9.0 (2026-12-07) — Entry as an Instrument (branch editions/panels)
 
 - Mock: `npm run check` 740 / 740 pass — the In / Out switch and a slide's four arrows are on the stage, + Fade /

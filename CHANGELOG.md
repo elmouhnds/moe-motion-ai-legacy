@@ -2,6 +2,17 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.9.1] — 2026-12-07 — the Counter as an Instrument
+
+The owner: "make the Counter page the same way" as the Entry Instrument.
+- **The stage carries its controls**: 123 · ١٢٣ in its bottom-right corner; the sign's side as arrows on its edges holding
+  the sign itself (the riyal and dirham show only the left one, fixed — their rule); its caption holds From → To (type or
+  drag) and Settle as a light.
+- **The signs stand as a column beside the stage** (glyphs, never letters); **the Style under it, big**, each with its real
+  output; one deck of dials (Duration · Decimals · Zeros); the Feel drawing; the format (grouping, mark, plus sign, text
+  before / after).
+- NOT run in After Effects yet (the Counter writes the same args as 1.8).
+
 ## [1.9.0] — 2026-12-07 — Entry as an Instrument (the owner's choice of three directions)
 
 The owner did not like the 1.8 modules and asked for a different direction; three working prototypes were shown

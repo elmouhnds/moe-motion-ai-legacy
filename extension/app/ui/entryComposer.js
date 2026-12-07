@@ -305,4 +305,4 @@ async function apply(app) {
   return ok;
 }
 
-module.exports = { render, bar, apply, runs, span, stateOf, layoutItems, itemAt, MOVES, SIDES, EDGES, LIVES, FEELS, ORDERS, SPREADS, DEFAULTS, KEY };
+module.exports = { render, bar, apply, runs, span, stateOf, layoutItems, itemAt, feelPic, MOVES, SIDES, EDGES, LIVES, FEELS, ORDERS, SPREADS, DEFAULTS, KEY };

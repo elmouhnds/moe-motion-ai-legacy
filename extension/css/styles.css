@@ -993,3 +993,27 @@
 .en-casc .ccx-cell { padding-left: 0; padding-right: 0; }
 .en-leds { display: flex; gap: 6px; margin-left: auto; }
 .en-life-b { min-width: 24px; }
+/* v1.9 the Counter as an Instrument (the same build as Entry): the signs a column beside the stage; From → To and Settle on
+   its caption; 123 · ١٢٣ in its corner; the sign's side as arrows on its edges (the riyal and dirham: only the left one) */
+.en19 .cn-signs { grid-template-rows: repeat(7, minmax(24px, 1fr)); }
+.cn-signs .cn-glyph { width: 18px; flex: none; text-align: center; font: 700 14px/1 var(--display); color: var(--text-2); }
+.cn-signs .ccx-cell[aria-checked="true"] .cn-glyph { color: var(--accent); }
+.cn-signs .ccx-cell-t { font-size: 11px; }
+.cn-edge .cn-edge-g { font: 700 12px/1 var(--display); }
+.cn-edge[disabled] { cursor: default; opacity: 1; }
+.cn-cap .cn-range { flex: 1 1 190px; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.cn .cn-cap .ccx-field { flex: 1 1 0; min-width: 0; min-height: var(--h-m); flex-direction: row; align-items: center; gap: 5px; padding: 0 8px; border-radius: var(--r); background: var(--bg-sunken); }
+.cn-cap .ccx-field .ccx-name { font: 500 10px var(--ui, inherit); color: var(--text-3); }
+.cn-cap .ccx-fval { font-size: 14px; }
+.cn-cap .cn-arrow { flex: none; }
+.cn-rule { font-weight: 400; color: var(--text-3); }
+.cn-format .cn-pair { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.cn-format .cn-pair .en-casc-g { flex: none; }
+.cn-format .ccx-strip.icons .ccx-cell { min-height: var(--h-l); }
+.cn-format .cn-two { flex: 1 1 100%; margin-top: 2px; }
+.cn-format .ccx-field { min-height: 44px; }
+.cn-styles .ccx-cell .ccx-sample { font-size: 13px; }
+.cn .en-top { grid-template-columns: minmax(0, 1fr) 88px; }
+.app.roomy .cn .en-top { grid-template-columns: minmax(0, 1fr) 100px; }
+.cn-signs .ccx-cell-t { white-space: nowrap; overflow-wrap: normal; }
+.en19 .cn-signs .ccx-cell { padding: 0 6px 0 5px; gap: 5px; }

@@ -123,7 +123,7 @@ body { margin: 0; background: var(--pv-bg); color: var(--pv-text); font: 13px/1.
       <div class="pv-lguide" data-for="control"><h2>Control — the default (v${VERSION})</h2><ol>
         <li>Its tabs are every MOE plugin: <b>Entry · Text · Motion · MoGraph · Backgrounds · Design · Styles · Looks · Deliver</b> (<kbd>Ctrl</kbd> <kbd>1</kbd>–<kbd>9</kbd>).</li>
         <li><b>Entry</b> is an instrument: <b>In / Out / In + Out</b> sit in the stage's corner; pick <b>Slide</b> and click the <b>arrow on the edge</b> it comes from; <b>+ Fade</b> and <b>Overshoot</b> are the lights under the stage. Turn the <b>dials</b> (drag up / down, double-click resets); hover a move to see it; click <b>Random</b> again to reshuffle. Widen the panel (<i>Wide</i>) for two columns.</li>
-        <li><b>Text</b> starts with one big <b>Number Counter</b> button: the number counts live; try Short (ألف with Arabic digits), the new <b>riyal</b> and <b>dirham</b> signs (always left, with a space).</li>
+        <li><b>Text</b> starts with one big <b>Number Counter</b> button. Its stage counts live: pick a sign in the column beside it (the new <b>riyal</b> and <b>dirham</b> stay left, with a space), click the edge arrow to move a dollar or percent, switch <b>123 · ١٢٣</b> in the corner, type <b>From → To</b> under it; try <b>Short</b> with Arabic digits (ألف).</li>
         <li>Try <i>Plugin</i> above: each separate plugin opens on its own job (Animate on Entry, Design on the animated Backgrounds).</li></ol></div>
     </aside>
   </div>

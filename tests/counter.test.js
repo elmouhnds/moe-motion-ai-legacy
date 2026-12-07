@@ -109,9 +109,19 @@ test('the composer: every setting is a valid Quick Counter arg; the riyal shows 
   const app = { services, env: { mode: 'panel' }, state: createState({ ctx, studio: {}, args: {}, running: null, view: 'counter' }), toast: () => {}, go: () => {}, render: () => {}, scheduleRender: () => {} };
   const el = V.render(app);
   const keys = [...el.querySelectorAll('[data-key]')].map((x) => x.getAttribute('data-key'));
-  for (const k of ['cn-stage', 'ccx-f-cn-from', 'ccx-f-cn-to', 'ccx-b-cn-dur', 'ccx-sw-cn-settle', 'ccx-cn-style-compact', 'ccx-cn-sym-sar', 'ccx-cn-sym-aed', 'ccx-cn-sym-usd', 'ccx-mod-count', 'ccx-mod-number', 'ccx-mod-symbol', 'cn-bar']) assert.ok(keys.includes(k), k);
-  assert.ok(!keys.includes('ccx-strip-cn-at'), 'no Place for the riyal: its rules fix it on the left');
-  assert.match(el.textContent, /always left · a space/);
+  // v1.9 the Instrument (the owner: "the Counter page the same way" as Entry): controls on what they change
+  for (const k of ['cn-stage', 'cn-frame', 'cn-digits-arabic', 'cn-at-before', 'cn-cap', 'ccx-f-cn-from', 'ccx-f-cn-to', 'cn-led-settle', 'cn-top', 'ccx-strip-cn-sym', 'ccx-cn-sym-sar', 'ccx-cn-sym-aed', 'ccx-cn-sym-usd',
+    'cn-styles', 'ccx-cn-style-compact', 'cn-deck', 'ccx-k-cn-dur', 'ccx-k-cn-dec', 'ccx-k-cn-pad', 'cn-feel', 'cn-format', 'ccx-cn-group-space', 'cn-bar']) assert.ok(keys.includes(k), k);
+  for (const gone of ['ccx-strip-cn-at', 'ccx-mod-count', 'ccx-b-cn-dur', 'cn-at-after']) assert.ok(!keys.includes(gone), `${gone}: gone (the riyal has only the left side — its rule)`);
+  assert.ok(el.querySelector('[data-key="cn-frame"] [data-key="cn-at-before"]').disabled, 'the riyal\'s left arrow is shown, fixed');
+  assert.ok(el.querySelector('[data-key="cn-top"] [data-key="ccx-strip-cn-sym"]'), 'the signs stand beside the stage');
+  assert.match(el.textContent, /the sign always left, a space/);
+  services.store.set(V.KEY, { currency: 'usd', currencyAt: 'auto' });
+  const el2 = V.render(app);
+  assert.equal(el2.querySelector('[data-key="cn-at-before"]').getAttribute('aria-checked'), 'true', 'the dollar stands before by default');
+  el2.querySelector('[data-key="cn-at-after"]').click();
+  assert.equal(V.argsOf(app).currencyAt, 'after', 'the right-edge arrow puts it after');
+  services.store.set(V.KEY, { currency: 'sar' });
   assert.ok(el.textContent.includes('\u20C1'), 'the sign itself (drawn by the bundled sign font), never letters');
   void noop;
   const CP = require('../extension/app/ui/layoutControlPages');

@@ -54,3 +54,12 @@ one place). The page uses the same modules as the Entry composer: Count (From �
 ## Status
 Mock tests and the web preview only. To check in After Effects: each style / grouping / symbol on a text layer; the new
 riyal and dirham signs with a font that has them (and the box without one); Arabic digits in an RTL paragraph.
+
+## The Instrument (v1.9.1 — the owner: "make the Counter page the same way" as Entry)
+- **The stage** counts with the code After Effects runs and carries: **123 · ١٢٣** in its bottom-right corner; the sign's
+  side as an **arrow on each edge holding the sign** (the riyal and dirham show only the left one, fixed — their rule);
+  its caption holds **From → To** (type or drag sideways) and **Settle** as a light.
+- **The signs** stand as a column beside the stage — the glyphs, never letters.
+- **The Style** sits under the stage, big — Number · Short · Minutes · Hours, each showing its real output.
+- One deck of dials: **Duration · Decimals · Zeros**; the **Feel** as one drawing of the curves; the **format**: Grouping,
+  Mark, Plus sign, Text before / after.
