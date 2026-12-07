@@ -13,11 +13,11 @@ const L = require('../extension/app/ui/layouts');
 const box = (name, x, extra) => Object.assign({ name, selected: true, transform: TA({ pos: [x, 300] }), rect: { left: -20, top: -20, width: 40, height: 40 } }, extra || {});
 const on = (cc) => C.ccOf({ cc });
 
-test('Control is a fourth style; Bento stays the default', () => {
+test('Control is a fourth style; v1.4 (the owner): the default', () => {
   assert.deepEqual(L.LAYOUTS.map((x) => x.id), ['bento', 'glass', 'moe', 'control']);
   const app = (layout) => ({ services: { settings: { get: () => ({ ui: { layout } }) } } });
   assert.equal(L.layoutOf(app('control')), 'control');
-  assert.equal(L.layoutOf(app(undefined)), 'bento');
+  assert.equal(L.layoutOf(app(undefined)), 'control');
 });
 
 test('the squares follow the selection: keys get the Motion Control + Loop, text a Typewriter, layers Motion + Beats', () => {
@@ -103,7 +103,7 @@ test('Control CSS: scoped, hover never moves a square, only Chromium 99 CSS; eve
 
 test('v0.71 layout: the comp line moves into the head, search is a header icon, the rail is icons only, Move / Add groups, Libraries one row', () => {
   const src = fs.readFileSync(path.join(__dirname, '../extension/app/ui/layoutControl.js'), 'utf8');
-  assert.match(src, /hideCtx: home && !s\.hostError/, 'the context strip hides only on the home, never over an error');
+  assert.match(src, /hideCtx: home && built\.hideCtx && !s\.hostError/, 'the context strip hides only on the home, never over an error');
   assert.match(fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8'), /p\.hideCtx \? null : contextStrip\(s\)/);
   assert.match(src, /require\('\.\/palette'\)\.open\(app\)/, 'search opens Ctrl+K');
   assert.match(src, /group\('move', 'Move', sq\.move\), group\('add', 'Add', sq\.add\)/);

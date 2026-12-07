@@ -357,7 +357,9 @@ function filterRow(app, section, all, st, mine) {
  */
 function actionBar(app, section, tile, tool) {
   const s = app.state.get();
-  const args = Object.assign(defaults(tool.params || {}), s.args[tool.id] || tile.args);
+  // v1.3: a composer may start a tile differently (Backgrounds: Drift) — the bar applies what the stage plays
+  const start = section.composer === 'background' ? require('./bgComposer').startArgs(tile) : tile.args;
+  const args = Object.assign(defaults(tool.params || {}), s.args[tool.id] || start);
   const rd = readiness(app, tile, args);
   const running = s.running === tool.id;
   return h('div', { class: 'st-actbar', role: 'region', 'aria-label': 'Apply' },

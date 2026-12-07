@@ -1,4 +1,4 @@
-# Control — a Control Center for motion (v0.70)
+# Control — a Control Center for motion (v0.70 · the default style since v1.4)
 
 Owner, after two rounds of from-scratch concepts: *"Control Center for motion — that's the one. Make something like it,
 very professionally."* Control is a fourth style next to Bento (default), Glass and MOE: Settings › Style, or ≡ › Style.
@@ -56,6 +56,18 @@ Loop, Beats — each as `{ tool, args }` of a registered tool. Squares the selec
   checkpoint). It stops at the first run that is not ready or does not succeed and says what already ran. Each run is
   its own History entry and Restore. After a full run the squares switch off (the numbers stay), so a second click
   never repeats it.
+
+## Every plugin at once (v1.4 — the owner: "design the main plugin's interface in the Control style")
+- Control is the **default style** (`layouts.DEFAULT_LAYOUT`); a style you picked stays, a retired or unknown one opens
+  in Control. Bento · Glass · MOE stay one click away in Settings › Appearance.
+- Its home is the MOE plugins together (`panels.FULL`, drawn by `layoutPanel` — the same parts the plugins use):
+  **Entry** (the Entry composer, ENTRY_COMPOSER.md) · **Text** · **Motion** (the Motion Control always open, Loop,
+  Wiggle, the key jobs, the Mix, and the Libraries row — every page of the full panel) · **MoGraph** · **Backgrounds**
+  (the composer, starting on Drift) · **Design** · **Look** · **Deliver**. The Move squares of v0.71 are the Entry
+  composer now (same tool, `noMove`), and Design does not show the background squares twice (`skip`).
+- The tab you pick is remembered (`cc-tab`); Home opens on it. Ctrl+1…8 = the tabs; Enter applies the Entry composer on
+  Entry and the Mix on Motion (Esc empties the Mix). A page that is not a tab keeps its crumb back to Control.
+- A wide panel (≥ 600 px) lays the Entry composer in two columns: stage + move (sticky) · timing, shape and cascade.
 
 ## Rules
 - A new square is a registered tool's own args; never a second engine. Ease / anchor / align stay in the Motion Control.

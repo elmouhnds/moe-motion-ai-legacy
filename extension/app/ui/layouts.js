@@ -22,8 +22,8 @@ const LAYOUTS = [
   { id: 'control', label: 'Control', hint: 'A Control Center for motion — squares that are the tools, follow the selection, mix and apply once' }
 ];
 const RETIRED = ['ae', 'studio', 'hub', 'bar', 'workspace', 'apple'];
-/** The panel style; anything unknown, unset or retired is the default, Bento. */
-const DEFAULT_LAYOUT = 'bento';
+/** The panel style; anything unknown, unset or retired is the default — v1.4 (the owner): Control (it was Bento). */
+const DEFAULT_LAYOUT = 'control';
 const layoutOf = (app) => { const l = app.services.settings.get().ui.layout; return LAYOUTS.some((x) => x.id === l) ? l : DEFAULT_LAYOUT; };
 
 /* ---------- pieces ---------- */

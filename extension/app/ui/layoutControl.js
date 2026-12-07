@@ -16,6 +16,7 @@
 const { h, icon } = require('./dom');
 const A = require('./actions');
 const AE = require('./layoutAE');
+const PN = require('./panels');
 const studio = require('./studio/sections');
 
 /* ---------- the Mix: what is switched on, as plain data ---------- */
@@ -391,25 +392,29 @@ function build(app, s, body) {
   if (!s.cc && !build.restored) { build.restored = true; setTimeout(() => restoreTune(app), 0); }
   const kind = A.profile(s.ctx);
   const q = (s.aeQ || '').trim();
-  let content, title, page = 'move';
+  let content, title, page = 'move', built = null;
   if (q) { content = h('div', { class: 'view ae-page cc-page' }, AE.searchResults(app, q)); title = 'Search'; }
-  else if (s.view === 'home' || AE.TAB_IDS.includes(s.view) || require('./workflow').STAGE_IDS.includes(s.view)) {
+  else if (s.view === 'home' || AE.TAB_IDS.includes(s.view) || require('./workflow').STAGE_IDS.includes(s.view) || PN.FULL.tabs.some(([id]) => id === s.view)) {
+    // v1.4 (the owner): Control's home is every MOE plugin at once — the same tabs and pages (panels.FULL), drawn by
+    // layoutPanel from Control's own parts. A tab you pick is remembered; Home opens on it.
     title = 'Control';
-    const P = require('./layoutControlPages');
-    page = P.pageOf(app);
-    content = page !== 'move' ? h('div', { class: `view cc-page p-${page}`, 'data-key': `cc-page-${page}` }, selectionHead(app, s, kind), P.tabs(app, s, kind), P.render(app, s, page))
-      : h('div', { class: 'view cc-page', 'data-key': 'cc-page' }, selectionHead(app, s, kind), P.tabs(app, s, kind), moveBody(app, s, kind));
+    const view = PN.FULL.tabs.some(([id]) => id === s.view) ? s.view : PN.fullTab(app);
+    if (view === s.view) { try { if (app.services.store.get(PN.FULL_TAB_KEY, null) !== view) app.services.store.set(PN.FULL_TAB_KEY, view); } catch (_) { /* no store */ } }
+    const p = require('./layoutPanel').build(app, s, PN.FULL, view, body);
+    page = PN.ccPage(view) || view;
+    content = p.top ? [p.top, p.content] : p.content;
+    built = p;
   } else {
     const sec = studio.byId(s.view);
     title = (sec || { label: s.view.charAt(0).toUpperCase() + s.view.slice(1) }).label;
     content = [h('div', { class: 'lay-crumb ae-crumb cc-crumb', 'data-key': `crumb-${s.view}` }, h('button', { class: 'btn ghost sm', onclick: () => app.go('home') }, icon('chev', 'xs'), 'Control'),
       h('span', { class: 'lay-crumb-sep' }, '›'), h('span', {}, title)), body(s.view)];
   }
-  const home = !q && (s.view === 'home' || AE.TAB_IDS.includes(s.view) || require('./workflow').STAGE_IDS.includes(s.view));
+  const home = !q && !!built;
   // v0.71: on the home the search is an icon in the header (Ctrl+K) and the comp line lives in the head — the squares start higher
   const search = h('button', { class: 'icon-btn cc-search', 'data-key': 'cc-search', title: 'Search tools & presets (Ctrl+K)', 'aria-label': 'Search tools and presets', onclick: () => require('./palette').open(app) }, icon('search', 'sm'));
-  return { top: home ? [require('./quickbar').strip(app)] : [require('./quickbar').strip(app), AE.searchBox(app, s)], title, titleExtra: home ? search : null, hideCtx: home && !s.hostError,
-    content, bottom: !home ? null : page === 'move' ? mixBar(app, s, kind) : require('./layoutControlPages').pickBar(app, s, page), overlay: s.aeMenu ? AE.panelMenu(app, s) : null, menuBtn: AE.menuButton(app, s) };
+  return { top: home ? [require('./quickbar').strip(app)] : [require('./quickbar').strip(app), AE.searchBox(app, s)], title, titleExtra: home ? search : null, hideCtx: home && built.hideCtx && !s.hostError,
+    content, bottom: home ? built.bottom : null, overlay: s.aeMenu ? AE.panelMenu(app, s) : null, menuBtn: AE.menuButton(app, s) };
 }
 
 module.exports = { build, moveBody, sliderSquare, roundSwitch, selectionHead, mixBar, restoreTune, plan, modulesFor, ccOf, soloRun, applyMix, MOVES, LOOPS, DEFAULTS, BLUR_PX, WIGGLES, numbersOf, saveMix, mixesOf, loadMix, removeMix, TUNE_KEY, MIX_KEY };

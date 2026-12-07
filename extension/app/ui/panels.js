@@ -24,6 +24,18 @@ const PANELS = {
   design: { label: 'Design', skip: ['bg'], tabs: [['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Design', 'palette'], ['cc-deliver', 'Deliver', 'gTiktok']] },
   look: { label: 'Look', tabs: [['cc-look', 'Look', 'sparkles']] }
 };
+/**
+ * v1.4 (the owner: "design the main plugin's interface in the Control style"): the full MOE Motion AI panel in Control
+ * is every plugin at once — the same tabs, the same pages, the same composers (one place per tool, nothing twice). Its
+ * Motion tab keeps the Libraries row (every page of the full panel, one click); the rest stays in the sidebar.
+ */
+const FULL = { id: 'full', label: 'Control', control: 'full', noMove: true, skip: ['bg'],
+  tabs: [['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['cc-move', 'Motion', 'easeCurve'], ['layout', 'MoGraph', 'grid'],
+    ['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Design', 'palette'], ['cc-look', 'Look', 'sparkles'], ['cc-deliver', 'Deliver', 'gTiktok']] };
+const FULL_TAB_KEY = 'cc-tab';
+/** The full panel's remembered tab (the first when none or unknown). */
+const fullTab = (app) => { let t = null; try { t = app.services.store.get(FULL_TAB_KEY, null); } catch (_) { t = null; } return FULL.tabs.some(([id]) => id === t) ? t : FULL.tabs[0][0]; };
+
 /** Pages a plugin draws itself (not a full-panel view). */
 const OWN = ['entry'];
 
@@ -39,4 +51,4 @@ function startPage(id) {
 
 const owns = (id, view) => !!(PANELS[id] && PANELS[id].tabs.some(([p]) => p === view));
 
-module.exports = { PANELS, OWN, startPage, owns, ccPage, isOwn };
+module.exports = { PANELS, FULL, FULL_TAB_KEY, fullTab, OWN, startPage, owns, ccPage, isOwn };

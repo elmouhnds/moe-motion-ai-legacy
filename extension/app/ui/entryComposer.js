@@ -209,12 +209,16 @@ function render(app, s) {
     class: `cc-sq en-move ${x.id === m.id ? 'on' : ''}`, role: 'radio', 'aria-checked': String(x.id === m.id), 'data-key': `en-mv-${x.id}`, title: x.label, onclick: () => setSt(app, { move: x.id, fade: null, over: null })
   }, icon(x.icon, ''), h('span', {}, x.label))));
 
+  // two columns when the panel is wide (styles.css): what you see and pick on the left, how it moves on the right
   return h('div', { class: 'en', 'data-key': 'en' },
+    h('div', { class: 'en-l', 'data-key': 'en-l' },
     stage(app, st, n, s),
     kind === 'text' ? h('button', { class: 'en-hint', 'data-key': 'en-hint-text', title: 'Text presets animate the words or lines of the text itself (Arabic-safe)', onclick: () => app.go('cc-text') }, icon('type', 'sm'), h('span', {}, 'Animate the words instead → Text'), icon('chev', 'xs')) : null,
     h('section', { class: 'cc-group', 'aria-label': 'Move', 'data-key': 'en-g-move' }, h('div', { class: 'cc-cap' }, 'Move'), moves,
       m.id === 'slide' ? chips('From', SIDES.map(([id, label, ic]) => [id, label, ic]), st.side, (v) => setSt(app, { side: v }), 'side') : null,
       chips('Life', LIVES, st.life, (v) => setSt(app, { life: v }), 'life')),
+    ),
+    h('div', { class: 'en-r', 'data-key': 'en-r' },
     h('section', { class: 'cc-group', 'aria-label': 'Timing', 'data-key': 'en-g-time' }, h('div', { class: 'cc-cap' }, 'Timing'),
       h('div', { class: `en-sliders n-${st.life === 'both' ? 3 : 2}` },
         slider('dur', { label: 'Duration', unit: 's', value: st.duration, min: 0.1, max: 4, step: 0.05, reset: DEFAULTS.duration, title: 'How long each layer takes\nDrag · click sets the level · double-click: 0.6 s · Shift: bigger steps · Ctrl: fine', commit: (v) => setSt(app, { duration: v }) }),
@@ -234,7 +238,7 @@ function render(app, s) {
       h('div', { class: 'en-sliders n-1' },
         slider('stag', { wide: true, label: 'Stagger', unit: 's', value: st.stagger, min: 0, max: 1, step: 0.01, reset: DEFAULTS.stagger, disabled: many ? null : 'Stagger needs two or more layers', disabledShort: '2+ layers', title: 'Time between one layer and the next', commit: (v) => setSt(app, { stagger: v }) })),
       chips('Order', ORDERS, st.order, (v) => setSt(app, { order: v }), 'order', { disabled: !many, extra: st.order === 'random' ? h('button', { class: 'icon-btn en-shuffle', 'data-key': 'en-shuffle', title: 'Another random order', 'aria-label': 'Shuffle', disabled: !many, onclick: () => setSt(app, { seed: (st.seed % 999) + 1 }) }, icon('refresh', 'sm')) : null }),
-      chips('Spread', SPREADS, st.spread, (v) => setSt(app, { spread: v }), 'spread', { disabled: !many })));
+      chips('Spread', SPREADS, st.spread, (v) => setSt(app, { spread: v }), 'spread', { disabled: !many }))));
 }
 
 /* ---------- the bar: what it will do, and Apply ---------- */

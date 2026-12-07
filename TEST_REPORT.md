@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.4.0 (2026-12-07) — the main plugin in the Control style (branch editions/panels)
+
+- Mock: `npm run check` 725 / 725 pass — Control is the default; its home draws the plugins' tabs and remembers the
+  last one; a non-tab page keeps its crumb; Ctrl+1…8 / Enter wiring; backgrounds start on Drift and the Apply bar reads
+  the same start.
+- Web preview: the full panel in Control at 420 and 760 px (Entry, Motion, Backgrounds, Look) with no page errors.
+- After Effects: NOT run yet.
+
 ## 1.3.0 (2026-12-07) — Entry composer, Motion merged into Animate (branch editions/panels)
 
 - Mock: `npm run check` 722 / 722 pass — the cascade maths (every order a permutation, the same total whatever the

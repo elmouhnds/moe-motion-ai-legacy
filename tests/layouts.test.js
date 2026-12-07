@@ -12,14 +12,15 @@ const studio = require('../extension/app/ui/studio/sections');
 
 const SECTIONS = [...new Set(studio.WORKSPACES.flatMap((w) => w.items))];
 
-test('styles (v0.29): only Bento (default), Glass and MOE; a retired style opens in Bento', () => {
+test('styles (v0.29): Bento, Glass, MOE, Control; v1.4 (the owner): Control is the default — a retired or unknown style opens in it', () => {
   assert.deepEqual(L.LAYOUTS.map((l) => l.id), ['bento', 'glass', 'moe', 'control']);
   const app = (layout) => ({ services: { settings: { get: () => ({ ui: { layout } }) } } });
   assert.equal(L.layoutOf(app('moe')), 'moe');
   assert.equal(L.layoutOf(app('glass')), 'glass');
-  for (const old of L.RETIRED) assert.equal(L.layoutOf(app(old)), 'bento', `${old} → bento`);
-  assert.equal(L.layoutOf(app('nope')), 'bento');
-  assert.equal(L.layoutOf(app(undefined)), 'bento');
+  for (const old of L.RETIRED) assert.equal(L.layoutOf(app(old)), 'control', `${old} → control`);
+  assert.equal(L.layoutOf(app('nope')), 'control');
+  assert.equal(L.layoutOf(app(undefined)), 'control');
+  assert.equal(L.layoutOf(app('bento')), 'bento', 'a style you picked stays');
   const fs = require('fs'), path = require('path');
   assert.ok(!fs.existsSync(path.join(__dirname, '../extension/app/ui/layoutApple.js')), 'Apple style removed');
   assert.ok(!fs.existsSync(path.join(__dirname, '../extension/app/ui/views/home.js')), 'Sidebar Smart Home removed');
@@ -169,7 +170,7 @@ test('v0.25: MOE puts every shortcut in its sidebar; Bento pins (max 4) and fold
   assert.match(src, /p\.top = p\.top\.slice\(1\); \/\/ the Quick Bar strip moves into the sidebar/);
   assert.match(src, /MENUS\.map\(menuBtn\)/);
   assert.match(src, /qb\.barIds\(app\)\.map\(qb\.byId\)/);
-  assert.equal(L2.DEFAULT_LAYOUT, 'bento');
+  assert.equal(L2.DEFAULT_LAYOUT, 'control', 'v1.4: Control is the default');
   const Bn = require('../extension/app/ui/layoutBento');
   const data = {};
   const toasts = [];

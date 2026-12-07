@@ -19,9 +19,19 @@ const STYLES = [['linear', 'Linear', 'Two colours along a line'], ['radial', 'Ra
 // tiles that ARE a designed look (style, colours, motion): picking one takes all of it; a plain palette swaps colours only
 const fullLook = (t) => !!(t.user || t.ownLook || (t.tags || []).includes('Product') || (t.tags || []).includes('Signature'));
 
+/**
+ * v1.3 (the owner: "start on Drift"): a background starts moving — a palette that says nothing about motion opens with
+ * Drift (a flat colour has nothing to move, and a designed look keeps its own). The library's Apply reads the same
+ * start (section.startArgs), so what plays is what is applied. Pure, tested.
+ */
+function startArgs(tile) {
+  const a = tile.args || {};
+  return a.motion !== undefined || a.drift !== undefined || a.style === 'solid' ? a : Object.assign({}, a, { motion: 'drift' });
+}
+
 function argsOf(app, tile) {
   const tool = app.services.registry.get(TOOL);
-  return Object.assign(defaults(tool.params || {}), app.state.get().args[TOOL] || tile.args);
+  return Object.assign(defaults(tool.params || {}), app.state.get().args[TOOL] || startArgs(tile));
 }
 
 /** What picking a tile changes: a designed look takes all of it; a plain palette only the colours (pure, tested). */
@@ -107,4 +117,4 @@ function render(app, section) {
     lib.actionBar(app, section, tile, tool));
 }
 
-module.exports = { render, fullLook, nextArgs, STYLES };
+module.exports = { render, fullLook, nextArgs, startArgs, STYLES };

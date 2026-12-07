@@ -1,4 +1,4 @@
-# Entry composer (v1.3 — MOE Animate › Entry)
+# Entry composer (v1.3 — MOE Animate › Entry · v1.4 Control's first tab)
 
 The owner (2026-12-07): "merge Motion and Animate; in Animate an Entry page with a preview and control of the entrance —
 duration, value and so on, cascade, stagger… be creative in this area and smart in how the functions are built."
@@ -32,7 +32,9 @@ lines, Arabic-safe).
   playhead (the preview reads its own layout).
 - The stage keeps playing in Calm (you are tuning it: `.en-stage` in `widgets.animated`); Reduced motion draws the
   finished pose.
-- The settings are the user's, remembered in the shared data folder (`entry`).
+- The settings are the user's, remembered in the data folder (`entry`).
+- Where: MOE Animate's first tab, and since v1.4 the first tab of the full panel's Control style. A wide panel shows it
+  in two columns (stage + move, sticky · timing, shape, cascade); Enter applies it.
 
 ## Status
 Mock tests and the web preview only — Quick Animate's new args (`delay`, `spread`, `seed`, orders reverse / edges /

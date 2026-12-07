@@ -46,7 +46,7 @@ function createApp(root, services, env = {}) {
     services.settings.update({ ui: { motion: !m || m === 'full' ? 'calm' : m, motionV: 2 } });
     theme.apply(services.settings.get().ui);
   }
-  // v0.29: the retired styles are gone — a panel that still had one opens in Bento (told once, below)
+  // v0.29: the retired styles are gone — a panel that still had one opens in the default style (v1.4: Control; told once, below)
   const retiredStyle = require('./layouts').RETIRED.includes(services.settings.get().ui.layout) ? services.settings.get().ui.layout : null;
   if (retiredStyle) services.settings.update({ ui: { layout: 'bento' } });
   const ui = services.settings.get().ui;
@@ -771,10 +771,14 @@ function createApp(root, services, env = {}) {
     else if ((e.ctrlKey || e.metaKey) && /^Digit[1-6]$/.test(e.code) && require('./layouts').layoutOf(app) === 'moe') {
       // Classic: Ctrl+1…6 = the six tabs (Keys · Animate · Layer · Design · Effect · Comp)
       e.preventDefault(); app.state.set({ aeQ: '', aeTabMenu: null }); app.go(require('./layoutAE').TAB_IDS[Number(e.code.slice(5)) - 1]);
-    } else if ((e.ctrlKey || e.metaKey) && /^Digit[1-5]$/.test(e.code) && require('./layouts').layoutOf(app) === 'control') {
-      // Control (v0.72): Ctrl+1…5 = its pages Move · Text · Design · Look · Deliver
-      e.preventDefault(); const P = require('./layoutControlPages'); app.services.store.set(P.PAGE_KEY, P.PAGES[Number(e.code.slice(5)) - 1].id); app.state.set({ aeQ: '' }); app.go('home');
-    } else if (!typing && (e.key === 'Enter' || e.key === 'Escape') && !e.ctrlKey && !e.altKey && require('./layouts').layoutOf(app) === 'control' && app.state.get().view === 'home' && !app.state.get().modal && !app.paletteOpen) {
+    } else if ((e.ctrlKey || e.metaKey) && /^Digit[1-8]$/.test(e.code) && require('./layouts').layoutOf(app) === 'control') {
+      // Control (v0.72): Ctrl+1…5 were its pages; v1.4 Ctrl+1…8 = its tabs Entry · Text · Motion · MoGraph · Backgrounds · Design · Look · Deliver
+      e.preventDefault(); const PN = require('./panels'); app.state.set({ aeQ: '' }); app.go(PN.FULL.tabs[Number(e.code.slice(5)) - 1][0]);
+    } else if (!typing && e.key === 'Enter' && !e.ctrlKey && !e.altKey && !app.state.get().modal && !app.paletteOpen && (env.mode === 'panel' || require('./layouts').layoutOf(app) === 'control') &&
+      (app.state.get().view === 'entry' || (app.state.get().view === 'home' && require('./panels').fullTab(app) === 'entry'))) {
+      // v1.3 Entry composer: Enter applies it (MOE Animate, and Control's Entry tab)
+      e.preventDefault(); require('./entryComposer').apply(app);
+    } else if (!typing && (e.key === 'Enter' || e.key === 'Escape') && !e.ctrlKey && !e.altKey && require('./layouts').layoutOf(app) === 'control' && ['home', 'cc-move'].includes(app.state.get().view) && !app.state.get().modal && !app.paletteOpen) {
       // Control (v0.74): Enter applies the Mix, Esc switches it off — only when something is in it
       const C = require('./layoutControl'); const st = app.state.get(); const cc = C.ccOf(st);
       if (Object.keys(cc).some((k) => cc[k].on)) { e.preventDefault(); if (e.key === 'Enter') C.applyMix(app); else app.state.set({ cc: Object.assign({}, cc, ...Object.keys(cc).map((k) => ({ [k]: Object.assign({}, cc[k], { on: false }) }))) }); }
@@ -844,7 +848,7 @@ function createApp(root, services, env = {}) {
   poll = setTimeout(pollTick, 2500);
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => app.applyDensity()).observe(root);
 
-  if (retiredStyle) setTimeout(() => app.toast('Your panel style was retired in v0.29 — now Bento (≡ › Panel layout: Glass or MOE)', 6000, 'info'), 1200);
+  if (retiredStyle) setTimeout(() => app.toast('Your panel style was retired — now Control (Settings › Appearance: Bento, Glass or MOE)', 6000, 'info'), 1200);
   return app;
 }
 

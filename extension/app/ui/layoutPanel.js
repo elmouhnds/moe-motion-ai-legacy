@@ -12,10 +12,11 @@ const PN = require('./panels');
 
 /** The plugin's tabs, in Control's look (icons + names; a dot where the selection fits). */
 function tabs(app, s, P, view) {
-  if (P.tabs.length < 2 && PN.owns(P.id, view)) return null;
+  const mine = P.tabs.some(([id]) => id === view);
+  if (P.tabs.length < 2 && mine) return null;
   const kind = A.profile(s.ctx);
   const fit = require('./layoutControlPages').fitsPage(kind);
-  const foreign = !P.tabs.some(([id]) => id === view);
+  const foreign = !mine;
   return h('nav', { class: 'cc-pages op-cc-tabs', 'data-key': 'op-tabs', role: 'tablist', 'aria-label': `${P.label} pages` },
     P.tabs.map(([id, label, ic]) => {
       const on = id === view, dot = !on && PN.ccPage(id) === fit && P.tabs.length > 1;
@@ -26,9 +27,12 @@ function tabs(app, s, P, view) {
       icon((studio.byId(view) || {}).icon || 'chev', 'sm'), h('span', {}, (studio.byId(view) || {}).label || view.charAt(0).toUpperCase() + view.slice(1)), icon('x', 'xs')) : null);
 }
 
-/** { top, content, bottom, hideCtx } for one plugin and its current view. body(view) draws a full-panel page. */
-function build(app, s, panelId, view, body) {
-  const P = Object.assign({ id: panelId }, PN.PANELS[panelId] || PN.PANELS.animate);
+/**
+ * { top, content, bottom, hideCtx } for one plugin (an id of panels.PANELS, or a definition such as panels.FULL — the
+ * full panel's Control style) and its current view. body(view) draws a full-panel page.
+ */
+function build(app, s, panel, view, body) {
+  const P = typeof panel === 'object' ? panel : Object.assign({ id: panel }, PN.PANELS[panel] || PN.PANELS.animate);
   const C = require('./layoutControl'), CP = require('./layoutControlPages');
   if (!s.cc && !build.restored) { build.restored = true; setTimeout(() => C.restoreTune(app), 0); }
   const kind = A.profile(s.ctx);

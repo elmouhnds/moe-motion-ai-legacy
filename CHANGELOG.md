@@ -2,6 +2,19 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.4.0] — 2026-12-07 — The main plugin in the Control style; backgrounds start moving
+
+The owner: "start the backgrounds on Drift, and design the main plugin's interface in the Control style".
+- **Control is the default style** of MOE Motion AI (a style you picked stays; Bento, Glass and MOE are in Settings).
+- **Control's home is every MOE plugin at once** — the same tabs and pages: Entry · Text · Motion · MoGraph ·
+  Backgrounds · Design · Look · Deliver (docs/features/CONTROL_STYLE.md). The tab you pick is remembered; Ctrl+1…8 jump
+  to the tabs; Enter applies Entry (or the Mix on Motion). The Move squares became the Entry composer.
+- **Entry on a wide panel** is two columns: the stage and the move stay in view on the left, timing, shape and cascade
+  on the right.
+- **Backgrounds start on Drift** — a palette with no motion of its own opens moving (a designed look keeps its own, a
+  flat colour stays still); the Apply bar applies exactly what the stage plays. Plugins and the full panel alike.
+- NOT run in After Effects yet (mock tests and the web preview only).
+
 ## [1.3.0] — 2026-12-07 — MOE Animate gets an Entry composer; Motion merged in; Design opens on animated backgrounds
 
 The owner: "merge Motion and Animate, an Entry page with a preview and control of the entrance — duration, value,

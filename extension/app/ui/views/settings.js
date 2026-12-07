@@ -33,8 +33,8 @@ function render(app) {
     h('div', { class: 'section-h' }, 'Appearance'),
     h('div', { class: 'set-group' },
       // v1.1.2 MOE Panels: one look for every panel — the style choice is only in the full panel
-      oneLook ? null : h('div', { class: 'field', title: 'Bento (default): one page, tile size = importance · Glass: four spaces by stage of work · MOE: AE-named tabs with every shortcut in a sidebar (docs/features/STYLES_V2.md)' }, h('label', {}, 'Panel style'),
-        seg([['bento', 'Bento'], ['glass', 'Glass'], ['moe', 'MOE'], ['control', 'Control']], require('../layouts').layoutOf(app), (v) => { app.services.settings.update({ ui: { layout: v } }); app.state.set({ layMenu: null, view: 'home' }); app.render(); })),
+      oneLook ? null : h('div', { class: 'field', title: 'Control (default since v1.4): every MOE plugin\'s page as a tab — Entry, Text, Motion, MoGraph, Backgrounds, Design, Look, Deliver · Bento: one page, tile size = importance · Glass: four spaces by stage of work · MOE: AE-named tabs with every shortcut in a sidebar' }, h('label', {}, 'Panel style'),
+        seg([['control', 'Control'], ['bento', 'Bento'], ['glass', 'Glass'], ['moe', 'MOE']], require('../layouts').layoutOf(app), (v) => { app.services.settings.update({ ui: { layout: v } }); app.state.set({ layMenu: null, view: 'home' }); app.render(); })),
       !oneLook && require('../layouts').layoutOf(app) === 'glass' ? h('div', { class: 'field', title: 'The frosted blur behind the Glass bar, Now card and menus. Turn it off if After Effects feels slower.' }, h('label', {}, 'Glass blur'),
         seg([['on', 'On'], ['off', 'Off']], st.ui.glassBlur === false ? 'off' : 'on', (v) => updUi({ glassBlur: v === 'on' }))) : null,
       h('div', { class: 'field' }, h('label', {}, 'Theme'), seg(theme.THEMES, st.ui.theme || 'auto', (v) => updUi({ theme: v }))),
