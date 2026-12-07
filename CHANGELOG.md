@@ -2,6 +2,16 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.7.0] — 2026-12-07 — Entry in the order a motion designer decides
+
+The owner: "Entry needs re-ordering by priority — what a motion designer needs; Delay and Done are of little use".
+- **Move → Feel → Timing → Finish → Cascade**: In · Out · In + Out sits on the Move row, a slide's side is one row of
+  arrows, the ease curves come right after the move, Timing shows only what acts (Stagger with 2+ layers, Hold with In +
+  Out), the Cascade appears only with 2+ layers.
+- **Removed**: Delay (a run starts at the playhead) and the "Done" readout.
+- Live preview republished (same link).
+- NOT run in After Effects yet (mock tests and the web preview only).
+
 ## [1.6.0] — 2026-12-07 — Number Counter v2: formats, the new riyal and dirham signs, its own composer
 
 The owner, with another plugin's counter: "compare, make ours better in our style, add the new riyal sign, the dirham

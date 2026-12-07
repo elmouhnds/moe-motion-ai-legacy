@@ -34,16 +34,17 @@ test('the move picks the tool\'s kind and its one number: distance, from %, turn
   assert.equal(EC.runs(st({ move: 'pop', over: false }), 1)[0].args.overshoot, false, 'your switch wins over the move\'s default');
 });
 
-test('In + Out: the exit starts a Hold after the entrance ends, on the same cascade; one layer has no stagger', () => {
+test('In + Out: the exit starts a Hold after the entrance ends, on the same cascade; everything starts at the playhead (v1.7: no Delay)', () => {
   const rs = EC.runs(st({ life: 'both', duration: 0.5, delay: 0.2, hold: 1.5, stagger: 0.1 }), 4);
   assert.deepEqual(rs.map((r) => r.args.dir), ['in', 'out']);
-  assert.equal(rs[0].args.delay, 0.2); assert.equal(rs[1].args.delay, 2.2);
+  assert.equal(rs[0].args.delay, 0, 'a Delay saved by an older version is not applied: the page no longer shows it');
+  assert.equal(rs[1].args.delay, 2);
   assert.equal(rs[1].args.overshoot, false, 'never an overshoot on the way out');
   const r = PLAN.rankOf(4, 'selection');
   const a = PLAN.startOffsets(r, rs[0].args), b = PLAN.startOffsets(r, rs[1].args);
   a.forEach((t, i) => assert.ok(Math.abs(b[i] - t - 2.0) < 1e-9, 'each layer holds 0.5 + 1.5 s before it leaves'));
   assert.equal(EC.runs(st({ stagger: 0.3 }), 1)[0].args.stagger, 0);
-  assert.ok(Math.abs(EC.span(st({ life: 'both', duration: 0.5, delay: 0.2, hold: 1.5, stagger: 0.1 }), 4) - (2.2 + 0.3 + 0.5)) < 1e-9);
+  assert.ok(Math.abs(EC.span(st({ life: 'both', duration: 0.5, hold: 1.5, stagger: 0.1 }), 4) - (2 + 0.3 + 0.5)) < 1e-9);
 });
 
 test('the stage plays the tool\'s own keys: at the end everything is at rest; an In starts away (off the frame)', () => {

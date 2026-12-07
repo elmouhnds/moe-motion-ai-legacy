@@ -1,5 +1,11 @@
 # Test Report
 
+## 1.7.0 (2026-12-07) — Entry re-ordered (branch editions/panels)
+
+- Mock: `npm run check` 738 / 738 pass — the page reads Move → Feel → Timing → Finish → Cascade; Delay and Done are gone;
+  runs start at the playhead; In + Out's exit holds each layer duration + hold.
+- After Effects: NOT run yet.
+
 ## 1.6.0 (2026-12-07) — Number Counter v2 (branch editions/panels)
 
 - Mock: `npm run check` 738 / 738 pass — the Source Text expression and the panel's format() agree on 19 option sets ×

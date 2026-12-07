@@ -12,12 +12,19 @@ nothing set twice. Built from Control's own squares (sliders through `scrub.js`)
 | Stage | the comp frame with one item per selected layer (4 when none; "MOE Motion" / "مو موشن" for text) + a **cascade timeline**: one row per layer, its In bar (and Out bar), the playhead | — (plays the plan) |
 | Move | Slide (From: right · left · top · bottom) · Rise · Fade · Pop · Zoom · Spin | `kind` (+ the move's defaults: Rise = up 120 px with a fade, Pop overshoots, Zoom from 130 % with a fade) |
 | Life | In · Out · **In + Out** | `dir`; In + Out = two runs, the exit `delay` = delay + duration + hold |
-| Timing | Duration · Delay (after the playhead) · Hold (In + Out) | `duration`, `delay` |
+| Timing | Duration · Stagger (2+ layers) · Hold (In + Out) — v1.7: no Delay | `duration`, `stagger`, the exit's `delay` |
 | Shape | **Amount** — the one number the move has (Distance px, 0 = off-screen / From % / Turn °), each move remembers its own · Blur · + Fade · Overshoot · Feel (Snappy · Smooth · Gentle · Expo · Linear) | `distance` / `away` / `angle`, `blur`, `fade`, `overshoot`, `ease` |
 | Cascade | Stagger · Order (Selection · Reverse · Screen ↘ · Screen ↙ · Centre out · Edges in · Random + Shuffle) · Spread (Even · Speeds up · Slows down) | `stagger`, `order`, `spread`, `seed` |
 
 A text selection gets one line under the stage: "Animate the words instead → Text" (the Text tab's presets move words or
 lines, Arabic-safe).
+
+## Order of the decision (v1.7 — the owner: "re-order by what a motion designer needs; drop Delay and Done")
+**Move** (the six moves; In · Out · In + Out on the same row; a slide's side as four arrows) → **Feel** (the curves) →
+**Timing** (Duration; Stagger only with 2+ layers; Hold only with In + Out) → **Finish** (the move's one number, Blur, +
+Fade, Overshoot) → **Cascade** (Order, Spread — only with 2+ layers). Delay and the "Done" readout are gone: a run starts at
+the playhead (a Delay saved by v1.3–1.6 is not applied); In + Out's exit is the only delayed run. Wide: the stage, Move and
+Feel on the left; Timing, Finish and Cascade on the right.
 
 ## Shapes (v1.5)
 Duration is the tall square; Delay, Hold, Distance and Stagger are bars; From %, Turn ° and Blur are dials; the slide's

@@ -70,7 +70,7 @@ test('a switch says its state; a disabled one says why', () => {
   assert.equal(no.getAttribute('aria-checked'), 'false'); assert.equal(no.title, 'A fade has nothing to overshoot');
 });
 
-test('the Entry composer uses each shape for its job: a tall Duration, bars for time and distance, dials for size / turn / blur', async () => {
+test('the Entry composer uses each shape for its job (bars for time and distance, dials for size / turn / blur) in the order of the decision', async () => {
   const { createTestServices } = require('./helpers/harness');
   const { createState } = require('../extension/app/ui/state');
   const { services } = await createTestServices(require('../dev/preview-fixture.js'));
@@ -80,9 +80,13 @@ test('the Entry composer uses each shape for its job: a tall Duration, bars for 
   const keys = (el) => [...el.querySelectorAll('[data-key]')].map((x) => x.getAttribute('data-key'));
   services.store.set(EC.KEY, { move: 'slide', life: 'both' });
   let k = keys(EC.render(app, app.state.get()));
-  for (const want of ['cc-sl-en-dur', 'ccx-b-en-delay', 'ccx-b-en-hold', 'ccx-b-en-amt', 'ccx-k-en-blur', 'ccx-pad-side', 'ccx-sw-en-fade', 'ccx-b-en-stag', 'ccx-feel-snappy', 'ccx-order-edges', 'ccx-spread-slowDown']) assert.ok(k.includes(want), want);
+  // v1.7 (the owner): in the order of the decision; no Delay, no Done
+  for (const want of ['en-g-move', 'en-from-R', 'en-g-feel', 'ccx-feel-snappy', 'en-g-time', 'ccx-b-en-dur', 'ccx-b-en-stag', 'ccx-b-en-hold', 'en-g-finish', 'ccx-b-en-amt', 'ccx-k-en-blur', 'ccx-sw-en-fade', 'en-g-cascade', 'ccx-order-edges', 'ccx-spread-slowDown']) assert.ok(k.includes(want), want);
+  for (const gone of ['ccx-b-en-delay', 'en-done']) assert.ok(!k.includes(gone), `${gone} is gone`);
+  const order = ['en-g-move', 'en-g-feel', 'en-g-time', 'en-g-finish', 'en-g-cascade'].map((x) => k.indexOf(x));
+  assert.deepEqual(order.slice().sort((a2, b2) => a2 - b2), order, 'Move → Feel → Timing → Finish → Cascade');
   services.store.set(EC.KEY, { move: 'spin', life: 'in' });
   k = keys(EC.render(app, app.state.get()));
-  assert.ok(k.includes('ccx-k-en-amt'), 'a turn is a dial'); assert.ok(!k.includes('ccx-pad-side'), 'no d-pad when it does not slide');
-  assert.ok(!k.includes('ccx-b-en-hold') && k.includes('en-done'), 'In only: no Hold, the end time instead');
+  assert.ok(k.includes('ccx-k-en-amt'), 'a turn is a dial'); assert.ok(!k.includes('en-from-row'), 'no side when it does not slide');
+  assert.ok(!k.includes('ccx-b-en-hold'), 'In only: no Hold');
 });

@@ -74,9 +74,9 @@ function toggle(key, label, on, onTap, title, disabled) {
 
 /** A row of chips that each draw what they mean. items: [[id, label, svgEl]] */
 function drawnChips(key, label, items, cur, onPick, o = {}) {
-  return h('div', { class: 'ccx-row', 'data-key': `ccx-row-${key}` },
-    h('span', { class: 'ccx-k' }, label),
-    h('div', { class: 'ccx-chips', role: 'radiogroup', 'aria-label': label }, items.map(([id, name, pic]) => h('button', {
+  return h('div', { class: `ccx-row ${label ? '' : 'bare'}`, 'data-key': `ccx-row-${key}` },
+    label ? h('span', { class: 'ccx-k' }, label) : null,
+    h('div', { class: 'ccx-chips', role: 'radiogroup', 'aria-label': label || key }, items.map(([id, name, pic]) => h('button', {
       class: 'ccx-chip', role: 'radio', 'aria-checked': String(id === cur), 'data-key': `ccx-${key}-${id}`, title: name, disabled: !!o.disabled, onclick: () => onPick(id)
     }, pic, h('span', {}, name)))), o.extra || null);
 }

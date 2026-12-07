@@ -69,9 +69,10 @@ function runs(st, n) {
   };
   const label = `${m.label}${m.id === 'slide' ? ` from ${(SIDES.find(([s]) => s === st.side) || SIDES[0])[1].toLowerCase()}` : ''}`;
   const one = (dir, delay) => ({ id: dir, label: `${label} ${dir === 'in' ? 'In' : 'Out'}`, tool: 'quick.animate', args: Object.assign({}, base, { dir, delay, overshoot: dir === 'in' && overOn(st, m) }) });
-  if (st.life === 'out') return [one('out', st.delay)];
-  if (st.life === 'both') return [one('in', st.delay), one('out', Math.round((st.delay + st.duration + st.hold) * 1000) / 1000)];
-  return [one('in', st.delay)];
+  // v1.7 (the owner): starts at the playhead — no Delay on the page; In + Out's exit is the only delayed run
+  if (st.life === 'out') return [one('out', 0)];
+  if (st.life === 'both') return [one('in', 0), one('out', Math.round((st.duration + st.hold) * 1000) / 1000)];
+  return [one('in', 0)];
 }
 
 /** When everything is in / done (seconds after the playhead) — the readout and the stage's loop. */
@@ -181,12 +182,17 @@ function stage(app, st, n, s) {
   W.animated(cv, (now) => drawStage(cv, st, N, comp, text, now));
   return h('div', { class: 'cc-sq en-stage', 'data-key': 'en-stage' }, cv,
     h('div', { class: 'en-stage-cap' }, h('b', {}, runs(st, N).map((r) => r.label).join(' → ')),
-      h('span', {}, `${n > 1 ? `${n} layers` : n === 1 ? '1 layer' : 'preview of 4 layers'} · done ${span(st, N).toFixed(2)} s after the playhead`)));
+      h('span', {}, `${n > 1 ? `${n} layers` : n === 1 ? '1 layer' : 'a preview of 4 layers'} · from the playhead`)));
 }
 
 /* ---------- controls (v1.5: their shapes live in app/ui/ccControls.js) ---------- */
+/**
+ * v1.7 (the owner: "re-order it by what a motion designer needs first; drop options of little use like Delay and Done").
+ * The page reads in the order of the decision: WHAT moves (Move, In / Out / In + Out, where from) → HOW it feels (the ease
+ * curve) → WHEN (Duration, Stagger, Hold) → the FINISH (amount, blur, fade, overshoot) → the cascade's ORDER (only with
+ * 2+ layers). Nothing is shown that cannot act on the selection.
+ */
 function render(app, s) {
-  const C = require('./layoutControl');
   const X = require('./ccControls');
   const st = stateOf(app);
   const n = ((s.ctx && s.ctx.layers) || []).length;
@@ -195,18 +201,25 @@ function render(app, s) {
   const am = m.amount;
   const amount = amountOf(st, m);
   const many = n > 1;
-  // v1.5 (the owner): each control has the shape of its job — see app/ui/ccControls.js
-  const tall = (key, o) => C.sliderSquare(app, `en-${key}`, Object.assign({ on: true }, o));
-  const side = SIDES.find(([id]) => id === st.side) || SIDES[0];
 
+  const life = h('div', { class: 'cc-seg cc-seg-mini en-life', role: 'radiogroup', 'aria-label': 'In or out', 'data-key': 'en-life' }, LIVES.map(([id, label]) => h('button', {
+    class: 'cc-segb', role: 'radio', 'aria-checked': String(st.life === id), 'data-key': `en-life-${id}`, title: id === 'both' ? 'Comes in, holds, goes out — on the same cascade' : `${label} only`, onclick: () => setSt(app, { life: id }) }, label)));
   const moves = h('div', { class: 'en-moves', role: 'radiogroup', 'aria-label': 'Move', 'data-key': 'en-moves' }, MOVES.map((x) => h('button', {
     class: `cc-sq en-move ${x.id === m.id ? 'on' : ''}`, role: 'radio', 'aria-checked': String(x.id === m.id), 'data-key': `en-mv-${x.id}`, title: x.label, onclick: () => setSt(app, { move: x.id, fade: null, over: null })
   }, icon(x.icon, ''), h('span', {}, x.label))));
-  const life = h('div', { class: 'cc-seg en-life', role: 'radiogroup', 'aria-label': 'Life', 'data-key': 'en-life' }, LIVES.map(([id, label]) => h('button', {
-    class: 'cc-segb', role: 'radio', 'aria-checked': String(st.life === id), 'data-key': `en-life-${id}`, title: id === 'both' ? 'Comes in, holds, goes out — on the same cascade' : `${label} only`, onclick: () => setSt(app, { life: id }) }, label)));
-  const pad = m.id === 'slide' ? X.dpad('side', 'From', SIDES.map(([id, label, ic]) => [id, label, ic, { R: 'right', L: 'left', T: 'up', B: 'down' }[id]]), st.side, (v) => setSt(app, { side: v }), icon(side[2], '')) : null;
+  // a slide's side: four arrows in one row (it points the way the layer travels)
+  const from = m.id === 'slide' ? h('div', { class: 'ccx-row en-from-row', 'data-key': 'en-from-row' }, h('span', { class: 'ccx-k' }, 'From'),
+    h('div', { class: 'cc-seg en-from', role: 'radiogroup', 'aria-label': 'Comes from' }, SIDES.map(([id, label, ic]) => h('button', {
+      class: 'cc-segb', role: 'radio', 'aria-checked': String(st.side === id), 'data-key': `en-from-${id}`, title: `From the ${label.toLowerCase()}`, 'aria-label': `From the ${label.toLowerCase()}`, onclick: () => setSt(app, { side: id }) }, icon(ic, 'sm'), h('span', {}, label))))) : null;
 
-  // the move's one number: a distance reads left → right (a bar); a size or a turn is a dial
+  // timing: only what acts — Duration always, Stagger with 2+ layers, Hold with In + Out
+  const timing = [
+    X.bar('en-dur', { label: 'Duration', unit: 's', value: st.duration, min: 0.1, max: 4, step: 0.05, reset: DEFAULTS.duration, title: 'How long each layer takes\nDrag · click sets the level · double-click: 0.6 s · Shift: bigger steps · Ctrl: fine', commit: (v) => setSt(app, { duration: v }) }),
+    many ? X.bar('en-stag', { label: 'Stagger', unit: 's', value: st.stagger, min: 0, max: 1, step: 0.01, reset: DEFAULTS.stagger, title: `Time between one layer and the next (${n} layers)`, commit: (v) => setSt(app, { stagger: v }) }) : null,
+    st.life === 'both' ? X.bar('en-hold', { label: 'Hold', unit: 's', value: st.hold, min: 0, max: 20, step: 0.1, reset: DEFAULTS.hold, title: 'How long it stays before it leaves', commit: (v) => setSt(app, { hold: v }) }) : null
+  ].filter(Boolean);
+
+  // the finish: the move's one number (a distance is a bar, a size or a turn a dial), blur, and the two switches
   const amountCtl = !am ? null : am.unit === 'px'
     ? X.bar('en-amt', { label: am.label, unit: am.unit, value: amount, min: am.min, max: am.max, step: am.step, reset: am.def, sub: am.zero && amount === 0 ? am.zero : null, title: `${am.label} of the ${m.label.toLowerCase()}${am.zero ? ` · 0 = ${am.zero}` : ''}\nDrag · click sets the level · double-click: ${am.def}${am.unit}`, commit: (v) => setSt(app, { amounts: Object.assign({}, st.amounts, { [m.id]: v }) }) })
     : X.knob('en-amt', { label: am.label, unit: am.unit, value: amount, min: am.min, max: am.max, step: am.step, reset: am.def, sub: am.zero && amount === 0 ? am.zero : null, title: `${am.label} of the ${m.label.toLowerCase()}${am.zero ? ` · 0 = ${am.zero}` : ''}\nDrag up / down to turn · double-click: ${am.def}${am.unit}`, commit: (v) => setSt(app, { amounts: Object.assign({}, st.amounts, { [m.id]: v }) }) });
@@ -214,31 +227,25 @@ function render(app, s) {
   const switches = h('div', { class: 'en-switches', 'data-key': 'en-switches' },
     X.toggle('en-fade', '+ Fade', fadeOn(st, m), () => setSt(app, { fade: !fadeOn(st, m) }), 'Opacity on the same timing', m.id === 'fade' ? 'It is a fade already' : null),
     X.toggle('en-over', 'Overshoot', overOn(st, m) && st.life !== 'out', () => setSt(app, { over: !overOn(st, m) }), 'Goes a little past and settles (the entrance only)', m.id === 'fade' ? 'A fade has nothing to overshoot' : st.life === 'out' ? 'Overshoot is for entrances' : null));
+  const knobs = [amountCtl && am.unit !== 'px' ? amountCtl : null, blur].filter(Boolean);
 
-  // two columns when the panel is wide (styles.css): what you see and pick on the left, how it moves on the right
+  const group = (id, label, kids, extra) => h('section', { class: `cc-group en-g en-g-${id}`, 'aria-label': label, 'data-key': `en-g-${id}` },
+    h('div', { class: 'cc-cap cc-cap-row' }, h('span', {}, label), extra || null), kids);
+
+  // two columns on a wide panel: what moves and how it feels on the left (with the stage), the numbers on the right
   return h('div', { class: 'en', 'data-key': 'en' },
     h('div', { class: 'en-l', 'data-key': 'en-l' },
       stage(app, st, n, s),
       kind === 'text' ? h('button', { class: 'en-hint', 'data-key': 'en-hint-text', title: 'Text presets animate the words or lines of the text itself (Arabic-safe)', onclick: () => app.go('cc-text') }, icon('type', 'sm'), h('span', {}, 'Animate the words instead → Text'), icon('chev', 'xs')) : null,
-      h('section', { class: 'cc-group', 'aria-label': 'Move', 'data-key': 'en-g-move' }, h('div', { class: 'cc-cap' }, 'Move'), moves,
-        h('div', { class: `en-way ${pad ? 'has-pad' : ''}`, 'data-key': 'en-way' }, pad, h('div', { class: 'en-life-box' }, h('span', { class: 'ccx-k' }, 'Life'), life)))),
+      group('move', 'Move', [moves, from], life),
+      group('feel', 'Feel', X.drawnChips('feel', '', FEELS.map(([id, label]) => [id, label, X.curvePic(id)]), st.feel, (v) => setSt(app, { feel: v })))),
     h('div', { class: 'en-r', 'data-key': 'en-r' },
-      h('section', { class: 'cc-group', 'aria-label': 'Timing', 'data-key': 'en-g-time' }, h('div', { class: 'cc-cap' }, 'Timing'),
-        h('div', { class: 'en-time' },
-          tall('dur', { label: 'Duration', unit: 's', value: st.duration, min: 0.1, max: 4, step: 0.05, reset: DEFAULTS.duration, title: 'How long each layer takes\nDrag · click sets the level · double-click: 0.6 s · Shift: bigger steps · Ctrl: fine', commit: (v) => setSt(app, { duration: v }) }),
-          h('div', { class: 'en-bars' },
-            X.bar('en-delay', { label: 'Delay', unit: 's', value: st.delay, min: 0, max: 10, step: 0.05, reset: 0, sub: st.delay ? null : 'at the playhead', title: 'Starts this long after the playhead', commit: (v) => setSt(app, { delay: v }) }),
-            st.life === 'both' ? X.bar('en-hold', { label: 'Hold', unit: 's', value: st.hold, min: 0, max: 20, step: 0.1, reset: DEFAULTS.hold, title: 'How long it stays before the exit', commit: (v) => setSt(app, { hold: v }) })
-              : h('div', { class: 'en-done', 'data-key': 'en-done' }, h('span', {}, 'Done'), h('b', {}, `${span(st, Math.max(1, n || 4)).toFixed(2)} s`), h('span', {}, 'after the playhead'))))),
-      h('section', { class: 'cc-group', 'aria-label': 'Shape', 'data-key': 'en-g-shape' }, h('div', { class: 'cc-cap' }, 'Shape'),
-        amountCtl && am.unit === 'px' ? amountCtl : null,
-        h('div', { class: `en-shape ${amountCtl && am.unit !== 'px' ? 'n-3' : 'n-2'}` }, amountCtl && am.unit !== 'px' ? amountCtl : null, blur, switches),
-        X.drawnChips('feel', 'Feel', FEELS.map(([id, label]) => [id, label, X.curvePic(id)]), st.feel, (v) => setSt(app, { feel: v }))),
-      h('section', { class: `cc-group en-cascade ${many ? '' : 'off'}`, 'aria-label': 'Cascade', 'data-key': 'en-g-cascade' },
-        h('div', { class: 'cc-cap cc-cap-row' }, h('span', {}, 'Cascade'), h('span', { class: 'en-note' }, many ? `${n} layers · the last starts ${(st.stagger * (n - 1)).toFixed(2)} s after the first` : 'select 2 or more layers')),
-        X.bar('en-stag', { label: 'Stagger', unit: 's', value: st.stagger, min: 0, max: 1, step: 0.01, reset: DEFAULTS.stagger, disabled: many ? null : 'Stagger needs two or more layers', disabledShort: '2+ layers', title: 'Time between one layer and the next', commit: (v) => setSt(app, { stagger: v }) }),
-        X.drawnChips('order', 'Order', ORDERS.map(([id, label]) => [id, label, X.orderPic(id, st.seed)]), st.order, (v) => setSt(app, { order: v }), { disabled: !many, extra: st.order === 'random' ? h('button', { class: 'icon-btn en-shuffle', 'data-key': 'en-shuffle', title: 'Another random order', 'aria-label': 'Shuffle', disabled: !many, onclick: () => setSt(app, { seed: (st.seed % 999) + 1 }) }, icon('refresh', 'sm')) : null }),
-        X.drawnChips('spread', 'Spread', SPREADS.map(([id, label]) => [id, label, X.spreadPic(id)]), st.spread, (v) => setSt(app, { spread: v }), { disabled: !many }))));
+      group('time', 'Timing', h('div', { class: `en-bars n-${timing.length}` }, timing)),
+      group('finish', 'Finish', [amountCtl && am.unit === 'px' ? amountCtl : null, h('div', { class: `en-shape n-${knobs.length + 1}` }, knobs, switches)]),
+      many ? group('cascade', 'Cascade', [
+        X.drawnChips('order', 'Order', ORDERS.map(([id, label]) => [id, label, X.orderPic(id, st.seed)]), st.order, (v) => setSt(app, { order: v }), { extra: st.order === 'random' ? h('button', { class: 'icon-btn en-shuffle', 'data-key': 'en-shuffle', title: 'Another random order', 'aria-label': 'Shuffle', onclick: () => setSt(app, { seed: (st.seed % 999) + 1 }) }, icon('refresh', 'sm')) : null }),
+        X.drawnChips('spread', 'Spread', SPREADS.map(([id, label]) => [id, label, X.spreadPic(id)]), st.spread, (v) => setSt(app, { spread: v }))
+      ], h('span', { class: 'en-note' }, `the last starts ${(st.stagger * (n - 1)).toFixed(2)} s after the first`)) : null));
 }
 
 /* ---------- the bar: what it will do, and Apply ---------- */

@@ -805,3 +805,22 @@
 .cn-code i { padding: 0 4px; border-radius: 999px; background: var(--accent-2, #ffb829); color: #000; font: 800 10px/14px var(--ui, inherit); font-style: normal; letter-spacing: 0; }
 .cn-bar { position: sticky; bottom: 0; margin-top: 14px; z-index: 2; }
 .cn .en { margin-top: 4px; }
+
+/* v1.7 Entry in the order of the decision (the owner): Move → Feel → Timing → Finish → Cascade */
+.en-g .cc-cap-row .en-life { margin-left: auto; }
+.en-life .cc-segb { padding: 0 8px; }
+.en-move { min-height: 48px; }
+.en-from-row { margin-top: 8px; align-items: center; }
+.en-from-row .ccx-k { padding-top: 0; }
+.en-from { flex: 1 1 auto; min-width: 0; }
+.en-from .cc-segb { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.en-from .cc-segb .svg-i { width: var(--ic-s, 12px); height: var(--ic-s, 12px); }
+.ccx-row.bare { margin-top: 0; }
+.en-bars { display: grid; gap: 8px; flex-direction: unset; }
+.en-bars.n-1 { grid-template-columns: minmax(0, 1fr); }
+.en-bars.n-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.en-bars.n-3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.en-bars.n-3 > :first-child { grid-column: 1 / -1; }
+.en-g-finish .ccx-bar { margin-bottom: 8px; }
+.en-shape { margin-top: 0; }
+.en-g-move .en-moves { margin-bottom: 0; }
