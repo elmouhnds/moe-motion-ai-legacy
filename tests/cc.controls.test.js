@@ -90,7 +90,9 @@ test('v1.9 the Entry Instrument: each control sits on what it changes — the st
   assert.ok(frame.querySelector('[data-key="en-edge-T"]') && frame.querySelector('[data-key="en-life-both"]'), 'on the stage itself');
   assert.equal(frame.querySelector('[data-key="en-edge-T"]').getAttribute('aria-checked'), 'true');
   assert.ok(el.querySelector('[data-key="en-cap"] [data-key="en-led-fade"]'), 'the lights ride on the caption');
-  assert.ok(k.indexOf('en-frame') < k.indexOf('ccx-strip-mv') && k.indexOf('ccx-strip-mv') < k.indexOf('en-deck') && k.indexOf('en-deck') < k.indexOf('en-feel') && k.indexOf('en-feel') < k.indexOf('en-cascade'), 'stage → moves → dials → feel → cascade');
+  assert.ok(k.indexOf('en-frame') < k.indexOf('ccx-strip-mv') && k.indexOf('ccx-strip-mv') < k.indexOf('en-cascade') && k.indexOf('en-cascade') < k.indexOf('en-deck') && k.indexOf('en-deck') < k.indexOf('en-feel'), 'stage + the moves beside it → cascade → dials → feel (the owner\'s comments)');
+  assert.ok(el.querySelector('[data-key="en-top"] [data-key="ccx-strip-mv"]'), 'the moves stand beside the stage');
+  assert.ok(el.querySelector('[data-key="ccx-order-center"] .ccx-cell-t'), 'the cascade shows every order with its name');
   assert.equal(el.querySelector('[data-key="en-deck"]').style.getPropertyValue('--n'), '5', 'five dials for a slide in and out');
   // only what the choice uses (Controls on demand)
   services.store.set(EC.KEY, { move: 'fade', life: 'in' });

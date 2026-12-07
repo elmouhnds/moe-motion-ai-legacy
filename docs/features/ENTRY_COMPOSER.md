@@ -35,7 +35,12 @@ Each control lives on what it changes and takes no room of its own when it can r
 - **The feel** is one drawing of the five curves, the picked one lit (its influences in the corner), names under it.
 - **The cascade** (2+ layers) is one row: seven order pictures + three spread pictures, the picked names above them.
   Random clicked again reshuffles — no separate Shuffle button.
-- Wide panels (≥ 600 px): the stage and the moves on the left, the dials, feel and cascade on the right.
+- The owner's comments on the preview (same day): **In · Out · In+Out** smaller, in the stage's **bottom-right corner**
+  (the bottom arrow moves to the bottom-left); the **moves stand as a column beside the stage**; the **cascade takes their
+  place under it, bigger** — every order and spread with its picture and its name ("Selection" reads "Picked" in its
+  ~40 px cell; the full name is in the header and the tooltip). The caption's two lights wrap together to a second line
+  when the stage is narrow.
+- Wide panels (≥ 600 px): the stage, the moves and the cascade on the left, the dials and the feel on the right.
 - The bar names the choice in a few words ("Slide from right · In + Out"); the runs' full names are Apply's tooltip.
 
 ## Designed as modules (v1.8 — the owner: "no layer bars in the preview; buttons designed with deep study — place, size,

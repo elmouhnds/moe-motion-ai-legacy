@@ -13,6 +13,8 @@ tool in the right place, the best use of room, the simplest experience, the best
 - **One deck of small dials** (Duration · Stagger · Hold · the move's number · Blur), only the ones the choice uses.
 - **Feel**: the five curves in one drawing, the picked one lit. **Cascade**: one row of order and spread pictures;
   Random clicked again reshuffles.
+- The owner's comments on the preview: In · Out · In+Out smaller in the stage's bottom-right corner; the moves a column
+  beside the stage; the cascade under it, bigger, every order and spread named.
 - NOT run in After Effects yet (mock tests and the web preview only).
 
 ## [1.8.0] — 2026-12-07 — Entry designed as modules; the riyal and dirham as true signs

@@ -183,7 +183,7 @@ function stage(app, st, n, s, m) {
   W.animated(cv, (now) => drawStage(cv, st, N, comp, text, now));
   const life = h('div', { class: 'en-life', role: 'radiogroup', 'aria-label': 'In or out', 'data-key': 'en-life' }, LIVES.map(([id, label]) => h('button', {
     class: 'en-life-b', role: 'radio', 'aria-checked': String(st.life === id), 'data-key': `en-life-${id}`,
-    title: id === 'both' ? 'Comes in, holds, goes out — on the same cascade' : id === 'in' ? 'The entrance' : 'The exit', onclick: () => setSt(app, { life: id }) }, label)));
+    'aria-label': label, title: id === 'both' ? 'In + Out: comes in, holds, goes out — on the same cascade' : id === 'in' ? 'In: the entrance' : 'Out: the exit', onclick: () => setSt(app, { life: id }) }, id === 'both' ? 'In+Out' : label)));
   // a slide's side: an arrow on each edge of the frame, pointing the way the layer travels
   const edges = m.id === 'slide' ? EDGES.map(([id, name]) => h('button', {
     class: `en-edge e-${id}`, role: 'radio', 'aria-checked': String(st.side === id), 'data-key': `en-edge-${id}`, 'aria-label': `From the ${name}`, title: `Comes from the ${name}`,
@@ -196,8 +196,8 @@ function stage(app, st, n, s, m) {
     h('div', { class: 'en-stage-cap', 'data-key': 'en-cap' },
       h('span', { class: 'en-cap-t', title: `${runs(st, N).map((r) => r.label).join(' → ')} · ${n > 1 ? `${n} layers` : n === 1 ? '1 layer' : 'a preview of 4 layers'} · from the playhead` },
         h('b', {}, `${m.label}${side}`), h('span', {}, `${(LIVES.find(([id]) => id === st.life) || LIVES[0])[1]} · ${span(st, N).toFixed(2)} s`)),
-      led('fade', '+ Fade', fade, () => setSt(app, { fade: !fade }), 'Opacity on the same timing', m.id === 'fade' ? 'It is a fade already' : null),
-      led('over', 'Overshoot', over, () => setSt(app, { over: !overOn(st, m) }), 'Goes a little past and settles (the entrance only)', m.id === 'fade' ? 'A fade has nothing to overshoot' : st.life === 'out' ? 'Overshoot is for entrances' : null)));
+      h('span', { class: 'en-leds', 'data-key': 'en-leds' }, led('fade', '+ Fade', fade, () => setSt(app, { fade: !fade }), 'Opacity on the same timing', m.id === 'fade' ? 'It is a fade already' : null),
+      led('over', 'Overshoot', over, () => setSt(app, { over: !overOn(st, m) }), 'Goes a little past and settles (the entrance only)', m.id === 'fade' ? 'A fade has nothing to overshoot' : st.life === 'out' ? 'Overshoot is for entrances' : null))));
 }
 
 /** The move's picture: a small square doing it (plays under the mouse — Calm). */
@@ -245,18 +245,21 @@ function render(app, s) {
   const orderName = (ORDERS.find(([id]) => id === st.order) || ORDERS[0])[1];
   const cascade = many ? h('div', { class: 'en-casc', 'data-key': 'en-cascade', role: 'group', 'aria-label': 'Cascade' },
     h('div', { class: 'en-casc-g' }, h('span', { class: 'en-casc-k' }, 'Order ', h('b', {}, orderName)),
-      X.strip('order', ORDERS.map(([id, label]) => [id, label, X.orderPic(id, st.seed)]), st.order,
+      // a cell is ~40 px in a 320 px panel: "Selection" says itself as "Picked" there (its full name in the header and tooltip)
+      X.strip('order', ORDERS.map(([id, label]) => [id, id === 'selection' ? 'Picked' : label, X.orderPic(id, st.seed)]), st.order,
         (v) => setSt(app, v === 'random' && st.order === 'random' ? { seed: (st.seed % 999) + 1 } : { order: v }),
-        { label: 'Order', iconOnly: true, titleOf: (id, name) => (id === 'random' ? 'Random — click again for another order' : name) })),
+        { label: 'Order', titleOf: (id, name) => (id === 'random' ? 'Random — click again for another order' : id === 'selection' ? 'Selection — the order you picked the layers in' : name) })),
     h('div', { class: 'en-casc-g' }, h('span', { class: 'en-casc-k' }, 'Spread ', h('b', {}, (SPREADS.find(([id]) => id === st.spread) || SPREADS[0])[1])),
-      X.strip('spread', SPREADS.map(([id, label]) => [id, label, X.spreadPic(id)]), st.spread, (v) => setSt(app, { spread: v }), { label: 'Spread', iconOnly: true }))) : null;
+      X.strip('spread', SPREADS.map(([id, label]) => [id, label, X.spreadPic(id)]), st.spread, (v) => setSt(app, { spread: v }), { label: 'Spread' }))) : null;
 
+  // v1.9 (the owner's comments on the preview): the moves stand as a column beside the stage; the cascade — how each
+  // layer appears — takes their place under it, bigger, every order and spread with its picture and its name
   return h('div', { class: 'en en19', 'data-key': 'en' },
     h('div', { class: 'en-l', 'data-key': 'en-l' },
-      stage(app, st, n, s, m),
+      h('div', { class: 'en-top', 'data-key': 'en-top' }, stage(app, st, n, s, m), moves),
       kind === 'text' ? h('button', { class: 'en-hint', 'data-key': 'en-hint-text', title: 'Text presets animate the words or lines of the text itself (Arabic-safe)', onclick: () => app.go('cc-text') }, icon('type', 'sm'), h('span', {}, 'Animate the words instead → Text'), icon('chev', 'xs')) : null,
-      moves),
-    h('div', { class: 'en-r', 'data-key': 'en-r' }, deck, feel, cascade));
+      cascade),
+    h('div', { class: 'en-r', 'data-key': 'en-r' }, deck, feel));
 }
 
 /* ---------- the bar: what it will do, and Apply ---------- */

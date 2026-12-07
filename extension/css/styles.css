@@ -969,3 +969,27 @@
 .en-casc .ccx-cell { min-height: var(--h-m); }
 @media (prefers-reduced-motion: reduce) { .en-gl i { animation: none !important; } }
 :root[data-motion="reduced"] .en-gl i { animation: none !important; }
+/* v1.9 the owner's comments: In · Out · In+Out smaller, in the stage's bottom-right corner; the moves a column beside the
+   stage; the cascade under it, bigger — every order and spread with its picture and its name */
+.en-life { top: auto; bottom: 6px; right: 6px; gap: 0; padding: 0; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .55); }
+.en-life-b { padding: 0 7px; border-radius: 999px; font-size: 10px; }
+.en-top { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 6px; align-items: stretch; }
+.en19 .en-moves { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(6, minmax(24px, 1fr)); }
+.en19 .en-moves .ccx-cell { flex-direction: row; justify-content: flex-start; gap: 6px; min-height: 24px; padding: 0 6px; border-left: 0; border-top: 1px solid var(--line); box-shadow: none; }
+.en19 .en-moves .ccx-cell:first-child { border-top: 0; }
+.en19 .en-moves .ccx-cell[aria-checked="true"] { box-shadow: inset 2px 0 0 var(--accent); }
+.en19 .en-moves .en-gl { width: 18px; height: 18px; flex: none; }
+.en19 .en-moves .en-gl i { left: 5px; top: 5px; width: 8px; height: 8px; }
+.en-casc .ccx-cell { min-height: 52px; gap: 4px; padding: 5px 2px 4px; }
+.en-casc .ccx-svg svg { width: 36px; height: 21px; }
+.en-casc .ccx-cell-t { font-size: 10px; line-height: 1.15; }
+.en-casc-g:first-child { flex: 1 1 100%; } .en-casc-g:last-child { flex: 1 1 100%; }
+.app.roomy .en-top { grid-template-columns: minmax(0, 1fr) 92px; }
+/* the caption wraps its lights to a second line when the stage is narrow; the bottom arrow leaves the corner to In · Out */
+.en19 .en-stage-cap { flex-wrap: wrap; row-gap: 4px; }
+.en19 .en-cap-t { flex: 1 1 110px; }
+.en-edge.e-B { left: 6px; }
+.en-casc .ccx-cell-t { overflow-wrap: normal; word-break: keep-all; letter-spacing: -0.02em; }
+.en-casc .ccx-cell { padding-left: 0; padding-right: 0; }
+.en-leds { display: flex; gap: 6px; margin-left: auto; }
+.en-life-b { min-width: 24px; }
