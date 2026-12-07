@@ -60,7 +60,7 @@ function banner(app, sectionId) {
   const setOpen = (v) => app.state.set((st) => ({ bannerOpen: Object.assign({}, st.bannerOpen, { [sectionId]: v }) }));
   if (seen && !open) {
     return h('div', { class: 'hero-line', 'data-key': `hero-${sectionId}` },
-      h('span', { class: 'hero-kicker' }, c.kicker), h('span', { class: 'hero-line-t' }, c.title),
+      h('span', { class: 'hero-kicker' }, c.kicker), h('span', { class: 'hero-line-t', title: c.title }, c.title),
       h('span', { class: 'spacer' }),
       h('button', { class: 'icon-btn', title: 'About this section', 'aria-label': 'Show section intro', onclick: () => setOpen(true) }, icon('info', 'sm')));
   }
