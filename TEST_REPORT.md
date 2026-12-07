@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.6.0 (2026-12-07) — Number Counter v2 (branch editions/panels)
+
+- Mock: `npm run check` 738 / 738 pass — the Source Text expression and the panel's format() agree on 19 option sets ×
+  13 values; old counters write the same text; the new signs are written as U+20C1 / U+20C3 (ASCII escapes in the
+  expression); Settle writes 3 keys; the card warns about the font; the composer's settings are valid tool args.
+- Web preview: the Counter in MOE Animate (narrow) and the full panel (wide), no page errors.
+- After Effects: NOT run yet (fonts with the new signs to be checked there).
+
 ## 1.5.0 (2026-12-07) — shaped controls; Styles and Looks apart (branch editions/panels)
 
 - Mock: `npm run check` 731 / 731 pass — knob / bar are scrub surfaces with the value as their fill and clamp typed

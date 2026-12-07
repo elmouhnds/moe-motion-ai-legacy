@@ -19,7 +19,8 @@ test('the full panel\'s Control tabs are every plugin\'s tabs, each job once', (
   for (const id of ids) { const cc = PN.ccPage(id); assert.ok(cc ? CP.PAGES.some((p) => p.id === cc) : PN.OWN.includes(id) || !!S.byId(id), id); }
   // every plugin's page is in the full panel: its Control pages and composers as tabs, its libraries one click away
   // (the Motion tab's Libraries row lists every page of the full panel)
-  for (const [k, p] of Object.entries(PN.PANELS)) for (const [id] of p.tabs) assert.ok(ids.includes(id) || S.NAV.includes(id), `${k}: ${id}`);
+  for (const [k, p] of Object.entries(PN.PANELS)) for (const [id] of p.tabs) assert.ok(ids.includes(id) || S.NAV.includes(id) || PN.VIEWS.includes(id), `${k}: ${id}`);
+  // v1.6: the Counter is one click from the Text tab (its Count link) in the full panel
   assert.equal(PN.FULL.libs, undefined, 'the full panel keeps the whole Libraries row');
   assert.deepEqual(PN.FULL.skip, ['bg'], 'Design does not show the backgrounds twice');
   assert.equal(PN.FULL.noMove, true, 'the Entry composer is the Move job');

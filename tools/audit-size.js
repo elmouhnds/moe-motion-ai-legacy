@@ -9,7 +9,7 @@
  * Needs the dev server (node tools/dev-server.js).   node tools/audit-size.js   → exit 1 on any finding
  */
 const { chromium } = require('playwright');
-const VIEWS = ['home', 'scene', 'kits', 'kit', 'animate', 'text', 'layout', 'looks', 'zoom', 'expressions', 'shapes', 'backgrounds', 'compositing', 'deliver', 'quick', 'select', 'brand', 'tools', 'favorites', 'history', 'settings', 'diagnostics', 'templates', 'productui'];
+const VIEWS = ['home', 'counter', 'scene', 'kits', 'kit', 'animate', 'text', 'layout', 'looks', 'zoom', 'expressions', 'shapes', 'backgrounds', 'compositing', 'deliver', 'quick', 'select', 'brand', 'tools', 'favorites', 'history', 'settings', 'diagnostics', 'templates', 'productui'];
 const STYLES = process.argv.slice(2).length ? process.argv.slice(2) : ['bento', 'glass', 'moe', 'control'];
 const WIDTHS = [420, 740];
 /** class prefix → why it may be smaller than 24 px */

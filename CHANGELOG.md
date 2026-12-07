@@ -2,6 +2,21 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.6.0] — 2026-12-07 — Number Counter v2: formats, the new riyal and dirham signs, its own composer
+
+The owner, with another plugin's counter: "compare, make ours better in our style, add the new riyal sign, the dirham
+and the dollar" (docs/features/COUNTER.md).
+- **Symbols**: $ · the new **Saudi riyal sign** (U+20C1) · **ر.س** · the new **UAE dirham sign** (U+20C3) · **د.إ** · € ·
+  £ · % — placed Auto / Before / After. The new signs need a font that has them: the card says so before Apply.
+- **Formats**: Number · Short (1.2K) · Minutes · Hours; grouping 1,000 / 1.000 / 1 000 / none; point or comma; decimals
+  0–4; zeros (007); minus only or plus too; **Arabic-Indic digits** with Arabic separators; **Settle**.
+- **One code for the preview and After Effects** (`counterFormat.SRC`): the composer's live number IS the expression's
+  output (tested on every option × many values). Old counters write the same text as before.
+- **Counter composer**: a Counter tab in MOE Animate and the Count link on Control's Text page — a live counting stage,
+  chips that show their own output, From / To fields, a Duration bar, a Zeros dial, a Settle switch.
+- Fixed: the numbers inside the dials and bars are 24 px targets (audit-size).
+- NOT run in After Effects yet (mock tests and the web preview only).
+
 ## [1.5.0] — 2026-12-07 — Control's controls in several shapes; Styles and Looks apart
 
 The owner: "merge only the backgrounds — leave Looks and Styles separate (they become kits for several directions:

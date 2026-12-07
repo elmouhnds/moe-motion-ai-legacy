@@ -19,7 +19,7 @@
  *   skip     Control page groups another tab already is
  */
 const PANELS = {
-  animate: { label: 'Animate', control: 'full', noMove: true, libs: [], tabs: [['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['cc-move', 'Motion', 'easeCurve'], ['animate', 'Presets', 'presets'], ['expressions', 'Expressions', 'expr']] },
+  animate: { label: 'Animate', control: 'full', noMove: true, libs: [], tabs: [['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['counter', 'Counter', 'counter'], ['cc-move', 'Motion', 'easeCurve'], ['animate', 'Presets', 'presets'], ['expressions', 'Expressions', 'expr']] },
   mograph: { label: 'MoGraph', tabs: [['layout', 'MoGraph', 'grid']] },
   design: { label: 'Design', skip: ['bg'], tabs: [['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Design', 'palette'], ['cc-deliver', 'Deliver', 'gTiktok']] },
   // v1.5 (the owner): Styles and Looks stay separate pages — each grows into kits for several design directions
@@ -37,6 +37,9 @@ const FULL_TAB_KEY = 'cc-tab';
 /** The full panel's remembered tab (the first when none or unknown). */
 const fullTab = (app) => { let t = null; try { t = app.services.store.get(FULL_TAB_KEY, null); } catch (_) { t = null; } return FULL.tabs.some(([id]) => id === t) ? t : FULL.tabs[0][0]; };
 
+/** Full-panel views a tab may be that are not library sections (v1.6: the Number Counter composer). */
+const VIEWS = ['counter'];
+
 /** Pages a plugin draws itself (not a full-panel view). */
 const OWN = ['entry'];
 
@@ -52,4 +55,4 @@ function startPage(id) {
 
 const owns = (id, view) => !!(PANELS[id] && PANELS[id].tabs.some(([p]) => p === view));
 
-module.exports = { PANELS, FULL, FULL_TAB_KEY, fullTab, OWN, startPage, owns, ccPage, isOwn };
+module.exports = { VIEWS, PANELS, FULL, FULL_TAB_KEY, fullTab, OWN, startPage, owns, ccPage, isOwn };

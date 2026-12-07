@@ -447,6 +447,7 @@ Opus (Claude Code on the owner's PC) tests every tile and tool inside After Effe
 - UXP host adapter spike once AE UXP is public (CEP retirement end of 2029)
 
 ## MOE plugins (v1.1 – v1.2, branch editions/panels)
-- ✅ One job per panel (1.1.0), MOE identity (1.1.1), one look (1.1.2), one installer per plugin in the Control style (1.2.0), Entry composer + Motion merged into Animate (1.3.0), the main plugin in the Control style (1.4.0), shaped controls + Styles / Looks apart (1.5.0).
+- ✅ One job per panel (1.1.0), MOE identity (1.1.1), one look (1.1.2), one installer per plugin in the Control style (1.2.0), Entry composer + Motion merged into Animate (1.3.0), the main plugin in the Control style (1.4.0), shaped controls + Styles / Looks apart (1.5.0), Number Counter v2 (1.6.0).
+- ⏳ Counter: rolling digits (one animator per digit); keyframe tools seen in the owner's reference (To playhead, Stamp key, key ‹ ›, Tap tempo, beat sequence).
 - ⏳ Styles and Looks as kits per design direction (SaaS, Apple, Material 3…) — the owner's next concept.
 - ⏳ After Effects test of every plugin (side session, docs/handoff/reports/PANELS_1.5_TEST.md).

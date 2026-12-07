@@ -709,7 +709,7 @@
 .op-cc-top .cc-pages { margin: 0; }
 
 /* ---------- v1.5 Control's controls in several shapes (app/ui/ccControls.js) — the shape follows the job ---------- */
-.ccx-val { width: 2em; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: 800 18px/1 var(--display); text-align: left; outline: none; }
+.ccx-val { width: 2em; min-width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--text); font: 800 18px/1 var(--display); text-align: left; outline: none; } /* a number is a 24 px target (SIZES) */
 .ccx-val:focus { box-shadow: 0 1px 0 var(--accent); }
 .ccx-unit { margin-left: 3px; font-size: 11px; color: var(--text-3); }
 .ccx-name { font: 700 11px var(--ui, inherit); color: var(--text); }
@@ -780,3 +780,29 @@
 .en-shape.n-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
 .en-switches { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
 .en-cascade .ccx-bar { margin-bottom: 2px; }
+
+/* ---------- v1.6 Number Counter composer (views/counter.js) + open fields ---------- */
+.ccx-field { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 6px 12px; cursor: text; }
+.ccx-fval, .ccx-tval { width: 100%; min-width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--text); font: 800 18px/1 var(--display); outline: none; }
+.ccx-fval { cursor: ew-resize; }
+.ccx-tval { font: 600 13px/1 var(--ui, inherit); }
+.ccx-fval:focus, .ccx-tval:focus { box-shadow: 0 1px 0 var(--accent); }
+.ccx-field:focus-within { border-color: var(--accent); }
+.ccx-sample { display: block; font: 700 12px/1.2 var(--display); color: inherit; white-space: nowrap; }
+.cn-stage .cn-canvas { height: 180px; }
+.cn-range { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: center; }
+.cn-arrow { color: var(--text-3); }
+.cn-time { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 8px; }
+.cn-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 10px; align-items: start; }
+.cn-two .ccx-row { margin-top: 0; }
+.cn-two .ccx-knob { min-height: 104px; }
+.cn-seg { flex: 1 1 auto; }
+.cn-syms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cn-sym { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 4px; cursor: pointer; font: 600 10px var(--ui, inherit); color: var(--text-2); }
+.cn-sym.on { border-color: var(--accent); background: var(--cc-sq-hi); color: var(--text); }
+.cn-glyph { font: 700 20px/1.1 var(--display), "Segoe UI Symbol", "Noto Sans Arabic", sans-serif; color: var(--text); }
+.cn-sym.on .cn-glyph { color: var(--accent); }
+.cn-code { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; letter-spacing: .04em; }
+.cn-code i { padding: 0 4px; border-radius: 999px; background: var(--accent-2, #ffb829); color: #000; font: 800 10px/14px var(--ui, inherit); font-style: normal; letter-spacing: 0; }
+.cn-bar { position: sticky; bottom: 0; margin-top: 14px; z-index: 2; }
+.cn .en { margin-top: 4px; }

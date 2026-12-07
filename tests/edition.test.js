@@ -19,7 +19,7 @@ test('v1.2: every tab of a plugin is a Control page or a page of the full panel 
   const ids = new Set([...S.SECTIONS.map((s) => s.id), 'deliver']);
   for (const [k, p] of Object.entries(P.PANELS)) {
     assert.ok(p.tabs.length, k);
-    for (const [id] of p.tabs) { const cc = P.ccPage(id); assert.ok(cc ? CP.PAGES.some((x) => x.id === cc) : P.OWN.includes(id) || ids.has(id), `${k}: ${id}`); }
+    for (const [id] of p.tabs) { const cc = P.ccPage(id); assert.ok(cc ? CP.PAGES.some((x) => x.id === cc) : P.OWN.includes(id) || P.VIEWS.includes(id) || ids.has(id), `${k}: ${id}`); }
     assert.equal(P.startPage(k), p.tabs[0][0]);
   }
   // v1.3: Motion is merged into Animate — Entry first, the Motion Control open on its Motion tab, no Move squares twice

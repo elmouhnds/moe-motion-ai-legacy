@@ -416,31 +416,39 @@ const typewriter = {
   summarize(result) { return `Typewriter on ${result.results.length} layer(s)`; }
 };
 
-function counterExpression({ decimals, prefix, suffix, separator }) {
-  const q = (s) => JSON.stringify(String(s || ''));
-  return [
-    '// MOE Counter',
-    'var v = effect("MOE Counter")(1).value;',
-    `var p = Math.abs(v).toFixed(${decimals}).split(".");`,
-    separator ? 'p[0] = p[0].replace(/\\B(?=(\\d{3})+(?!\\d))/g, ",");' : '',
-    `(v < 0 ? "-" : "") + ${q(prefix)} + p.join(".") + ${q(suffix)};`
-  ].filter(Boolean).join('\n');
-}
+/** v1.6: the Source Text expression comes from counterFormat (the same code the panel previews with). */
+const CF = require('./counterFormat');
+const counterExpression = (args) => CF.expression(args);
 
 const counter = {
   id: 'quick.counter', version: '1.0.0', category: 'tools', group: 'Quick · Text', name: 'Number Counter',
-  description: 'Turn a text layer into an animated number counter (from → to) with decimals, thousands separators, prefix and suffix. The value lives on a MOE Counter slider you can re-key.',
-  keywords: ['counter', 'number', 'count up', 'counting', 'stats', 'percentage', 'money'], icon: 'counter',
+  description: 'Turn a text layer into an animated number counter (from → to): number, short (1.2K), minutes or hours; grouping 1,000 / 1.000 / 1 000; decimals; zeros; + sign; Arabic-Indic digits; a symbol — $, the new riyal or dirham sign, ر.س, د.إ, €, £, %; settle. The value lives on a MOE Counter slider you can re-key.',
+  keywords: ['counter', 'number', 'count up', 'counting', 'stats', 'percentage', 'money', 'currency', 'riyal', 'dirham', 'dollar', 'SAR', 'AED', 'عداد', 'ريال', 'درهم', 'أرقام'], icon: 'counter',
   params: {
     from: { type: 'number', label: 'From', min: -1e9, max: 1e9, default: 0 }, to: { type: 'number', label: 'To', min: -1e9, max: 1e9, default: 100 },
     duration: { type: 'number', label: 'Duration', min: 0.05, max: 60, step: 0.05, default: 2, unit: 's' },
     decimals: { type: 'integer', label: 'Decimals', min: 0, max: 6, default: 0 },
     prefix: { type: 'string', label: 'Prefix', default: '', maxLength: 12 }, suffix: { type: 'string', label: 'Suffix', default: '', maxLength: 12 },
-    separator: { type: 'boolean', label: 'Thousands ,', default: true }, ease: { type: 'enum', label: 'Ease', default: 'smooth', options: EASE_OPTIONS }
+    separator: { type: 'boolean', label: 'Thousands ,', default: true, hidden: true }, ease: { type: 'enum', label: 'Ease', default: 'smooth', options: EASE_OPTIONS },
+    // v1.6 (docs/features/COUNTER.md): appended — the format engine is features/quick/counterFormat.js
+    style: { type: 'enum', label: 'Style', default: 'number', options: [{ value: 'number', label: '1,234' }, { value: 'compact', label: '1.2K' }, { value: 'mmss', label: 'm:ss' }, { value: 'hms', label: 'h:mm:ss' }] },
+    group: { type: 'enum', label: 'Grouping', default: 'comma', options: [{ value: 'comma', label: '1,000' }, { value: 'dot', label: '1.000' }, { value: 'space', label: '1 000' }, { value: 'none', label: '1000' }] },
+    mark: { type: 'enum', label: 'Decimal mark', default: 'dot', options: [{ value: 'dot', label: '0.5' }, { value: 'comma', label: '0,5' }] },
+    sign: { type: 'enum', label: 'Sign', default: 'minus', options: [{ value: 'minus', label: '−5 · 5' }, { value: 'both', label: '−5 · +5' }] },
+    pad: { type: 'integer', label: 'Zeros', min: 0, max: 12, default: 0, description: 'At least this many digits before the mark (007)' },
+    digits: { type: 'enum', label: 'Digits', default: 'latin', options: [{ value: 'latin', label: '123' }, { value: 'arabic', label: '\u0661\u0662\u0663' }] },
+    currency: { type: 'enum', label: 'Symbol', default: 'none', options: CF.CURRENCIES.map(([value, , , , label]) => ({ value, label })) },
+    currencyAt: { type: 'enum', label: 'Symbol at', default: 'auto', options: [{ value: 'auto', label: 'Auto' }, { value: 'before', label: 'Before' }, { value: 'after', label: 'After' }] },
+    settle: { type: 'boolean', label: 'Settle', default: false, description: 'Goes a little past the end number and settles back (on the same timing)' }
   },
   requires: { comp: true, minLayers: 1 }, permissions: ['modify.effects', 'modify.expressions', 'modify.keyframes'], recovery: 'undo+checkpoint', ai: { callable: true, hint: 'Animated number counter on a text layer.' },
   uses: { hostOps: ['effects.ensure', 'keys.write', 'expressions.set'], network: false }, compatibility: { minAE: '25.0' }, ui: { primaryLabel: 'Count' },
-  prepare(args, ctx) { const l = (ctx.layers || []).filter((x) => x.type === 'text'); return l.length ? { ok: true, layers: l, preview: { summary: `${args.prefix}${args.from} → ${args.to}${args.suffix} in ${args.duration}s`, items: l.map((x) => x.name) } } : { ok: false, error: 'Select text layers' }; },
+  prepare(args, ctx) { const l = (ctx.layers || []).filter((x) => x.type === 'text'); return l.length ? { ok: true, layers: l, preview: { summary: `${CF.format(args.from, args)} → ${CF.format(args.to, args)} in ${args.duration}s`, items: l.map((x) => x.name) } } : { ok: false, error: 'Select text layers' }; },
+  // v1.6: the card says before Apply when the symbol needs a new font (a missing glyph is a box in After Effects)
+  explain(args) {
+    const c = CF.currency(args.currency);
+    return { warnings: c[5] ? [`The new ${c[4].toLowerCase()} (Unicode ${args.currency === 'sar' ? '17' : '18'}) needs a font that has it — otherwise After Effects draws a box; the Arabic abbreviation works with any Arabic font`] : [] };
+  },
   async execute({ args, ctx, prepared, host }) {
     // v0.99.5 (manual test, After Effects 26.5.3 - docs/features/ONE_UNDO.md): these three writes used to be three
     // host calls, so After Effects closed three undo groups and the Counter took THREE Ctrl+Z. One undo put the
@@ -448,7 +456,7 @@ const counter = {
     const e = easePair(args.ease);
     const P = PLAN1(host, 'MOE: Counter');
     const fxRef = P.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Counter', layers: prepared.layers.map((l) => ({ layer: { layerId: l.id }, items: [{ key: 'MOE Counter', matchName: 'ADBE Slider Control', before: [], params: [] }] })) });
-    const keysRef = P.add('keys.write', { compId: ctx.comp.id, label: 'MOE: Counter', items: prepared.layers.map((l) => ({ address: { layerId: l.id, matchNames: ['ADBE Effect Parade', 'name:MOE Counter', 'name:Slider'] }, keys: [Object.assign({ t: ctx.comp.time, v: args.from }, e.out), Object.assign({ t: ctx.comp.time + args.duration, v: args.to }, e.in)] })) });
+    const keysRef = P.add('keys.write', { compId: ctx.comp.id, label: 'MOE: Counter', items: prepared.layers.map((l) => ({ address: { layerId: l.id, matchNames: ['ADBE Effect Parade', 'name:MOE Counter', 'name:Slider'] }, keys: PLAN.keysFor(e, ctx.comp.time, args.duration, args.from, args.to, args.settle && args.to !== args.from ? args.to + (args.to - args.from) * 0.04 : undefined) })) });
     const setRef = P.add('expressions.set', { compId: ctx.comp.id, label: 'MOE: Counter', revertOnError: true, targets: prepared.layers.map((l) => ({ address: { layerId: l.id, matchNames: ['ADBE Text Properties', 'ADBE Text Document'] }, expression: counterExpression(args), enabled: true })) });
     await P.commit();
     return { fx: fxRef.value(), keys: keysRef.value(), set: setRef.value() };

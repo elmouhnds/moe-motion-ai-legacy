@@ -66,7 +66,9 @@ function rawGroups(app, page, s) {
     const presets = (app.services.textLibrary ? app.services.textLibrary.all() : []).filter((p) => !p.previewOnly && p.kind === kind);
     return [
       { id: 'tx', label: kind === 'in' ? 'Text in' : 'Text out', switcher: 'text', items: presets.slice(0, 12).map(textItem), more: 'text' },
-      { id: 'tx-add', label: 'Add', items: ['typewriter', 'counter'].map(quickItem).filter(Boolean), small: true }
+      { id: 'tx-add', label: 'Add', items: ['typewriter'].map(quickItem).filter(Boolean), small: true },
+      // v1.6: the counter has its own composer (views/counter.js) — one click opens it
+      { id: 'tx-count', label: 'Count', links: [['counter', 'Number Counter']] }
     ];
   }
   if (page === 'design') {
@@ -164,7 +166,7 @@ function stripSquare(app, s, page, it, on) {
 }
 function linkSquare(app, id, label) {
   const sec = studio.byId(id);
-  return h('button', { class: 'cc-sq cc-link', 'data-key': `cc-ln-${id}`, title: `Open ${label}`, onclick: () => app.go(id) }, icon(sec ? sec.icon : 'chev', ''), h('span', {}, label), icon('chev', 'xs cc-link-chev'));
+  return h('button', { class: 'cc-sq cc-link', 'data-key': `cc-ln-${id}`, title: `Open ${label}`, onclick: () => app.go(id) }, icon(sec ? sec.icon : ({ counter: 'counter' })[id] || 'chev', ''), h('span', {}, label), icon('chev', 'xs cc-link-chev'));
 }
 
 /** The hero: the picked item, big, with its name. */

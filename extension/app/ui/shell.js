@@ -31,7 +31,9 @@ const views = {
   quick: { render: (app) => quickbar.view(app) },
   deliver: require('./views/deliver'),
   kit: { render: (app) => require('./views/kit').renderToolbox(app) },
-  shapes: require('./views/shapes')
+  shapes: require('./views/shapes'),
+  // v1.6: the Number Counter composer (docs/features/COUNTER.md) — a page every style can open
+  counter: require('./views/counter')
 };
 // Studio library sections (tiles + inspector).
 for (const sec of studio.SECTIONS.filter((x) => x.kind === 'library')) views[sec.id] = { render: (app) => library.render(app, sec) };

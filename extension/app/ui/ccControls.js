@@ -102,4 +102,21 @@ function spreadPic(spread) {
   return svg(28, 16, st.map((t, i) => `<rect x="${(2 + t * 5.5).toFixed(1)}" y="${2 + i * 2.6}" width="6" height="2" rx="1" fill="currentColor"/>`).join(''), 'ccx-spread');
 }
 
-module.exports = { knob, bar, dpad, toggle, drawnChips, curvePic, orderPic, spreadPic, PAD_BOXES };
+/** An open number (no range): drag sideways on it, or type — for values like From / To that have no natural end. */
+function field(key, o) {
+  const input = h('input', { class: 'ccx-fval', 'data-fk': `ccx-f-${key}`, type: 'text', inputmode: 'decimal', value: String(o.value), 'aria-label': o.label });
+  const box = h('label', { class: 'cc-sq ccx-field', 'data-key': `ccx-f-${key}`, title: o.title || `${o.label}: drag sideways or type` }, h('span', { class: 'ccx-name' }, o.label), input);
+  require('./scrub').attach(input, { step: o.step || 1, min: o.min, max: o.max, live: () => {}, commit: (v) => o.commit(v) });
+  input.addEventListener('change', (e) => { const v = Number(String(e.target.value).replace(',', '.')); if (Number.isFinite(v)) o.commit(Math.max(o.min === undefined ? -Infinity : o.min, Math.min(o.max === undefined ? Infinity : o.max, v))); });
+  return box;
+}
+/** A short text (prefix / suffix). */
+function text(key, o) {
+  const input = h('input', { class: 'ccx-tval', 'data-fk': `ccx-t-${key}`, type: 'text', value: String(o.value || ''), maxlength: String(o.max || 12), placeholder: o.placeholder || '', 'aria-label': o.label });
+  input.addEventListener('change', (e) => o.commit(String(e.target.value).slice(0, o.max || 12)));
+  return h('label', { class: 'cc-sq ccx-field ccx-text', 'data-key': `ccx-t-${key}`, title: o.title || o.label }, h('span', { class: 'ccx-name' }, o.label), input);
+}
+/** A chip picture that is a sample of the real output (a word, not a drawing). */
+const samplePic = (txt, cls) => h('span', { class: `ccx-sample ${cls || ''}`, 'aria-hidden': 'true', dir: 'auto' }, txt);
+
+module.exports = { knob, bar, dpad, toggle, drawnChips, curvePic, orderPic, spreadPic, field, text, samplePic, PAD_BOXES };

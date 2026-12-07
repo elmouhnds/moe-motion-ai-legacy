@@ -1,0 +1,112 @@
+'use strict';
+/**
+ * v1.6 Number Counter (docs/features/COUNTER.md): one formatting code for the panel's preview and the Source Text
+ * expression (counterFormat.SRC), the new symbols (Saudi riyal sign U+20C1, UAE dirham sign U+20C3, ر.س, د.إ, $ …),
+ * old counters unchanged, the composer and its honest stand-in.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const CF = require('../extension/features/quick/counterFormat');
+
+/** Run the expression the way After Effects would: `effect("MOE Counter")(1).value` = v. */
+const runExpr = (expr, v) => new Function('effect', `${expr.replace(/\n(moeCountFmt\(effect[^\n]*)$/, '\nreturn $1')}`)(() => () => ({ value: v })); // eslint-disable-line no-new-func
+
+const CASES = [
+  {}, { decimals: 2 }, { style: 'compact', decimals: 1 }, { style: 'mmss' }, { style: 'hms', decimals: 1 }, { group: 'dot', decimals: 2 },
+  { group: 'space' }, { group: 'none', pad: 5 }, { sign: 'both' }, { digits: 'arabic', decimals: 1 }, { currency: 'usd' }, { currency: 'sar' },
+  { currency: 'sarText', digits: 'arabic' }, { currency: 'aed', currencyAt: 'after' }, { currency: 'aedText' }, { currency: 'percent', sign: 'both' },
+  { currency: 'eur', mark: 'comma', group: 'dot', decimals: 2 }, { prefix: '+', suffix: ' users' }, { separator: false }
+];
+const VALUES = [0, 0.4, -0.4, 7, 12.5, 999.5, 1000, 48200, -50000, 123456.789, 999999, 3725.25, 1e9];
+
+test('the preview and After Effects run ONE code: the expression gives exactly format() for every option and value', () => {
+  for (const a of CASES) {
+    const expr = CF.expression(a);
+    assert.ok(!/[^\x00-\x7f]/.test(expr), `ASCII only: ${JSON.stringify(a)}`);
+    assert.match(expr, /^\/\/ MOE Counter/);
+    for (const v of VALUES) assert.equal(runExpr(expr, v), CF.format(v, a), `${JSON.stringify(a)} @ ${v}`);
+  }
+});
+
+test('the formats read right: grouping, marks, short numbers, time, zeros, sign, Arabic digits', () => {
+  const f = (v, a) => CF.format(v, a);
+  assert.equal(f(1234.5, { decimals: 1 }), '1,234.5');
+  assert.equal(f(1234567.891, { group: 'dot', decimals: 2 }), '1.234.567,89', 'a dot grouping takes a comma mark');
+  assert.equal(f(48200, { style: 'compact', decimals: 1 }), '48.2K');
+  assert.equal(f(999999, { style: 'compact', decimals: 1 }), '1.0M', 'never 1000.0K');
+  assert.equal(f(125, { style: 'mmss' }), '2:05');
+  assert.equal(f(3725.5, { style: 'hms', decimals: 1 }), '1:02:05.5');
+  assert.equal(f(7, { pad: 3, group: 'none' }), '007');
+  assert.equal(f(25, { sign: 'both' }), '+25'); assert.equal(f(0, { sign: 'both' }), '0'); assert.equal(f(-0.4, {}), '0', 'no "-0"');
+  assert.equal(f(1500.5, { digits: 'arabic', decimals: 1 }), '١٬٥٠٠٫٥', 'Arabic-Indic digits with the Arabic separators');
+});
+
+test('the symbols: $ before; the new riyal and dirham signs (U+20C1, U+20C3) before with a space; ر.س, د.إ and % after', () => {
+  assert.equal(CF.format(-50000, { currency: 'usd' }), '-$50,000');
+  assert.equal(CF.format(1500, { currency: 'sar' }), '⃁ 1,500');
+  assert.equal(CF.format(2500, { currency: 'aed' }), '⃃ 2,500');
+  assert.equal(CF.format(1500, { currency: 'sarText' }), '1,500 ر.س');
+  assert.equal(CF.format(2500, { currency: 'aedText' }), '2,500 د.إ');
+  assert.equal(CF.format(25, { currency: 'percent' }), '25%');
+  assert.equal(CF.format(1500, { currency: 'sar', currencyAt: 'after' }), '1,500 ⃁', 'your place wins over auto');
+  for (const id of ['usd', 'sar', 'sarText', 'aed', 'aedText']) assert.ok(CF.CURRENCIES.some((c) => c[0] === id), id);
+});
+
+test('a counter made before v1.6 (decimals, prefix, suffix, separator) writes the same text as before', () => {
+  // the v0.x expression, kept here as the reference
+  const old = ({ decimals, prefix, suffix, separator }, v) => {
+    const p = Math.abs(v).toFixed(decimals).split('.');
+    if (separator) p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (v < 0 ? '-' : '') + prefix + p.join('.') + suffix;
+  };
+  for (const a of [{ decimals: 0, prefix: '$', suffix: '', separator: true }, { decimals: 2, prefix: '', suffix: '%', separator: false }, { decimals: 1, prefix: 'x', suffix: 'k', separator: true }]) {
+    for (const v of [0, 7, 12.5, 1000, 123456.789, -50000, -3.25]) assert.equal(CF.format(v, a), old(a, v), `${JSON.stringify(a)} @ ${v}`);
+  }
+});
+
+test('Quick Counter in the mock: the new symbol is written as the real character, settle adds the overshoot key, the card warns about the font', async () => {
+  const { createTestServices } = require('./helpers/harness');
+  const { TA } = require('./fixtures/layout');
+  const { studioComp } = require('./fixtures/studio');
+  const { services, comp } = await createTestServices(studioComp([{ name: 'Title', text: '0', selected: true, transform: TA({ pos: [960, 540] }) }], { comp: { time: 1 } }));
+  const args = { from: 0, to: 1000, duration: 1, currency: 'sar', settle: true, style: 'compact', decimals: 1 };
+  const tool = services.registry.get('quick.counter');
+  const card = require('../extension/core/toolcard').card(tool, Object.assign(require('../extension/core/schema').defaults(tool.params), args), await services.executor.readContext(), services);
+  assert.ok(card.warnings.some((w) => /font/.test(w)), 'the new sign needs a font — said before Apply');
+  const r = await services.executor.run('quick.counter', args);
+  assert.equal(r.status, 'success', JSON.stringify(r.errors || r.verification));
+  const L = comp._layers.find((l) => l.name === 'Title');
+  assert.match(L.property('ADBE Text Properties').property('ADBE Text Document').expression, /\\u20C1/);
+  const keys = r.result.keys.items[0].written;
+  assert.equal(keys.length, 3, 'from, the settle overshoot, to');
+  assert.ok(Math.abs(keys[1].value - 1040) < 1e-6 && keys[2].value === 1000);
+  assert.ok((await services.executor.restore(r.checkpointId)).ok);
+});
+
+test('the composer: every setting is a valid Quick Counter arg; the panel shows SAR / AED for a sign its font lacks, and says so', async () => {
+  const { JSDOM } = require('jsdom');
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  global.window = dom.window; global.document = dom.window.document; global.Node = dom.window.Node;
+  const noop = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : noop), apply: () => noop, set: () => true });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => noop; // draws nothing; measureText is not a number, so no glyph
+  const { createTestServices } = require('./helpers/harness');
+  const { createState } = require('../extension/app/ui/state');
+  const { services } = await createTestServices(require('../dev/preview-fixture.js'));
+  const ctx = await services.executor.readContext();
+  const V = require('../extension/app/ui/views/counter');
+  const S = require('../extension/core/schema');
+  const tool = services.registry.get('quick.counter');
+  assert.ok(S.validateArgs(tool.params, Object.assign(S.defaults(tool.params), V.DEFAULTS)).ok, 'the defaults are the tool\'s args');
+  services.store.set(V.KEY, { currency: 'sar' });
+  const app = { services, env: { mode: 'panel' }, state: createState({ ctx, studio: {}, args: {}, running: null, view: 'counter' }), toast: () => {}, go: () => {}, render: () => {}, scheduleRender: () => {} };
+  const el = V.render(app);
+  const keys = [...el.querySelectorAll('[data-key]')].map((x) => x.getAttribute('data-key'));
+  for (const k of ['cn-stage', 'ccx-f-cn-from', 'ccx-f-cn-to', 'ccx-b-cn-dur', 'ccx-sw-cn-settle', 'ccx-cn-style-compact', 'cn-sym-sar', 'cn-sym-aed', 'cn-sym-usd', 'cn-sym-sarText', 'cn-bar']) assert.ok(keys.includes(k), k);
+  assert.match(el.textContent, /SAR stands in for the new sign/, 'the stand-in is said, never passed off as the sign');
+  assert.equal(V.shown('⃁ 5'), 'SAR 5');
+  void noop;
+  const CP = require('../extension/app/ui/layoutControlPages');
+  const g = CP.groupsFor({ services }, 'text', {}).find((x) => x.id === 'tx-count');
+  assert.deepEqual(g.links, [['counter', 'Number Counter']], 'the Text page opens the counter');
+  assert.ok(require('../extension/app/ui/panels').PANELS.animate.tabs.some(([id]) => id === 'counter'), 'MOE Animate has a Counter tab');
+});
