@@ -63,11 +63,31 @@ Loop, Beats — each as `{ tool, args }` of a registered tool. Squares the selec
 - Its home is the MOE plugins together (`panels.FULL`, drawn by `layoutPanel` — the same parts the plugins use):
   **Entry** (the Entry composer, ENTRY_COMPOSER.md) · **Text** · **Motion** (the Motion Control always open, Loop,
   Wiggle, the key jobs, the Mix, and the Libraries row — every page of the full panel) · **MoGraph** · **Backgrounds**
-  (the composer, starting on Drift) · **Design** · **Look** · **Deliver**. The Move squares of v0.71 are the Entry
+  (the composer, starting on Drift) · **Design** · **Styles** · **Looks** · **Deliver** (v1.5: Styles and Looks apart). The Move squares of v0.71 are the Entry
   composer now (same tool, `noMove`), and Design does not show the background squares twice (`skip`).
-- The tab you pick is remembered (`cc-tab`); Home opens on it. Ctrl+1…8 = the tabs; Enter applies the Entry composer on
+- The tab you pick is remembered (`cc-tab`); Home opens on it. Ctrl+1…9 = the tabs; Enter applies the Entry composer on
   Entry and the Mix on Motion (Esc empties the Mix). A page that is not a tab keeps its crumb back to Control.
 - A wide panel (≥ 600 px) lays the Entry composer in two columns: stage + move (sticky) · timing, shape and cascade.
+
+## Controls in more than one shape (v1.5 — the owner: "not only tall; each button made for its job")
+`app/ui/ccControls.js`: the shape follows what the number or choice is —
+| Shape | For | Where now |
+|---|---|---|
+| tall liquid square | the page's hero amount | Duration |
+| knob (a dial, the 270° arc is the value; drag up / down) | a size, a turn, a blur — "how much" | From %, Turn °, Blur |
+| bar (slim, name left, number right, the fill is the value) | a span read left → right: time, distance | Delay, Hold, Distance, Stagger |
+| d-pad (four arrows pointing inward, the move in the middle) | a direction | where a Slide comes from |
+| switch (labelled pill) | on / off riding on a move | + Fade, Overshoot |
+| drawn chips | a choice whose meaning is a shape: each chip draws it from the real maths | Feel (the ease's curve), Order (`rankOf` on a 3 × 2 grid — the brightest moves first), Spread (`startOffsets`) |
+| segmented | a few words | Life (In · Out · In + Out) |
+Every number still goes through `scrub.js` (Smart controls); tests/cc.controls.test.js checks that each drawing IS the
+maths (an order picture is `rankOf`, a spread picture `startOffsets`, a curve the ease's influences).
+
+## Styles and Looks stay separate (v1.5 — the owner)
+Only the Backgrounds were merged (into Design). **Styles** (After Effects' own effects: shadows, glow, light sweep) and
+**Looks** (glass and material looks: thick, clear, frosted, liquid…) are separate Control pages (`styles`, `looks`)
+and separate tabs in MOE Look and in the main Control home — they will grow into kits for several design directions
+(a SaaS kit, an Apple kit, a Material 3 kit…), each with its own looks and styles.
 
 ## Rules
 - A new square is a registered tool's own args; never a second engine. Ease / anchor / align stay in the Motion Control.

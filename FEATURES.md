@@ -1,5 +1,7 @@
 # Features (v0.26.0)
 
+**Shaped controls** (v1.5.0): Control's controls take the shape of their job — dials, bars, a d-pad, switches, and chips that draw the ease curve, the cascade order and its gaps (docs/features/CONTROL_STYLE.md). Styles and Looks are separate pages again.
+
 **Control, the main interface** (v1.4.0, branch editions/panels): the default style; its home is every MOE plugin as a tab — Entry · Text · Motion · MoGraph · Backgrounds (start on Drift) · Design · Look · Deliver (docs/features/CONTROL_STYLE.md).
 
 **MOE plugins** (v1.3.0, branch editions/panels): the same tools as five separate plugins, one installer each — MOE Animate (the Entry composer: live stage + cascade timeline, In / Out / In + Out, amount, blur, stagger, order, spread; the Motion Control) · MOE MoGraph · MOE Design (animated Backgrounds first) · MOE Look · MOE Quick — all in the Control style, sharing one data folder (docs/features/PANELS_EDITION.md, ENTRY_COMPOSER.md).

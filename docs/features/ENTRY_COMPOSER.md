@@ -19,6 +19,12 @@ nothing set twice. Built from Control's own squares (sliders through `scrub.js`)
 A text selection gets one line under the stage: "Animate the words instead → Text" (the Text tab's presets move words or
 lines, Arabic-safe).
 
+## Shapes (v1.5)
+Duration is the tall square; Delay, Hold, Distance and Stagger are bars; From %, Turn ° and Blur are dials; the slide's
+side is a d-pad; + Fade and Overshoot are switches; Feel, Order and Spread are chips that draw their curve, order and
+gaps from the maths (CONTROL_STYLE.md › Controls in more than one shape). When the move does not slide there is no
+d-pad; with In only, the end time stands where Hold would be.
+
 ## Rules
 - **Not a second engine.** Every setting is an arg of `quick.animate` (`entryComposer.runs`, pure, tested: every move ×
   side × life validates against the tool's schema). Apply runs the tool through the executor — two runs for In + Out in

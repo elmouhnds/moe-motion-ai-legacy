@@ -116,14 +116,14 @@ test('v0.71 layout: the comp line moves into the head, search is a header icon, 
 
 test('v0.72 pages: Move · Text · Design · Look · Deliver — every square is a real tool with valid args, applied through the library', async () => {
   const P = require('../extension/app/ui/layoutControlPages');
-  assert.deepEqual(P.PAGES.map((p) => p.id), ['move', 'text', 'design', 'look', 'deliver']);
+  assert.deepEqual(P.PAGES.map((p) => p.id), ['move', 'text', 'design', 'look', 'styles', 'looks', 'deliver']);
   const { services } = await createTestServices(studioComp([box('A', 400)], { comp: { time: 1 } }));
   const store = new Map();
   const app = { services: Object.assign({}, services, { store: { get: (k, d) => (store.has(k) ? store.get(k) : d), set: (k, v) => store.set(k, v) } }) };
   assert.equal(P.pageOf(app), 'move', 'Move is the first page');
   store.set(P.PAGE_KEY, 'nope'); assert.equal(P.pageOf(app), 'move', 'an unknown page falls back to Move');
   const { validateArgs, defaults } = require('../extension/core/schema');
-  for (const page of ['text', 'design', 'look', 'deliver']) {
+  for (const page of ['text', 'design', 'look', 'styles', 'looks', 'deliver']) {
     for (const kind of ['in', 'out']) {
       const items = P.itemsOf(app, page, { ccText: { kind } });
       assert.ok(items.length >= 4, `${page}: ${items.length} squares`);

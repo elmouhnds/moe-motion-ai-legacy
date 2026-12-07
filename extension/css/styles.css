@@ -707,3 +707,76 @@
 /* v1.2 MOE plugins: the tab row above a library page (Control's tabs, the page's own padding) */
 .op-cc-top { padding: 10px 12px 0; }
 .op-cc-top .cc-pages { margin: 0; }
+
+/* ---------- v1.5 Control's controls in several shapes (app/ui/ccControls.js) — the shape follows the job ---------- */
+.ccx-val { width: 2em; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: 800 18px/1 var(--display); text-align: left; outline: none; }
+.ccx-val:focus { box-shadow: 0 1px 0 var(--accent); }
+.ccx-unit { margin-left: 3px; font-size: 11px; color: var(--text-3); }
+.ccx-name { font: 700 11px var(--ui, inherit); color: var(--text); }
+.ccx-sub { font-weight: 500; color: var(--text-3); }
+.ccx-k { flex: 0 0 52px; font-size: 11px; color: var(--text-3); }
+/* knob: a dial whose 270° arc is the value; drag up / down */
+.ccx-knob { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 6px 8px; cursor: ns-resize; min-height: 120px; }
+.ccx-dial { position: relative; width: 56px; height: 56px; border-radius: 50%;
+  background: conic-gradient(from 225deg, var(--accent) calc(var(--p, 0%) * 0.75), var(--bg-sunken) 0 75%, transparent 0); }
+.ccx-dial-in { position: absolute; inset: 6px; border-radius: 50%; background: var(--cc-sq); box-shadow: inset 0 0 0 1px var(--line); }
+.ccx-knob .ccx-num { margin-top: -38px; margin-bottom: 18px; display: flex; align-items: baseline; justify-content: center; pointer-events: auto; position: relative; }
+.ccx-knob .ccx-val { font-size: 15px; text-align: center; }
+.ccx-knob .ccx-sub { font-size: 10px; }
+.ccx-knob.off { opacity: .5; cursor: default; }
+/* bar: slim, read left → right */
+.ccx-bar { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; cursor: ew-resize; }
+.ccx-bar-fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--p, 0%); background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--accent-soft); border-right: 2px solid var(--accent); pointer-events: none; }
+.ccx-bar .ccx-name { position: relative; flex: 1; min-width: 0; }
+.ccx-bar .ccx-num { position: relative; display: flex; align-items: baseline; }
+.ccx-bar.off { opacity: .5; cursor: default; }
+/* d-pad: where a slide comes from */
+.ccx-pad { display: grid; grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(3, 28px) auto; gap: 2px; justify-content: center; align-content: center; padding: 8px; }
+.ccx-pad-b { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-sunken); color: var(--text-2); cursor: pointer; }
+.ccx-pad-b:hover { color: var(--text); border-color: var(--line-strong); }
+.ccx-pad-b[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.ccx-pad-b.p-up { grid-column: 2; grid-row: 1; } .ccx-pad-b.p-up .svg-i { transform: rotate(90deg); } /* chev points right; arrows point inward: it comes from this side */
+.ccx-pad-b.p-left { grid-column: 1; grid-row: 2; }
+.ccx-pad-b.p-right { grid-column: 3; grid-row: 2; } .ccx-pad-b.p-right .svg-i { transform: rotate(180deg); }
+.ccx-pad-b.p-down { grid-column: 2; grid-row: 3; } .ccx-pad-b.p-down .svg-i { transform: rotate(-90deg); }
+.ccx-pad-c { grid-column: 2; grid-row: 2; display: grid; place-items: center; color: var(--accent); }
+.ccx-pad-l { grid-column: 1 / -1; grid-row: 4; margin-top: 4px; text-align: center; font-size: 10px; color: var(--text-3); }
+.ccx-pad-l b { color: var(--text); font-weight: 700; }
+/* switch: on / off riding on a move */
+.ccx-switch { display: flex; align-items: center; gap: 8px; min-height: var(--h-l); padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--cc-sq); color: var(--text-2); font: 600 11px var(--ui, inherit); cursor: pointer; text-align: left; }
+.ccx-switch:hover:not([disabled]) { border-color: var(--line-strong); color: var(--text); }
+.ccx-switch-t { position: relative; flex: 0 0 26px; height: 14px; border-radius: 999px; background: var(--bg-sunken); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.ccx-switch-t i { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-3); transition: left var(--t), background var(--t); }
+.ccx-switch.on { color: var(--text); border-color: var(--accent); }
+.ccx-switch.on .ccx-switch-t { background: var(--accent); box-shadow: none; }
+.ccx-switch.on .ccx-switch-t i { left: 14px; background: var(--accent-ink); }
+.ccx-switch[disabled] { opacity: .45; cursor: default; }
+/* chips that draw what they mean: an ease's curve, a cascade's order, its gaps */
+.ccx-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; }
+.ccx-row .ccx-k { padding-top: 8px; }
+.ccx-chips { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.ccx-chip { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 44px; padding: 5px 5px 4px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--cc-sq); color: var(--text-3); font: 600 10px var(--ui, inherit); cursor: pointer; }
+.ccx-chip span { color: var(--text-2); }
+.ccx-chip:hover:not([disabled]) { border-color: var(--line-strong); color: var(--text-2); }
+.ccx-chip[aria-checked="true"] { border-color: var(--accent); background: var(--cc-sq-hi); color: var(--accent); }
+.ccx-chip[aria-checked="true"] span { color: var(--text); }
+.ccx-chip[disabled] { opacity: .45; cursor: default; }
+.ccx-svg { display: block; line-height: 0; }
+/* the Entry composer laid out with them */
+.en-way { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+.en-way.has-pad { grid-template-columns: auto minmax(0, 1fr); align-items: stretch; }
+.en-life-box { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.en-way.has-pad .en-life-box { flex-direction: column; align-items: stretch; justify-content: center; }
+.en-life-box .ccx-k { flex: 0 0 auto; }
+.en-way.has-pad .en-life { flex: 0 0 auto; }
+.en-life { flex: 1 1 auto; min-width: 0; }
+.en-time { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
+.en-time .cc-slider { min-height: 104px; }
+.en-bars { display: flex; flex-direction: column; gap: 8px; justify-content: space-between; }
+.en-done { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-height: 44px; padding: 0 12px; border: 1px dashed var(--line); border-radius: var(--r-lg); font-size: 10px; color: var(--text-3); }
+.en-done b { font: 800 15px var(--display); color: var(--text); }
+.en-shape { display: grid; gap: 8px; margin-top: 8px; }
+.en-shape.n-3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); }
+.en-shape.n-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+.en-switches { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+.en-cascade .ccx-bar { margin-bottom: 2px; }

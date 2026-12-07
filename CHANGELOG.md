@@ -2,6 +2,20 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.5.0] — 2026-12-07 — Control's controls in several shapes; Styles and Looks apart
+
+The owner: "merge only the backgrounds — leave Looks and Styles separate (they become kits for several directions:
+SaaS, Apple, Material 3…); and Control's buttons not only tall: several shapes, each made for its job".
+- **Styles** and **Looks** are separate pages again — tabs of their own in MOE Look (Styles · Looks · Zoom · Key &
+  Colour) and in the main Control home (Ctrl+1…9).
+- **Controls in several shapes** (`app/ui/ccControls.js`), used in the Entry composer: a tall square for Duration,
+  **bars** for Delay / Hold / Distance / Stagger, **dials** for From % / Turn / Blur, a **d-pad** for where a slide
+  comes from, **switches** for + Fade / Overshoot, and **chips that draw their meaning** from the real maths — the
+  ease's curve (Feel), the cascade's order (Order, from `rankOf`) and its gaps (Spread, from `startOffsets`). Every
+  number is still a smart control (drag, click, double-click resets, Shift / Ctrl, keys, wheel).
+- Backgrounds start on Drift in the plugins and in the main plugin (confirmed by the owner).
+- NOT run in After Effects yet (mock tests and the web preview only).
+
 ## [1.4.0] — 2026-12-07 — The main plugin in the Control style; backgrounds start moving
 
 The owner: "start the backgrounds on Drift, and design the main plugin's interface in the Control style".

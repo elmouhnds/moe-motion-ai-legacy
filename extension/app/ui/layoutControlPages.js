@@ -19,6 +19,10 @@ const PAGES = [
   { id: 'text', label: 'Text', icon: 'type', hint: 'Text animations played on your own words, Typewriter, Counter' },
   { id: 'design', label: 'Design', icon: 'palette', hint: 'Backgrounds, palettes and templates' },
   { id: 'look', label: 'Look', icon: 'sparkles', hint: 'Styles, glass, zoom and focus' },
+  // v1.5 (the owner: "leave Looks and Styles separate — they will grow into kits for several design directions, like a
+  // SaaS kit, an Apple kit, a Material 3 kit"): each is its own page in the MOE plugins and the main Control home
+  { id: 'styles', label: 'Styles', icon: 'sparkles', hint: 'A finished look from After Effects\' own effects: shadows, glow, light sweep' },
+  { id: 'looks', label: 'Looks', icon: 'glass', hint: 'Glass and material looks: clear, thick, frosted, liquid' },
   { id: 'deliver', label: 'Deliver', icon: 'gTiktok', hint: 'Guides, safe zones and export' }
 ];
 const PAGE_KEY = 'cc-page';
@@ -78,6 +82,15 @@ function rawGroups(app, page, s) {
       { id: 'gl', label: 'Glass', items: tilesOf('looks', (t) => t.tool !== 'design.style').map((t) => tileItem('looks', t)), more: 'looks' },
       { id: 'zm', label: 'Zoom & Focus', items: tilesOf('zoom').map((t) => tileItem('zoom', t)), more: 'zoom' },
       { id: 'lk', label: 'Finish', links: [['compositing', 'Compositing'], ['expressions', 'Expressions']] }
+    ];
+  }
+  if (page === 'styles') {
+    return [{ id: 'st', label: 'Styles', items: tilesOf('looks', (t) => t.tool === 'design.style').map((t) => tileItem('looks', t)), more: 'looks' }];
+  }
+  if (page === 'looks') {
+    return [
+      { id: 'gl-thick', label: 'Thick glass', items: tilesOf('looks', (t) => t.tool !== 'design.style' && /^thick-/.test(t.id)).map((t) => tileItem('looks', t)), more: 'looks' },
+      { id: 'gl', label: 'Glass', items: tilesOf('looks', (t) => t.tool !== 'design.style' && !/^thick-/.test(t.id)).map((t) => tileItem('looks', t)), more: 'looks' }
     ];
   }
   if (page === 'deliver') {

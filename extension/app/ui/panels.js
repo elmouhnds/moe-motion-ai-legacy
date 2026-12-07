@@ -8,7 +8,7 @@
  *             Text · Motion (the Motion Control, loop, wiggle, key jobs) · Presets · Expressions
  *   MoGraph — Layout & Grid: Cloner, Effectors, Fields, Trails, Tracer, Bake
  *   Design  — v1.3: opens on the animated Backgrounds (the composer, its live stage) · Design · Deliver
- *   Look    — Control's Look page (styles, glass, zoom & focus)
+ *   Look    — v1.5: Styles · Looks (separate, the owner) · Zoom · Key & Colour
  *   Quick   — the pie and its search, over After Effects: mode 'quick' (its own plugin)
  *
  * v1.2 (the owner): every plugin is in the CONTROL style (docs/features/CONTROL_STYLE.md). A tab is a Control page
@@ -22,7 +22,8 @@ const PANELS = {
   animate: { label: 'Animate', control: 'full', noMove: true, libs: [], tabs: [['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['cc-move', 'Motion', 'easeCurve'], ['animate', 'Presets', 'presets'], ['expressions', 'Expressions', 'expr']] },
   mograph: { label: 'MoGraph', tabs: [['layout', 'MoGraph', 'grid']] },
   design: { label: 'Design', skip: ['bg'], tabs: [['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Design', 'palette'], ['cc-deliver', 'Deliver', 'gTiktok']] },
-  look: { label: 'Look', tabs: [['cc-look', 'Look', 'sparkles']] }
+  // v1.5 (the owner): Styles and Looks stay separate pages — each grows into kits for several design directions
+  look: { label: 'Look', tabs: [['cc-styles', 'Styles', 'sparkles'], ['cc-looks', 'Looks', 'glass'], ['zoom', 'Zoom', 'zoom'], ['compositing', 'Key & Colour', 'grade']] }
 };
 /**
  * v1.4 (the owner: "design the main plugin's interface in the Control style"): the full MOE Motion AI panel in Control
@@ -31,7 +32,7 @@ const PANELS = {
  */
 const FULL = { id: 'full', label: 'Control', control: 'full', noMove: true, skip: ['bg'],
   tabs: [['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['cc-move', 'Motion', 'easeCurve'], ['layout', 'MoGraph', 'grid'],
-    ['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Design', 'palette'], ['cc-look', 'Look', 'sparkles'], ['cc-deliver', 'Deliver', 'gTiktok']] };
+    ['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Design', 'palette'], ['cc-styles', 'Styles', 'sparkles'], ['cc-looks', 'Looks', 'glass'], ['cc-deliver', 'Deliver', 'gTiktok']] };
 const FULL_TAB_KEY = 'cc-tab';
 /** The full panel's remembered tab (the first when none or unknown). */
 const fullTab = (app) => { let t = null; try { t = app.services.store.get(FULL_TAB_KEY, null); } catch (_) { t = null; } return FULL.tabs.some(([id]) => id === t) ? t : FULL.tabs[0][0]; };

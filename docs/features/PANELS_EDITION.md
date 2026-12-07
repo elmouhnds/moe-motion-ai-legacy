@@ -35,7 +35,7 @@ and the **animated Backgrounds** belong to Design.
 | Animate | **Entry** (the composer: live stage + cascade timeline; move, life In / Out / In + Out, duration, delay, hold, amount, blur, fade, overshoot, feel, stagger, order, spread) · Text (Control's Text page) · **Motion** (the Motion Control always open — the full graph for keys; anchor, align; Loop, Wiggle, key jobs and the Mix) · Presets · Expressions | how it appears and moves, by the timeline (v1.3: Motion merged in) |
 | MoGraph | Layout & Grid (cloners, effectors, fields, trails, tracer, bake) | its own way of thinking: rigs and controllers |
 | Design | **Backgrounds** (the composer: animated — style, motion, colour motion, palettes) · Design (templates, make — without the background squares) · Deliver (social safe zones, guides, export) | building content; guides are set while arranging |
-| Look | Control's Look page (styles, glass, zoom & focus, finish) | finishing the look of a layer |
+| Look | **Styles** · **Looks** (separate — v1.5, the owner: they grow into kits per design direction) · Zoom · Key & Colour | finishing the look of a layer |
 | Quick | the pie + search over After Effects | rare tools (Scene Check, render, project cleanup) by name |
 
 Rules:

@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.5.0 (2026-12-07) — shaped controls; Styles and Looks apart (branch editions/panels)
+
+- Mock: `npm run check` 731 / 731 pass — knob / bar are scrub surfaces with the value as their fill and clamp typed
+  values; the d-pad marks one side and points inward; each drawn chip is the maths (rankOf, startOffsets, the ease);
+  the Entry composer uses each shape for its job; Styles and Looks are separate pages with valid squares.
+- Web preview: MOE Animate › Entry (narrow) and the main Control home (wide) with no page errors.
+- After Effects: NOT run yet.
+
 ## 1.4.0 (2026-12-07) — the main plugin in the Control style (branch editions/panels)
 
 - Mock: `npm run check` 725 / 725 pass — Control is the default; its home draws the plugins' tabs and remembers the

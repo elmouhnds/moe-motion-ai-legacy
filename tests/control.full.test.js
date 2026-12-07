@@ -14,7 +14,7 @@ const S = require('../extension/app/ui/studio/sections');
 test('the full panel\'s Control tabs are every plugin\'s tabs, each job once', () => {
   const CP = require('../extension/app/ui/layoutControlPages');
   const ids = PN.FULL.tabs.map(([id]) => id);
-  assert.deepEqual(ids, ['entry', 'cc-text', 'cc-move', 'layout', 'backgrounds', 'cc-design', 'cc-look', 'cc-deliver']);
+  assert.deepEqual(ids, ['entry', 'cc-text', 'cc-move', 'layout', 'backgrounds', 'cc-design', 'cc-styles', 'cc-looks', 'cc-deliver']);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids) { const cc = PN.ccPage(id); assert.ok(cc ? CP.PAGES.some((p) => p.id === cc) : PN.OWN.includes(id) || !!S.byId(id), id); }
   // every plugin's page is in the full panel: its Control pages and composers as tabs, its libraries one click away
@@ -43,15 +43,15 @@ test('Control\'s home draws the remembered tab with the plugins\' tabs; Ctrl+1â€
   assert.ok(root.querySelector('[data-key="op-tab-entry"]'), 'the plugins\' tabs');
   assert.ok(root.querySelector('[data-key="en"]'), 'Home opens on Entry, the first tab');
   assert.ok(p.bottom, 'with its Apply bar');
-  services.store.set(PN.FULL_TAB_KEY, 'cc-look');
+  services.store.set(PN.FULL_TAB_KEY, 'cc-looks');
   app = mk('home'); p = C.build(app, app.state.get(), body);
   const r2 = document.createElement('div'); [].concat(p.content).forEach((x) => x && r2.appendChild(x));
-  assert.ok(r2.querySelector('[data-key="cc-page-look"]'), 'Home opens on the tab you picked last');
+  assert.ok(r2.querySelector('[data-key="cc-page-looks"]'), 'Home opens on the tab you picked last');
   app = mk('templates'); p = C.build(app, app.state.get(), body);
   const r3 = document.createElement('div'); [].concat(p.content).forEach((x) => x && r3.appendChild(x));
   assert.ok(r3.querySelector('.cc-crumb'), 'a page that is not a tab keeps its way back');
   const shell = fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8');
-  assert.match(shell, /\^Digit\[1-8\]\$\/\.test\(e\.code\) && require\('\.\/layouts'\)\.layoutOf\(app\) === 'control'/);
+  assert.match(shell, /\^Digit\[1-9\]\$\/\.test\(e\.code\) && require\('\.\/layouts'\)\.layoutOf\(app\) === 'control'/);
   assert.match(shell, /app\.go\(PN\.FULL\.tabs\[Number\(e\.code\.slice\(5\)\) - 1\]\[0\]\)/);
   assert.match(shell, /require\('\.\/entryComposer'\)\.apply\(app\)/, 'Enter applies the Entry composer');
 });
