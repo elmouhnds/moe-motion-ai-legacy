@@ -40,7 +40,8 @@ function track(e, t) {
     if (done) return;
     if (m.buttons === 0) { end(); return; } // released where the panel could not hear it
     if (!moved) {
-      if (Math.abs(t.vert ? e.clientY - m.clientY : m.clientX - e.clientX) < 3) return;
+      // v1.10 t.both: a 2-D handle (a pad, a point on a stage) starts moving whichever way the hand goes first
+      if ((t.both ? Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) : Math.abs(t.vert ? e.clientY - m.clientY : m.clientX - e.clientX)) < 3) return;
       moved = true; classes(true); // the travel up to here counts too (lastX / lastY are still the press point): no dead zone
     }
     const d = t.vert ? lastY - m.clientY : m.clientX - lastX;

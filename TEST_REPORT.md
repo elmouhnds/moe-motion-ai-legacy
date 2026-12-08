@@ -1,5 +1,17 @@
 # Test Report
 
+## 1.10.0 (2026-12-08) — the MoGraph Instrument (branch editions/panels)
+
+- Mock: `npm run check` 750 / 750 pass — every layout × Arrange / Clone × build × morph and every effector variant ×
+  override (Invert, Box falloff, Size, Spring, Scale) validates against the tools' schemas; the page's own args run
+  through the real host code (a grid with row offset, build and morph; then an inverted box effector with a spring:
+  Invert 1, Falloff 3, Size 260, Spring 100 read back; each restores on its own); every section tile stays reachable.
+- UI (browser, dev preview): audits cut / size / repeat / overlay 0, `npm run stress` stable; a probe drove every
+  control (Columns, Spacing corner, Esc, the Clones matrix, the ring rim and its centre, Alt-click Morph + its scrub,
+  the falloff ring, the null — which stores nothing — and Invert) and read the stored values back; Clone / Effect / More
+  at 320 and 720 px: no cut names, no new target under 24 px.
+- After Effects: NOT run yet (no computer is attached to this session) — the side-chat prompt lists the checks.
+
 ## 1.9.2 (2026-12-08) — Backgrounds as an Instrument (branch editions/panels)
 
 - Mock: `npm run check` 741 / 741 pass — the angle dial is on the stage and reads the angle the tool draws

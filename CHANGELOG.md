@@ -2,6 +2,22 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.10.0] — 2026-12-08 — the MoGraph Instrument
+
+After three rounds of live prototypes (the owner: "Invert in Effect; more intelligence in the sliders, the priorities,
+the preview, a study of each tool"), Control's MoGraph page is an instrument (docs/features/MOGRAPH_INSTRUMENT.md).
+- **Arrange · Clone · Effect · More** on the stage; the layouts beside it, each drawn by the engine; **Alt-click** a
+  second layout to Morph (previewed on the stage) and **Build in** as a light.
+- **Held on what they change**: Columns (your layers reflow), Clones (a matrix that grows), Spacing + Row offset on the
+  items, the ring dial (arc + clones), the falloff's Size / Softness rings on the stage.
+- **Effect by what it changes** (Size · Show / Hide · Move · Turn · Rhythm · Tint) with the library's own effectors as
+  the variants; **⇄ Invert**, **Sweep**, **Spring** as lights; amounts from 0 with their direction in words; the Wave and
+  Spring tuners; the falloff shapes on the stage.
+- **More** keeps every other tile (guides, cells, colours, trails, tracers, text).
+- `scrub.track` takes `both` for 2-D handles.
+- NOT run in After Effects yet (the page writes `grid.build` / `grid.effector` args the mock runs through the real host
+  code; nothing new reaches the host).
+
 ## [1.9.2] — 2026-12-08 — Backgrounds as an Instrument
 
 The owner: "make the Backgrounds page the same way" as Entry and the Counter. Control's page (Bento, Glass and MOE keep

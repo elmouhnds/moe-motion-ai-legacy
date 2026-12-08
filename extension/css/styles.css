@@ -1064,3 +1064,73 @@
 :root[data-motion="reduced"] .bgx-mg i, :root[data-motion="reduced"] .bgx-dots i { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .bgx-mg i, .bgx-dots i { animation: none !important; } }
 .bgx-actions { flex-wrap: nowrap; gap: 6px; } .bgx-actions .btn { white-space: nowrap; }
+
+/* ---------- v1.10 MoGraph Instrument (Control) — docs/features/MOGRAPH_INSTRUMENT.md ----------
+   The stage carries the mode switch, the falloff shapes and the Morph; the column beside it is the layouts or what an
+   effect changes; the controls under it are held on what they change. Sizes: 24 / 28 / 32 targets, --r / --r-lg. */
+.mg .en-top { grid-template-columns: minmax(0, 1fr) 104px; }
+.app.roomy .mg .en-top { grid-template-columns: minmax(0, 1fr) 116px; }
+.mg-stage-cv { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; max-height: 260px; background: var(--bg-sunken); }
+.mg-stage-cv.fx { aspect-ratio: 16 / 11; cursor: move; touch-action: none; }
+.app.roomy .mg-stage-cv { max-height: 340px; }
+.mg-fr { position: relative; }
+.mg-modes { top: auto; bottom: 6px; right: 6px; }
+.mg-falloff { top: 6px; right: auto; left: 6px; bottom: auto; }
+.mg-falloff .en-life-b { display: grid; place-items: center; padding: 0 4px; }
+.mg-falloff .en-life-b svg { width: 14px; height: 14px; }
+.mg-falloff .en-life-b[aria-checked="true"] { color: var(--bg); }
+.mg-col { grid-template-rows: repeat(var(--n, 7), minmax(24px, 1fr)); }
+.en19 .mg-col { grid-template-columns: minmax(0, 1fr); }
+.en19 .mg-col .ccx-cell { flex-direction: row; justify-content: flex-start; gap: 6px; min-height: 24px; padding: 0 6px; border-left: 0; border-top: 1px solid var(--line); box-shadow: none; position: relative; }
+.en19 .mg-col .ccx-cell:first-child { border-top: 0; }
+.en19 .mg-col .ccx-cell[aria-checked="true"] { box-shadow: inset 2px 0 0 var(--accent); }
+.en19 .mg-col .ccx-cell.mto { box-shadow: inset 2px 0 0 var(--accent-2, #ffb829); }
+.mg-col .ccx-cell-t { white-space: nowrap; font-size: 11px; }
+.mg-col .svg-i { width: 14px; height: 14px; flex: none; }
+.mg-lg { display: inline-flex; flex: none; color: inherit; }
+.mg-mto { margin-left: auto; font-style: normal; font-size: 11px; color: var(--accent-2, #ffb829); }
+.mg-morph { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 10px; border-radius: 999px; background: rgba(0, 0, 0, .62); color: #fff; font-size: 10px; cursor: ew-resize; touch-action: none; }
+.mg-morph i { position: relative; flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--m, 50%), rgba(255, 255, 255, .2) var(--m, 50%)); }
+.mg-morph i::after { content: ""; position: absolute; left: var(--m, 50%); top: -5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; }
+.mg .en-r { gap: 8px; }
+.mg-ctl, .mg-bars { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--cc-sq); }
+.mg-k { display: flex; align-items: baseline; gap: 6px; font-size: 10px; color: var(--text-3); }
+.mg-k b { font: 600 11px var(--ui, inherit); color: var(--text); }
+.mg-v { font: 700 12px var(--display); color: var(--text); font-variant-numeric: tabular-nums; }
+.mg-r { margin-left: auto; text-align: right; }
+.mg-cv { display: block; width: 100%; height: 96px; border-radius: var(--r); background: var(--bg-sunken); border: 1px solid var(--line); touch-action: none; }
+.mg-cv:focus-visible { outline: none; box-shadow: var(--focus); }
+.mg-cv.cell { cursor: cell; }
+[data-key="mg-clones-cv"] { height: 120px; }
+[data-key="mg-sp-cv"] { height: 132px; }
+[data-key="mg-ring-cv"] { height: 150px; cursor: grab; }
+[data-key="mg-spring-cv"] { height: 104px; cursor: move; }
+[data-key="mg-wave-cv"] { height: 84px; cursor: ew-resize; }
+[data-key="mg-cols-cv"] { cursor: ew-resize; }
+.mg-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.mg-chip { display: inline-flex; align-items: center; gap: 5px; height: var(--h-s); padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; color: var(--text-2); font: 500 11px var(--ui, inherit); cursor: pointer; white-space: nowrap; }
+.mg-chip:hover { color: var(--text); }
+.mg-chip[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.mg-seed { align-self: flex-start; }
+.mg-hint { font-size: 10px; color: var(--text-3); line-height: 1.4; }
+.mg-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mg-num { display: inline-flex; align-items: center; height: var(--h-s); padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-sunken); font: 600 11px var(--ui, inherit); color: var(--text); cursor: ew-resize; touch-action: none; }
+.mg-tabs { display: flex; gap: 2px; padding: 2px; border-radius: var(--r); background: var(--bg-sunken); }
+.mg-tab { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: var(--h-s); border: 0; border-radius: 4px; background: none; color: var(--text-2); font: 500 11px var(--ui, inherit); cursor: pointer; }
+.mg-tab[aria-checked="true"] { background: var(--bg-elev); color: var(--text); font-weight: 600; }
+.mg-bip { position: relative; height: var(--h-l); border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-sunken); overflow: hidden; cursor: ew-resize; touch-action: none; }
+.mg-bip:focus-visible { outline: none; box-shadow: var(--focus); }
+.mg-bip-f { position: absolute; top: 0; bottom: 0; background: var(--accent-soft); }
+.mg-bip-z { position: absolute; top: 6px; bottom: 6px; width: 1px; background: var(--line-strong); }
+.mg-bip-e { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+.mg-bip-n { position: absolute; left: 10px; top: 0; bottom: 0; display: flex; align-items: center; font: 600 11px var(--ui, inherit); color: var(--text); pointer-events: none; }
+.mg-bip-v { position: absolute; right: 10px; top: 0; bottom: 0; display: flex; align-items: center; gap: 5px; pointer-events: none; }
+.mg-dir { font-size: 10px; color: var(--accent); }
+.mg-sw { position: relative; width: 24px; height: 24px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; cursor: pointer; }
+.mg-sw[aria-checked="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.mg-variants .ccx-cell { min-height: var(--h-m); font-size: 11px; }
+.mg-small .ccx-cell { min-height: var(--h-s); font-size: 10px; }
+.mg-bub { position: absolute; z-index: 3; pointer-events: none; transform: translate(-50%, -140%); padding: 2px 7px; border-radius: 6px; background: var(--text); color: var(--bg); font: 600 11px var(--ui, inherit); white-space: nowrap; opacity: 0; transition: opacity var(--t); }
+.mg-bub.on { opacity: 1; }
+.mg-more-top { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.mg-more-top .mg-modes { position: static; }

@@ -223,6 +223,8 @@ function render(app, section) {
   RENDERED.sync(app.services);
   // v0.68 (LOOK_AND_FEEL.md): a section can be one instrument instead of tiles + Inspector
   if (section.composer === 'background') return require('./bgComposer').render(app, section);
+  // v1.10 (docs/features/MOGRAPH_INSTRUMENT.md): Control's MoGraph page is an instrument; More keeps the rest of the tiles
+  if (section.id === 'layout' && !section.moreOf && (require('../layouts').layoutOf(app) === 'control' || (app.env && app.env.mode === 'panel'))) return require('./mographComposer').render(app, section);
   const s = app.state.get();
   const st = stateOf(app, section);
   const tools = app.services.registry.list().filter((t) => !(t.ui && t.ui.hidden) && (section.tools ? section.tools(t) : section.tiles.some((x) => x.tool === t.id)));
