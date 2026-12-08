@@ -29,3 +29,11 @@ owner and was removed in v0.68.1: `css/styles.css` is exactly the v0.67 file aga
 
 ## Tests
 `tests/lookfeel.test.js` (3).
+
+## Backgrounds as an Instrument (v1.9.2 — Control; the owner: "the Backgrounds page the same way" as Entry)
+Control's Backgrounds page is built like Entry and the Counter (`bgComposer.renderInstrument`); Bento, Glass and MOE keep
+the composer above. The stage plays the real background; on a linear one a dial in its middle is the angle (drag it
+round; the arrow points from colour A to colour B — `angleOf` is the inverse of `gradientPoints`); the motions stand as a
+column beside it; the Style (each cell painted with the palette by `stylePaint`) and the colour motion sit under it; one
+deck of dials shows only what the tool's own `showIf` keeps; the two colours are rows of swatches; the palettes and the
+one Apply follow.

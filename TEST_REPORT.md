@@ -1,5 +1,15 @@
 # Test Report
 
+## 1.9.2 (2026-12-08) — Backgrounds as an Instrument (branch editions/panels)
+
+- Mock: `npm run check` 741 / 741 pass — the angle dial is on the stage and reads the angle the tool draws
+  (gradientPoints); the motions stand beside the stage; a linear drift shows Loop · Movement · Angle · Spread · Grain and
+  no Colours dial; a flat colour has no angle / loop / spread / second colour and its motions are disabled; Glass keeps
+  its v0.68 composer.
+- UI (browser, dev preview): audits cut / size / repeat / overlay 0; `npm run stress` stable in Bento; a Control probe:
+  motion / style / palette clicks 10 / 10 each, no node swapped under a resting mouse, the angle drag commits.
+- After Effects: NOT run yet.
+
 ## 1.9.1 (2026-12-07) — the Counter as an Instrument (branch editions/panels)
 
 - Mock: `npm run check` 740 / 740 pass — the digits switch and the sign's side arrows are on the stage (the riyal: only the

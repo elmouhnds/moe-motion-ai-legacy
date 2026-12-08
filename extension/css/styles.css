@@ -1017,3 +1017,50 @@
 .app.roomy .cn .en-top { grid-template-columns: minmax(0, 1fr) 100px; }
 .cn-signs .ccx-cell-t { white-space: nowrap; overflow-wrap: normal; }
 .en19 .cn-signs .ccx-cell { padding: 0 6px 0 5px; gap: 5px; }
+/* v1.9.2 Backgrounds as an Instrument (Control): the angle dial on the stage, the motions beside it, the style painted
+   with your palette, the dials this look uses, the two colours as swatch rows */
+.bgx .en { margin-bottom: 8px; }
+.bgx .bgc-canvas { max-height: none; }
+.bgx .en-top { grid-template-columns: minmax(0, 1fr) 88px; }
+.app.roomy .bgx .en-top { grid-template-columns: minmax(0, 1fr) 100px; }
+.en19 .bgx-motions { grid-template-rows: repeat(7, minmax(24px, 1fr)); }
+.bgx-motions .ccx-cell-t { white-space: nowrap; font-size: 11px; }
+.bgx-motions .ccx-cell[disabled] { opacity: .45; cursor: default; }
+.bgx-angle { position: absolute; left: calc(50% - 22px); top: calc(50% - 22px); width: 44px; height: 44px; padding: 0; border: 1.5px solid rgba(255, 255, 255, .75); border-radius: 50%; background: rgba(0, 0, 0, .35); color: #fff; cursor: grab; touch-action: none; }
+.bgx-angle:hover, .bgx-angle.scrubbing { border-color: #fff; background: rgba(0, 0, 0, .5); }
+.bgx-angle.scrubbing { cursor: grabbing; }
+.bgx-angle-a { position: absolute; left: 50%; top: 50%; width: 20px; height: 2px; margin-top: -1px; border-radius: 1px; background: linear-gradient(90deg, var(--ca), var(--cb)); transform-origin: 0 50%; transform: rotate(var(--ang, 0deg)); box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.bgx-angle-a::after { content: ""; position: absolute; right: -3px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--cb); box-shadow: 0 0 0 1.5px #fff; }
+.bgx-angle b { position: absolute; left: 50%; top: calc(100% + 3px); transform: translateX(-50%); padding: 1px 6px; border-radius: 999px; background: rgba(0, 0, 0, .6); font: 600 10px var(--ui, inherit); white-space: nowrap; }
+.bgx-sws { display: flex; gap: 3px; margin-left: auto; }
+.bgx-sw { position: relative; width: 24px; height: 24px; padding: 0; border: 1px solid rgba(255, 255, 255, .25); border-radius: 50%; cursor: copy; }
+.bgx-sw:hover { border-color: #fff; }
+.bgx-paint { display: block; width: 40px; height: 24px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.bgx-styles .ccx-cell[aria-checked="true"] .bgx-paint { box-shadow: 0 0 0 2px var(--accent); }
+.bgx-dots { display: flex; gap: 2px; }
+.bgx-dots i { width: 7px; height: 7px; border-radius: 50%; }
+.ccx-cell:hover .bgx-dots-cycle i, .ccx-cell:hover .bgx-dots-pulse i, .ccx-cell:hover .bgx-dots-hue i, .ccx-cell:hover .bgx-dots-swap i { animation: bgx-dot 1.4s ease-in-out infinite; }
+.ccx-cell:hover .bgx-dots i:nth-child(2) { animation-delay: .15s; } .ccx-cell:hover .bgx-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes bgx-dot { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.bgx-colours { flex-direction: column; flex-wrap: nowrap; gap: 6px; }
+.bgx-pick { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 6px; }
+.bgx-pick-row { display: flex; gap: 4px; }
+.bgx-pick-b { flex: 1 1 0; height: var(--h-s); min-width: 24px; padding: 0; border: 1px solid rgba(255, 255, 255, .18); border-radius: var(--r); cursor: pointer; }
+.bgx-pick-b[aria-checked="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.bgx-actions { margin: 0; }
+/* the motion glyphs: a dot doing each motion, under the mouse */
+.bgx-mg i { left: 7px; top: 7px; width: 6px; height: 6px; border-radius: 50%; animation: 1.8s ease-in-out infinite both; }
+.ccx-cell:hover .bgx-mg-drift i { animation-name: bgx-k-drift; }
+.ccx-cell:hover .bgx-mg-orbit i { animation-name: bgx-k-orbit; animation-timing-function: linear; }
+.ccx-cell:hover .bgx-mg-swirl i { animation-name: bgx-k-orbit; animation-timing-function: linear; animation-duration: 1s; }
+.ccx-cell:hover .bgx-mg-wave i { animation-name: bgx-k-wave; }
+.ccx-cell:hover .bgx-mg-breathe i { animation-name: bgx-k-breathe; }
+.ccx-cell:hover .bgx-mg-wander i { animation-name: bgx-k-wander; animation-duration: 2.6s; }
+@keyframes bgx-k-drift { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(4px, -3px); } 50% { transform: translate(0, 0); } 75% { transform: translate(-4px, 3px); } }
+@keyframes bgx-k-orbit { from { transform: rotate(0deg) translateX(4px) rotate(0deg); } to { transform: rotate(360deg) translateX(4px) rotate(-360deg); } }
+@keyframes bgx-k-wave { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+@keyframes bgx-k-breathe { 0%, 100% { transform: scale(.6); } 50% { transform: scale(1.7); } }
+@keyframes bgx-k-wander { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(4px, 2px); } 45% { transform: translate(-2px, 4px); } 70% { transform: translate(-4px, -3px); } 85% { transform: translate(2px, -4px); } }
+:root[data-motion="reduced"] .bgx-mg i, :root[data-motion="reduced"] .bgx-dots i { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .bgx-mg i, .bgx-dots i { animation: none !important; } }
+.bgx-actions { flex-wrap: nowrap; gap: 6px; } .bgx-actions .btn { white-space: nowrap; }

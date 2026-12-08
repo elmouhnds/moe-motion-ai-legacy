@@ -2,6 +2,22 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.9.2] — 2026-12-08 — Backgrounds as an Instrument
+
+The owner: "make the Backgrounds page the same way" as Entry and the Counter. Control's page (Bento, Glass and MOE keep
+their composer — Glass changes only with pictures the owner approved).
+- **The stage carries its controls**: on a linear background a dial in its middle IS the angle — drag it round (Shift:
+  15° steps, double-click: 135°), the arrow points from colour A to colour B; its caption names the palette and carries
+  its colours (click copies the hex).
+- **The motions stand as a column beside the stage** (Still · Drift · Orbit · Swirl · Wave · Breathe · Wander), each a dot
+  doing that motion under the mouse; a flat colour greys them and says why.
+- **Under the stage, big**: the Style, each cell painted with your palette, and how the Colours move.
+- **One deck of dials, only what the look uses** (the tool's own showIf): Loop · Movement · Colours · Angle · Spread ·
+  Grain; the two colours of a linear / radial as two rows of swatches (a flat one: one row; mesh uses all four).
+- `npm run stress` works again: it waited for the context strip that Control hides since 1.4; it now waits for the
+  context itself and runs in Bento (its selectors are Bento's tiles) unless LAYOUT names another style.
+- NOT run in After Effects yet (the page writes the same `design.background` args as before).
+
 ## [1.9.1] — 2026-12-07 — the Counter as an Instrument
 
 The owner: "make the Counter page the same way" as the Entry Instrument.

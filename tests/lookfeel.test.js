@@ -59,3 +59,39 @@ test('Glass uses MOE\'s sidebar (every shortcut on the left, no icon row on top)
   assert.match(css('styles.css'), /\.gl-now-acts \{ margin-top: 12px; \}/);
   assert.match(css('app.css'), /\.kit-anchor\.mini \.kit-cap-row \{ flex-wrap: wrap;/);
 });
+
+test('v1.9.2 Backgrounds as an Instrument (Control): the angle on the stage, the motions beside it, the style painted, only the dials the look uses', async () => {
+  const { JSDOM } = require('jsdom');
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  global.window = dom.window; global.document = dom.window.document; global.Node = dom.window.Node;
+  const noop = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : noop), apply: () => noop, set: () => true });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => noop;
+  const { createTestServices } = require('./helpers/harness');
+  const { createState } = require('../extension/app/ui/state');
+  const { services } = await createTestServices(require('../dev/preview-fixture.js'));
+  const ctx = await services.executor.readContext();
+  const BC = require('../extension/app/ui/studio/bgComposer');
+  const sec = require('../extension/app/ui/studio/sections').byId('backgrounds');
+  const app = { services, env: { mode: 'panel' }, state: createState({ ctx, studio: {}, args: {}, running: null, view: 'backgrounds' }), toast: () => {}, go: () => {}, render: () => {}, scheduleRender: () => {} };
+  const keys = (el) => [...el.querySelectorAll('[data-key]')].map((x) => x.getAttribute('data-key'));
+  app.state.set({ args: { 'design.background': Object.assign({}, sec.tiles[0].args, { style: 'linear', motion: 'drift', colorMotion: 'none', angle: 135 }) } });
+  let el = BC.render(app, sec);
+  let k = keys(el);
+  for (const want of ['bgx-stage', 'bgx-angle', 'bgx-top', 'ccx-strip-bgx-motion', 'ccx-bgx-motion-orbit', 'bgx-styles', 'ccx-bgc-style-mesh', 'ccx-bgx-colour-cycle', 'bgx-deck', 'ccx-k-bgx-loop', 'ccx-k-bgx-amount', 'ccx-k-bgx-angle', 'ccx-k-bgx-spread', 'ccx-k-bgx-grain', 'bgx-from-0', 'bgx-to-2']) assert.ok(k.includes(want), want);
+  assert.ok(!k.includes('ccx-k-bgx-colourAmount'), 'no Colour change dial while the colours stand still');
+  assert.ok(el.querySelector('[data-key="bgx-frame"] [data-key="bgx-angle"]'), 'the angle is on the stage');
+  assert.ok(el.querySelector('[data-key="bgx-top"] [data-key="ccx-strip-bgx-motion"]'), 'the motions stand beside the stage');
+  assert.equal(el.querySelector('[data-key="bgx-to-2"]').getAttribute('aria-checked'), 'true');
+  // the angle the dial reads is the angle the tool draws (gradientPoints: start → end along cos / sin in screen space)
+  assert.equal(BC.angleOf(0, 0, -1, 1), 135); assert.equal(BC.angleOf(0, 0, 1, 0), 0); assert.equal(BC.angleOf(0, 0, 0, -1), 270);
+  // a flat colour: no angle, no motion, one colour
+  app.state.set({ args: { 'design.background': Object.assign({}, sec.tiles[0].args, { style: 'solid' }) } });
+  el = BC.render(app, sec); k = keys(el);
+  for (const gone of ['bgx-angle', 'ccx-k-bgx-angle', 'ccx-k-bgx-spread', 'ccx-k-bgx-loop', 'bgx-pick-to']) assert.ok(!k.includes(gone), `flat: no ${gone}`);
+  assert.ok(el.querySelector('[data-key="ccx-bgx-motion-drift"]').disabled, 'a flat colour has nothing to move');
+  // the other styles keep their composer (Glass changes only with pictures the owner approved)
+  services.settings.update({ ui: { layout: 'glass' } });
+  el = BC.render(Object.assign({}, app, { env: { mode: 'full' } }), sec);
+  assert.ok(!el.querySelector('[data-key="bgx-stage"]'), 'Glass: the v0.68 composer');
+  services.settings.update({ ui: { layout: 'control' } });
+});

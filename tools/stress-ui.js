@@ -26,9 +26,11 @@ const VIEWS = [['animate', '.st-tile'], ['shapes', '.sh-tile'], ['home', '.focus
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`${BASE}?view=${view}${Q}`);
-    await page.waitForSelector('.ctx .dot.live', { timeout: 8000 });
-    // LAYOUT=glass|apple|bento npm run stress — the same checks in another panel layout
-    if (process.env.LAYOUT) await page.evaluate((l) => { const a = window.__app; a.services.settings.update({ ui: { layout: l } }); a.render(); }, process.env.LAYOUT);
+    // v1.9.2: Control (the default since v1.4) hides the context strip on its home — wait for the context itself
+    await page.waitForFunction(() => window.__app && window.__app.state.get().ctx && window.__app.state.get().ctx.comp, null, { timeout: 8000 });
+    // LAYOUT=glass|moe|control npm run stress — the same checks in another panel layout. The selectors below are Bento's
+    // tiles, so Bento is the default here (v1.9.2: Control became the panel's default in v1.4 and broke the old wait)
+    await page.evaluate((l) => { const a = window.__app; a.services.settings.update({ ui: { layout: l } }); a.render(); }, process.env.LAYOUT || 'bento');
     await page.waitForTimeout(600);
     const rect = (i) => page.evaluate(([s, k]) => { const el = document.querySelectorAll(s)[k]; const c = el.closest('.content'); const r0 = el.getBoundingClientRect(); if (c && (r0.bottom > c.getBoundingClientRect().bottom || r0.top < c.getBoundingClientRect().top)) el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }, [sel, i]);
     const box = await rect(2);
