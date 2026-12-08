@@ -211,7 +211,7 @@ function effectStage(app, st, r) {
       click: () => { grab = null; draft = null; } });
   });
   const wrap = h('div', { class: 'mg-fr' }, cv);
-  const show = (m, txt) => { if (!bub.el) { bub.el = h('span', { class: 'mg-bub' }); wrap.appendChild(bub.el); } const b = wrap.getBoundingClientRect(); bub.el.style.left = `${m.clientX - b.left}px`; bub.el.style.top = `${m.clientY - b.top}px`; bub.el.textContent = txt; bub.el.classList.add('on'); };
+  const show = (m, txt) => { const host = cv.parentNode || wrap; if (!bub.el || bub.el.parentNode !== host) { bub.el = h('span', { class: 'mg-bub' }); host.appendChild(bub.el); } const b = host.getBoundingClientRect(); bub.el.style.left = `${m.clientX - b.left}px`; bub.el.style.top = `${m.clientY - b.top}px`; bub.el.textContent = txt; bub.el.classList.add('on'); };
   const hide = () => { if (bub.el) bub.el.classList.remove('on'); };
   require('../scrub').guard(cv, () => !!sim.dragging, () => sim.release(secs()));
   W.animated(cv, () => draw());

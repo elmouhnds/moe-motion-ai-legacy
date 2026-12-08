@@ -128,6 +128,11 @@ Permanent rules for anyone (human or AI) working in this repository.
 - A section tile must stay reachable: on the instrument (`COVERED`, `adopt`) or in More (`moreSection`) — tested.
 - A 2-D drag uses `scrub.track({ both: true })`; a stage canvas has a CSS height (a canvas without one grows every frame at 2× DPR).
 
+## Looks + Styles Instruments (v1.11, docs/features/LOOK_INSTRUMENTS.md)
+- Control's Looks / Styles pages write only `glass.thick` / `glass.apply` / `design.style` args (`lookComposer.argsFor`, tested); Looks and Styles stay two pages (the owner).
+- Their stage is the tiles' own drawing, reading the tools' own values (`lookValues`, `thickValues`, `STYLES[].params`) — never a second look-alike.
+- An element a page updates after rendering (a drag bubble, a live header) is `data-fresh` or found through a live parent: the shell morphs old nodes in place.
+
 ## Remove / Freeze Effector (v0.90, docs/features/EFFECTOR_REMOVE_FREEZE.md)
 - One verb per tool: Remove (unlink + delete the null, `recovery: 'undo'`), Freeze (keys off, the playhead's values stay, restorable), Bake (the items become keys — `rig.bake`, never a second copy). They act on the selected `MOE Effector N` null, never on the grid.
 - Read every value before the first write (Freeze reads all, then removes keys, then sets values).

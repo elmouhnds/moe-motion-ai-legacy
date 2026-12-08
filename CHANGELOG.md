@@ -2,6 +2,18 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.11.0] — 2026-12-08 — Looks and Styles as Instruments
+
+The owner: "make the Look page the same way" — Looks and Styles, each its own page (docs/features/LOOK_INSTRUMENTS.md).
+- **Looks**: Thick · Flat on the stage, the looks beside it, the tint (look colour, swatches, any colour), the parts as
+  lights (only what is on is built), One piece for 2+ layers, and the look's numbers After Effects gets.
+- **Styles**: the styles beside the stage; drag the card to set the Amount (the values next to the hand); Every for
+  the Light Sweep; the exact effect parameters After Effects gets. Shadows drawn on a light studio grey.
+- The stage and the tiles draw with the tools' own values (tint, parts, Amount) — what plays is what Apply writes.
+- Fixed (also in MoGraph): drag bubbles and live headers updated an element the shell had not put on screen — they are
+  `data-fresh` now, so the number next to the hand shows.
+- NOT run in After Effects yet (a test runs Styles and Flat glass on the real host code in the mock).
+
 ## [1.10.0] — 2026-12-08 — the MoGraph Instrument
 
 After three rounds of live prototypes (the owner: "Invert in Effect; more intelligence in the sliders, the priorities,

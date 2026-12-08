@@ -274,4 +274,4 @@ const look = {
   summarize(result) { return `Glass look updated (${result.items.length} controls)`; }
 };
 
-module.exports = { apply, look, LOOKS, CONTROLS, expressions, TAG };
+module.exports = { apply, look, LOOKS, CONTROLS, expressions, TAG, lookValues };

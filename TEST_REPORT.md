@@ -1,5 +1,15 @@
 # Test Report
 
+## 1.11.0 (2026-12-08) — Looks and Styles as Instruments (branch editions/panels)
+
+- Mock: `npm run check` 756 / 756 pass — every look × tint × part and every style × amount validates against
+  glass.thick / glass.apply / design.style; the look's numbers equal the tools' own values; Apply ran design.style
+  (one `MOE Style • Soft Shadow`, restored away) and Flat glass with Shadow off (no shadow layer) on the real host code.
+- UI (browser): audits cut / size / repeat / overlay 0, stress stable; a probe dragged the Styles card (Amount 1.4,
+  the values next to the hand, Esc puts it back) and re-checked the MoGraph bubbles (Columns, the falloff ring) and the
+  Clones header live.
+- After Effects: NOT run yet.
+
 ## 1.10.0 (2026-12-08) — the MoGraph Instrument (branch editions/panels)
 
 - Mock: `npm run check` 750 / 750 pass — every layout × Arrange / Clone × build × morph and every effector variant ×

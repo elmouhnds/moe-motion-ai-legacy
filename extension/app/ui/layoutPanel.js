@@ -48,6 +48,12 @@ function build(app, s, panel, view, body) {
     return { hideCtx: !s.hostError, top: null, bottom: C.mixBar(app, s, kind),
       content: h('div', { class: 'view cc-page', 'data-key': 'cc-page' }, C.selectionHead(app, s, kind), nav, C.moveBody(app, s, kind, { control: P.control, libs: P.libs, noMove: P.noMove })) };
   }
+  if (page === 'looks' || page === 'styles') {
+    // v1.11 (docs/features/LOOK_INSTRUMENTS.md): Looks and Styles are instruments — a live stage of the real result
+    const LI = require('./lookComposer');
+    return { hideCtx: !s.hostError, top: null, bottom: LI.bar(app, s, page),
+      content: h('div', { class: `view cc-page p-${page}`, 'data-key': `cc-page-${page}` }, C.selectionHead(app, s, kind), nav, LI.render(app, s, page)) };
+  }
   if (page) {
     const o = { skip: P.skip };
     return { hideCtx: !s.hostError, top: null, bottom: CP.pickBar(app, s, page, o),

@@ -23,7 +23,8 @@ const later = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnim
 const track = (e, t) => require('./scrub').track(e, Object.assign({ per: 0, factor: () => 1, click: () => {}, marks: [t.el] }, t));
 /** A readout next to the hand while it drags. */
 function bubble(host) {
-  const b = h('span', { class: 'mg-bub', 'aria-hidden': 'true' });
+  // data-fresh: the shell morphs old nodes in place — without it the bubble on screen would be the old one
+  const b = h('span', { class: 'mg-bub', 'aria-hidden': 'true', 'data-fresh': '' });
   host.appendChild(b);
   return { show: (m, txt) => { const r = host.getBoundingClientRect(); b.style.left = `${m.clientX - r.left}px`; b.style.top = `${m.clientY - r.top}px`; b.textContent = txt; b.classList.add('on'); }, hide: () => b.classList.remove('on') };
 }
@@ -66,7 +67,7 @@ function clones(o) {
   const d = { c: o.cols, r: o.rows }; let span = [Math.max(10, o.cols + 2), Math.max(6, o.rows + 2)].map((v, i) => Math.min(v, i ? 12 : 20)), hv = null;
   const cv = canvas('mg-clones-cv', 'Clones — sweep the matrix', 'cell');
   const box = h('div', { class: 'mg-fr' }, cv), bub = bubble(box);
-  const val = h('span', { class: 'mg-v' }, `${d.c} × ${d.r}`), right = h('span', { class: 'mg-r' }, `${d.c * d.r} copies of the selected layer`);
+  const val = h('span', { class: 'mg-v', 'data-fresh': '' }, `${d.c} × ${d.r}`), right = h('span', { class: 'mg-r', 'data-fresh': '' }, `${d.c * d.r} copies of the selected layer`);
   const draw = () => {
     const { c, W: Wd, H } = W.prep(cv); const [C, R] = span, cw = (Wd - 10) / C, ch = (H - 10) / R, s = Math.min(cw, ch);
     const [hc, hr] = hv || [d.c, d.r], acc = css(cv, '--accent', '#8052ff'), off = css(cv, '--bg-elev', '#262626');
@@ -187,7 +188,7 @@ function spring(o) {
   const d = { f: o.frequency, k: o.decay };
   const cv = canvas('mg-spring-cv', 'Spring — drag: left / right = frequency, up / down = decay');
   const box = h('div', { class: 'mg-fr' }, cv), bub = bubble(box);
-  const val = h('span', { class: 'mg-v' }), right = h('span', { class: 'mg-r' });
+  const val = h('span', { class: 'mg-v', 'data-fresh': '' }), right = h('span', { class: 'mg-r', 'data-fresh': '' });
   const draw = () => {
     const { c, W: Wd, H } = W.prep(cv), acc = css(cv, '--accent', '#8052ff'), dim = css(cv, '--line-strong', '#333'), amb = css(cv, '--accent-2', '#ffb829');
     c.strokeStyle = dim; c.lineWidth = 1; c.beginPath(); c.moveTo(0, H * 0.34); c.lineTo(Wd, H * 0.34); c.stroke();

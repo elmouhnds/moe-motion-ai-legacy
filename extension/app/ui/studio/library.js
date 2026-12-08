@@ -117,7 +117,7 @@ function brandedArgs(app, args) {
   try { return require('../../../features/design/templateTool').withBrand(Object.assign({}, args || {}), app.services); } catch (e) { return args; }
 }
 /** v0.47: the tools whose previews play their real keys (features/quick/animatePlan.js). */
-const PLANNED = ['quick.animate', 'quick.trimPaths', 'design.template', 'interact.click', 'quick.wipe', 'reveal.matte', 'layout.carousel', 'quick.depth'];
+const PLANNED = ['quick.animate', 'quick.trimPaths', 'design.template', 'interact.click', 'quick.wipe', 'reveal.matte', 'layout.carousel', 'quick.depth', 'design.style', 'glass.apply', 'glass.thick'];
 function thumbEl(tile, cls, liveArgs) {
   // v0.96 (RENDERED_PREVIEWS.md): a tile After Effects rendered plays its own frames — unless the Inspector's settings
   // differ from the tile's (then the render is not what Apply would make, and the drawn preview follows the settings)

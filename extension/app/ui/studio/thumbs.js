@@ -71,15 +71,20 @@ const DRAW = {
   // v0.59: a style on a card — the shadow, glow or sweep the effect gives (drawn with the canvas' own shadow / gradient)
   style(c, W, H, th, t) {
     const bw = W * 0.46, bh = H * 0.44, x = W / 2 - bw / 2, y = H / 2 - bh / 2 - H * 0.04;
+    // v1.11: the tool's own values (styles.STYLES[style].params) at this Amount — scaled to the card (1× = the tile)
+    const SD = require('../../../features/design/styles').STYLES[th.style], a = Object.assign({ amount: 1, every: 3 }, th.args || {});
+    const P = SD ? Object.fromEntries(SD.params(a)) : {}, k = Math.min(W, H) / 120;
+    // a shadow reads only on a light ground (After Effects shows it on your comp; here a neutral studio grey)
+    if (th.style === 'softShadow' || th.style === 'deepShadow') { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#e4e6ec'); g.addColorStop(1, '#cfd2da'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     c.save();
-    if (th.style === 'softShadow' || th.style === 'deepShadow') { const deep = th.style === 'deepShadow'; c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = deep ? 26 : 12; c.shadowOffsetY = deep ? 14 : 6; }
-    if (th.style === 'glow') { c.shadowColor = ACC; c.shadowBlur = 18 + 6 * Math.sin(t * 2); }
+    if (th.style === 'softShadow' || th.style === 'deepShadow') { c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = (P.Softness || 50) / 4.2 * k; c.shadowOffsetY = (P.Distance || 14) / 2.6 * k; }
+    if (th.style === 'glow') { c.shadowColor = ACC; c.shadowBlur = ((P['Glow Radius'] || 60) / 3.3 + 6 * Math.sin(t * 2)) * k; }
     c.fillStyle = th.style === 'glow' ? ACC : '#f4f4f6'; rrect(c, x, y, bw, bh, 7); c.fill(); c.restore();
     if (th.style === 'lightSweep') {
-      const u = ((t % 2.4) / 1.2), sx = x - bw * 0.3 + bw * 1.6 * Math.min(1, Math.max(0, u * u * (3 - 2 * u)));
+      const per = Math.max(1.4, a.every * 0.8), u = ((t % per) / 1.2), sx = x - bw * 0.3 + bw * 1.6 * Math.min(1, Math.max(0, u * u * (3 - 2 * u))), sw = 18 * ((P.Width || 60) / 60);
       c.save(); rrect(c, x, y, bw, bh, 7); c.clip();
-      const g = c.createLinearGradient(sx - 18, 0, sx + 18, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = '#c9c9d1'; c.fillRect(x, y, bw, bh); c.fillStyle = g; c.translate(sx, y + bh / 2); c.rotate(-0.4); c.fillRect(-18, -bh, 36, bh * 2); c.restore();
+      const g = c.createLinearGradient(sx - sw, 0, sx + sw, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = '#c9c9d1'; c.fillRect(x, y, bw, bh); c.fillStyle = g; c.translate(sx, y + bh / 2); c.rotate(-0.4); c.fillRect(-sw, -bh, sw * 2, bh * 2); c.restore();
     }
     c.fillStyle = 'rgba(20,20,24,0.55)'; c.fillRect(x + bw * 0.14, y + bh * 0.3, bw * 0.5, Math.max(2, bh * 0.1)); c.fillRect(x + bw * 0.14, y + bh * 0.55, bw * 0.34, Math.max(2, bh * 0.08));
   },
@@ -369,13 +374,15 @@ const DRAW = {
     c.globalAlpha = 1;
   },
   glass(c, W, H, th, t) {
-    const L0 = LOOKS[th.look];
+    // v1.11: the tool's own values with your tint (glass.lookValues), and only the parts you keep on
+    const ga = Object.assign({ rim: true, tintLayer: true, shadow: true }, th.args || {});
+    const L0 = require('../../../features/glass/tools').lookValues(th.look, ga.tint || '');
     const bg = c.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#1e3a5f'); bg.addColorStop(1, '#5a2d4f');
     c.fillStyle = bg; c.fillRect(0, 0, W, H);
     const blobs = (ctx) => { ctx.fillStyle = '#ff7a59'; ctx.beginPath(); ctx.arc(W * (0.3 + 0.08 * Math.sin(t)), H * 0.4, H * 0.28, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4fc3f7'; ctx.beginPath(); ctx.arc(W * 0.72, H * (0.62 + 0.06 * Math.cos(t * 1.2)), H * 0.24, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ffe082'; ctx.fillRect(W * 0.08, H * 0.75, W * 0.3, H * 0.08); };
     blobs(c);
     const x = W * 0.2, y = H * 0.22, w = W * 0.6, hh = H * 0.56;
-    if (L0.shadow) { c.save(); c.globalAlpha = L0.shadow / 100; c.filter = `blur(${L0.softness / 6}px)`; c.fillStyle = '#000'; rrect(c, x + 3, y + 5, w, hh, 10); c.fill(); c.restore(); }
+    if (L0.shadow && ga.shadow) { c.save(); c.globalAlpha = L0.shadow / 100; c.filter = `blur(${L0.softness / 6}px)`; c.fillStyle = '#000'; rrect(c, x + 3, y + 5, w, hh, 10); c.fill(); c.restore(); }
     c.save(); rrect(c, x, y, w, hh, 10); c.clip();
     c.filter = `blur(${Math.max(0, L0.frost / 3)}px) brightness(${1 + L0.brightness / 100})`;
     const z = 1 + L0.refraction / 300;
@@ -383,14 +390,18 @@ const DRAW = {
     c.fillStyle = bg; c.fillRect(0, 0, W, H); blobs(c);
     c.restore(); c.filter = 'none';
     const tc = hexToRgb(L0.tint);
-    c.fillStyle = `rgba(${tc.map((v) => Math.round(v * 255)).join(',')},${L0.tintAmount / 100})`; rrect(c, x, y, w, hh, 10); c.fill();
+    if (ga.tintLayer) { c.fillStyle = `rgba(${tc.map((v) => Math.round(v * 255)).join(',')},${Math.max(L0.tintAmount, ga.tint ? 22 : 0) / 100})`; rrect(c, x, y, w, hh, 10); c.fill(); }
+    if (!ga.rim) return;
     const rim = c.createLinearGradient(x, y, x + w, y + hh); rim.addColorStop(0, `rgba(255,255,255,${0.2 + L0.rim / 160})`); rim.addColorStop(0.5, 'rgba(255,255,255,0.05)'); rim.addColorStop(1, `rgba(255,255,255,${L0.rim / 400})`);
     c.strokeStyle = rim; c.lineWidth = Math.max(1, L0.rimWidth / 2); rrect(c, x + 0.5, y + 0.5, w - 1, hh - 1, 10); c.stroke(); c.lineWidth = 1;
   },
   /* Thick Glass (v0.27): a thick pill over moving colour — flat centre, stronger refraction in the bevel band,
      red / blue fringes for dispersion, studio highlight, reflection gradient, shadow and caustic below. */
   thick(c, W, H, th, t) {
-    const V = thickValues(th.look);
+    // v1.11: the tool's own values with your tint (thick.thickValues) — a part you switch off is not drawn
+    const ta = Object.assign({ prism: true, reflection: true, highlights: true, shadow: true, caustics: true }, th.args || {});
+    const V = thickValues(th.look, ta.tint || '');
+    if (!ta.prism) V.dispersion = 0; if (!ta.reflection) V.reflection = 0; if (!ta.highlights) V.highlights = 0; if (!ta.shadow) V.shadow = 0; if (!ta.caustics) V.caustics = 0;
     const bg = c.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#16324f'); bg.addColorStop(1, '#4a2348');
     const scene = (ctx) => {
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
