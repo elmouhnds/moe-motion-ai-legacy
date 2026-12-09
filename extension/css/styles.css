@@ -985,10 +985,12 @@
 .en-casc .ccx-cell-t { font-size: 10px; line-height: 1.15; }
 .en-casc-g:first-child { flex: 1 1 100%; } .en-casc-g:last-child { flex: 1 1 100%; }
 .app.roomy .en-top { grid-template-columns: minmax(0, 1fr) 92px; }
-/* the caption wraps its lights to a second line when the stage is narrow; the bottom arrow leaves the corner to In · Out */
+/* the caption wraps its lights to a second line when the stage is narrow */
 .en19 .en-stage-cap { flex-wrap: wrap; row-gap: 4px; }
 .en19 .en-cap-t { flex: 1 1 110px; }
-.en-edge.e-B { left: 6px; }
+/* v1.12.1 (the owner: "the bottom arrow belongs opposite the top one, not in the far left corner"): the bottom arrow
+   stays centred under the top one (.en-edge.e-B); In · Out is made a little more compact so it clears it at 340 px */
+.en-stage .en-life .en-life-b { padding: 0 5px; }
 .en-casc .ccx-cell-t { overflow-wrap: normal; word-break: keep-all; letter-spacing: -0.02em; }
 .en-casc .ccx-cell { padding-left: 0; padding-right: 0; }
 .en-leds { display: flex; gap: 6px; margin-left: auto; }
