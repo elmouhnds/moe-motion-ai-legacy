@@ -57,20 +57,22 @@ function openFor(cs, app) {
 const CLAIM_KEY = 'quick-listener';
 const CLAIM_MS = 15000;
 
-function claimer(services, who, now = () => Date.now()) {
+/** A claim in the shared data folder that one panel holds at a time. `key` / `ms` default to the shortcut's
+    claim; v1.11.1 uses the same mechanism for the one panel that reads the context in the background (ctxShare.js). */
+function claimer(services, who, now = () => Date.now(), key = CLAIM_KEY, ms = CLAIM_MS) {
   const token = `${who}:${Math.random().toString(36).slice(2, 10)}`;
-  const read = () => { try { return services.store.get(CLAIM_KEY, null); } catch (_) { return null; } };
+  const read = () => { try { return services.store.get(key, null); } catch (_) { return null; } };
   return {
     token,
     /** true when this panel holds (or just took) the shortcut */
     take() {
       const c = read();
-      if (c && c.token !== token && now() - c.at < CLAIM_MS) return false;
-      try { services.store.set(CLAIM_KEY, { token, at: now() }); } catch (_) { return true; }
+      if (c && c.token !== token && now() - c.at < ms) return false;
+      try { services.store.set(key, { token, at: now() }); } catch (_) { return true; }
       const back = read();
       return !back || back.token === token;
     },
-    release() { const c = read(); if (c && c.token === token) { try { services.store.set(CLAIM_KEY, null); } catch (_) { /* gone */ } } }
+    release() { const c = read(); if (c && c.token === token) { try { services.store.set(key, null); } catch (_) { /* gone */ } } }
   };
 }
 

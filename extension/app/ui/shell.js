@@ -372,6 +372,13 @@ function createApp(root, services, env = {}) {
   let ctxInFlight = null;
   let lastCtxAt = 0;
   let lastProject = null;
+  /* v1.11.1 (ctxShare.js): a read that is not forced is a background read — QUIET, so the host reads nothing while a
+     Type tool is active and answers { typing: true }. Such an answer keeps what the panel shows: no new context, no
+     relink, no client switch. Forced reads (a click on Refresh, after a run) read everything. */
+  const share = require('./ctxShare').create(services, 'panel');
+  if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => share.release());
+  let typingAt = 0, changedAt = Date.now();
+  app.ctxShare = share;
   app.refreshContext = async (force) => {
     if (ctxInFlight) return ctxInFlight;
     if (!force && Date.now() - lastCtxAt < 400) return null;
@@ -379,10 +386,16 @@ function createApp(root, services, env = {}) {
     ctxInFlight = (async () => {
       try {
         const t0 = Date.now();
-        const ctx = await services.executor.readContext();
+        const ctx = await services.executor.readContext({ quiet: !force });
         app.stats.ctxReads++; app.stats.ctxMs = Date.now() - t0;
         lastCtxAt = Date.now();
+        if (ctx && ctx.typing) {
+          typingAt = lastCtxAt; app.stats.ctxTyping = (app.stats.ctxTyping || 0) + 1;
+          if (app.state.get().hostError) app.state.set({ hostError: null });
+          return;
+        }
         const prevCtx = app.state.get().ctx, prev = JSON.stringify(prevCtx);
+        if (JSON.stringify(ctx) !== prev) { changedAt = lastCtxAt; share.publish(ctx); }
         if (JSON.stringify(ctx) !== prev || app.state.get().hostError) app.state.set({ ctx, hostError: null });
         // v0.99.7: tile previews draw on the comp the user actually has open, not a hard-coded 16:9 frame, so a
         // template tile shows what it will really build in a 9:16 or square comp (features/design/fit.js).
@@ -399,6 +412,16 @@ function createApp(root, services, env = {}) {
       } finally { ctxInFlight = null; }
     })();
     return ctxInFlight;
+  };
+  /** v1.11.1: take a context another MOE panel read (ctxShare.pick) — no host call, so no relink and no client
+      switch here; the panel that read it did those. */
+  app.adoptContext = (ctx) => {
+    if (!ctx || services.executor.running) return;
+    const st = app.state.get();
+    if (JSON.stringify(ctx) === JSON.stringify(st.ctx)) return;
+    changedAt = Date.now();
+    app.state.set({ ctx });
+    try { require('./studio/thumbs').setFrame(ctx && ctx.comp); } catch (eF) { /* previews keep the last frame */ }
   };
   /* Connect to the ExtendScript side. At start-up AE can still be busy, so a failed attempt is
      retried a few times (2 s, 5 s, 10 s, 20 s); the strip shows the reason meanwhile. */
@@ -839,13 +862,16 @@ function createApp(root, services, env = {}) {
      So the poll now runs whenever the panel is visible; the pointer only decides how OFTEN. Each read still
      runs on After Effects' main thread, so it stays adaptive to the host's answer time, never fires while a
      button is down, and backs off to at least 4 s when the pointer is elsewhere. */
+  /* v1.11.1 (the owner's report, ctxShare.js): the timer read is QUIET (nothing is read while a Type tool is active),
+     only ONE MOE panel reads for all of them when nobody is at a panel, and the reads slow down while the user types
+     and when nothing changes. */
   const pollTick = () => {
-    const now = Date.now();
-    const hovered = now - lastPointer < 20000;
-    if (!document.hidden && !pressing && now - lastInput > 800) app.refreshContext();
-    const ms = app.stats.ctxMs || 0;
-    const base = Math.min(10000, Math.max(2500, ms * 12));
-    poll = setTimeout(pollTick, hovered ? base : Math.max(base, 4000));
+    let focused = false;
+    try { focused = document.hasFocus(); } catch (_) { /* preview */ }
+    const t = require('./ctxShare').tick({ now: Date.now(), hidden: document.hidden, pressing, lastInput, lastPointer, focused, leads: share.leads, typingAt, changedAt, ctxMs: app.stats.ctxMs || 0 });
+    if (t.act === 'read') app.refreshContext();
+    else if (t.act === 'pick') app.adoptContext(share.pick());
+    poll = setTimeout(pollTick, t.wait);
   };
   poll = setTimeout(pollTick, 2500);
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => app.applyDensity()).observe(root);

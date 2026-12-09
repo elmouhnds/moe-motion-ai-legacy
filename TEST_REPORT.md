@@ -1,5 +1,16 @@
 # Test Report
 
+## 1.11.1 (2026-12-09) — background reads stay out of text editing (branch editions/panels)
+
+- Mock: `npm run check` 761 / 761 pass — `tests/ctxshare.test.js` (4): a quiet `context.get` with the Horizontal or
+  Vertical Type tool answers `{ typing }` and reads neither `selectedLayers` nor `selectedProperties` (a spy on the comp;
+  it fails on 1.11.0); a tool run still reads everything; `ctxShare.tick` decides who reads / picks up and the waits;
+  one reader holds the claim, the others pick up its published context once, the claim lapses after 8 s.
+- UI (browser, dev preview): with the mock's tool set to Type, the selection changed and was NOT read for 9 s (2 typing
+  answers); back to the Selection tool, the new selection arrived; 0 page errors. `npm run stress` stable in Bento.
+- After Effects: NOT run yet — whether the owner's symptoms are gone (a word selected inside a sentence stays
+  selected, a font change takes, typing works with every plugin open) is the side-chat test.
+
 ## 1.11.0 (2026-12-08) — Looks and Styles as Instruments (branch editions/panels)
 
 - Mock: `npm run check` 756 / 756 pass — every look × tint × part and every style × amount validates against

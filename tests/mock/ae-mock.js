@@ -1097,7 +1097,7 @@ function installAE(target, fixture, { readFile, evalCode }) {
     for (const it of snap.items) project._items.push(it);
     for (const c of snap.comps) { c.comp._layers.length = 0; for (const L of c.layers) c.comp._layers.push(L); }
   };
-  const project = fixture ? { file: null, dirty: true, activeItem: null, bitsPerChannel: fixture.bitsPerChannel || 16, expressionEngine: 'javascript-1.0', _items: [], selection: [] } : null;
+  const project = fixture ? { file: null, dirty: true, activeItem: null, bitsPerChannel: fixture.bitsPerChannel || 16, expressionEngine: 'javascript-1.0', _items: [], selection: [], toolType: 4001 } : null;
   if (project) {
     Object.defineProperty(project, 'numItems', { get() { return project._items.length; } });
     project.item = (i) => project._items[i - 1];
@@ -1189,6 +1189,8 @@ function installAE(target, fixture, { readFile, evalCode }) {
     ImportOptions, ImportAsType: { FOOTAGE: 1, COMP: 2, PROJECT: 3 },
     Folder, RQItemStatus, PurgeTarget: { ALL_CACHES: 1, UNDO_CACHES: 2, SNAPSHOT_CACHES: 3, IMAGE_CACHES: 4 },
     PropertyValueType, KeyframeInterpolationType, PropertyType, KeyframeEase, CompItem, File, MarkerValue,
+    // Project.toolType (AE 14.0+): the names are documented; the numbers here are the mock's own
+    ToolType: { Tool_Arrow: 4001, Tool_Rotate: 4002, Tool_CameraMaya: 4003, Tool_Hand: 4004, Tool_Zoom: 4005, Tool_TextH: 4006, Tool_TextV: 4007, Tool_Pen: 4008, Tool_Rect: 4009 },
     TextLayer: MockTextLayer, ShapeLayer: MockShapeLayer, AVLayer: MockLayer, FileSource,
     ParagraphDirection, ParagraphJustification, ComposerEngine, CTScript, PREFType: { PREF_Type_MACHINE_INDEPENDENT: 0 },
     CameraLayer: MockCameraLayer, LightLayer: function LightLayer() {},

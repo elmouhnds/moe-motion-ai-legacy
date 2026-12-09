@@ -133,6 +133,10 @@ Permanent rules for anyone (human or AI) working in this repository.
 - Their stage is the tiles' own drawing, reading the tools' own values (`lookValues`, `thickValues`, `STYLES[].params`) — never a second look-alike.
 - An element a page updates after rendering (a drag bubble, a live header) is `data-fresh` or found through a live parent: the shell morphs old nodes in place.
 
+## Background reads (v1.11.1 — the owner's report: text editing broke with the plugins open)
+- A read the user did not ask for (timer, hover, focus) is QUIET: `executor.readContext({ quiet: true })` → `context.get` answers `{ typing: true }` and reads nothing else while `Project.toolType` is a Type tool. A tool run never passes `quiet`. A `typing` answer never replaces the context, relinks or switches the client.
+- Only ONE MOE panel reads in the background for all open panels (`app/ui/ctxShare.js`: the `ctx-poll` claim, `shared-ctx` pick-up); the panel the user is at reads for itself. Never add another timer that calls the host — extend `ctxShare.tick` instead.
+
 ## Remove / Freeze Effector (v0.90, docs/features/EFFECTOR_REMOVE_FREEZE.md)
 - One verb per tool: Remove (unlink + delete the null, `recovery: 'undo'`), Freeze (keys off, the playhead's values stay, restorable), Bake (the items become keys — `rig.bake`, never a second copy). They act on the selected `MOE Effector N` null, never on the grid.
 - Read every value before the first write (Freeze reads all, then removes keys, then sets values).

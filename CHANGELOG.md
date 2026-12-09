@@ -2,6 +2,22 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.11.1] — 2026-12-09 — the panels stay out of your text editing
+
+The owner: with a MOE plugin open, a word selected inside a text layer was deselected by itself, a font change was
+sometimes refused and typing or editing text misbehaved — with the plugins closed, nothing. The cause: every open MOE
+panel re-read the comp in the background every few seconds (selected layers with their text, effects and selected
+properties), and each read runs on After Effects' main thread — in the middle of the text edit. Five panels, five reads.
+- **Nothing is read while you type**: a background read first asks which tool is active (Project.toolType) and, with
+  the Horizontal or Vertical Type tool, answers at once without touching a layer, a text or a property. The panel keeps
+  what it showed and waits longer before asking again. A tool you run still reads everything.
+- **One panel reads for all**: when you are not at a panel, only one MOE panel reads in the background (a claim in the
+  shared data folder, like the global shortcut) and the others take what it read from there — no host call. The panel
+  under your pointer or with the focus still reads for itself.
+- **Slower when nothing changes**: after a minute with no change and nobody at a panel, at most one read every 6 s.
+- A read that answered "typing" never relinks a renamed layer and never switches the client.
+- NOT confirmed in After Effects yet — the test prompt asks for exactly the owner's steps with every plugin open.
+
 ## [1.11.0] — 2026-12-08 — Looks and Styles as Instruments
 
 The owner: "make the Look page the same way" — Looks and Styles, each its own page (docs/features/LOOK_INSTRUMENTS.md).

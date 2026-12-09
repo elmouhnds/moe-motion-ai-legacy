@@ -23,9 +23,14 @@ function createExecutor({ registry, host, store, logger, getSettings, services }
 
   function emit(evt) { listeners.forEach((fn) => { try { fn(evt); } catch (e) { /* ignore */ } }); }
 
-  async function readContext() {
+  /* v1.11.1: { quiet: true } is the panel's own background read (timers, hover, focus) — the host answers
+     { typing: true } and reads nothing more while a Type tool is active (host/ops/context.jsx). A tool run never
+     passes it: it always reads everything. */
+  async function readContext(opts) {
     const s = getSettings();
-    return host.call('context.get', { maxLayers: s.limits.maxLayers, maxProps: s.limits.maxProps });
+    const args = { maxLayers: s.limits.maxLayers, maxProps: s.limits.maxProps };
+    if (opts && opts.quiet) args.quiet = true;
+    return host.call('context.get', args);
   }
 
   function record(entry) {

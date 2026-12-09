@@ -5,6 +5,17 @@
 (function (G) {
     var MOE = G.MOE, U = MOE.util, ops = MOE.ops;
 
+    /* true while a Type tool is the active tool (v1.11.1, see context.get). Project.toolType and the ToolType enum
+       exist from After Effects 14.0; anything that cannot be read answers false, so an older host reads as before. */
+    MOE.context = MOE.context || {};
+    MOE.context.typing = function () {
+        try {
+            if (typeof ToolType === 'undefined' || !app.project) { return false; }
+            var t = app.project.toolType;
+            return t === ToolType.Tool_TextH || t === ToolType.Tool_TextV;
+        } catch (e) { return false; }
+    };
+
     ops['host.ping'] = {
         mutates: false,
         run: function () {
@@ -91,6 +102,19 @@
             };
             try { result.expressionEngine = app.project.expressionEngine; } catch (eEngine) { result.expressionEngine = 'unknown'; }
             try { result.project.bitsPerChannel = app.project.bitsPerChannel; } catch (eBpc) { result.project.bitsPerChannel = null; }
+            /* v1.11.1 (the owner's report: with a MOE panel open, a word selected inside a text layer was deselected,
+               a font change was refused and typing misbehaved - all gone with the panels closed). The panels read
+               the context in the background, and a background read that walks the selected layers (their text
+               documents, effects, selected properties) runs on After Effects' main thread in the middle of a text
+               edit. Editing text in the Composition panel needs a Type tool, and Project.toolType (AE 14.0+, read
+               only here - After Effects Scripting Guide, Project object, toolType; ToolType.Tool_TextH /
+               Tool_TextV) says which tool is active. So a QUIET read (args.quiet - the panel's own timers, hover and
+               focus reads, never a tool run) answers at once with { typing: true } and touches nothing else while a
+               Type tool is active. A tool the user runs still reads everything. */
+            if (args && args.quiet && MOE.context.typing()) {
+                result.typing = true;
+                return result;
+            }
             var comp = app.project.activeItem;
             if (!comp || !(comp instanceof CompItem)) { return result; }
 

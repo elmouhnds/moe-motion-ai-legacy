@@ -126,7 +126,7 @@ See `docs/features/STUDIO_v0.4.md`.
 
 ## 5h. Rendering (v0.6.2)
 - State → `scheduleRender()` (coalesced per microtask, deferred while a pointer is pressed) → views build a fresh tree with `h()` → `morph(live, fresh)` updates the live DOM in place. Handlers live on elements as `__on<type>` behind one dispatcher, so morph moves the newest closures onto kept elements. Inputs / textareas / selects and unkeyed canvases are replaced; `data-key` decides identity for tiles and thumbnails.
-- Background work: selection polling ≥ 2.5 s, adaptive to host latency, paused during interaction / hidden panel; thumbnails animate per Motion mode (Calm = hovered tile + Inspector, ≤ 30 fps).
+- Background work: selection polling ≥ 2.5 s, adaptive to host latency, paused during interaction / hidden panel; since v1.11.1 every background read is QUIET (`context.get { quiet }` answers `{ typing }` and reads nothing while a Type tool is active) and only ONE MOE panel reads in the background for all open panels (`app/ui/ctxShare.js`, claim `ctx-poll` + `shared-ctx` in the data folder); thumbnails animate per Motion mode (Calm = hovered tile + Inspector, ≤ 30 fps).
 
 ## 5i. Workflow layer (v0.7.0)
 - `studio/sections.js` adds `GROUPS` / `NAV` (sidebar groups and Ctrl 1–9 order) and makes Compositing a library (one tile per tool; `needsInput` marks tiles that need a description / reference / file).
