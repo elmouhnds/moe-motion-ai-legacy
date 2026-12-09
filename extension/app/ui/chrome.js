@@ -84,6 +84,36 @@ function markBannerSeen(app, sectionId) {
 }
 
 /* ---------- sheets (modal) ---------- */
+/* v1.12: each MOE plugin tells only its own news (app/ui/scope.js) */
+const PLUGIN_NEWS = {
+  animate: [
+    ['fadeIn', 'Entry is an instrument', 'In / Out on the stage, the arrow on the edge a slide comes from, the dials under it, the cascade beside it — what plays is what Apply writes.'],
+    ['type', 'Text and the Number Counter', 'Text presets in and out, the Typewriter, and one big Number Counter button (riyal, dirham, ألف, Arabic digits).'],
+    ['easeCurve', 'Motion', 'The Motion Control (graph, ease, anchor, align), Wiggle and Loop in the Mix, the key jobs in one row.'],
+    ['layers', 'Only Animate', 'Search, the pie (hold Q), History and Settings show Animate’s own tools. Proximity and Bake moved to MOE MoGraph.']
+  ],
+  mograph: [
+    ['grid', 'The MoGraph instrument', 'Arrange · Clone · Effect on a live stage: drag the items to space them, the ring to set the arc, the falloff rings for an effector; ⇄ Invert, Sweep and Spring as lights.'],
+    ['target', 'More: Carousel, Proximity, Bake', 'The 3D Carousel can be found again, Proximity (layers that react to a moving point) and Bake (a rig becomes keys) live here now; the live grid controls show under More.'],
+    ['layers', 'Only MoGraph', 'Search, the pie (hold Q), History and Settings show MoGraph’s own tools. Guides and safe zones are in MOE Design › Deliver.']
+  ],
+  design: [
+    ['background', 'Backgrounds first', 'Animated backgrounds on a live stage — turn the angle on the stage itself, 52 palettes.'],
+    ['palette', 'Design and Deliver', 'Templates, Shapes & Icons, Product UI and Brand; guides and the social safe zones in Deliver, with Scene Check.'],
+    ['layers', 'Only Design', 'Search, the pie (hold Q), History and Settings show Design’s own tools. The Click (SaaS) is in MOE Look › Zoom.']
+  ],
+  look: [
+    ['sparkles', 'Styles and Looks', 'Drag the Styles card to set the amount; Thick or Flat glass with its tint and parts as lights.'],
+    ['zoom', 'Zoom, cursor and click', 'Screen-recording tools together: zoom, follow, the cursor and the click.'],
+    ['layers', 'Only Look', 'Search, the pie (hold Q), History and Settings show Look’s own tools. Apply Effect / Preset is MOE Quick’s search.']
+  ],
+  quick: [
+    ['pie', 'MOE Quick has a home', 'Window › Extensions › MOE Quick Home: the real pie, its settings, and the global shortcut — it works installed on its own.'],
+    ['keyboard', 'After Effects’ own commands', 'The pie starts with After Effects’ commands for what you selected, each with its shortcut (Easy Ease F9, Pre-compose Ctrl+Shift+C…) — the pie is also the cheat sheet.'],
+    ['search', 'Search everything', 'Type in the centre: MOE tools, After Effects effects, animation presets and menu commands.']
+  ]
+};
+
 const WHATS_NEW = [
   ['search', 'Search After Effects from the pie (1.0)', 'Type in the centre of the pie: MOE tools and presets, After Effects effects, animation presets and menu commands. Enter applies to the selection, Ctrl+Enter puts an effect on a new adjustment layer; ✕ or Esc cancels — nothing is forced. MOE Quick opens the same pie over the timeline or viewer: Ctrl+Alt+Space (Settings › Pie menu), or Window › Extensions › MOE Quick.'],
   ['check', 'Tested by hand in After Effects (1.0)', '352 of 353 tiles run in After Effects 26.5 after a full hand test, group by group: the Cloner and Effectors, Thick Glass, the Counter, Brand and Style Kits, Matte FX edges and Bake Restore are fixed, and MOE no longer leaves solids in your project.'],
@@ -238,23 +268,24 @@ function sheet(app, kind) {
   const close = () => app.state.set({ modal: null });
   const version = app.services.version;
   let title, body;
+  const SC = require('./scope'), P = SC.pluginOf(app);
   if (kind === 'about') {
     const lib = require('../../features/design/shapesLib');
-    title = 'About MOE Studio';
+    title = P ? `About ${SC.NAMES[P]}` : 'About MOE Studio';
     body = h('div', { class: 'about' },
       h('div', { class: 'about-hero' }, h('span', { html: art.logo(56) }), h('div', {},
-        h('div', { class: 'about-name' }, 'MOE Motion AI'),
-        h('div', { class: 'why' }, `Studio ${version} · After Effects 2025 · CEP 12`),
+        P ? h('div', { class: 'about-name' }, SC.NAMES[P]) : h('div', { class: 'about-name' }, 'MOE Motion AI'),
+        h('div', { class: 'why' }, `${P ? 'Version' : 'Studio'} ${version} · After Effects 2025 · CEP 12`),
         h('div', { class: 'why' }, 'A workbench of real tools. Works offline; Claude is optional.'))),
       h('dl', { class: 'kv' },
-        h('dt', {}, 'Tools'), h('dd', {}, String(app.services.registry.list().length)),
+        h('dt', {}, 'Tools'), h('dd', {}, String(SC.filterTools(P, app.services.registry.list()).length)),
         h('dt', {}, 'Icons'), h('dd', {}, `${lib.count().toLocaleString('en-US')} (Lucide, ISC licence)`),
         h('dt', {}, 'Typeface'), h('dd', {}, 'Sora (SIL Open Font License 1.1)'),
         h('dt', {}, 'Data folder'), h('dd', {}, app.services.store.dataDir || '—')),
       h('div', { class: 'why' }, 'Licences ship in extension/assets/icons/LICENSE-lucide.txt and extension/assets/fonts/LICENSE-sora-OFL.txt.'));
   } else if (kind === 'whatsnew') {
     title = `What's new in ${version}`;
-    body = h('div', { class: 'wn-list' }, WHATS_NEW.map(([ic, t, d]) => h('div', { class: 'wn-item' }, h('span', { class: 'wn-ic' }, icon(ic)), h('div', {}, h('div', { class: 'wn-t' }, t), h('div', { class: 'why' }, d)))));
+    body = h('div', { class: 'wn-list' }, ((P && PLUGIN_NEWS[P]) || WHATS_NEW).map(([ic, t, d]) => h('div', { class: 'wn-item' }, h('span', { class: 'wn-ic' }, icon(ic)), h('div', {}, h('div', { class: 'wn-t' }, t), h('div', { class: 'why' }, d)))));
   } else {
     title = 'Keyboard & mouse';
     body = h('div', { class: 'kb-list' }, SHORTCUTS.map(([keys, d]) => h('div', { class: 'kb-row' }, h('span', { class: 'kb-keys' }, keys.map((k) => h('kbd', {}, k))), h('span', {}, d))));
@@ -263,7 +294,7 @@ function sheet(app, kind) {
     h('div', { class: `sheet sheet-${kind}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       h('div', { class: 'sheet-h' }, h('span', { class: 'sheet-title' }, title), h('span', { class: 'spacer' }), h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: close }, icon('x', 'sm'))),
       h('div', { class: 'sheet-b' }, body),
-      kind === 'whatsnew' ? h('div', { class: 'sheet-f' }, h('button', { class: 'btn primary', onclick: () => { close(); app.go('home'); } }, icon('kExcite', 'sm'), 'Show me'), h('button', { class: 'btn ghost', onclick: close }, 'Later')) : null));
+      kind === 'whatsnew' ? h('div', { class: 'sheet-f' }, h('button', { class: 'btn primary', onclick: () => { close(); app.go(P ? require('./panels').startPage(P) : 'home'); } }, icon('kExcite', 'sm'), 'Show me'), h('button', { class: 'btn ghost', onclick: close }, 'Later')) : null));
   return overlay;
 }
 

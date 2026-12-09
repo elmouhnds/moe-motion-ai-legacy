@@ -50,7 +50,19 @@ function quickItem(id) {
 /** The items each page shows, in groups (pure enough to test: it reads only the library and the text presets). */
 function groupsFor(app, page, s, o = {}) {
   // v1.3: a plugin can leave out a group another of its tabs already is (MOE Design: Backgrounds)
-  return rawGroups(app, page, s).filter((g) => !(o.skip || []).includes(g.id)).map((g) => (g.items ? Object.assign({}, g, { items: g.items.filter((it) => oneClick(app, it)) }) : g));
+  const SC = require('./scope'), P = SC.pluginOf(app);
+  return rawGroups(app, page, s).filter((g) => !(o.skip || []).includes(g.id)).map((g) => (g.items ? Object.assign({}, g, { items: g.items.filter((it) => oneClick(app, it)) }) : g))
+    .map((g) => (P ? scopeGroup(SC, P, g) : g)).filter(Boolean);
+}
+/** v1.12 (app/ui/scope.js): inside a MOE plugin a group keeps only that plugin's tools and pages. */
+function scopeGroup(SC, P, g) {
+  const out = Object.assign({}, g);
+  if (out.more && !SC.opens(P, out.more)) out.more = null;
+  if (out.links) out.links = out.links.filter(([id]) => SC.opens(P, id));
+  if (out.big && !SC.opens(P, out.big[0])) return null;
+  if (out.items) out.items = out.items.filter((it) => !it.tile || SC.hasTool(P, it.tile.tool)).map((it) => (it.page && !SC.opens(P, it.page) ? Object.assign({}, it, { page: null }) : it));
+  if ((out.links && !out.links.length) || (out.items && !out.items.length && !out.big)) return null;
+  return out;
 }
 /** A square is one click only when its tile needs no setup (a layer to pick, a file): those stay on their library page (All ›). */
 function oneClick(app, it) {

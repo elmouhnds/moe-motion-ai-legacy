@@ -25,7 +25,9 @@ const MAP = {
   dots: 'ellipsis', code: 'code', expr: 'braces', zoom: 'zoom-in', contrast: 'contrast', presets: 'bookmark',
   pulse: 'activity', layout: 'layout-template',
   // v0.30.1 Ease Copy (the old paste icon read as a bin)
-  easeCopy: 'clipboard-copy', easePaste: 'clipboard-paste'
+  easeCopy: 'clipboard-copy', easePaste: 'clipboard-paste',
+  // v1.12 MOE Quick: After Effects' own commands
+  scissors: 'scissors', square: 'square', camera: 'camera', pause: 'pause', split: 'split', snowflake: 'snowflake'
 };
 
 const SRC = path.join(__dirname, '..', 'extension', 'assets', 'icons', 'lucide.json');

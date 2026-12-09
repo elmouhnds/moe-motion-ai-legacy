@@ -33,7 +33,9 @@ const views = {
   kit: { render: (app) => require('./views/kit').renderToolbox(app) },
   shapes: require('./views/shapes'),
   // v1.6: the Number Counter composer (docs/features/COUNTER.md) — a page every style can open
-  counter: require('./views/counter')
+  counter: require('./views/counter'),
+  // v1.12: MOE Quick's own page (the standalone Q pie plugin)
+  'quick-home': require('./views/quickHome')
 };
 // Studio library sections (tiles + inspector).
 for (const sec of studio.SECTIONS.filter((x) => x.kind === 'library')) views[sec.id] = { render: (app) => library.render(app, sec) };
@@ -192,6 +194,15 @@ function createApp(root, services, env = {}) {
   /* ---------- navigation ---------- */
   app.go = (view) => {
     view = resolveView(view);
+    /* v1.12 (app/ui/scope.js): a MOE plugin never opens another plugin's page — it says where that page lives. */
+    {
+      const SC = require('./scope'), P = SC.pluginOf(app);
+      if (P && P !== 'quick' && !SC.opens(P, view)) {
+        const home = SC.homeOf(view);
+        app.toast(home ? `That page is in ${SC.NAMES[home]}` : 'That page is in the full MOE Motion AI panel', 3200, 'info');
+        return;
+      }
+    }
     // Section banners show in full on the first visit only; afterwards a one-line title (v0.7).
     const prev = app.state.get().view;
     if (prev && prev !== view) chrome.markBannerSeen(app, prev);
@@ -224,6 +235,17 @@ function createApp(root, services, env = {}) {
   app.toggleTool = (id, open) => app.state.set((s) => ({ open: Object.assign({}, s.open, { [id]: open }) }));
   app.openTool = (tool) => {
     let view = studio.sectionOf(tool);
+    {
+      // v1.12: in MOE MoGraph, Proximity and Bake live under More (mographComposer.moreSection)
+      const SC = require('./scope'), P = SC.pluginOf(app);
+      if (P === 'mograph' && SC.hasTool(P, tool.id) && view !== 'layout') {
+        const MC = require('./studio/mographComposer');
+        try { services.store.set(MC.KEY, Object.assign({}, MC.stateOf(app), { mode: 'more' })); } catch (_) { /* the store is optional */ }
+        app.state.set((s) => ({ view: 'layout', studio: Object.assign({}, s.studio, { 'layout-more': Object.assign({}, (s.studio || {})['layout-more'], { tab: 'all', filter: 'All' }) }) }));
+        return;
+      }
+      if (P && P !== 'quick' && !SC.opens(P, view)) { app.go(view); return; }
+    }
     const sec = studio.byId(view);
     app.state.set((s) => {
       const patch = { view, open: Object.assign({}, s.open, { [tool.id]: true }) };

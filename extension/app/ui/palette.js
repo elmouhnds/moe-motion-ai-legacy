@@ -18,7 +18,7 @@ function commands(app) {
 }
 
 /** Library presets and text presets as search results (v0.7): Enter applies, Shift+Enter opens. */
-function presetItems(app) {
+function presetItemsAll(app) {
   const studio = require('./studio/sections');
   const out = [];
   for (const sec of studio.SECTIONS.filter((x) => x.kind === 'library')) {
@@ -27,7 +27,7 @@ function presetItems(app) {
         app.state.set((st) => ({ studio: Object.assign({}, st.studio, { [sec.id]: Object.assign({}, (st.studio || {})[sec.id], { tab: 'library', filter: 'All', q: '', tile: t.id, filled: null }) }) }));
         app.go(sec.id);
       };
-      out.push({ kind: 'preset', id: `${sec.id}:${t.id}`, name: t.label, desc: `${sec.label} preset${t.tags.length ? ` · ${t.tags.join(', ')}` : ''}`, icon: sec.icon, ws: sec.label, open, run: () => { open(); return require('./studio/library').applyNow(app, t, sec); } });
+      out.push({ kind: 'preset', id: `${sec.id}:${t.id}`, tool: t.tool, name: t.label, desc: `${sec.label} preset${t.tags.length ? ` · ${t.tags.join(', ')}` : ''}`, icon: sec.icon, ws: sec.label, open, run: () => { open(); return require('./studio/library').applyNow(app, t, sec); } });
     }
   }
   const lib = app.services.textLibrary;
@@ -35,7 +35,7 @@ function presetItems(app) {
     const { defaults } = require('../../core/schema');
     for (const p of lib.all()) {
       const open = () => { app.state.set((st) => ({ textLib: Object.assign({ kind: 'all', group: 'All', sample: 'en' }, st.textLib, { selected: p.id }) })); app.go('text'); };
-      out.push({ kind: 'preset', id: `text:${p.id}`, name: p.name, desc: `Text preset · ${p.kind.toUpperCase()} · ${p.group}`, icon: 'type', ws: 'Text', open,
+      out.push({ kind: 'preset', id: `text:${p.id}`, tool: 'text.animate', name: p.name, desc: `Text preset · ${p.kind.toUpperCase()} · ${p.group}`, icon: 'type', ws: 'Text', open,
         run: async () => {
           open();
           const tool = app.services.registry.get('text.animate');
@@ -48,34 +48,55 @@ function presetItems(app) {
 }
 
 /** v0.44 (FIND_FAST): every one-click button (Quick actions: Select Text, Flip H, Bake…) is findable by its name. */
-function actionItems(app) {
+function actionItemsAll(app) {
   const A = require('./actions');
   const BAR = require('../../features/quick/bar');
-  return BAR.ACTIONS.map((x) => [x, A.resolve(`quick:${x.id}`)]).filter(([, a]) => a).map(([x, a]) => ({ kind: 'action', id: `act-${a.id}`, name: a.label, desc: `${x.group === 'Kit' ? 'Motion Kit' : x.group} · one click`, icon: a.icon, ws: x.group === 'Kit' ? 'kit' : String(x.group).toLowerCase(),
+  return BAR.ACTIONS.map((x) => [x, A.resolve(`quick:${x.id}`)]).filter(([, a]) => a).map(([x, a]) => ({ kind: 'action', id: `act-${a.id}`, tool: a.tool, name: a.label, desc: `${x.group === 'Kit' ? 'Motion Kit' : x.group} · one click`, icon: a.icon, ws: x.group === 'Kit' ? 'kit' : String(x.group).toLowerCase(),
     run: () => { const rd = a.ready(app); if (!rd.ok && !a.nav) app.toast(`${a.label}: ${rd.hint}`, 4500, 'warn'); else a.run(app); } }));
 }
 
 /** v0.78: every recipe (built-in and yours) is findable by its name. */
-function recipeItems(app) {
+function recipeItemsAll(app) {
   const A = require('./actions');
   return require('./kitRun').allRefs(app).map((r) => [r, A.resolve(r.ref)]).filter(([, a]) => a).map(([r, a]) => ({ kind: 'action', id: `rec-${r.ref}`, name: a.label, desc: `${r.kit} recipe · ${a.hint} · one click, one undo per step`, icon: a.icon, ws: 'Style Kits',
     run: () => { const rd = a.ready(app); if (!rd.ok) app.toast(`${a.label} needs ${rd.hint} — nothing was changed`, 5000, 'warn'); else a.run(app); } }));
 }
 
+/* v1.12 (app/ui/scope.js): a MOE plugin finds only its own tools, presets and pages — the full panel finds all. */
+function inScope(app, items) {
+  const S = require('./scope');
+  const P = S.pluginOf(app);
+  if (!P) return items;
+  return items.filter((x) => {
+    if (x.kind === 'nav') return S.opens(P, x.id);
+    if (x.kind === 'tool') return S.hasTool(P, x.id) && !S.SHARED.includes(x.id);
+    if (x.kind === 'cmd') return x.id === 'refresh';
+    if (x.kind === 'recipe') return !!x.tool && S.hasTool(P, x.tool);
+    if (x.kind === 'action' && /^rec-/.test(x.id)) return false; // Style Kit recipes live in the full panel
+    return !x.tool || S.hasTool(P, x.tool);
+  });
+}
+
 function results(app, q) {
-  const { nav, extra } = commands(app);
+  return allResults(app, q, (list) => inScope(app, list));
+}
+
+function allResults(app, q, keep = (x) => x) {
+  const { nav: nav0, extra: extra0 } = commands(app);
+  const nav = keep(nav0), extra = keep(extra0);
+  const actionItems = (a) => keep(actionItemsAll(a)), recipeItems = (a) => keep(recipeItemsAll(a)), presetItems = (a) => keep(presetItemsAll(a));
   // Arabic: the same words the assistant understands ("حدد كل التكستات" → select · text) — every word must match
   if (/[\u0600-\u06FF]/.test(String(q || ''))) {
     const kws = require('./workflow').keywordsOf(q);
     if (!kws.length) return [];
-    const pool = [...actionItems(app), ...recipeItems(app), ...presetItems(app), ...app.services.registry.search('').map((t) => ({ kind: 'tool', id: t.id, name: t.name, desc: t.description, icon: t.icon, ws: t.category, run: () => app.openTool(t) })), ...nav];
+    const pool = [...actionItems(app), ...recipeItems(app), ...presetItems(app), ...keep(app.services.registry.search('').map((t) => ({ kind: 'tool', id: t.id, name: t.name, desc: t.description, icon: t.icon, ws: t.category, run: () => app.openTool(t) }))), ...nav];
     const hits = (x) => { const tx = `${x.name} ${x.desc}`.toLowerCase(); return kws.filter((k) => tx.includes(k)).length; };
     const nameHits = (x) => kws.filter((k) => x.name.toLowerCase().includes(k)).length;
     return pool.map((x, i) => ({ x, i, h: hits(x), n: nameHits(x) })).filter((o) => o.h === kws.length || o.n >= Math.min(2, kws.length))
       .sort((a, b) => b.n - a.n || (a.x.kind === 'action' ? -1 : 0) - (b.x.kind === 'action' ? -1 : 0) || a.i - b.i).map((o) => o.x).slice(0, 40);
   }
-  const tools = app.services.registry.search(q).map((t) => ({ kind: 'tool', id: t.id, name: t.name, desc: t.description, icon: t.icon, ws: t.category, run: () => app.openTool(t) }));
-  const recipes = app.services.recipes.list().filter((r) => !q || r.name.toLowerCase().includes(q.toLowerCase())).map((r) => ({ kind: 'recipe', id: r.id, name: r.name, desc: r.description || 'Saved tool', icon: 'tools', ws: 'saved', run: () => { app.go('tools'); app.toggleTool(r.id, true); } }));
+  const tools = keep(app.services.registry.search(q).map((t) => ({ kind: 'tool', id: t.id, tool: t.id, name: t.name, desc: t.description, icon: t.icon, ws: t.category, run: () => app.openTool(t) })));
+  const recipes = keep(app.services.recipes.list().filter((r) => !q || r.name.toLowerCase().includes(q.toLowerCase())).map((r) => ({ kind: 'recipe', id: r.id, name: r.name, desc: r.description || 'Saved tool', icon: 'tools', ws: 'saved', run: () => { app.go('tools'); app.toggleTool(r.id, true); } })));
   const ql = String(q || '').trim().toLowerCase();
   const match = (x) => !ql || `${x.name} ${x.desc}`.toLowerCase().includes(ql);
   if (!ql) return [...tools, ...recipes, ...extra, ...nav].slice(0, 40);
@@ -121,4 +142,4 @@ function open(app) {
   input.focus();
 }
 
-module.exports = { actionItems, open, results };
+module.exports = { actionItems: actionItemsAll, open, results, inScope };

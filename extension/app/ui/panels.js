@@ -23,7 +23,9 @@ const PANELS = {
   mograph: { label: 'MoGraph', tabs: [['layout', 'MoGraph', 'grid']] },
   design: { label: 'Design', skip: ['bg'], tabs: [['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Design', 'palette'], ['cc-deliver', 'Deliver', 'gTiktok']] },
   // v1.5 (the owner): Styles and Looks stay separate pages — each grows into kits for several design directions
-  look: { label: 'Look', tabs: [['cc-styles', 'Styles', 'sparkles'], ['cc-looks', 'Looks', 'glass'], ['zoom', 'Zoom', 'zoom'], ['compositing', 'Key & Colour', 'grade']] }
+  look: { label: 'Look', tabs: [['cc-styles', 'Styles', 'sparkles'], ['cc-looks', 'Looks', 'glass'], ['zoom', 'Zoom', 'zoom'], ['compositing', 'Key & Colour', 'grade']] },
+  // v1.12 (the owner): MOE Quick installs on its own and has a home — its pie, After Effects' shortcuts, its settings
+  quick: { label: 'Quick', tabs: [['quick-home', 'MOE Quick', 'pie']] }
 };
 /**
  * v1.4 (the owner: "design the main plugin's interface in the Control style"): the full MOE Motion AI panel in Control
@@ -38,7 +40,7 @@ const FULL_TAB_KEY = 'cc-tab';
 const fullTab = (app) => { let t = null; try { t = app.services.store.get(FULL_TAB_KEY, null); } catch (_) { t = null; } return FULL.tabs.some(([id]) => id === t) ? t : FULL.tabs[0][0]; };
 
 /** Full-panel views a tab may be that are not library sections (v1.6: the Number Counter composer). */
-const VIEWS = ['counter'];
+const VIEWS = ['counter', 'quick-home']; // v1.12: MOE Quick Home (the standalone Q pie's own page)
 
 /** Pages a plugin draws itself (not a full-panel view). */
 const OWN = ['entry'];

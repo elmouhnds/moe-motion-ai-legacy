@@ -62,7 +62,8 @@ for (const id of ['animate', 'look', 'quick']) {
     const m = fs.readFileSync(path.join(dir, 'CSXS/manifest.xml'), 'utf8');
     assert.ok(m.includes(`ExtensionBundleId="${X.bundle}"`));
     const menus = (m.match(/<Menu>[^<]+<\/Menu>/g) || []).map((x) => x.slice(6, -7));
-    assert.deepEqual(menus, [X.name], 'one menu item: this plugin');
+    // v1.12: MOE Quick has its home panel too (the pie window keeps the title the shortcut helpers look for)
+    assert.deepEqual(menus, id === 'quick' ? ['MOE Quick Home', 'MOE Quick'] : [X.name], 'its own menu items only');
     if (id === 'quick') { assert.ok(m.includes(`<Extension Id="${E.QUICK_WINDOW}">`)); assert.match(m, /<Type>Modeless<\/Type>/); } else assert.ok(!m.includes('quick.html'));
     assert.ok(!/motionai/.test(m), 'nothing of the full edition in its manifest');
     for (const page of m.match(/<MainPath>\.\/([^<]+)<\/MainPath>/g).map((x) => x.slice(12, -11))) assert.ok(fs.existsSync(path.join(dir, page)), page);
@@ -126,4 +127,22 @@ test('v1.2: the plugins have one look (Control) — Settings offers the style ch
   assert.match(src, /oneLook \? null : h\('div', \{ class: 'field', title: 'Control \(default since v1\.4\)/);
   const shell = fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8');
   assert.match(shell, /class: `app one-panel layout-control /, 'v1.2: a plugin is drawn in the Control style (the owner)');
+});
+
+test('v1.12: each plugin installer ships only its own pages and the previews its tiles play', () => {
+  const want = { animate: /^(quick|reveal)-/, mograph: null, look: /^interact-/, quick: null };
+  for (const id of Object.keys(want)) {
+    const dir = staged(id), X = E.PLUGINS[id];
+    const pages = fs.readdirSync(dir).filter((f) => /\.html$/.test(f)).sort();
+    assert.deepEqual(pages, X.windows.map(([, p]) => p).concat(X.quick ? ['quick.html'] : []).sort(), `${id}: pages`);
+    const prev = fs.readdirSync(path.join(dir, 'assets/previews')).filter((f) => f !== 'index.json');
+    assert.ok(want[id] ? prev.length && prev.every((f) => want[id].test(f)) : !prev.length, `${id}: previews`);
+    const idx = JSON.parse(fs.readFileSync(path.join(dir, 'assets/previews/index.json'), 'utf8'));
+    for (const k of Object.keys(idx)) assert.ok(fs.existsSync(path.join(dir, 'assets/previews', idx[k].file)), `${id}: ${k} is listed but not shipped`);
+    // the plugin's own tiles that have a bundled preview still find it
+    const SC = require('../extension/app/ui/scope');
+    const all = require('../extension/assets/previews/index.json');
+    for (const [k, e] of Object.entries(all)) if (want[id] && want[id].test(e.file)) assert.ok(idx[k], `${id}: ${k} missing`);
+    if (SC.TOOLS[id]) assert.ok(SC.TOOLS[id].length);
+  }
 });

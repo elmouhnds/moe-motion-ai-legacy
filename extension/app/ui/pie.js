@@ -61,16 +61,22 @@ function close() {
  * a menu command and run it, like FX Console (quickSearch.js). Nothing is forced: releasing in the centre (or on no
  * slice) keeps the pie open to type in, and ✕ / Esc / a click outside cancel without running anything.
  */
+const TAP = { min: 150, max: 700, def: 350 };
+const tapMs = (app) => { const v = Number(((app.services.settings.get().ui || {}).pie || {}).tapMs); return Number.isFinite(v) ? Math.max(TAP.min, Math.min(TAP.max, v)) : TAP.def; };
+
 function open(app, clientX, clientY, { hold = null, onClose = null, standalone = false, onShape = null } = {}) {
   close();
   const onGone = [];
   const QS = require('./quickSearch');
   const s = app.state.get();
-  const pieSet = app.services.settings.get().ui.pie || {};
-  const refs = actions.slotsFor(s.ctx, pieSet);
+  const plugin = require('./scope').pluginOf(app);
+  // v1.12: My pie belongs to MOE Quick (and the full panel); a plugin's pie is always its own smart set
+  const pieSet = plugin && plugin !== 'quick' ? { mode: 'smart' } : (app.services.settings.get().ui.pie || {});
+  const refs = plugin === 'quick' ? require('./quickPie').slotsFor(app, s.ctx, pieSet) : actions.slotsFor(s.ctx, pieSet, plugin);
   const slots = refs.map((r) => actions.resolve(r));
   const ready = slots.map((a) => (a ? a.ready(app) : { ok: false, hint: 'Empty slot' }));
-  const ctxName = pieSet.mode === 'mine' ? 'My pie' : actions.CONTEXT_LABEL[actions.profile(s.ctx)];
+  const qm = plugin === 'quick' ? require('./quickPie').modeOf(pieSet) : pieSet.mode;
+  const ctxName = qm === 'mine' ? 'My pie' : `${qm === 'ae' ? 'After Effects · ' : ''}${actions.CONTEXT_LABEL[actions.profile(s.ctx)]}`;
   const last = s.last;
   let hi = -2; // -2 = nothing yet, -1 = centre
   const opened = Date.now();
@@ -103,12 +109,14 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   const buttons = slots.map((a, i) => {
     const ang = (i * 45 - 90) * Math.PI / 180;
     const b = h('button', {
-      class: `pie-slot ${a ? '' : 'empty'} ${ready[i].ok ? '' : 'blocked'}`, role: 'menuitem',
-      title: a ? `${i + 1} · ${a.label}${ready[i].ok ? '' : ` — ${ready[i].hint}`}` : 'Empty slot (Settings › Pie menu)',
+      class: `pie-slot ${a ? '' : 'empty'} ${ready[i].ok ? '' : 'blocked'} ${a && a.kbd ? 'has-kbd' : ''}`, role: 'menuitem',
+      title: a ? `${i + 1} · ${a.label}${a.kbd ? ` · After Effects: ${a.kbd}` : ''}${ready[i].ok ? '' : ` — ${ready[i].hint}`}` : 'Empty slot (MOE Quick Home › My pie)',
       'aria-label': a ? `${a.label}${ready[i].ok ? '' : `, ${ready[i].hint}`}` : 'Empty slot',
       style: { left: `${(RS * Math.cos(ang)).toFixed(1)}px`, top: `${(RS * Math.sin(ang)).toFixed(1)}px` },
       onclick: () => choose(i)
-    }, a ? icon(a.icon || 'bolt') : icon('plus'), h('span', { class: 'pie-l' }, a ? a.label : '—'), h('span', { class: 'pie-n' }, String(i + 1)));
+    }, a ? icon(a.icon || 'bolt') : icon('plus'), h('span', { class: 'pie-l' }, a ? a.label : '—'), h('span', { class: 'pie-n' }, String(i + 1)),
+      // v1.12 MOE Quick: an After Effects command shows its own shortcut — the pie is also the cheat sheet
+      a && a.kbd ? h('span', { class: 'pie-kbd' }, a.kbd) : null);
     return b;
   });
 
@@ -149,7 +157,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     buttons.forEach((b, k) => b.classList.toggle('hot', k === i));
     if (i >= 0) { hl.setAttribute('d', sectorPath(i, HOLE, R + 34)); hl.style.display = ''; } else hl.style.display = 'none';
     const a = i >= 0 ? slots[i] : null;
-    centreCtx.textContent = a ? (ready[i].ok ? a.label : `${a.label} — ${ready[i].hint}`) : ctxName;
+    centreCtx.textContent = a ? (ready[i].ok ? `${a.label}${a.kbd ? ` · ${a.kbd}` : ''}` : `${a.label} — ${ready[i].hint}`) : ctxName;
   }
   highlight(-1);
 
@@ -184,7 +192,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   function choose(i) {
     const a = slots[i];
     close();
-    if (!a) { app.toast('Empty slot — fill it in Settings › Pie menu', 3000, 'info'); return; }
+    if (!a) { app.toast('Empty slot — fill it in MOE Quick Home › My pie', 3000, 'info'); return; }
     if (!ready[i].ok && !a.nav) { app.toast(`${a.label}: ${ready[i].hint}`, 4500, 'warn'); return; }
     a.run(app);
   }
@@ -203,7 +211,8 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   };
   const release = () => {
     // Marking-menu release: a slice under the pointer runs; anywhere else the pie STAYS open to type in (never forced)
-    if (!moved && Date.now() - opened < 350) { hold = null; input.focus({ preventScroll: true }); return; }
+    // v1.12: how short a press counts as a tap (the pie stays open) — MOE Quick Home › Tap / Hold
+    if (!moved && Date.now() - opened < tapMs(app)) { hold = null; input.focus({ preventScroll: true }); return; }
     if (hi >= 0) choose(hi); else { hold = null; highlight(-1); input.focus({ preventScroll: true }); }
   };
   const onUp = (e) => { if (hold === 'mouse' && e.button === 2) { e.preventDefault(); hold = null; release(); } };
@@ -264,4 +273,4 @@ const isOpen = () => !!current;
 /** Open, and nobody has pointed at a slice or typed in it yet — safe to redraw. */
 const untouched = () => !!current && !current.touched();
 
-module.exports = { open, close, isOpen, untouched, sliceAt, sectorPath, R, R_BARE, DEAD, HOLE };
+module.exports = { open, close, isOpen, untouched, sliceAt, sectorPath, R, R_BARE, DEAD, HOLE, TAP, tapMs };

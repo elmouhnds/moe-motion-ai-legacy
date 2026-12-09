@@ -2092,3 +2092,12 @@ html.moe-scrub-x, html.moe-scrub-x * { cursor: ew-resize !important; -webkit-use
 .op-tab.on { color: var(--text); background: var(--accent-soft); }
 .op-tab.foreign { color: var(--accent); }
 .op-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* v1.12 MOE Quick: an After Effects command shows its own shortcut under its name (the pie is the cheat sheet) */
+/* the shortcut shows on the slice where there is room (MOE Quick's own window, its Home); in the small in-panel pie
+   it shows in the centre while you point at the slice */
+.pie.standalone .pie-slot.has-kbd, .qh-slot.has-kbd { height: 64px; margin-top: -32px; gap: 2px; }
+.pie:not(.standalone) .pie-kbd { display: none; }
+.pie-kbd { padding: 1px 4px; border: 1px solid var(--line); border-radius: 4px; font: 600 10px/1.2 ui-monospace, Consolas, monospace; color: var(--text-3); white-space: nowrap; }
+.pie-slot.hot .pie-kbd { color: var(--text-2); border-color: var(--line-strong); }
+.pie.standalone .pie-slot.has-kbd, .qh-slot.has-kbd { width: 86px; margin-left: -43px; }
+.pie.standalone .pie-slot.has-kbd .pie-l, .qh-slot.has-kbd .pie-l { max-width: 84px; }

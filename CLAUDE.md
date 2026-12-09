@@ -137,6 +137,21 @@ Permanent rules for anyone (human or AI) working in this repository.
 - A read the user did not ask for (timer, hover, focus) is QUIET: `executor.readContext({ quiet: true })` → `context.get` answers `{ typing: true }` and reads nothing else while `Project.toolType` is a Type tool. A tool run never passes `quiet`. A `typing` answer never replaces the context, relinks or switches the client.
 - Only ONE MOE panel reads in the background for all open panels (`app/ui/ctxShare.js`: the `ctx-poll` claim, `shared-ctx` pick-up); the panel the user is at reads for itself. Never add another timer that calls the host — extend `ctxShare.tick` instead.
 
+## Plugin scope + MOE Quick (v1.12, docs/features/PLUGIN_SCOPE.md — the owner's rule)
+- A MOE plugin holds only its own job. `app/ui/scope.js` is the one table:
+  - each registered tool belongs to exactly ONE plugin (tested);
+  - views, Claude features and each plugin's smart pie come from it too.
+- Anything shown around a plugin's pages reads that table, never a second list: Search, the pie, History, About,
+  What's new, Diagnostics, Settings, library and Control pages, and links. A new tool goes into the plugin of its job.
+- A plugin never opens another plugin's page. `app.go` says where the page lives. The full panel (scope null) keeps
+  everything.
+- MOE Quick installs and works on its own:
+  - its panel is MOE Quick Home; the pie window keeps the title "MOE Quick" for the shortcut helpers.
+  - Its default pie is After Effects' own commands (`quickPie.js`), run only through `quick.runCommand` by NAME, and
+    only names the catalogue asks for.
+  - The shortcuts shown are After Effects' published defaults; say so.
+- A plugin installer ships only its own pages and previews (`edition.trim`).
+
 ## Remove / Freeze Effector (v0.90, docs/features/EFFECTOR_REMOVE_FREEZE.md)
 - One verb per tool: Remove (unlink + delete the null, `recovery: 'undo'`), Freeze (keys off, the playhead's values stay, restorable), Bake (the items become keys — `rig.bake`, never a second copy). They act on the selected `MOE Effector N` null, never on the grid.
 - Read every value before the first write (Freeze reads all, then removes keys, then sets values).

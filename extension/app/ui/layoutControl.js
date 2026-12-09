@@ -83,18 +83,19 @@ const loadMix = (app, mix) => app.state.set({ cc: ccOf({ cc: mix.cc }) });
 const removeMix = (app, id) => app.services.store.set(MIX_KEY, mixesOf(app).filter((m) => m.id !== id));
 
 /** Which squares this selection gets (pure). */
-function modulesFor(kind) {
+function modulesFor(kind, o = {}) {
   if (kind === 'none') return [];
   if (kind === 'keys') return ['control', 'loop', 'wiggle'];
   const m = ['move', 'wiggle'];
-  if (kind === 'text') m.push('type');
+  // v1.12: MOE Animate has the Typewriter on its Text tab — one place per tool (o.noType)
+  if (kind === 'text' && !o.noType) m.push('type');
   m.push('beats');
   return m;
 }
 
 /** The runs the Mix will make, in order (pure, tested): motion first, then what rides on it. */
-function plan(cc, kind, nLayers) {
-  const mods = modulesFor(kind);
+function plan(cc, kind, nLayers, o = {}) {
+  const mods = modulesFor(kind, o);
   const runs = [];
   const m = cc.move;
   if (mods.includes('move') && m.on) {
@@ -128,7 +129,7 @@ const readyOf = (app, run) => lib().readiness(app, { id: `cc-${run.id}`, label: 
 async function applyMix(app) {
   const s = app.state.get();
   const kind = A.profile(s.ctx);
-  const runs = plan(ccOf(s), kind, ((s.ctx && s.ctx.layers) || []).length);
+  const runs = plan(ccOf(s), kind, ((s.ctx && s.ctx.layers) || []).length, mixOpts(app));
   if (!runs.length || s.running) return null;
   const done = [];
   // v0.75: the whole Mix is ONE After Effects undo group — one Ctrl+Z takes it all back (each run keeps its History entry)
@@ -289,10 +290,13 @@ function controlCard(app, s, kind, mode) {
     open ? ctl : null);
 }
 
+/** v1.12: what the plugin leaves out of the Mix (app/ui/scope.js) — MOE Animate's Typewriter is on its Text tab. */
+function mixOpts(app) { return { noType: require('./scope').pluginOf(app) === 'animate' }; }
+
 function squares(app, s, kind) {
   const cc = ccOf(s);
   const n = ((s.ctx && s.ctx.layers) || []).length;
-  const mods = modulesFor(kind);
+  const mods = modulesFor(kind, mixOpts(app));
   const move = [], add = [];
   if (!mods.length) return { empty: h('div', { class: 'cc-empty', 'data-key': 'cc-empty' }, icon('cursor', 'lg'), h('b', {}, s.ctx && s.ctx.comp ? 'Select a layer' : 'Open a composition'), h('span', {}, 'The squares follow what you select: motion for layers, ease and loops for keys, a typewriter for text.')), move, add };
   if (mods.includes('move')) {
@@ -347,7 +351,7 @@ function myMixes(app, s, kind) {
 /** The Mix bar: what will happen, said by the tools' own cards, and the one Apply. */
 function mixBar(app, s, kind) {
   const cc = ccOf(s);
-  const runs = plan(cc, kind, ((s.ctx && s.ctx.layers) || []).length);
+  const runs = plan(cc, kind, ((s.ctx && s.ctx.layers) || []).length, mixOpts(app));
   if (!runs.length) {
     return h('div', { class: 'cc-mix empty', 'data-key': 'cc-mix' }, h('span', { class: 'cc-mix-dot', 'aria-hidden': 'true' }),
       h('span', { class: 'cc-mix-t' }, kind === 'none' ? 'Select layers to get the squares' : 'Tap squares to mix · double-click runs one'));

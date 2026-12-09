@@ -1,5 +1,27 @@
 # Test Report
 
+## 1.12.0 (2026-12-09) — plugin scope + MOE Quick on its own (branch editions/panels)
+
+- Mock: `npm run check` 775 / 775 pass.
+  - `tests/plugins.scope.test.js` (10):
+    - every tool in one plugin;
+    - every plugin pie ref resolves to its own tool;
+    - Quick's After Effects commands are all names the catalogue asks for, with valid shortcuts and eight distinct
+      per selection;
+    - library pages, Control pages and Search inside each plugin carry no other plugin's tool or page;
+    - Settings, About and History per plugin;
+    - Quick Home's stage, slot card, My pie, key caps and Tap dial;
+    - the Quick manifest.
+  - `tests/edition.test.js`: each installer keeps only its own pages and previews.
+- UI (browser, dev preview):
+  - every plugin probed (Settings sections, Search, pie, About, Diagnostics), 0 page errors;
+  - Quick Home at 340 px for Keys / Layers / Nothing, and the in-panel pie, judged on screenshots;
+  - the built web preview opens each plugin by its link (#p-animate … #p-quick), 0 errors.
+- After Effects: NOT run yet. Not yet confirmed there:
+  - that each After Effects command name is found by `findMenuCommandId` (a name it does not know is refused with
+    its name, never guessed);
+  - the MOE Quick Home panel and the shortcut held by it when installed alone.
+
 ## 1.11.1 (2026-12-09) — background reads stay out of text editing (branch editions/panels)
 
 - Mock: `npm run check` 761 / 761 pass — `tests/ctxshare.test.js` (4): a quiet `context.get` with the Horizontal or

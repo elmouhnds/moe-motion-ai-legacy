@@ -2,6 +2,28 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.12.0] — 2026-12-09 — each plugin holds only its own job; MOE Quick on its own
+
+The owner: "every separate plugin has things that have nothing to do with what it holds" and "a separate Q pie that
+installs on its own, whose defaults are After Effects' own shortcuts". (docs/features/PLUGIN_SCOPE.md)
+- **One table, `app/ui/scope.js`**: every tool belongs to one plugin. A plugin's Search, pie, History, About,
+  What's new, Diagnostics, Settings, library pages and Control pages show only its own tools and pages; a link to
+  another plugin's page says where that page is.
+- **Settings per plugin**: Updates with the plugin's name, Theme · Accent · Motion, Hold Q / Right hold, its own
+  presets, and Claude only where the plugin has a Claude feature (Animate, Design, Look). No Permissions,
+  Performance or Bento options.
+- **Moves**: Proximity and Bake → MoGraph › More; guides and safe zones → Design only; the Click → Look only;
+  Typewriter → Animate › Text only; no Style Kits or MoGraph links in Design; Apply Effect / Preset are MOE Quick's.
+  The 3D Carousel and the live grid controls can be found in MoGraph › More again.
+- **Each plugin's own pie**: Look's pie is styles, glass and zoom; MoGraph's is grids, clones and effectors; and so
+  on.
+- **MOE Quick Home** (new panel): the real pie for the selection you pick, After Effects' own commands by default,
+  each slice with its After Effects shortcut (Easy Ease F9, Pre-compose Ctrl+Shift+C…). Modes: After Effects ·
+  MOE · My pie. Click a slice to see it and run it, or to change it. It also holds the shortcut as key caps, Own
+  window / In the panel, Bare · Hold Q · Right hold, and the Tap dial. MOE Quick now works installed on its own.
+- **Installers** ship only their own pages and previews: MoGraph, Design and Look are 2.7 MB lighter.
+- NOT run in After Effects yet.
+
 ## [1.11.1] — 2026-12-09 — the panels stay out of your text editing
 
 The owner: with a MOE plugin open, a word selected inside a text layer was deselected by itself, a font change was

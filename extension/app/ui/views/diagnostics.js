@@ -7,11 +7,17 @@ const TT = require('../../../features/selftest/tileRunner');
 /* ---------- v0.98.2 Tile Test (docs/features/TILE_TEST.md) — every tile, inside After Effects ---------- */
 const tt = { step: 'idle', section: 'all', progress: null, report: null, stop: false, filter: 'fail' };
 const TT_KEY = 'tiletest-last';
+/** v1.12 (app/ui/scope.js): a MOE plugin tests and renders only its own tiles. */
+function ownTiles(app, tiles) {
+  const SC = require('../scope'), P = SC.pluginOf(app);
+  return P ? tiles.filter((t) => SC.hasTool(P, t.tool)) : tiles;
+}
+
 async function runTileTest(app) {
   const { SECTIONS } = require('../studio/sections');
   tt.step = 'running'; tt.stop = false; tt.report = null; tt.progress = { i: 0, total: 0, label: 'Starting' }; app.scheduleRender();
   try {
-    tt.report = await TT.runTiles(app.services, TT.libraryTiles(SECTIONS, tt.section === 'all' ? null : tt.section), { shouldStop: () => tt.stop, onProgress: (i, total, label) => { tt.progress = { i, total, label }; app.scheduleRender(); } });
+    tt.report = await TT.runTiles(app.services, ownTiles(app, TT.libraryTiles(SECTIONS, tt.section === 'all' ? null : tt.section)), { shouldStop: () => tt.stop, onProgress: (i, total, label) => { tt.progress = { i, total, label }; app.scheduleRender(); } });
     // v0.99.3 (side session: an 18-tile run replaced the full 353-tile report): the last run, plus the last FULL run
     // and the last run of each section in their own documents — a partial run never replaces a full one
     try {
@@ -130,7 +136,7 @@ function libraryTiles(id) {
 async function runRender(app, force) {
   rp.step = 'running'; rp.stop = false; rp.report = null; rp.progress = { i: 0, total: 0, label: 'Starting' }; app.scheduleRender();
   try {
-    rp.report = await PR.renderTiles(app.services, libraryTiles(rp.section), { force, shouldStop: () => rp.stop, onProgress: (i, total, label) => { rp.progress = { i, total, label }; app.scheduleRender(); } });
+    rp.report = await PR.renderTiles(app.services, ownTiles(app, libraryTiles(rp.section)), { force, shouldStop: () => rp.stop, onProgress: (i, total, label) => { rp.progress = { i, total, label }; app.scheduleRender(); } });
   } catch (e) { rp.report = { error: String(e.message || e), rendered: [], failed: [], skipped: [] }; }
   rp.step = 'done'; rp.progress = null;
   try { await app.refreshContext(true); } catch (_) { /* re-reads on its own */ }
@@ -193,27 +199,30 @@ function render(app) {
   const sess = app.services.cost.session();
   const month = app.services.cost.month();
   const logs = app.services.logger.entries().filter((e) => e.level !== 'debug').slice(-60).reverse();
+  // v1.12: a MOE plugin shows its own name, tools and tiles; the Claude Test Bridge (one port, one panel) and the
+  // Self-Test stay in the full panel; AI usage only where the plugin has a Claude feature
+  const SC = require('../scope'), P = SC.pluginOf(app);
   return h('div', { class: 'view' },
     h('div', { class: 'section-h' }, 'After Effects'),
     s.hostError ? h('div', { class: 'notice err' }, s.hostError) : null,
     kv([['Version', hi.appVersion], ['Build', hi.buildName || hi.buildNumber], ['Language', hi.language], ['OS', hi.os], ['ExtendScript', hi.engineVersion], ['Host module', hi.hostModuleVersion], ['Expression engine', s.ctx && s.ctx.expressionEngine]]),
     h('div', { class: 'actions pad' }, h('button', { class: 'btn', onclick: () => app.reconnect() }, icon('refresh', 'sm'), 'Reconnect'), h('button', { class: 'btn ghost', onclick: () => app.copy(report(app)) }, icon('copy', 'sm'), 'Copy report')),
-    h('div', { class: 'section-h' }, 'Claude Test Bridge'),
-    bridgeCard(app),
+    P ? null : h('div', { class: 'section-h' }, 'Claude Test Bridge'),
+    P ? null : bridgeCard(app),
     h('div', { class: 'section-h' }, 'Test every tile in After Effects'),
     tileTestCard(app),
-    h('div', { class: 'section-h' }, 'Check in After Effects'),
-    selfTestCard(app),
+    P ? null : h('div', { class: 'section-h' }, 'Check in After Effects'),
+    P ? null : selfTestCard(app),
     h('div', { class: 'section-h' }, 'Rendered previews'),
     renderCard(app),
-    h('div', { class: 'section-h' }, 'MOE Motion AI'),
-    kv([['Version', app.services.version], ['Runtime', `${app.services.platform.kind} · Node ${app.services.platform.info.node}`], ['Tools', app.services.registry.list().length], ['Data folder', app.services.store.dataDir]]),
+    h('div', { class: 'section-h' }, P ? SC.NAMES[P] : 'MOE Motion AI'),
+    kv([['Version', app.services.version], ['Runtime', `${app.services.platform.kind} · Node ${app.services.platform.info.node}`], ['Tools', SC.filterTools(P, app.services.registry.list()).length], ['Data folder', app.services.store.dataDir]]),
     h('div', { class: 'section-h' }, 'Panel performance'),
     kv([['Renders', `${app.stats.renders} (${(app.stats.renders / Math.max(1, performance.now() / 60000)).toFixed(1)}/min)`], ['Deferred during clicks', app.stats.deferred],
       ['Selection reads', `${app.stats.ctxReads} · last ${app.stats.ctxMs} ms`], ['Motion', document.documentElement.getAttribute('data-motion')]]),
     h('div', { class: 'why pad' }, 'If the panel ever flickers or ignores clicks: Copy report and send it — these numbers show why.'),
-    h('div', { class: 'section-h' }, 'AI usage'),
-    kv([['This session', `${sess.calls} calls · $${sess.usd.toFixed(4)}`], ['Tokens', `${sess.inputTokens} in · ${sess.outputTokens} out · ${sess.cacheReadTokens} cached`], ['This month', `${month.calls} calls · $${(month.usd || 0).toFixed(4)}`]]),
+    SC.hasAI(P) ? h('div', { class: 'section-h' }, 'AI usage') : null,
+    SC.hasAI(P) ? kv([['This session', `${sess.calls} calls · $${sess.usd.toFixed(4)}`], ['Tokens', `${sess.inputTokens} in · ${sess.outputTokens} out · ${sess.cacheReadTokens} cached`], ['This month', `${month.calls} calls · $${(month.usd || 0).toFixed(4)}`]]) : null,
     h('div', { class: 'section-h' }, 'Log'),
     h('div', { class: 'log' }, logs.length ? logs.map((e) => h('div', { class: e.level }, `${e.t.slice(11, 19)} ${e.level.padEnd(5)} ${e.area}: ${e.message}`)) : 'No entries'));
 }

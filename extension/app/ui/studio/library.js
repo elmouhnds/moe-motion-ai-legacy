@@ -219,12 +219,30 @@ function groupTiles(section, tiles, ctx) {
   return gs.sort((a, b) => (b.fits - a.fits) || (a.i - b.i));
 }
 
+/**
+ * v1.12 (app/ui/scope.js — the owner: "every plugin holds things that have nothing to do with it"): inside a MOE
+ * plugin a library page shows only that plugin's tiles and tools, only the modes that still have tiles, and no link to
+ * a page of another plugin. The full panel gets the section unchanged.
+ */
+function scoped(app, section) {
+  const S = require('../scope');
+  const P = S.pluginOf(app);
+  if (!P || P === 'quick') return section;
+  const tiles = section.tiles.filter((t) => S.hasTool(P, t.tool));
+  if (!tiles.length) return section;
+  const tools = (t) => S.hasTool(P, t.id) && (section.tools ? section.tools(t) : tiles.some((x) => x.tool === t.id));
+  const modes = section.modes ? section.modes.filter(([m]) => tiles.some((t) => (t.tags || []).includes(m))) : null;
+  const elsewhere = (section.elsewhere || []).filter(([id]) => S.opens(P, id));
+  return Object.assign({}, section, { tiles, tools, modes: modes && modes.length ? modes : null, elsewhere, filters: section.filters });
+}
+
 function render(app, section) {
   RENDERED.sync(app.services);
   // v0.68 (LOOK_AND_FEEL.md): a section can be one instrument instead of tiles + Inspector
   if (section.composer === 'background') return require('./bgComposer').render(app, section);
   // v1.10 (docs/features/MOGRAPH_INSTRUMENT.md): Control's MoGraph page is an instrument; More keeps the rest of the tiles
   if (section.id === 'layout' && !section.moreOf && (require('../layouts').layoutOf(app) === 'control' || (app.env && app.env.mode === 'panel'))) return require('./mographComposer').render(app, section);
+  section = scoped(app, section);
   const s = app.state.get();
   const st = stateOf(app, section);
   const tools = app.services.registry.list().filter((t) => !(t.ui && t.ui.hidden) && (section.tools ? section.tools(t) : section.tiles.some((x) => x.tool === t.id)));
@@ -312,7 +330,7 @@ function render(app, section) {
   return h('div', { class: 'view studio-sec' }, tabs,
     filterRow(app, section, all, st, mine),
     // v0.19: a selected MOE Grid shows its live controls above the library (Layout section)
-    section.id === 'layout' ? require('../gridPanel').render(app) : null,
+    (section.id === 'layout' || section.moreOf === 'layout') ? require('../gridPanel').render(app) : null,
     h('div', { class: `st-body ${wideIns ? 'wide' : ''}` }, h('div', { class: 'st-main' }, grid, hint), wideIns ? inspector : null),
     actionBar(app, section, tile, tool));
 }
@@ -384,4 +402,4 @@ function actionBar(app, section, tile, tool) {
       running ? h('span', { class: 'spin' }) : icon('play', 'sm'), (tool.ui && tool.ui.primaryLabel) || 'Apply'));
 }
 
-module.exports = { saveAsClient, fitCols, filterRow, HINT_KEY, render, stateOf, setSt, fill, applyNow, readiness, userTiles, actionBar, thumbEl, tileThumb };
+module.exports = { scoped, saveAsClient, fitCols, filterRow, HINT_KEY, render, stateOf, setSt, fill, applyNow, readiness, userTiles, actionBar, thumbEl, tileThumb };

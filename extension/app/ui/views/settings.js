@@ -28,6 +28,10 @@ function render(app) {
   const presets = app.services.presets.list();
 
   const oneLook = !!(app.env && (app.env.mode === 'panel' || app.env.mode === 'kit'));
+  // v1.12 (app/ui/scope.js — the owner: "each plugin's settings: what belongs there, what is extra"): a MOE plugin
+  // shows only what it uses — its updates, its look, its presets, a Claude key only where it has a Claude feature
+  const SC = require('../scope'), P = SC.pluginOf(app);
+  if (P) return pluginSettings(app, st, P, SC, keyInput, key);
   return h('div', { class: 'view' },
     updatesSection(app, st),
     h('div', { class: 'section-h' }, 'Appearance'),
@@ -88,6 +92,54 @@ function render(app) {
       h('button', { class: 'btn ghost', onclick: () => app.state.set({ modal: 'about' }) }, icon('info', 'sm'), 'About'),
       h('button', { class: 'btn ghost', onclick: () => app.state.set({ modal: 'whatsnew' }) }, icon('gift', 'sm'), "What's new")));
 }
+/** v1.12: a MOE plugin's Settings — Updates · Appearance · its pie gestures · its presets · Claude (only where used) · Data. */
+function pluginSettings(app, st, P, SC, keyInput, key) {
+  const upd = (patch) => { app.services.settings.update(patch); app.render(); };
+  const updUi = (patch) => { app.services.settings.update({ ui: patch }); app.applyAppearance(); app.render(); };
+  const pie = Object.assign({ holdQ: true, rightHold: true }, st.ui.pie);
+  const setPie = (patch) => upd({ ui: { pie: Object.assign({}, pie, patch) } });
+  const mine = app.services.presets.list().filter((x) => SC.hasTool(P, x.toolId || x.tool));
+  return h('div', { class: 'view' },
+    updatesSection(app, st),
+    h('div', { class: 'section-h' }, 'Appearance'),
+    h('div', { class: 'set-group' },
+      h('div', { class: 'field' }, h('label', {}, 'Theme'), seg(theme.THEMES, st.ui.theme || 'auto', (v) => updUi({ theme: v }))),
+      h('div', { class: 'field' }, h('label', {}, 'Accent'), h('div', { class: 'accent-row', role: 'radiogroup', 'aria-label': 'Accent colour' },
+        theme.ACCENTS.map(([id, label, hex]) => h('button', { class: `accent-sw ${(st.ui.accent || 'moe') === id ? 'on' : ''}`, role: 'radio', 'aria-checked': String((st.ui.accent || 'moe') === id), title: label, 'aria-label': label, style: { background: hex }, onclick: () => updUi({ accent: id }) })))),
+      h('div', { class: 'field', title: 'Previews play under the mouse (Calm), always (Full) or not at all (Off)' }, h('label', {}, 'Motion'), seg([['calm', 'Calm'], ['full', 'Full'], ['reduced', 'Off']], st.ui.motion || 'calm', (v) => updUi({ motion: v })))),
+    P === 'quick' ? null : [
+      h('div', { class: 'section-h' }, 'Pie'),
+      h('div', { class: 'set-group' },
+        h('div', { class: 'field', title: 'Hold Q over this plugin, point toward a slice, release' }, h('label', {}, 'Hold Q'), h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(pie.holdQ !== false), 'aria-label': 'Open the pie with the Q key', onclick: () => setPie({ holdQ: pie.holdQ === false }) })),
+        h('div', { class: 'field', title: 'Hold the right mouse button over this plugin' }, h('label', {}, 'Right hold'), h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(pie.rightHold !== false), 'aria-label': 'Open the pie by holding the right mouse button', onclick: () => setPie({ rightHold: pie.rightHold === false }) })),
+        h('div', { class: 'why' }, `The pie here holds ${SC.NAMES[P]}'s own tools for what you selected. Its shortcut anywhere in After Effects, My pie and After Effects' own commands are in MOE Quick Home.`))],
+    P === 'quick' ? null : [
+      h('div', { class: 'section-h' }, 'My Presets'),
+      h('div', { class: 'set-group' },
+        h('div', { class: 'why' }, `${mine.length} preset${mine.length === 1 ? '' : 's'} of ${SC.NAMES[P]} saved. Packs are plain JSON (format "moe-presets") — share them with your team.`),
+        h('div', { class: 'actions', style: { marginTop: '6px' } },
+          h('button', { class: 'btn', disabled: !mine.length, onclick: () => app.exportPresets() }, icon('download', 'sm'), 'Export pack'),
+          h('button', { class: 'btn', onclick: () => app.importPresets() }, icon('import', 'sm'), 'Import pack')))],
+    SC.hasAI(P) ? [
+      h('div', { class: 'section-h' }, 'Claude'),
+      h('div', { class: 'set-group' },
+        h('div', { class: 'why', style: { marginBottom: '6px' } }, `Used here by: ${SC.AI[P].map((id) => (app.services.registry.get(id) || { name: id }).name).join(' · ')}. Everything else works with no key.`),
+        h('div', { class: 'field' }, h('label', {}, 'AI features'), h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(st.ai.enabled), onclick: () => upd({ ai: { enabled: !st.ai.enabled } }) })),
+        h('div', { class: 'field' }, h('label', {}, 'API key'), keyInput),
+        h('div', { class: 'field' }, h('label', {}, ''), h('div', { class: 'actions', style: { marginTop: 0 } },
+          h('button', { class: 'btn', onclick: () => app.saveKey(keyInput.value) }, 'Save key'),
+          key.stored ? h('button', { class: 'btn ghost danger', onclick: () => app.clearKey() }, 'Remove') : null,
+          h('span', { class: 'why' }, key.stored ? (key.protection === 'dpapi' ? 'Encrypted with Windows DPAPI' : `Stored (${key.protection}) — not encrypted`) : 'Not set'))),
+        h('div', { class: 'field' }, h('label', {}, 'Monthly budget'), h('div', { class: 'slider-row' },
+          h('input', { class: 'num', type: 'number', min: 0, step: 1, value: st.ai.monthlyBudgetUSD, onchange: (e) => upd({ ai: { monthlyBudgetUSD: Math.max(0, Number(e.target.value) || 0) } }) }),
+          h('span', { class: 'why' }, `USD · 0 = no limit · used this month $${app.services.cost.month().usd.toFixed(3)}`))))] : null,
+    h('div', { class: 'section-h' }, 'Data'),
+    h('dl', { class: 'kv' }, h('dt', {}, 'Folder'), h('dd', {}, app.services.store.dataDir)),
+    h('div', { class: 'actions pad' }, h('button', { class: 'btn', onclick: () => app.go('diagnostics') }, 'Diagnostics'),
+      h('button', { class: 'btn ghost', onclick: () => app.state.set({ modal: 'about' }) }, icon('info', 'sm'), 'About'),
+      h('button', { class: 'btn ghost', onclick: () => app.state.set({ modal: 'whatsnew' }) }, icon('gift', 'sm'), "What's new")));
+}
+
 /* ---------- Pie menu (v0.8) ---------- */
 const SLOT_NAMES = ['1 · N', '2 · NE', '3 · E', '4 · SE', '5 · S', '6 · SW', '7 · W', '8 · NW'];
 function pieSection(app, st) {
@@ -167,7 +219,7 @@ function updatesSection(app, st) {
   return h('div', {},
     h('div', { class: 'section-h' }, 'Updates'),
     h('div', { class: 'set-group' },
-      h('div', { class: 'field' }, h('label', {}, 'Installed'), h('div', { class: 'upd-installed' }, h('b', {}, `MOE Motion AI ${app.services.version}`), h('span', { class: 'why' }, kindLabel))),
+      h('div', { class: 'field' }, h('label', {}, 'Installed'), h('div', { class: 'upd-installed' }, h('b', {}, `${(() => { const SC = require('../scope'), P = SC.pluginOf(app); return P ? SC.NAMES[P] : 'MOE Motion AI'; })()} ${app.services.version}`), h('span', { class: 'why' }, kindLabel))),
       kindNote ? h('div', { class: 'why' }, kindNote) : null,
       h('div', { class: 'field' }, h('label', {}, 'Update feed'), feed),
       h('div', { class: 'field' }, h('label', {}, 'Check on start'), h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(up.autoCheck !== false), onclick: () => { app.services.settings.update({ updates: { autoCheck: up.autoCheck === false } }); app.render(); } }),

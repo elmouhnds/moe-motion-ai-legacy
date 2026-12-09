@@ -2,7 +2,9 @@
 const { h, icon, relTime } = require('../dom');
 
 function render(app) {
-  const items = app.services.executor.history(150);
+  // v1.12 (app/ui/scope.js): a MOE plugin lists the runs of its own tools
+  const SC = require('../scope'), P = SC.pluginOf(app);
+  const items = SC.filterTools(P, app.services.executor.history(150), (e) => e.toolId || e.tool);
   if (!items.length) return h('div', { class: 'view' }, h('div', { class: 'empty' }, h('b', {}, 'Nothing yet'), h('br'), 'Every change MOE makes is listed here, with one-click restore.'));
   return h('div', { class: 'view' },
     h('div', { class: 'section-h' }, 'Recent'),

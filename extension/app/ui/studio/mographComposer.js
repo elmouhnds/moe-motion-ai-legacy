@@ -320,15 +320,24 @@ function render(app, sec) {
 }
 
 /** More: the section's other tiles (Guides, Cells, Colours, Trails, Tracers, Text, Points, Sliders) — the library as it was. */
-function moreSection(sec) {
-  const tiles = sec.tiles.filter((t) => !COVERED.has(t.id));
-  const modes = [['Clone', 'Clone', 'Colours, text, points, trails, tracers, Grid Sliders'], ['Effectors', 'Effectors', 'Image fields, More Sliders'], ['Guides', 'Guides', 'Guides and safe areas on the comp'], ['Cells', 'Cells', 'Fit layers into split-screen cells']]
+function moreSection(sec, plugin) {
+  let tiles = sec.tiles.filter((t) => !COVERED.has(t.id));
+  let tools = sec.tools || null;
+  /* v1.12 (the owner approved): in MOE MoGraph, Proximity (layers that react to a moving point) and Bake (a rig
+     becomes keys) live here — they are rigs on many layers, MoGraph's job. Their tiles are the Motion library's own. */
+  if (plugin === 'mograph') {
+    const prox = require('./sections').byId('animate').tiles.filter((t) => /^proximity\./.test(t.tool));
+    tiles = tiles.concat(prox);
+    const base = tools;
+    tools = (t) => (base ? base(t) : false) || /^proximity\./.test(t.id) || t.id === 'rig.bake';
+  }
+  const modes = [['Clone', 'Clone', 'Colours, text, points, trails, tracers, Grid Sliders'], ['Effectors', 'Effectors', 'Image fields, More Sliders'], ['3D', 'Carousel', 'A 3D carousel of the selected layers'], ['Proximity', 'Proximity', 'Layers react to a moving point'], ['Guides', 'Guides', 'Guides and safe areas on the comp'], ['Cells', 'Cells', 'Fit layers into split-screen cells']]
     .filter(([m]) => tiles.some((t) => t.tags.includes(m)));
-  return Object.assign({}, sec, { id: 'layout-more', moreOf: 'layout', tiles, modes });
+  return Object.assign({}, sec, { id: 'layout-more', moreOf: 'layout', tiles, modes, tools });
 }
 function renderMore(app, sec, st) {
   const lib = require('./library');
-  return h('div', { class: 'view mg mg-more', 'data-key': 'mg-more' }, h('div', { class: 'mg-more-top', 'data-key': 'mg-more-top' }, modeSeg(app, st)), lib.render(app, moreSection(sec)));
+  return h('div', { class: 'view mg mg-more', 'data-key': 'mg-more' }, h('div', { class: 'mg-more-top', 'data-key': 'mg-more-top' }, modeSeg(app, st)), lib.render(app, moreSection(sec, require('../scope').pluginOf(app))));
 }
 
 function bar(app, s, st, r) {

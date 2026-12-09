@@ -96,7 +96,7 @@ body { margin: 0; background: var(--pv-bg); color: var(--pv-text); font: 13px/1.
     <div class="pv-ctl"><label for="pv-w">Panel</label><div class="pv-seg" id="pv-w" role="group" aria-label="Panel width">
       <button data-w="280" data-mode="kit" title="The Motion Kit as its own slim panel (Window › Extensions › MOE Motion Kit)">Kit panel</button><button data-w="340">Narrow</button><button data-w="420">Docked</button><button data-w="640">Wide</button><button data-w="920">Full</button></div></div>
     <div class="pv-ctl"><label for="pv-plug">Plugin</label><div class="pv-seg" id="pv-plug" role="group" aria-label="Which plugin">
-      <button data-plug="" title="MOE Motion AI — the main plugin (every tool; Control is its default style)">Main</button><button data-plug="animate" title="MOE Animate — Entry · Text · Counter · Motion · Presets · Expressions">Animate</button><button data-plug="mograph" title="MOE MoGraph — Layout &amp; Grid">MoGraph</button><button data-plug="design" title="MOE Design — animated Backgrounds · Design · Deliver">Design</button><button data-plug="look" title="MOE Look — Styles · Looks · Zoom · Key &amp; Colour">Look</button></div></div>
+      <button data-plug="" title="MOE Motion AI — the main plugin (every tool; Control is its default style)">Main</button><button data-plug="animate" title="MOE Animate — Entry · Text · Counter · Motion · Presets · Expressions">Animate</button><button data-plug="mograph" title="MOE MoGraph — Layout &amp; Grid">MoGraph</button><button data-plug="design" title="MOE Design — animated Backgrounds · Design · Deliver">Design</button><button data-plug="look" title="MOE Look — Styles · Looks · Zoom · Key &amp; Colour">Look</button><button data-plug="quick" title="MOE Quick — its own home: the pie with After Effects’ commands and shortcuts, its settings">Quick</button></div></div>
     <div class="pv-ctl pv-layout"><label for="pv-layout">Layout</label><div class="pv-seg" id="pv-layout" role="group" aria-label="Panel style">
       <button data-layout="bento" title="Default — one page by how often you use things: NOW, Power tools, stages">Bento</button><button data-layout="glass" title="Frosted glass, the five stages as spaces, Now card, floating bottom bar">Glass</button><button data-layout="moe" title="AE-named tabs and twirl-down groups, with every shortcut in a sidebar">MOE</button><button data-layout="control" title="New in 0.70 — a Control Center for motion: squares that are the tools, the Mix, one Apply">Control</button></div></div>
     <div class="pv-ctl"><label for="pv-scene">Comp</label><div class="pv-seg" id="pv-scene" role="group" aria-label="Sample composition">
@@ -127,6 +127,7 @@ body { margin: 0; background: var(--pv-bg); color: var(--pv-text); font: 13px/1.
         <li><b>MoGraph</b> (Plugin › MoGraph) is an instrument: Arrange · Clone · Effect on the stage; drag the <b>ringed item</b> to space the grid, the <b>middle row</b> for honeycomb, the <b>ring rim</b> for the arc; <b>Alt-click</b> a layout to morph; in Effect drag the <b>falloff rings</b>, turn on <b>⇄ Invert</b> / Spring.</li>
         <li><b>Look</b> (Plugin › Look): <b>Looks</b> switches Thick · Flat on the stage, the tint and the parts under it; <b>Styles</b>: drag the card up / down to set the shadow or glow.</li>
         <li>Try <i>Plugin</i> above: each separate plugin opens on its own job. <b>Design</b> opens on the animated <b>Backgrounds</b>, built like Entry: drag the <b>angle dial</b> on the stage, pick a motion in the column beside it, the style and colour motion under it, the dials on the right.</li></ol></div>
+        <li><b>Quick</b> (Plugin › Quick) is MOE Quick’s own home: the real pie for what you select — <b>After Effects’ own commands</b>, each slice with its shortcut (Easy Ease <kbd>F9</kbd>, Pre-compose <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>); pick <i>Keys · Layer · Text · Nothing</i> under it, click a slice, <i>Make it mine</i> to edit; the shortcut as key caps and the <b>Tap</b> dial. Hold <kbd>Q</kbd> over the panel to open the pie. Each plugin now has only its own Search, pie, History and Settings.</li>
     </aside>
   </div>
 </div>
@@ -172,6 +173,9 @@ window.__PREVIEW_IMG = ${previewImgs};
   function save() { try { sessionStorage.setItem(KEY, JSON.stringify(opts)); } catch (e) { /* ignore */ } }
   var h0 = (location.hash || '').slice(1);
   if (HASH[h0]) opts.layout = HASH[h0];
+  // v1.12: #p-animate · #p-mograph · #p-design · #p-look · #p-quick open one plugin on its own (#p-main: the full panel)
+  var PLUGS = { 'p-main': '', 'p-animate': 'animate', 'p-mograph': 'mograph', 'p-design': 'design', 'p-look': 'look', 'p-quick': 'quick' };
+  if (Object.prototype.hasOwnProperty.call(PLUGS, h0)) { opts.plug = PLUGS[h0]; opts.mode = 'main'; save(); }
   if (['bento', 'glass', 'moe', 'control'].indexOf(opts.layout) < 0) opts.layout = 'bento';
   if (window.innerWidth < 560) opts.w = Math.min(opts.w, 420);
   var frame = document.getElementById('pv-frame');
@@ -233,7 +237,7 @@ window.__PREVIEW_IMG = ${previewImgs};
       // #backgrounds, #animate, … open that section (any section id of the panel)
       var openSection = function () { var v = (location.hash || '').slice(1); if (v && !HASH[v] && require('/extension/app/ui/studio/sections.js').byId(v)) app.go(v); };
       openSection();
-      window.addEventListener('hashchange', function () { var l = HASH[(location.hash || '').slice(1)]; if (l && l !== opts.layout) setLayout(l); else openSection(); });
+      window.addEventListener('hashchange', function () { var hp = (location.hash || '').slice(1); if (Object.prototype.hasOwnProperty.call(PLUGS, hp)) { if (PLUGS[hp] !== opts.plug) { opts.plug = PLUGS[hp]; save(); location.reload(); } return; } var l = HASH[(location.hash || '').slice(1)]; if (l && l !== opts.layout) setLayout(l); else openSection(); });
     });
   } catch (e) {
     document.getElementById('app').innerHTML = '<div class="pv-err"></div>';

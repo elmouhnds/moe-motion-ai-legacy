@@ -1,0 +1,122 @@
+'use strict';
+/**
+ * MOE Quick's own pie (v1.12 — the owner: "a separate Q pie that installs on its own, whose default settings are
+ * After Effects' own shortcuts, and smart ones").
+ *
+ * The default pie is After Effects itself: eight of its own menu commands, picked by what is selected (keyframes,
+ * one layer, several layers, text, shapes, nothing), each slice showing the keyboard shortcut After Effects gives it,
+ * so the pie is also the cheat sheet. A command runs only through the registered tool quick.runCommand, which finds
+ * it again by NAME in this After Effects (never a numeric id) — a name this After Effects does not know is said, not
+ * guessed.
+ *
+ *   mode 'ae'    (default) After Effects' commands, smart by selection
+ *   mode 'moe'   MOE's own smart set (actions.SETS)
+ *   mode 'mine'  the user's eight (any MOE action or After Effects command)
+ *
+ * The shortcuts are After Effects' DEFAULT Windows shortcuts as Adobe publishes them; a user who changed theirs in
+ * Edit › Keyboard Shortcuts sees the default here.
+ */
+const A = require('./actions');
+
+/* [menu name (as After Effects names it), label, default Windows shortcut or '', icon, needs] —
+   needs: 'keys' selected keyframes · 'layer' ≥ 1 layer · 'text' a text layer · 'comp' an open comp */
+const COMMANDS = [
+  ['Easy Ease', 'Easy Ease', 'F9', 'ease', 'keys'],
+  ['Easy Ease In', 'Easy Ease In', 'Shift+F9', 'easeCurve', 'keys'],
+  ['Easy Ease Out', 'Easy Ease Out', 'Ctrl+Shift+F9', 'easeCurve', 'keys'],
+  ['Toggle Hold Keyframe', 'Hold Keyframe', 'Ctrl+Alt+H', 'kHold', 'keys'],
+  ['Time-Reverse Keyframes', 'Reverse Keys', '', 'reverse', 'keys'],
+  ['Convert Expression to Keyframes', 'Expression to Keys', '', 'expr', 'layer'],
+  ['Select All', 'Select All', 'Ctrl+A', 'cursor', 'comp'],
+  ['Deselect All', 'Deselect All', 'Ctrl+Shift+A', 'x', 'comp'],
+  ['Pre-compose...', 'Pre-compose', 'Ctrl+Shift+C', 'layers', 'layer'],
+  ['Duplicate', 'Duplicate', 'Ctrl+D', 'clone', 'layer'],
+  ['Split Layer', 'Split Layer', 'Ctrl+Shift+D', 'scissors', 'layer'],
+  ['Center Anchor Point in Layer Content', 'Centre Anchor', 'Ctrl+Alt+Home', 'anchor', 'layer'],
+  ['Fit to Comp', 'Fit to Comp', 'Ctrl+Alt+F', 'resize', 'layer'],
+  ['Fit to Comp Width', 'Fit Width', 'Ctrl+Alt+Shift+H', 'moveLR', 'layer'],
+  ['Time-Reverse Layer', 'Reverse Layer', 'Ctrl+Alt+R', 'reverse', 'layer'],
+  ['Enable Time Remapping', 'Time Remap', 'Ctrl+Alt+T', 'clock', 'layer'],
+  ['Freeze Frame', 'Freeze Frame', '', 'snowflake', 'layer'],
+  ['Sequence Layers...', 'Sequence Layers', '', 'stagger', 'layer'],
+  ['Create Shapes from Text', 'Shapes from Text', '', 'shapes', 'text'],
+  ['Create Masks from Text', 'Masks from Text', '', 'type', 'text'],
+  ['Trim Comp to Work Area', 'Trim Comp', 'Ctrl+Shift+X', 'scissors', 'comp'],
+  ['Null Object', 'New Null', 'Ctrl+Alt+Shift+Y', 'target', 'comp'],
+  ['Solid...', 'New Solid', 'Ctrl+Y', 'square', 'comp'],
+  ['Adjustment Layer', 'Adjustment', 'Ctrl+Alt+Y', 'grade', 'comp'],
+  ['Shape Layer', 'New Shape', '', 'shapes', 'comp'],
+  ['Text', 'New Text', 'Ctrl+Alt+Shift+T', 'type', 'comp'],
+  ['Camera...', 'New Camera', 'Ctrl+Alt+Shift+C', 'camera', 'comp'],
+  ['Composition Settings...', 'Comp Settings', 'Ctrl+K', 'gear', 'comp'],
+  ['Add to Render Queue', 'Render Queue', 'Ctrl+M', 'download', 'comp']
+];
+const BY = new Map(COMMANDS.map((c) => [c[0], c]));
+
+/* Eight directions per selection (N, NE, E, SE, S, SW, W, NW) — opposites face each other. */
+const SETS = {
+  keys: ['Easy Ease', 'Easy Ease Out', 'Toggle Hold Keyframe', 'Deselect All', 'Time-Reverse Keyframes', 'Easy Ease In', 'Convert Expression to Keyframes', 'Select All'],
+  layer: ['Pre-compose...', 'Center Anchor Point in Layer Content', 'Split Layer', 'Enable Time Remapping', 'Duplicate', 'Fit to Comp', 'Freeze Frame', 'Time-Reverse Layer'],
+  layers: ['Pre-compose...', 'Center Anchor Point in Layer Content', 'Sequence Layers...', 'Trim Comp to Work Area', 'Duplicate', 'Fit to Comp', 'Split Layer', 'Null Object'],
+  text: ['Create Shapes from Text', 'Center Anchor Point in Layer Content', 'Pre-compose...', 'Split Layer', 'Create Masks from Text', 'Fit to Comp Width', 'Duplicate', 'Time-Reverse Layer'],
+  shapes: ['Center Anchor Point in Layer Content', 'Pre-compose...', 'Split Layer', 'Enable Time Remapping', 'Duplicate', 'Fit to Comp', 'Freeze Frame', 'Time-Reverse Layer'],
+  shapesMany: ['Pre-compose...', 'Center Anchor Point in Layer Content', 'Sequence Layers...', 'Trim Comp to Work Area', 'Duplicate', 'Fit to Comp', 'Split Layer', 'Null Object'],
+  none: ['Solid...', 'Null Object', 'Shape Layer', 'Add to Render Queue', 'Text', 'Adjustment Layer', 'Camera...', 'Composition Settings...']
+};
+const MODES = [['ae', 'After Effects', 'After Effects’ own commands, by what is selected, with their shortcuts'], ['moe', 'MOE', 'MOE’s own one-click tools, by what is selected'], ['mine', 'My pie', 'The same eight every time — any MOE tool or After Effects command']];
+
+const ref = (name) => `ae:${name}`;
+
+/** Pure: the eight refs for this selection kind and pie settings. */
+/** Quick's own mode (ui.pie.qmode) — kept apart from the full panel's in-panel pie (ui.pie.mode). */
+function modeOf(pie) {
+  const p = pie || {};
+  if (p.qmode === 'ae' || p.qmode === 'moe' || p.qmode === 'mine') return p.qmode;
+  return p.mode === 'mine' ? 'mine' : 'ae';
+}
+function slotsForKind(kind, pie) {
+  const p = pie || {};
+  const m = modeOf(p);
+  if (m === 'mine' && Array.isArray(p.mine) && p.mine.some(Boolean)) return Array.from({ length: 8 }, (_, i) => p.mine[i] || null);
+  if (m === 'moe') return (A.SETS[kind] || A.SETS.none).slice();
+  return (SETS[kind] || SETS.none).map(ref);
+}
+function slotsFor(app, ctx, pie) { return slotsForKind(A.profile(ctx), pie); }
+
+/** Pure: is a command possible on this selection? → { ok, hint } */
+function readyOn(needs, ctx) {
+  const c = ctx || {};
+  if (!c.comp) return { ok: false, hint: 'open a comp' };
+  const keys = (c.properties || []).reduce((n, p) => n + ((p.selectedKeys || []).length), 0);
+  const layers = (c.layers || []).filter((l) => !/^(camera|light)$/.test(l.type));
+  if (needs === 'keys' && !keys) return { ok: false, hint: 'select keyframes' };
+  if (needs === 'layer' && !layers.length) return { ok: false, hint: 'select a layer' };
+  if (needs === 'text' && !layers.some((l) => l.type === 'text')) return { ok: false, hint: 'select a text layer' };
+  return { ok: true };
+}
+
+/** The name this After Effects knows ("..." or "…"), from the catalogue once it is read. */
+function knownName(app, name) {
+  try {
+    const cat = require('./quickSearch').catalogOf(app).data;
+    if (!cat) return name;
+    const base = name.replace(/(\.\.\.|…)$/, '');
+    return cat.commands.find((c) => c.replace(/(\.\.\.|…)$/, '') === base) || name;
+  } catch (_) { return name; }
+}
+
+/** An `ae:` ref → the same action shape as actions.resolve, or null. */
+function resolve(r) {
+  if (!r || r.indexOf('ae:') !== 0) return null;
+  const name = r.slice(3);
+  const c = BY.get(name);
+  const [, label, keys, ic, needs] = c || [name, name.replace(/(\.\.\.|…)$/, ''), '', 'menu', 'comp'];
+  return { id: r, label, icon: ic, where: 'After Effects', kbd: keys || null, hint: keys ? `After Effects: ${keys}` : 'After Effects menu command', tool: 'quick.runCommand', args: { command: name },
+    ready: (app) => readyOn(needs, app.state.get().ctx),
+    run: (app) => require('./quickSearch').runAe(app, { kind: 'ae-command', command: knownName(app, name), name: label }) };
+}
+
+/** Everything My pie may hold from After Effects (Quick's slot picker). */
+function catalog() { return COMMANDS.map(([name, label, keys]) => ({ ref: ref(name), group: 'After Effects', label: keys ? `${label} · ${keys}` : label })); }
+
+module.exports = { COMMANDS, SETS, MODES, modeOf, slotsFor, slotsForKind, readyOn, resolve, catalog, knownName };

@@ -39,10 +39,12 @@ function profile(ctx) {
 }
 
 /** The eight slots for this selection: the smart set, or the user's own pie. */
-function slotsFor(ctx, pieSettings) {
+function slotsFor(ctx, pieSettings, plugin) {
   const p = pieSettings || {};
   if (p.mode === 'mine' && Array.isArray(p.mine) && p.mine.some(Boolean)) return Array.from({ length: 8 }, (_, i) => p.mine[i] || null);
-  return SETS[profile(ctx)].slice();
+  // v1.12 (app/ui/scope.js): a MOE plugin's smart pie is made of its own tools
+  const own = plugin ? require('./scope').pieSet(plugin, profile(ctx)) : null;
+  return own || SETS[profile(ctx)].slice();
 }
 
 /*
@@ -143,6 +145,7 @@ function resolve(ref) {
   if (kind === 'kit') { const k = require('./kits').byId(rest); return k ? { id: ref, label: k.label, icon: k.icon, where: 'Style Kit', nav: true, run: (app) => { app.state.set({ kitId: k.id }); app.go('kits'); }, ready: () => ({ ok: true }) } : null; } // v0.81
   if (kind === 'recipe') return require('./kitRun').action(ref); // v0.78: a kit recipe is a one-click action too
   if (kind === 'brand') return brandAction(ref, rest);
+  if (kind === 'ae') return require('./quickPie').resolve(ref); // v1.12: an After Effects menu command (MOE Quick)
   if (kind === 'cmd') {
     const CMD = {
       search: { label: 'Search', icon: 'search', run: (app) => require('./palette').open(app) },

@@ -28,14 +28,16 @@ const LIST = [
   ['mograph', 'MOE MoGraph', 'MOEPG', 'panel-mograph.html', 360, 680],
   ['design', 'MOE Design', 'MOEPD', 'panel-design.html', 360, 700],
   ['look', 'MOE Look', 'MOEPL', 'panel-look.html', 340, 680],
-  ['quick', 'MOE Quick', 'MOEPQ', null, 0, 0]
+  // v1.12 (the owner: "where is the Q pie plugin?"): MOE Quick has a home panel too — its pie, its settings,
+  // and it holds the global shortcut itself, so it works installed on its own
+  ['quick', 'MOE Quick', 'MOEPQ', 'panel-quick.html', 330, 640]
 ];
 const PLUGINS = {};
 for (const [id, name, global, page, w, h] of LIST) {
   PLUGINS[id] = {
     id, name, global, dataDir: SHARED_DATA, bundle: `tv.madtomato.moe.${id}`, file: name.replace(/ /g, '-'), uninstKey: name.replace(/ /g, ''),
     // [extension suffix, page, menu name, width, height]
-    windows: page ? [['panel', page, name, w, h]] : [],
+    windows: page ? [['panel', page, id === 'quick' ? 'MOE Quick Home' : name, w, h]] : [],
     quick: id === 'quick'
   };
 }
@@ -138,7 +140,34 @@ function apply(stage, version, E) {
   edit('app/main.js', (s) => s.replace('const EDITION_PANELS = false;', 'const EDITION_PANELS = true;'));
   edit('app/ui/chrome.js', (s) => s.replace("h('div', { class: 'about-name' }, 'MOE Motion AI')", `h('div', { class: 'about-name' }, '${E.name}')`));
   fs.writeFileSync(path.join(stage, 'CSXS', 'manifest.xml'), manifest(E, version)); changed.push('CSXS/manifest.xml');
+  changed.push(...trim(stage, E));
   return changed;
+}
+
+/* v1.12 (the owner: "each plugin carries things that have nothing to do with it"): a plugin's installer ships only its
+   own pages and the bundled previews its own tiles play (app/ui/scope.js says which tools are whose). The code stays
+   whole for now — splitting it per plugin waits for the After Effects test of every plugin. */
+const PREVIEWS = { animate: /^(quick|reveal)-/, look: /^interact-/ };
+function trim(stage, E) {
+  const gone = [];
+  const own = new Set(E.windows.map(([, page]) => page).concat(E.quick ? ['quick.html'] : []));
+  for (const f of fs.readdirSync(stage)) {
+    if (/\.html$/.test(f) && !own.has(f)) { fs.unlinkSync(path.join(stage, f)); gone.push(`-${f}`); }
+  }
+  const dir = path.join(stage, 'assets', 'previews');
+  if (fs.existsSync(dir)) {
+    const keep = PREVIEWS[E.id] || null;
+    const idxFile = path.join(dir, 'index.json');
+    const idx = fs.existsSync(idxFile) ? JSON.parse(fs.readFileSync(idxFile, 'utf8')) : {};
+    for (const f of fs.readdirSync(dir)) {
+      if (f === 'index.json') continue;
+      if (!keep || !keep.test(f)) { fs.unlinkSync(path.join(dir, f)); gone.push(`-assets/previews/${f}`); }
+    }
+    const kept = {};
+    for (const k of Object.keys(idx)) if (keep && keep.test(idx[k].file || '')) kept[k] = idx[k];
+    fs.writeFileSync(idxFile, JSON.stringify(kept));
+  }
+  return gone;
 }
 
 /** The installer script for one plugin, from the full one (names, bundle, shared data folder, Apps entry). */
@@ -165,4 +194,4 @@ function nsi(src, E) {
     .replace(/MOE Motion AI/g, E.name);
 }
 
-module.exports = { PLUGINS, SHARED_DATA, QUICK_BUNDLE, QUICK_WINDOW, RETIRED, apply, nsi, manifest, hostRename };
+module.exports = { PLUGINS, SHARED_DATA, QUICK_BUNDLE, QUICK_WINDOW, RETIRED, PREVIEWS, apply, trim, nsi, manifest, hostRename };
