@@ -17,6 +17,8 @@
   - every plugin probed (Settings sections, Search, pie, About, Diagnostics), 0 page errors;
   - Quick Home at 340 px for Keys / Layers / Nothing, and the in-panel pie, judged on screenshots;
   - the built web preview opens each plugin by its link (#p-animate … #p-quick), 0 errors.
+  - audits: cut names 0 (214 screens, every plugin tab incl. Quick Home); sizes 0 (full panel, 200 screens); repeat 0;
+    `npm run stress` stable.
 - After Effects: NOT run yet. Not yet confirmed there:
   - that each After Effects command name is found by `findMenuCommandId` (a name it does not know is refused with
     its name, never guessed);
