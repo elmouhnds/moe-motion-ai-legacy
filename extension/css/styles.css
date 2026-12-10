@@ -990,7 +990,11 @@
 .en19 .en-cap-t { flex: 1 1 110px; }
 /* v1.12.1 (the owner: "the bottom arrow belongs opposite the top one, not in the far left corner"): the bottom arrow
    stays centred under the top one (.en-edge.e-B); In · Out is made a little more compact so it clears it at 340 px */
-.en-stage .en-life .en-life-b { padding: 0 5px; }
+/* v1.12.1 (the owner: "can it be a little smaller?"): In · Out is drawn 20 px tall with 10 px type and sits closer to
+   the corner; an invisible ::before keeps each button answering a click 12 px from its centre (Layout plan, sizes) */
+.en-stage .en-life { bottom: 4px; right: 4px; }
+.en-stage .en-life .en-life-b { position: relative; height: 20px; min-width: 24px; padding: 0 5px; font-size: 10px; letter-spacing: -0.01em; }
+.en-stage .en-life .en-life-b::before { content: ""; position: absolute; left: 0; right: 0; top: -2px; bottom: -2px; }
 .en-casc .ccx-cell-t { overflow-wrap: normal; word-break: keep-all; letter-spacing: -0.02em; }
 .en-casc .ccx-cell { padding-left: 0; padding-right: 0; }
 .en-leds { display: flex; gap: 6px; margin-left: auto; }

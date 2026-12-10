@@ -22,8 +22,8 @@ installs on its own, whose defaults are After Effects' own shortcuts". (docs/fea
   MOE · My pie. Click a slice to see it and run it, or to change it. It also holds the shortcut as key caps, Own
   window / In the panel, Bare · Hold Q · Right hold, and the Tap dial. MOE Quick now works installed on its own.
 - **Installers** ship only their own pages and previews: MoGraph, Design and Look are 2.7 MB lighter.
-- Entry (the owner's comment on the preview): the bottom arrow on the stage sits centred under the top one again, and
-  In · Out is a little more compact so it clears it at 340 px.
+- Entry (the owner's comments on the preview): the bottom arrow on the stage sits centred under the top one again, and
+  In · Out is smaller (drawn 20 px with 10 px type, still a 24 px click) so it clears it at 340 px.
 - NOT run in After Effects yet.
 
 ## [1.11.1] — 2026-12-09 — the panels stay out of your text editing
