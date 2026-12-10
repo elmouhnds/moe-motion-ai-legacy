@@ -30,6 +30,11 @@ const ANIMATE = [
   T('trimErase', 'Erase', 'quick.trimPaths', { mode: 'erase' }, { k: 'trim', mode: 'erase' }, ['Trim'], 'TRIM'),
   T('trimTravel', 'Travel', 'quick.trimPaths', { mode: 'travel' }, { k: 'trim', mode: 'travel' }, ['Trim'], 'TRIM'),
   T('trimBoth', 'Draw + Erase', 'quick.trimPaths', { mode: 'drawErase' }, { k: 'trim', mode: 'drawErase' }, ['Trim'], 'TRIM'),
+  // v1.13 (the owner: "every movement Trim Paths can make"): from / to the centre, ping-pong, a segment looping round
+  T('trimCenter', 'Draw From Centre', 'quick.trimPaths', { mode: 'center' }, { k: 'trim', mode: 'center' }, ['Trim'], 'TRIM'),
+  T('trimToCenter', 'Erase To Centre', 'quick.trimPaths', { mode: 'toCenter' }, { k: 'trim', mode: 'toCenter' }, ['Trim'], 'TRIM'),
+  T('trimPingPong', 'Draw Ping-Pong', 'quick.trimPaths', { mode: 'pingPong' }, { k: 'trim', mode: 'pingPong' }, ['Trim'], 'TRIM'),
+  T('trimLoop', 'Loop Around', 'quick.trimPaths', { mode: 'loop', length: 25, turns: 1 }, { k: 'trim', mode: 'loop' }, ['Trim'], 'TRIM'),
   T('easeSmooth', 'Smooth Ease', 'motion.smartEase', { influenceIn: 75, influenceOut: 75 }, { k: 'ease', a: 0.75, b: 0.75 }, ['Keys', 'Ease'], 'EASE'),
   T('easeSnappy', 'Snappy Ease', 'motion.smartEase', { influenceIn: 90, influenceOut: 15 }, { k: 'ease', a: 0.15, b: 0.9 }, ['Keys', 'Ease'], 'EASE'),
   T('riseIn', 'Rise In', 'quick.animate', { kind: 'moveBT', dir: 'in', ease: 'expo', distance: 120, duration: 0.8 }, { k: 'move', dx: 0, dy: 0.45, dir: 'in' }, ['In', 'Slide'], 'IN'),

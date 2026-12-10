@@ -1212,3 +1212,30 @@
 .qh-open .en-life { position: static; flex: 1 1 auto; }
 .qh-leds { display: flex; flex-wrap: wrap; gap: 6px; }
 .qh-why { color: var(--text-3); font-size: 11px; line-height: 1.4; }
+
+/* ---------- v1.13 Motion tab blocks: Wiggle · Trim Paths · Delay (app/ui/motionBlocks.js) ---------- */
+.cc-wide.mb { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; cursor: default; }
+.mb-h { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mb-h > .svg-i { color: var(--accent); }
+.mb-h b { font: 700 var(--fs-md, 13px) var(--display, inherit); white-space: nowrap; }
+.mb-sub { flex: 1 1 auto; min-width: 0; color: var(--text-3); font-size: 11px; overflow-wrap: anywhere; }
+.mb-run { flex: none; }
+.mb-row { display: flex; flex-direction: column; gap: 6px; }
+.mb-stage-box { position: relative; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-sunken); overflow: hidden; }
+.mb-stage { display: block; width: 100%; height: 84px; }
+.mb-trim .mb-stage { height: 96px; }
+.mb-delay .mb-stage { height: 96px; }
+.mb-note { position: absolute; left: 6px; bottom: 3px; color: var(--text-3); font-size: 10px; pointer-events: none; }
+.mb .ccx-strip.mb-targets, .mb .ccx-strip.mb-trim-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mb .mb-targets .ccx-cell:nth-child(5), .mb .mb-trim-modes .ccx-cell:nth-child(5) { border-left: 0; }
+.mb .mb-targets .ccx-cell:nth-child(n+5), .mb .mb-trim-modes .ccx-cell:nth-child(n+5) { border-top: 1px solid var(--line); }
+.mb .mb-targets .ccx-cell { min-height: 28px; }
+.mb .mb-trim-modes .ccx-cell { min-height: 40px; }
+.mb-tg svg { display: block; color: var(--text-3); }
+.mb-dials { display: flex; flex-wrap: wrap; gap: 6px; }
+.mb-dials .ccx-knob.mini { flex: 1 1 64px; }
+.mb-leds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.mb .ccx-strip.mb-ease { --n: 3; flex: 1 1 150px; min-width: 0; }
+.mb .ccx-strip.mb-ease .ccx-cell { min-height: 24px; }
+.mb .en-life.mb-dmode { position: static; align-self: flex-start; }
+.mb-delay .mb-note { top: 3px; bottom: auto; }

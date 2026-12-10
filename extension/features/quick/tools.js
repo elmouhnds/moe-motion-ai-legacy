@@ -344,13 +344,18 @@ const animate = {
 
 const trim = {
   id: 'quick.trimPaths', version: '1.0.0', category: 'tools', group: 'Quick · Animate', name: 'Trim Paths',
-  description: 'Add Trim Paths to selected shape layers and keyframe it: Draw on (End), Erase (Start), or Travel (End then Start in one move).',
-  keywords: ['trim paths', 'draw on', 'write on', 'stroke', 'line', 'erase', 'travel'], icon: 'trim',
+  description: 'Add Trim Paths to selected shape layers and keyframe it: Draw on, Erase, Travel, Draw + erase, From the centre, To the centre, Ping-pong or a Loop that runs round the path — from either end, path by path (one by one) or all together, staggered across layers.',
+  keywords: ['trim paths', 'draw on', 'write on', 'stroke', 'line', 'erase', 'travel', 'centre', 'center', 'ping pong', 'loop', 'offset', 'one by one', 'individually', 'reverse'], icon: 'trim',
   params: {
-    mode: { type: 'enum', label: 'Mode', default: 'draw', options: [{ value: 'draw', label: 'Draw on' }, { value: 'erase', label: 'Erase' }, { value: 'travel', label: 'Travel' }, { value: 'drawErase', label: 'Draw + erase' }] },
+    mode: { type: 'enum', label: 'Mode', default: 'draw', options: [{ value: 'draw', label: 'Draw on' }, { value: 'erase', label: 'Erase' }, { value: 'travel', label: 'Travel' }, { value: 'drawErase', label: 'Draw + erase' }, { value: 'center', label: 'From the centre' }, { value: 'toCenter', label: 'To the centre' }, { value: 'pingPong', label: 'Ping-pong' }, { value: 'loop', label: 'Loop' }] },
     duration: { type: 'number', label: 'Duration', min: 0.05, max: 20, step: 0.05, default: 1, unit: 's' },
     lag: { type: 'number', label: 'Tail lag', min: 0, max: 100, step: 1, default: 35, unit: '%', showIf: (a) => a.mode === 'travel' },
-    hold: { type: 'number', label: 'Hold', min: 0, max: 20, step: 0.05, default: 0.5, unit: 's', showIf: (a) => a.mode === 'drawErase' },
+    hold: { type: 'number', label: 'Hold', min: 0, max: 20, step: 0.05, default: 0.5, unit: 's', showIf: (a) => a.mode === 'drawErase' || a.mode === 'pingPong' },
+    length: { type: 'number', label: 'Length', min: 1, max: 99, step: 1, default: 25, unit: '%', showIf: (a) => a.mode === 'loop', description: 'How much of the path the travelling segment covers' },
+    turns: { type: 'number', label: 'Turns', min: 1, max: 50, step: 1, default: 1, showIf: (a) => a.mode === 'loop', description: 'Whole turns round the path in Duration each — a whole number so it loops exactly' },
+    reverse: { type: 'boolean', label: 'From the other end', default: false },
+    oneByOne: { type: 'boolean', label: 'One path at a time', default: false, description: 'Trim Multiple Shapes: Individually — each path of the layer draws after the one before, inside the same Duration' },
+    stagger: { type: 'number', label: 'Stagger', min: 0, max: 5, step: 0.01, default: 0, unit: 's', description: 'Each selected layer starts this much after the one before' },
     ease: { type: 'enum', label: 'Ease', default: 'smooth', options: EASE_OPTIONS }
   },
   requires: { comp: true, minLayers: 1 }, permissions: ['modify.layers', 'modify.keyframes'], recovery: 'undo+checkpoint',
@@ -364,18 +369,20 @@ const trim = {
     const refs = [];
     // the plan's keys (relative times) at the playhead — the same keys the tile preview draws
     const pl = PLAN.trim(args);
-    const at = (keys) => keys.map((x) => Object.assign({}, x, { t: x.t + t0 }));
-    for (const L of prepared.layers) {
-      const tr = P.add('shapes.trim', { compId: ctx.comp.id, layerId: L.id });
+    prepared.layers.forEach((L, i) => {
+      // v1.13: one path at a time (Trim Multiple Shapes: Individually), and a stagger across the selected layers
+      const tr = P.add('shapes.trim', Object.assign({ compId: ctx.comp.id, layerId: L.id }, args.oneByOne ? { individually: true } : {}));
+      const at = (keys) => keys.map((x) => Object.assign({}, x, { t: x.t + t0 + i * (args.stagger || 0) }));
       const items = [];
       if (pl.end) items.push({ address: tr.at('end'), keys: at(pl.end) });
       if (pl.start) items.push({ address: tr.at('start'), keys: at(pl.start) });
-      refs.push({ tr, keys: P.add('keys.write', { compId: ctx.comp.id, label: 'MOE: Trim Paths', items }) });
-    }
+      if (pl.offset) items.push({ address: tr.at('offset'), keys: at(pl.offset) });
+      refs.push({ tr, n: items.map((x) => x.keys.length), keys: P.add('keys.write', { compId: ctx.comp.id, label: 'MOE: Trim Paths', items }) });
+    });
     await P.commit();
-    return { layers: refs.map((r) => ({ trim: r.tr.value(), keys: r.keys.value() })) };
+    return { oneByOne: !!args.oneByOne, layers: refs.map((r) => ({ trim: r.tr.value(), keys: r.keys.value(), n: r.n })) };
   },
-  verify({ result }) { const c = result.layers.map((l) => ({ ok: l.keys.items.every((i) => i.written.length === 2), label: `${l.trim.name} › MOE Trim`, detail: `${l.trim.created ? 'added' : 'reused'} · ${l.keys.items.map((i) => i.name).join(' + ')} keyed` })); return { ok: c.every((x) => x.ok), checks: c }; },
+  verify({ result }) { const c = result.layers.map((l) => ({ ok: l.keys.items.every((i, k) => i.written.length === (l.n ? l.n[k] : 2)) && (!result.oneByOne || l.trim.individually === 2), label: `${l.trim.name} › MOE Trim`, detail: `${l.trim.created ? 'added' : 'reused'} · ${l.keys.items.map((i) => i.name).join(' + ')} keyed` })); return { ok: c.every((x) => x.ok), checks: c }; },
   checkpoint({ result, ctx }) { return { compId: ctx.comp.id, layers: result.layers.map((l) => ({ layerId: l.trim.layerId, created: l.trim.created, items: keyRestore(l.keys.items) })) }; },
   async restore({ data, host }) {
     const P = PLAN1(host, 'MOE: Restore');

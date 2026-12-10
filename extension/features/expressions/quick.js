@@ -53,6 +53,19 @@ const PRESETS = {
   breathe: { label: 'Breathe', icon: 'xBreathe', target: 'opacity', nums: { min: 35, freq: 0.5 }, code: (n) => `${n('min')} + (value - ${n('min')}) * (0.5 + 0.5 * Math.sin(time * ${n('freq')} * 2 * Math.PI));` },
   wiggleRot: { label: 'Wiggle Rotation', icon: 'xWiggleRot', target: 'rotation', nums: { freq: 2, amp: 8 }, code: (n) => `wiggle(${n('freq')}, ${n('amp')});` },
   wiggleScale: { label: 'Wiggle Scale', icon: 'xWiggleScale', target: 'scale', nums: { freq: 2, amp: 6 }, code: (n) => `var w = wiggle(${n('freq')}, ${n('amp')});\nvar d = w[0] - value[0];\nvalue.length > 2 ? add(value, [d, d, d]) : add(value, [d, d]);` },
+  /* v1.13 (the owner: "wiggle has many more features — four values for more control, sometimes only two; a wiggle in
+     one direction; a wiggle that blinks"). The four values are After Effects' own wiggle(freq, amp, octaves,
+     amp_mult): Octaves adds finer layers of noise, Roughness is how strong each finer layer is. */
+  wiggleDetail: { label: 'Wiggle Detail', icon: 'xOrganic', target: 'position', nums: { freq: 2, amp: 30, oct: 3, mult: 0.5 }, code: (n) => `wiggle(${n('freq')}, ${n('amp')}, ${n('oct')}, ${n('mult')});` },
+  wiggleXDetail: { label: 'Wiggle X Detail', icon: 'xWiggleX', target: 'position', nums: { freq: 2, amp: 40, oct: 3, mult: 0.5 }, code: (n) => `var w = wiggle(${n('freq')}, ${n('amp')}, ${n('oct')}, ${n('mult')});\n(value instanceof Array) ? [w[0]].concat(value.slice(1)) : w;` },
+  wiggleYDetail: { label: 'Wiggle Y Detail', icon: 'xWiggleY', target: 'position', nums: { freq: 2, amp: 40, oct: 3, mult: 0.5 }, code: (n) => `var w = wiggle(${n('freq')}, ${n('amp')}, ${n('oct')}, ${n('mult')});\n(value instanceof Array) ? [value[0], w[1]].concat(value.slice(2)) : w;` },
+  wiggleRotDetail: { label: 'Wiggle Rotation Detail', icon: 'xWiggleRot', target: 'rotation', nums: { freq: 2, amp: 8, oct: 3, mult: 0.5 }, code: (n) => `wiggle(${n('freq')}, ${n('amp')}, ${n('oct')}, ${n('mult')});` },
+  wiggleScaleDetail: { label: 'Wiggle Scale Detail', icon: 'xWiggleScale', target: 'scale', nums: { freq: 2, amp: 6, oct: 3, mult: 0.5 }, code: (n) => `var w = wiggle(${n('freq')}, ${n('amp')}, ${n('oct')}, ${n('mult')});\nvar d = w[0] - value[0];\nvalue.length > 2 ? add(value, [d, d, d]) : add(value, [d, d]);` },
+  // along one direction (Angle: 0° = right, 90° = down, −90° = up — After Effects' y points down)
+  wiggleAlong: { label: 'Wiggle Along', icon: 'moveLR', target: 'position', nums: { freq: 2, amp: 40, angle: 0 }, code: (n) => `var r = degreesToRadians(${n('angle')});\nvar d = wiggle(${n('freq')}, ${n('amp')})[0] - value[0];\nvalue.length > 2 ? add(value, [Math.cos(r) * d, Math.sin(r) * d, 0]) : add(value, [Math.cos(r) * d, Math.sin(r) * d]);` },
+  wiggleOneWay: { label: 'Wiggle One Way', icon: 'moveBT', target: 'position', nums: { freq: 2, amp: 40, angle: -90 }, code: (n) => `var r = degreesToRadians(${n('angle')});\nvar d = Math.abs(wiggle(${n('freq')}, ${n('amp')})[0] - value[0]);\nvalue.length > 2 ? add(value, [Math.cos(r) * d, Math.sin(r) * d, 0]) : add(value, [Math.cos(r) * d, Math.sin(r) * d]);` },
+  // a blinker with its own on-time (On %) and the opacity it drops to (Off %)
+  blinkDuty: { label: 'Blinker Duty', icon: 'xBlink', target: 'opacity', nums: { rate: 2, on: 50, low: 0 }, code: (n) => `var ph = (time * ${n('rate')}) % 1;\nph < ${n('on')} / 100 ? value : value * ${n('low')} / 100;` },
   organic: { label: 'Organic Wiggle', icon: 'xOrganic', target: 'position', nums: { freq: 1, amp: 25 }, code: (n) => `wiggle(${n('freq')}, ${n('amp')}, 3, 0.35);` },
   loopWiggle: { label: 'Loop Wiggle', icon: 'xLoopWiggle', target: 'position', nums: { freq: 1.5, amp: 30, loop: 4 }, code: (n) => `var L = Math.max(${n('loop')}, 0.1), t = time % L;\nvar w1 = wiggle(${n('freq')}, ${n('amp')}, 1, 0.5, t), w2 = wiggle(${n('freq')}, ${n('amp')}, 1, 0.5, t - L);\nlinear(t, 0, L, w1, w2);` },
   drift: { label: 'Drift', icon: 'xDrift', target: 'position', nums: { pxs: 40 }, code: (n) => `var d = ${n('pxs')} * (time - inPoint);\nvalue.length > 2 ? add(value, [d, 0, 0]) : add(value, [d, 0]);` },
@@ -90,8 +103,8 @@ const PRESETS = {
 
 /* Library filter tags (Studio). */
 const TAGS = {
-  Random: ['wiggle', 'wiggleX', 'wiggleY', 'jitter', 'flicker', 'wiggleRot', 'wiggleScale', 'organic', 'loopWiggle', 'scatter'],
-  Periodic: ['blink', 'timeRotate', 'pendulum', 'pulse', 'float', 'swing', 'heartbeat', 'breathe', 'orbit', 'clock', 'squash'],
+  Random: ['wiggle', 'wiggleX', 'wiggleY', 'jitter', 'flicker', 'wiggleRot', 'wiggleScale', 'organic', 'loopWiggle', 'scatter', 'wiggleDetail', 'wiggleXDetail', 'wiggleYDetail', 'wiggleRotDetail', 'wiggleScaleDetail', 'wiggleAlong', 'wiggleOneWay'],
+  Periodic: ['blink', 'blinkDuty', 'timeRotate', 'pendulum', 'pulse', 'float', 'swing', 'heartbeat', 'breathe', 'orbit', 'clock', 'squash'],
   Keys: ['loopCycle', 'loopPingPong', 'loopOffset', 'loopInOut', 'inertia', 'posterize', 'bounceBack', 'cascade', 'markerTrigger'],
   Auto: ['autoFade', 'popIn', 'slideIn', 'drift', 'faceMotion', 'markerPulse', 'markerInOut']
 };
@@ -126,6 +139,14 @@ const HINTS = {
   wiggleScale: 'Random, uniform scale jitter — width and height stay locked.',
   organic: 'Multi-octave wiggle: slow drift with fine detail, feels natural.',
   loopWiggle: 'A wiggle that loops seamlessly after Loop length — great for GIFs.',
+  wiggleDetail: 'Wiggle with all four of its values: Octaves adds finer noise on top, Roughness sets how strong it is.',
+  wiggleXDetail: 'Wiggle on X only, with Octaves and Roughness.',
+  wiggleYDetail: 'Wiggle on Y only, with Octaves and Roughness.',
+  wiggleRotDetail: 'Rotation wiggle with Octaves and Roughness.',
+  wiggleScaleDetail: 'Uniform scale wiggle with Octaves and Roughness.',
+  wiggleAlong: 'Wiggles back and forth along one direction (Angle) — a shake on a rail.',
+  wiggleOneWay: 'Wiggles only to one side of where it is (Angle) and back — never past its place.',
+  blinkDuty: 'A blinker with its own on-time (On %) that drops to Off % instead of always 0.',
   drift: 'Moves sideways at a constant speed from the layer start.',
   clock: 'Rotation that ticks in steps, like a clock hand.',
   faceMotion: 'Rotates the layer to point where it is moving (auto-orient by expression).',
@@ -139,7 +160,7 @@ const HINTS = {
 };
 for (const [id, hint] of Object.entries(HINTS)) PRESETS[id].hint = hint;
 
-const NUM_LABEL = { delay: 'Delay', freq: 'Frequency', amp: 'Amount', fps: 'Frames/sec', rate: 'Rate', min: 'Min %', secs: 'Duration', speed: 'Degrees/sec', decay: 'Decay', elastic: 'Elasticity', gravity: 'Gravity', radius: 'Radius', loop: 'Loop length', pxs: 'Pixels/sec', seed: 'Seed' };
+const NUM_LABEL = { oct: 'Octaves', mult: 'Roughness', angle: 'Angle', on: 'On %', low: 'Off %', delay: 'Delay', freq: 'Frequency', amp: 'Amount', fps: 'Frames/sec', rate: 'Rate', min: 'Min %', secs: 'Duration', speed: 'Degrees/sec', decay: 'Decay', elastic: 'Elasticity', gravity: 'Gravity', radius: 'Radius', loop: 'Loop length', pxs: 'Pixels/sec', seed: 'Seed' };
 
 function code(presetId, values, live, rank) {
   const p = PRESETS[presetId];
@@ -164,6 +185,12 @@ const params = {
   pxs: { type: 'number', label: 'Pixels/sec', min: -5000, max: 5000, step: 1, default: 40, showIf: (a) => 'pxs' in PRESETS[a.preset].nums },
   delay: { type: 'number', label: 'Delay per layer', min: 0, max: 5, step: 0.01, default: 0.08, unit: 's', showIf: (a) => 'delay' in PRESETS[a.preset].nums },
   seed: { type: 'integer', label: 'Seed', min: 0, max: 9999, default: 1, showIf: (a) => 'seed' in PRESETS[a.preset].nums },
+  // v1.13 wiggle's own third and fourth values, a direction, and the blinker's on-time
+  oct: { type: 'integer', label: 'Octaves', min: 1, max: 10, default: 3, showIf: (a) => 'oct' in PRESETS[a.preset].nums },
+  mult: { type: 'number', label: 'Roughness', min: 0, max: 1, step: 0.05, default: 0.5, showIf: (a) => 'mult' in PRESETS[a.preset].nums },
+  angle: { type: 'number', label: 'Angle', min: -180, max: 180, step: 1, default: 0, unit: '°', showIf: (a) => 'angle' in PRESETS[a.preset].nums },
+  on: { type: 'number', label: 'On %', min: 1, max: 99, step: 1, default: 50, unit: '%', showIf: (a) => 'on' in PRESETS[a.preset].nums },
+  low: { type: 'number', label: 'Off %', min: 0, max: 100, step: 1, default: 0, unit: '%', showIf: (a) => 'low' in PRESETS[a.preset].nums },
   live: { type: 'boolean', label: 'Live controls', default: true, description: 'The expression\'s own numbers go on Slider Controls in Effect Controls — editable and keyframeable after Apply (v0.87: on by default). Off = the numbers are written in the code' },
   replace: { type: 'boolean', label: 'Replace existing', default: false, advanced: true }
 };
@@ -220,7 +247,7 @@ const quick = {
   category: 'expressions',
   group: 'Quick Expressions',
   name: 'Quick Expression',
-  description: 'One-click expressions (37): marker trigger (your keys replay at every marker), marker in / out, live stagger (each layer plays its own keys later, by timeline order), marker pulse, wiggle (all / X / Y / stepped / rotation / scale / organic / seamless loop), blinker, flicker, breathe, auto-fade, auto pop-in, auto slide-in, loops (cycle, ping-pong, offset, in+out), time rotation, clock ticks, swing, pendulum, orbit, pulse, heartbeat, squash & stretch, float, drift, face motion, random scatter, inertia bounce, bounce landing, stop motion. Works on selected properties, or on the natural property of selected layers.',
+  description: 'One-click expressions (45): marker trigger (your keys replay at every marker), marker in / out, live stagger (each layer plays its own keys later, by timeline order), marker pulse, wiggle (all / X / Y / stepped / rotation / scale / organic / seamless loop, with all four values — Octaves and Roughness — along one direction or one way only), blinker (with its own on-time), flicker, breathe, auto-fade, auto pop-in, auto slide-in, loops (cycle, ping-pong, offset, in+out), time rotation, clock ticks, swing, pendulum, orbit, pulse, heartbeat, squash & stretch, float, drift, face motion, random scatter, inertia bounce, bounce landing, stop motion. Works on selected properties, or on the natural property of selected layers.',
   keywords: ['marker', 'beat', 'orbit', 'swing', 'heartbeat', 'breathe', 'squash', 'stretch', 'scatter', 'drift', 'bounce', 'clock', 'auto orient', 'pop', 'slide', 'wiggle', 'loop', 'loopout', 'pingpong', 'cycle', 'blink', 'blinker', 'flicker', 'time', 'rotation', 'bounce', 'inertia', 'pulse', 'float', 'pendulum', 'fade', 'posterize', 'expression'],
   icon: 'expr',
   params,

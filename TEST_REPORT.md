@@ -1,5 +1,24 @@
 # Test Report
 
+## 1.13.0 (2026-12-10) — Wiggle · Trim Paths · Delay on the Motion tab (branch editions/panels)
+
+- Mock: `npm run check` all pass. `tests/motion.blocks.test.js` (6) checks:
+  - every Wiggle target × Detail × One way gives a valid preset whose numbers are its own sliders, with 2 or 4 values;
+  - the new expressions' code (Along on its rail, One Way with `Math.abs`, Detail with four arguments, Blinker
+    Duty's rule);
+  - every Trim move × other end × one by one is valid and inside 0–100 %, and Loop turns a whole number of times;
+  - a real host-code run: Loop keys Offset 0 → 720, One by one sets Trim Multiple Shapes to 2, Stagger starts the
+    second layer 0.2 s later, Restore removes the trim;
+  - the Delay args per mode, and the stage's followers from `delay.simulate`;
+  - the Mix order Trim → Wiggle → Delay.
+- UI (browser): the three blocks at 320 / 420 / 700 px with shape layers selected: no text under 10 px, no target
+  under 24 px, no cut text, no sideways overflow, 0 page errors (a probe; the standard audits only see the preview's
+  keyframe selection).
+- After Effects: NOT run yet. Not yet confirmed there:
+  - Trim Multiple Shapes (`ADBE Vector Trim Type`);
+  - four-argument `wiggle()` in the new presets;
+  - the Mix with all three on.
+
 ## 1.12.0 (2026-12-09) — plugin scope + MOE Quick on its own (branch editions/panels)
 
 - Mock: `npm run check` 775 / 775 pass.

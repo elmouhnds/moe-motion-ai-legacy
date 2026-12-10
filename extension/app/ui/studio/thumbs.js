@@ -143,9 +143,11 @@ const DRAW = {
     if (th.args) {
       // Trim Paths keys (Start / End %) from the plan, played at their real times
       const pl = PLAN.trim(Object.assign({ mode: th.mode }, th.args));
-      const lt = planOf(Object.assign({}, th, { dir: th.mode === 'erase' ? 'out' : 'in' }), t).at(PLAN.endOf(pl.start, pl.end));
+      const lt = planOf(Object.assign({}, th, { dir: th.mode === 'erase' ? 'out' : 'in' }), t).at(PLAN.endOf(pl.start, pl.end, pl.offset));
       if (pl.start) a = PLAN.valueAt(pl.start, lt) / 100;
       if (pl.end) b = PLAN.valueAt(pl.end, lt) / 100;
+      // v1.13: Offset (the Loop move) slides the segment round the path
+      if (pl.offset) { const o = (((PLAN.valueAt(pl.offset, lt) / 360) % 1) + 1) % 1; a += o; b += o; }
       if (th.still && th.mode === 'drawErase') { a = 0; b = 1; }
     } else {
       const ph = phase(t, 1.4, 2.8);
@@ -159,7 +161,9 @@ const DRAW = {
     c.strokeStyle = ACC; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath();
     let started = false;
     pts.forEach((q, i) => { const u = i / 60; if (u >= a && u <= b) { if (!started) { c.moveTo(q[0], q[1]); started = true; } else c.lineTo(q[0], q[1]); } });
-    c.stroke(); c.lineWidth = 1;
+    c.stroke();
+    if (b > 1) { started = false; c.beginPath(); pts.forEach((q, i) => { if (i / 60 <= b - 1) { if (!started) { c.moveTo(q[0], q[1]); started = true; } else c.lineTo(q[0], q[1]); } }); c.stroke(); }
+    c.lineWidth = 1;
   },
   ease(c, W, H, th, t) {
     const x0 = W * 0.15, y0 = H * 0.82, x1 = W * 0.85, y1 = H * 0.18;

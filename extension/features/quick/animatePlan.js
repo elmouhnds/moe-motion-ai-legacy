@@ -80,16 +80,42 @@ function blur(args) {
   return { prop: 'blur', keys: args.dir === 'in' ? keysFor(e, 0, dur, b, 0) : keysFor(e, 0, dur, 0, b) };
 }
 
-/** Trim Paths keys (Start / End in percent) for draw / erase / travel / drawErase — the tool's own timing. */
+/**
+ * Trim Paths keys (Start / End in percent, Offset in degrees) — the tool's own timing, shared by the tool, the tile
+ * previews and the Motion tab's Trim stage.
+ *   draw · erase · travel · drawErase (v0.47)
+ *   v1.13 (the owner: "all the movements you can make with Trim Paths, the smartest and best"):
+ *   center     grows from the middle out to both ends        toCenter  closes from both ends into the middle
+ *   pingPong   draws on, holds, and draws back the same way   loop      a segment (Length %) travels round and round
+ *                                                                       on Offset — seamless on a closed path
+ *   reverse    the same move from the other end of the path (Start / End mirrored: 100 − value)
+ */
+const TRIM_MODES = ['draw', 'erase', 'travel', 'drawErase', 'center', 'toCenter', 'pingPong', 'loop'];
 function trim(args) {
   const e = easePair(args.ease || 'smooth');
   const d = args.duration > 0 ? args.duration : 1;
+  const hold = args.hold === undefined ? 0.5 : args.hold;
   const two = (a, b, s, f) => [Object.assign({ t: s, v: a }, e.out), Object.assign({ t: f, v: b }, e.in)];
-  if (args.mode === 'draw') return { end: two(0, 100, 0, d) };
-  if (args.mode === 'erase') return { start: two(0, 100, 0, d) };
-  if (args.mode === 'travel') { const lag = d * ((args.lag === undefined ? 35 : args.lag) / 100); return { end: two(0, 100, 0, d), start: two(0, 100, lag, d + lag) }; }
-  if (args.mode === 'drawErase') { const hold = args.hold === undefined ? 0.5 : args.hold; return { end: two(0, 100, 0, d), start: two(0, 100, d + hold, 2 * d + hold) }; }
-  return {};
+  let p = {};
+  if (args.mode === 'draw') p = { end: two(0, 100, 0, d) };
+  else if (args.mode === 'erase') p = { start: two(0, 100, 0, d) };
+  else if (args.mode === 'travel') { const lag = d * ((args.lag === undefined ? 35 : args.lag) / 100); p = { end: two(0, 100, 0, d), start: two(0, 100, lag, d + lag) }; }
+  else if (args.mode === 'drawErase') p = { end: two(0, 100, 0, d), start: two(0, 100, d + hold, 2 * d + hold) };
+  else if (args.mode === 'center') p = { start: two(50, 0, 0, d), end: two(50, 100, 0, d) };
+  else if (args.mode === 'toCenter') p = { start: two(0, 50, 0, d), end: two(100, 50, 0, d) };
+  else if (args.mode === 'pingPong') p = { end: two(0, 100, 0, d).concat(two(100, 0, d + hold, 2 * d + hold)) };
+  else if (args.mode === 'loop') {
+    // a constant segment (one key each) and Offset turning linearly — a whole number of turns, so it loops exactly
+    const len = Math.max(1, Math.min(99, args.length === undefined ? 25 : args.length));
+    const turns = Math.max(1, Math.round(args.turns === undefined ? 1 : args.turns));
+    p = { start: [{ t: 0, v: 0 }], end: [{ t: 0, v: len }], offset: [{ t: 0, v: 0, interp: 'linear' }, { t: d * turns, v: 360 * turns, interp: 'linear' }] };
+  }
+  if (args.reverse && args.mode !== 'loop') {
+    const mirror = (k) => k && k.map((x) => Object.assign({}, x, { v: 100 - x.v }));
+    p = { start: mirror(p.end), end: mirror(p.start), offset: p.offset };
+  }
+  if (args.reverse && args.mode === 'loop') p.offset = p.offset.map((x) => Object.assign({}, x, { v: -x.v }));
+  return Object.keys(p).reduce((o, k) => (p[k] ? Object.assign(o, { [k]: p[k] }) : o), {});
 }
 
 const lerp = (a, b, u) => (Array.isArray(a) ? a.map((x, i) => x + (b[i] - x) * u) : a + (b - a) * u);
@@ -198,4 +224,4 @@ function startOffsets(ranks, o = {}) {
   return ranks.map((r) => delay + (n > 1 ? stagger * (n - 1) * f(r / (n - 1)) : 0));
 }
 
-module.exports = { offsetFor, easePair, keysFor, animate, fade, blur, trim, valueAt, endOf, screenOrder, ORDERS, BOXED, SPREADS, hs, rankOf, startOffsets };
+module.exports = { TRIM_MODES, offsetFor, easePair, keysFor, animate, fade, blur, trim, valueAt, endOf, screenOrder, ORDERS, BOXED, SPREADS, hs, rankOf, startOffsets };

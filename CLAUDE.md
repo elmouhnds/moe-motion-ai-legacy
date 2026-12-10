@@ -152,6 +152,10 @@ Permanent rules for anyone (human or AI) working in this repository.
   - The shortcuts shown are After Effects' published defaults; say so.
 - A plugin installer ships only its own pages and previews (`edition.trim`).
 
+## Motion tab blocks (v1.13, docs/features/MOTION_BLOCKS.md)
+- Wiggle · Trim Paths · Delay are squares of the Mix that write only their tool's args (`motionBlocks.wiggleArgs` / `trimArgs` / `delayArgs`, tested against the schemas). A new Trim move goes into `animatePlan.trim` (the tool, the stage, the glyphs and the tiles all read it) and `TRIM_MODES`; a new wiggle variant is an `expressions/quick` preset whose sliders are exactly its nums.
+- Stages: Trim plays its plan, Delay plays `delay.simulate`; the Wiggle stage is a labelled stand-in of the feel (After Effects' noise is its own).
+
 ## Remove / Freeze Effector (v0.90, docs/features/EFFECTOR_REMOVE_FREEZE.md)
 - One verb per tool: Remove (unlink + delete the null, `recovery: 'undo'`), Freeze (keys off, the playhead's values stay, restorable), Bake (the items become keys — `rig.bake`, never a second copy). They act on the selected `MOE Effector N` null, never on the grid.
 - Read every value before the first write (Freeze reads all, then removes keys, then sets values).

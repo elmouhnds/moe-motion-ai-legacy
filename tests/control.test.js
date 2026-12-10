@@ -23,8 +23,10 @@ test('Control is a fourth style; v1.4 (the owner): the default', () => {
 test('the squares follow the selection: keys get the Motion Control + Loop, text a Typewriter, layers Motion + Beats', () => {
   assert.deepEqual(C.modulesFor('none'), []);
   assert.deepEqual(C.modulesFor('keys'), ['control', 'loop', 'wiggle']);
-  assert.deepEqual(C.modulesFor('layer'), ['move', 'wiggle', 'beats']);
-  assert.deepEqual(C.modulesFor('text'), ['move', 'wiggle', 'type', 'beats']);
+  // v1.13: Trim Paths for shapes (after the move), Delay after the motion it follows
+  assert.deepEqual(C.modulesFor('layer'), ['move', 'wiggle', 'delay', 'beats']);
+  assert.deepEqual(C.modulesFor('text'), ['move', 'wiggle', 'type', 'delay', 'beats']);
+  assert.deepEqual(C.modulesFor('shapesMany'), ['move', 'trim', 'wiggle', 'delay', 'beats']);
   // a square that this selection does not show never runs, even if it was left on
   assert.deepEqual(C.plan(on({ loop: { on: true }, beats: { on: true }, type: { on: true } }), 'keys', 1).map((r) => r.id), ['loop']);
 });

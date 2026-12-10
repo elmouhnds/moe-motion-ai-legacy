@@ -24,7 +24,10 @@ const MOVES = [['fade', 'Fade'], ['scale', 'Pop'], ['moveBT', 'Rise'], ['moveRL'
 const LOOPS = [['loopCycle', 'Cycle'], ['loopPingPong', 'Ping-Pong'], ['loopOffset', 'Offset']];
 const DEFAULTS = {
   move: { on: false, kind: 'scale', dir: 'in', duration: 0.6, ease: 'snappy', over: true, blur: false, screen: false, stagger: 0.08 },
-  wiggle: { on: false, freq: 2, amp: 30, target: 'position' },
+  // v1.13 (the owner): Wiggle with 2 or 4 values, Along / One way, Blinker, Flicker; Trim Paths; Cinema 4D Delay
+  wiggle: require('./motionBlocks').WIGGLE_DEFAULTS,
+  trim: require('./motionBlocks').TRIM_DEFAULTS,
+  delay: require('./motionBlocks').DELAY_DEFAULTS,
   loop: { on: false, preset: 'loopCycle' },
   type: { on: false },
   beats: { on: false }
@@ -86,15 +89,21 @@ const removeMix = (app, id) => app.services.store.set(MIX_KEY, mixesOf(app).filt
 function modulesFor(kind, o = {}) {
   if (kind === 'none') return [];
   if (kind === 'keys') return ['control', 'loop', 'wiggle'];
-  const m = ['move', 'wiggle'];
+  const m = ['move'];
+  // v1.13: Trim Paths for shape layers, right after the move (a draw-on usually IS the move)
+  if (kind === 'shapes' || kind === 'shapesMany') m.push('trim');
+  m.push('wiggle');
   // v1.12: MOE Animate has the Typewriter on its Text tab — one place per tool (o.noType)
   if (kind === 'text' && !o.noType) m.push('type');
+  // v1.13: Delay last of the motion — it follows the moves made above (Cinema 4D's Delay effector)
+  m.push('delay');
   m.push('beats');
   return m;
 }
 
 /** The runs the Mix will make, in order (pure, tested): motion first, then what rides on it. */
-function plan(cc, kind, nLayers, o = {}) {
+function plan(cc0, kind, nLayers, o = {}) {
+  const cc = ccOf({ cc: cc0 }); // every square has its defaults, also for a Mix saved before a square existed
   const mods = modulesFor(kind, o);
   const runs = [];
   const m = cc.move;
@@ -111,8 +120,11 @@ function plan(cc, kind, nLayers, o = {}) {
     } });
   }
   if (mods.includes('type') && cc.type.on) runs.push({ id: 'type', label: 'Typewriter', tool: 'quick.typewriter', args: {} });
-  if (mods.includes('wiggle') && cc.wiggle.on) { const [, wl, preset] = wiggleOf(cc.wiggle); runs.push({ id: 'wiggle', label: `Wiggle ${wl === 'Position' ? '' : `${wl} `}${cc.wiggle.amp}`, tool: 'expressions.quick', args: { preset, freq: cc.wiggle.freq, amp: cc.wiggle.amp } }); }
+  const MB = require('./motionBlocks');
+  if (mods.includes('trim') && cc.trim.on) runs.push({ id: 'trim', label: MB.trimLabel(cc.trim), tool: 'quick.trimPaths', args: MB.trimArgs(cc.trim, nLayers) });
+  if (mods.includes('wiggle') && cc.wiggle.on) runs.push({ id: 'wiggle', label: MB.wiggleLabel(cc.wiggle), tool: 'expressions.quick', args: MB.wiggleArgs(cc.wiggle) });
   if (mods.includes('loop') && cc.loop.on) runs.push({ id: 'loop', label: `Loop ${(LOOPS.find(([id]) => id === cc.loop.preset) || LOOPS[0])[1]}`, tool: 'expressions.quick', args: { preset: cc.loop.preset } });
+  if (mods.includes('delay') && cc.delay.on) runs.push({ id: 'delay', label: MB.delayLabel(cc.delay, nLayers), tool: 'kit.delay', args: MB.delayArgs(cc.delay, nLayers) });
   if (mods.includes('beats') && cc.beats.on) runs.push({ id: 'beats', label: 'Beat Markers', tool: 'markers.beats', args: {} });
   return runs;
 }
@@ -320,19 +332,18 @@ function squares(app, s, kind) {
       h('div', { class: 'cc-seg', role: 'radiogroup', 'aria-label': 'Loop' }, LOOPS.map(([id, label]) => h('button', { class: 'cc-segb', role: 'radio', 'aria-checked': String(lp.preset === id), 'data-key': `cc-l-${id}`, onclick: () => setCc(app, 'loop', { preset: id, on: true }) }, label))),
       lp.on ? h('span', { class: 'cc-on-dot', 'aria-hidden': 'true' }) : null));
   }
-  if (mods.includes('wiggle')) {
-    const w = cc.wiggle;
-    const [, wl, , unit, max] = wiggleOf(w);
-    add.push(sliderSquare(app, 'wig', { wide: true, label: `Wiggle ${wl}`, unit, value: Math.min(w.amp, max), min: 0, max, step: 1, sub: `${w.freq} × a second · drag sideways`, on: w.on, title: 'How far it wiggles\nDrag sideways anywhere on the bar · click sets the level · Shift: bigger steps · Ctrl: fine\nDouble-click the number: run it alone',
-      commit: (v) => setCc(app, 'wiggle', { amp: v, on: true }), dbl: () => { const r = soloRun(cc, kind, n, 'wiggle'); if (r) runOne(app, r); },
-      toggle: h('span', { class: 'cc-wig-head' },
-        h('span', { class: 'cc-seg cc-seg-mini', role: 'radiogroup', 'aria-label': 'Wiggle what' }, WIGGLES.map(([id, label]) => h('button', { class: 'cc-segb', role: 'radio', 'data-key': `cc-wt-${id}`, 'aria-checked': String(wiggleOf(w)[0] === id), title: `Wiggle ${label}`, onclick: () => setCc(app, 'wiggle', { target: id, amp: Math.min(w.amp, WIGGLES.find((x) => x[0] === id)[4]), on: true }) }, label.slice(0, 3)))),
-        h('button', { class: `cc-mini-switch ${w.on ? 'on' : ''}`, 'data-key': 'cc-wig-on', role: 'switch', 'aria-checked': String(w.on), 'aria-label': 'Wiggle in the Mix', title: w.on ? 'In the Mix — click to take it out' : `Add Wiggle ${wl} to the Mix`, onclick: () => setCc(app, 'wiggle', { on: !w.on }) }, h('i', {}))) }));
-  }
+  // v1.13 (the owner): Trim Paths, Wiggle and Delay are blocks of their own (app/ui/motionBlocks.js) — still squares of
+  // the Mix: the switch puts them in, Run (or a double-click elsewhere) runs only that one
+  const MB = require('./motionBlocks');
+  const ctl = { set: (k, p) => setCc(app, k, p), solo: (k) => { const r = soloRun(ccOf(app.state.get()), kind, n, k); if (r) runOne(app, r); } };
+  const layersOf = ((s.ctx && s.ctx.layers) || []);
+  if (mods.includes('trim')) add.push(MB.trimBlock(app, cc.trim, n, ctl, layersOf.some((l) => l.type === 'shape')));
+  if (mods.includes('wiggle')) add.push(MB.wiggleBlock(app, cc.wiggle, ctl));
   // v0.81 (LAYOUT_PLAN.md): with keys selected Control showed two squares and half a screen of nothing — the key
   // jobs are one click each here (the same Quick actions as Timing › Keyframes & Loops; they run now, not in the Mix)
   if (kind === 'keys') add.push(keyRow(app));
   if (mods.includes('type')) add.push(wideSquare(app, s, kind, n, 'type', { icon: 'typewriter', label: 'Typewriter', sub: 'letters appear one by one', title: 'Types the text in', page: 'text' }));
+  if (mods.includes('delay')) add.push(MB.delayBlock(app, cc.delay, n, layersOf.map((l) => l.name), ctl));
   if (mods.includes('beats')) add.push(wideSquare(app, s, kind, n, 'beats', { cls: 'cc-beats', icon: 'xPulse', label: 'Beats', sub: 'markers on the music\'s beats', art: wave(), title: 'A marker on every beat of the comp\'s sound layer (read with After Effects\' Convert Audio to Keyframes)' }));
   return { empty: null, move, add };
 }

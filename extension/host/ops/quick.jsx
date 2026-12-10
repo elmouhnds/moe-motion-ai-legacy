@@ -397,9 +397,16 @@
                 if (!root) { U.fail('NOT_SHAPE', '"' + L.name + '" is not a shape layer.'); }
                 for (i = 1; i <= root.numProperties; i++) { if (root.property(i).name === 'MOE Trim' && root.property(i).matchName === 'ADBE Vector Filter - Trim') { t = root.property(i); } }
                 if (!t) { t = root.addProperty('ADBE Vector Filter - Trim'); t.name = 'MOE Trim'; created = true; }
+                /* v1.13 One path at a time: Trim Paths' "Trim Multiple Shapes" (match name ADBE Vector Trim Type;
+                   1 Simultaneously, 2 Individually). Read back so the tool can verify it took. Not yet verified in
+                   After Effects. */
+                var mode = null, tt = null;
+                try { tt = t.property('ADBE Vector Trim Type'); } catch (eT) { tt = null; }
+                if (tt && args.individually) { tt.setValue(2); }
+                if (tt) { mode = tt.value; }
                 var base = ['ADBE Root Vectors Group', 'name:MOE Trim'];
                 return {
-                    layerId: L.id, name: L.name, created: created,
+                    layerId: L.id, name: L.name, created: created, individually: mode,
                     start: { layerId: L.id, matchNames: base.concat(['ADBE Vector Trim Start']) },
                     end: { layerId: L.id, matchNames: base.concat(['ADBE Vector Trim End']) },
                     offset: { layerId: L.id, matchNames: base.concat(['ADBE Vector Trim Offset']) }

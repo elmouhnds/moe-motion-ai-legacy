@@ -80,8 +80,8 @@ test('Shapes library: every primitive and a sample of icons are valid insertShap
   }
 });
 
-test('Expressions: 37 presets, all tagged, tiles carry their own numbers, every number has a param', () => {
-  assert.equal(Object.keys(E.PRESETS).length, 37); // v0.66: + Live Stagger, Marker Pulse; v0.67: + Marker Trigger, Marker In / Out
+test('Expressions: 45 presets, all tagged, tiles carry their own numbers, every number has a param', () => {
+  assert.equal(Object.keys(E.PRESETS).length, 45); // v0.66: + Live Stagger, Marker Pulse; v0.67: + Marker Trigger, Marker In / Out; v1.13: + 5 Detail wiggles, Along, One Way, Blinker Duty
   const tool = reg.get('expressions.quick');
   for (const [id, p] of Object.entries(E.PRESETS)) {
     assert.ok(p.tag, `${id} has no library tag`);

@@ -2,6 +2,24 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.13.0] — 2026-12-10 — Wiggle, Trim Paths and Delay on the Motion tab
+
+The owner, on the live preview (docs/features/MOTION_BLOCKS.md):
+- **Wiggle** has eight targets: Position · X · Y · Angle · Rotation · Scale · Blinker · Flicker.
+  - 2 values, or 4 with Detail (+ Octaves · Roughness, After Effects' own wiggle).
+  - Angle wiggles along a rail; One way never goes past its place.
+  - The Blinker has its own on-time and off-opacity.
+  - Eight new expression presets (45 in all).
+- **Trim Paths**: eight moves on a live stage that plays the tool's own plan.
+  - New moves: From centre, To centre, Ping-pong, and a Loop that runs round the path exactly.
+  - Options: Other end, One by one (Trim Multiple Shapes: Individually) and Stagger across layers.
+  - Four new library tiles.
+- **Delay** (Cinema 4D's Delay effector, already a tool, now on the Motion tab): the first selected layer leads, the
+  others follow it, each one more delayed. Even · Blend · Spring, Position / Rotation / Scale, and Field. Its stage
+  plays the same maths as the expression.
+- All three are squares of the Mix (one Apply) with their own Run.
+- NOT run in After Effects yet.
+
 ## [1.12.0] — 2026-12-09 — each plugin holds only its own job; MOE Quick on its own
 
 The owner: "every separate plugin has things that have nothing to do with what it holds" and "a separate Q pie that

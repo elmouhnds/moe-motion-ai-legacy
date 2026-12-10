@@ -737,6 +737,9 @@ function makeTrim(g) {
   n._prop('Start', 'ADBE Vector Trim Start', 'OneD', 0);
   n._prop('End', 'ADBE Vector Trim End', 'OneD', 100);
   n._prop('Offset', 'ADBE Vector Trim Offset', 'OneD', 0);
+  // After Effects' Trim Multiple Shapes: 1 Simultaneously, 2 Individually (a menu — only 1 or 2)
+  const ty = n._prop('Trim Multiple Shapes', 'ADBE Vector Trim Type', 'OneD', 1);
+  if (ty && ty.setValue) { const sv = ty.setValue.bind(ty); ty.setValue = (v) => { if (v !== 1 && v !== 2) throw new Error('After Effects error: Value ' + v + ' out of range 1 to 2'); return sv(v); }; }
   return n;
 }
 const VECTOR_ITEMS = {
