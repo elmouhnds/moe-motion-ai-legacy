@@ -250,7 +250,14 @@ test('v0.75: Style Kits point at real tools only; Signature looks are complete, 
   const P = require('../extension/app/ui/layoutControlPages');
   assert.equal(P.sampleText({ ctx: { layers: [{ type: 'text', text: 'Hello world, a long line' }] } }), 'MOE Motion');
   assert.equal(P.sampleText({ ctx: { layers: [{ type: 'text', text: 'مرحبا' }] } }), 'مو موشن');
-  assert.match(fs.readFileSync(path.join(__dirname, '../extension/app/ui/views/text.js'), 'utf8'), /SAMPLES = \{ en: 'MOE Motion', ar: 'مو موشن' \}/);
+  // v1.13.2 (the owner): the phrase follows the preset's unit — two words by letters, two lines by words, three by lines
+  const TS = require('../extension/features/text/samples');
+  assert.equal(TS.sampleFor({ basedOn: 2 }, false), 'MOE Motion');
+  assert.equal(TS.sampleFor({ basedOn: 3 }, false).split('\n').length, 2);
+  assert.equal(TS.sampleFor({ basedOn: 4 }, false).split('\n').length, 3);
+  assert.equal(TS.sampleFor({ basedOn: 1 }, true), 'مو موشن');
+  assert.equal(TS.sampleFor({ basedOn: 4 }, true).split('\n').length, 3);
+  assert.match(fs.readFileSync(path.join(__dirname, '../extension/app/ui/views/text.js'), 'utf8'), /text\/samples'\)\.sampleFor\(p, /);
   // brand motion identity: saved on the client, Brand ease applies exactly those values with Smart Ease
   const K = require('../extension/features/brand/kit');
   const EX = require('../extension/features/brand/examples');

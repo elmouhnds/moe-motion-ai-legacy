@@ -42,6 +42,10 @@ const fullTab = (app) => { let t = null; try { t = app.services.store.get(FULL_T
 /** Full-panel views a tab may be that are not library sections (v1.6: the Number Counter composer). */
 const VIEWS = ['counter', 'quick-home']; // v1.12: MOE Quick Home (the standalone Q pie's own page)
 
+/** v1.13.2 (the owner: "show the two pages in step"): a page that is the other side of a tab — the Number Counter is
+    the Text tab's Numbers side (a Text · Numbers switch on both), so its tab stays lit and no extra tab opens. */
+const TAB_OF = { counter: 'cc-text' };
+
 /** Pages a plugin draws itself (not a full-panel view). */
 const OWN = ['entry'];
 
@@ -57,4 +61,4 @@ function startPage(id) {
 
 const owns = (id, view) => !!(PANELS[id] && PANELS[id].tabs.some(([p]) => p === view));
 
-module.exports = { VIEWS, PANELS, FULL, FULL_TAB_KEY, fullTab, OWN, startPage, owns, ccPage, isOwn };
+module.exports = { TAB_OF, VIEWS, PANELS, FULL, FULL_TAB_KEY, fullTab, OWN, startPage, owns, ccPage, isOwn };

@@ -77,8 +77,7 @@ function rawGroups(app, page, s) {
     const kind = (s.ccText && s.ccText.kind) || 'in';
     const presets = (app.services.textLibrary ? app.services.textLibrary.all() : []).filter((p) => !p.previewOnly && p.kind === kind);
     return [
-      // v1.6: the counter has its own composer (views/counter.js); v1.8 (the owner): ONE big button, first on the page, no tab
-      { id: 'tx-count', label: 'Count', big: ['counter', 'Number Counter', 'From → to · K / ألف · the riyal and dirham signs · Arabic digits'] },
+      // v1.13.2: the Number Counter is the page's Numbers side (layoutPanel.textSwitch) — the Count card went away
       { id: 'tx', label: kind === 'in' ? 'Text in' : 'Text out', switcher: 'text', items: presets.slice(0, 12).map(textItem), more: 'text' },
       { id: 'tx-add', label: 'Add', items: ['typewriter'].map(quickItem).filter(Boolean), small: true }
     ];
@@ -141,7 +140,8 @@ function sampleText(s) {
 }
 /** The preview an item plays: the library's own thumb, a text preset on your text, or a Quick tool's icon. */
 function thumbOf(app, it, s, big) {
-  if (it.preset) return require('./textPreview').previewCanvas(it.preset, sampleText(s));
+  // v1.13.2: the phrase follows the preset's unit — two words by letters, two lines by words, three lines by lines
+  if (it.preset) return require('./textPreview').previewCanvas(it.preset, require('../../features/text/samples').sampleFor(it.preset, sampleText(s) === TEXT_SAMPLE.ar));
   if (it.icon && !it.tile.thumb) return h('div', { class: 'st-thumb icon' }, icon(it.icon, big ? 'lg' : ''));
   // v0.73: a background, big, is the real background (the palette card's still frame) — not colour bars
   if (big && it.tile.tool === 'design.background') {

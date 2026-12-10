@@ -83,7 +83,7 @@ function stage(app, a) {
       h('span', { class: 'en-leds' }, h('button', { class: `en-led ${a.settle ? 'on' : ''}`, role: 'switch', 'aria-checked': String(!!a.settle), 'data-key': 'cn-led-settle', title: 'Goes a little past the end number and settles back', onclick: () => set(app, { settle: !a.settle }) }, 'Settle'))));
 }
 
-function render(app) {
+function render(app, o = {}) {
   const a = argsOf(app);
   const s = app.state.get();
   const with_ = (patch) => Object.assign({}, a, patch);
@@ -125,7 +125,8 @@ function render(app) {
     h('div', { class: 'en en19', 'data-key': 'cn-en' },
       h('div', { class: 'en-l', 'data-key': 'cn-l' }, h('div', { class: 'en-top', 'data-key': 'cn-top' }, stage(app, a), signs), styles),
       h('div', { class: 'en-r', 'data-key': 'cn-r' }, deck, feel, format)),
-    bar(app, s, a));
+    // v1.13.2: on the Text tab the bar is the page's sticky bar, the same place as Text's Apply (o.barOutside)
+    o.barOutside ? null : bar(app, s, a));
 }
 
 /** The bar: what it will do (the tool's own card) and one Count. */
@@ -146,4 +147,4 @@ function bar(app, s, a) {
       icon('play', 'sm'), 'Count')));
 }
 
-module.exports = { render, argsOf, keysOf, shown, sideOf, DEFAULTS, KEY };
+module.exports = { render, bar, argsOf, keysOf, shown, sideOf, DEFAULTS, KEY };

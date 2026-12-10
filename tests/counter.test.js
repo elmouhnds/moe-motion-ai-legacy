@@ -125,8 +125,15 @@ test('the composer: every setting is a valid Quick Counter arg; the riyal shows 
   assert.ok(el.textContent.includes('\u20C1'), 'the sign itself (drawn by the bundled sign font), never letters');
   void noop;
   const CP = require('../extension/app/ui/layoutControlPages');
-  const g = CP.groupsFor({ services }, 'text', {}).find((x) => x.id === 'tx-count');
-  assert.equal(g.big[0], 'counter', 'v1.8: one big Counter button on the Text page');
+  // v1.13.2 (the owner: keep the Counter page, show the two pages in step): no Count card — the Text tab has a
+  // Text · Numbers switch on both pages, and the Counter lights the Text tab
+  assert.ok(!CP.groupsFor({ services }, 'text', {}).some((x) => x.id === 'tx-count'), 'the switch replaced the Count card');
+  const LP = require('../extension/app/ui/layoutPanel');
+  for (const cur of ['cc-text', 'counter']) {
+    const sw = LP.textSwitch({ go: () => {} }, cur);
+    assert.equal(sw.querySelector('[aria-selected="true"]').getAttribute('data-key'), `tx-sw-${cur}`);
+  }
+  assert.equal(require('../extension/app/ui/panels').TAB_OF.counter, 'cc-text');
   assert.ok(!require('../extension/app/ui/panels').PANELS.animate.tabs.some(([id]) => id === 'counter'), 'no Counter tab (the owner: one place)');
   const css = require('fs').readFileSync(require('path').join(__dirname, '../extension/css/tokens.css'), 'utf8');
   assert.match(css, /saudi-riyal-sign\.woff2[\s\S]*unicode-range: U\+20C1/); assert.match(css, /uae-dirham-sign\.woff2[\s\S]*unicode-range: U\+20C3/);

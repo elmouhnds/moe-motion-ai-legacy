@@ -12,14 +12,15 @@ const PN = require('./panels');
 
 /** The plugin's tabs, in Control's look (icons + names; a dot where the selection fits). */
 function tabs(app, s, P, view) {
-  const mine = P.tabs.some(([id]) => id === view);
+  const tabView = PN.TAB_OF[view] || view; // v1.13.2: the Counter lights the Text tab (it is its Numbers side)
+  const mine = P.tabs.some(([id]) => id === tabView);
   if (P.tabs.length < 2 && mine) return null;
   const kind = A.profile(s.ctx);
   const fit = require('./layoutControlPages').fitsPage(kind);
   const foreign = !mine;
   return h('nav', { class: 'cc-pages op-cc-tabs', 'data-key': 'op-tabs', role: 'tablist', 'aria-label': `${P.label} pages` },
     P.tabs.map(([id, label, ic]) => {
-      const on = id === view, dot = !on && PN.ccPage(id) === fit && P.tabs.length > 1;
+      const on = id === tabView, dot = !on && PN.ccPage(id) === fit && P.tabs.length > 1;
       return h('button', { class: `cc-tab ${on ? 'on' : ''}`, role: 'tab', 'data-key': `op-tab-${id}`, 'aria-selected': String(on), title: dot ? `${label} — fits what you selected` : label, onclick: () => app.go(id) },
         icon(ic, 'sm'), h('span', {}, label), dot ? h('span', { class: 'ae-dot', 'aria-hidden': 'true' }) : null);
     }),
@@ -31,6 +32,14 @@ function tabs(app, s, P, view) {
  * { top, content, bottom, hideCtx } for one plugin (an id of panels.PANELS, or a definition such as panels.FULL — the
  * full panel's Control style) and its current view. body(view) draws a full-panel page.
  */
+/** v1.13.2: Text and Numbers are two sides of the Text tab — the same switch, in the same place, on both pages. */
+function textSwitch(app, cur) {
+  return h('div', { class: 'tx-switch', role: 'tablist', 'aria-label': 'Text or numbers', 'data-key': 'tx-switch' },
+    [['cc-text', 'Text', 'type', 'Text presets: in, out, typewriter'], ['counter', 'Numbers', 'counter', 'The Number Counter: from → to, signs, Arabic digits']].map(([id, label, ic, title]) => h('button', {
+      class: `tx-sw ${cur === id ? 'on' : ''}`, role: 'tab', 'aria-selected': String(cur === id), 'data-key': `tx-sw-${id}`, title, onclick: () => { if (cur !== id) app.go(id); }
+    }, icon(ic, 'sm'), h('span', {}, label))));
+}
+
 function build(app, s, panel, view, body) {
   const P = typeof panel === 'object' ? panel : Object.assign({ id: panel }, PN.PANELS[panel] || PN.PANELS.animate);
   const C = require('./layoutControl'), CP = require('./layoutControlPages');
@@ -48,6 +57,13 @@ function build(app, s, panel, view, body) {
     return { hideCtx: !s.hostError, top: null, bottom: C.mixBar(app, s, kind),
       content: h('div', { class: 'view cc-page', 'data-key': 'cc-page' }, C.selectionHead(app, s, kind), nav, C.moveBody(app, s, kind, { control: P.control, libs: P.libs, noMove: P.noMove })) };
   }
+  if (view === 'counter') {
+    // v1.13.2 (the owner: keep the Counter page — it is excellent — and show the two pages in step): the Counter is the
+    // Text tab's Numbers side: the same head, the same tabs (Text lit), the same switch; its page is unchanged
+    const CV = require('./views/counter');
+    return { hideCtx: !s.hostError, top: null, bottom: CV.bar(app, s, CV.argsOf(app)),
+      content: h('div', { class: 'view cc-page p-counter', 'data-key': 'cc-page-counter' }, C.selectionHead(app, s, kind), nav, textSwitch(app, 'counter'), CV.render(app, { barOutside: true })) };
+  }
   if (page === 'looks' || page === 'styles') {
     // v1.11 (docs/features/LOOK_INSTRUMENTS.md): Looks and Styles are instruments — a live stage of the real result
     const LI = require('./lookComposer');
@@ -57,9 +73,9 @@ function build(app, s, panel, view, body) {
   if (page) {
     const o = { skip: P.skip };
     return { hideCtx: !s.hostError, top: null, bottom: CP.pickBar(app, s, page, o),
-      content: h('div', { class: `view cc-page p-${page}`, 'data-key': `cc-page-${page}` }, C.selectionHead(app, s, kind), nav, CP.render(app, s, page, o)) };
+      content: h('div', { class: `view cc-page p-${page}`, 'data-key': `cc-page-${page}` }, C.selectionHead(app, s, kind), nav, page === 'text' ? textSwitch(app, 'cc-text') : null, CP.render(app, s, page, o)) };
   }
   return { hideCtx: false, top: nav ? h('div', { class: 'op-cc-top' }, nav) : null, bottom: null, content: body(view) };
 }
 
-module.exports = { build, tabs };
+module.exports = { build, tabs, textSwitch };

@@ -409,12 +409,12 @@ function build(app, s, body) {
   const q = (s.aeQ || '').trim();
   let content, title, page = 'move', built = null;
   if (q) { content = h('div', { class: 'view ae-page cc-page' }, AE.searchResults(app, q)); title = 'Search'; }
-  else if (s.view === 'home' || AE.TAB_IDS.includes(s.view) || require('./workflow').STAGE_IDS.includes(s.view) || PN.FULL.tabs.some(([id]) => id === s.view)) {
+  else if (s.view === 'home' || AE.TAB_IDS.includes(s.view) || require('./workflow').STAGE_IDS.includes(s.view) || PN.FULL.tabs.some(([id]) => id === s.view) || PN.TAB_OF[s.view]) {
     // v1.4 (the owner): Control's home is every MOE plugin at once — the same tabs and pages (panels.FULL), drawn by
     // layoutPanel from Control's own parts. A tab you pick is remembered; Home opens on it.
     title = 'Control';
-    const view = PN.FULL.tabs.some(([id]) => id === s.view) ? s.view : PN.fullTab(app);
-    if (view === s.view) { try { if (app.services.store.get(PN.FULL_TAB_KEY, null) !== view) app.services.store.set(PN.FULL_TAB_KEY, view); } catch (_) { /* no store */ } }
+    const view = PN.FULL.tabs.some(([id]) => id === s.view) || PN.TAB_OF[s.view] ? s.view : PN.fullTab(app);
+    if (view === s.view) { const tv = PN.TAB_OF[view] || view; try { if (app.services.store.get(PN.FULL_TAB_KEY, null) !== tv) app.services.store.set(PN.FULL_TAB_KEY, tv); } catch (_) { /* no store */ } }
     const p = require('./layoutPanel').build(app, s, PN.FULL, view, body);
     page = PN.ccPage(view) || view;
     content = p.top ? [p.top, p.content] : p.content;

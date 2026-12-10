@@ -1,5 +1,16 @@
 # Test Report
 
+## 1.13.2 (2026-12-10) — Text · Numbers, phrases per unit (branch editions/panels)
+
+- Mock: `npm run check` all pass.
+  - The phrase per unit (`samples.sampleFor`: 1 / 2 / 3 lines, Arabic too).
+  - The switch marks the page it is on.
+  - The Counter maps to the Text tab, and the Count card is gone.
+- Audits: cut 0 (214 screens), size 0 (200), repeat 0, stress stable.
+- UI (browser): both pages at 360 px are in step: the same head, tabs, switch and sticky bar. Text cards show
+  multi-line phrases inside their frame. 0 page errors.
+- After Effects: nothing here writes to After Effects (previews and page layout only).
+
 ## 1.13.1 (2026-12-10) — Trim move previews under the mouse (branch editions/panels)
 
 - UI (browser probe, pixels compared): with the mouse away, the Loop cell's preview and the Trim stage stay still. With

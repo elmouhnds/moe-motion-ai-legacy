@@ -2,6 +2,16 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.13.2] — 2026-12-10 — Text and Numbers in step; previews in phrases
+
+The owner: "the Text previews should be phrases of lines, not only two words, for presets that work by lines and
+words; and show the Text and Numbers pages in step — keep the Counter page, it was excellent".
+- A text preset's preview plays a phrase that fits its unit: two words by letters ("MOE Motion"), a phrase on two
+  lines by words, three lines by lines. Arabic too. The previews lay out several lines and fit their card.
+- The Text tab has two sides: **Text · Numbers**. The same switch sits in the same place on both pages, the Text tab
+  stays lit on the Counter (no extra tab), and the Counter's Count bar is the page's sticky bar, like Text's Apply.
+- The Counter page itself is unchanged.
+
 ## [1.13.1] — 2026-12-10 — a preview for each Trim move, only under the mouse
 
 The owner: "a light preview of each Trim Paths move that plays only while I rest on it, not by itself".

@@ -7,8 +7,7 @@ const { previewCanvas } = require('../textPreview');
 const { defaults } = require('../../../core/schema');
 
 const GROUPS = ['All', 'Signature', 'Slide', 'Blur', 'Fade', 'Type', 'Scale', 'Rotate', 'Imported'];
-// v0.75 (owner): every text-animation preview plays a two-word phrase, so word / line / letter moves all read clearly
-const SAMPLES = { en: 'MOE Motion', ar: 'مو موشن' };
+// v1.13.2: the preview phrase comes from features/text/samples.js (it follows each preset's unit)
 
 function render(app) {
   const s = app.state.get();
@@ -18,7 +17,6 @@ function render(app) {
   const tool = app.services.registry.get('text.animate');
   const presets = lib.all().filter((p) => (tl.kind === 'all' || p.kind === tl.kind) && (tl.group === 'All' || p.group === tl.group));
   const chosen = tl.selected ? lib.get(tl.selected) : null;
-  const sample = tl.custom || SAMPLES[tl.sample];
   const texts = s.ctx ? (s.ctx.layers || []).filter((l) => l.type === 'text') : [];
   const { presetId, ...params } = tool.params; // eslint-disable-line no-unused-vars
   const args = s.args['text.animate'] || defaults(params);
@@ -53,7 +51,7 @@ function render(app) {
       ondblclick: () => applyPreset(p),
       oncontextmenu: p.source === 'ffx' ? (e) => { e.preventDefault(); lib.remove(p.id); app.render(); } : undefined
     },
-    previewCanvas(p, sample),
+    previewCanvas(p, tl.custom || require('../../../features/text/samples').sampleFor(p, tl.sample === 'ar')), // v1.13.2: the phrase follows the preset's unit
     h('span', { class: 'tp-meta' },
       h('span', { class: 'tp-name' }, p.name),
       h('span', { class: `badge ${p.kind === 'out' ? '' : 'ok'}` }, p.kind.toUpperCase()),
