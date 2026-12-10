@@ -156,6 +156,8 @@
      *   selector: { start, end, advanced: {...} },
      *   props: [{ matchName, value }],
      *   keys: { matchName: 'ADBE Text Percent Offset', list: [{ t, v, inInfl, outInfl }] }  // t relative to startTime
+     *         (v1.14: on: 'advanced' keys a property of Advanced, e.g. 'ADBE Text Selector Max Amount'; selector.offset
+     *          sets a static Offset when the keys are elsewhere)
      * } }
      */
     ops['text.applyAnimator'] = {
@@ -203,7 +205,10 @@
                         sel = anim.property('ADBE Text Selectors').property(1);
                         wig = setWiggly(anim.property('ADBE Text Selectors').property(2), spec.wiggly);
                     }
-                    keyProp = sel.property(spec.keys.matchName);
+                    /* v1.14 (Titles): a static Offset when the keys are elsewhere, and keys on Advanced > Amount (the
+                       whole line drifts as one) as well as on the selector itself */
+                    if (spec.selector.offset !== undefined && spec.selector.offset !== null && spec.keys.matchName !== 'ADBE Text Percent Offset') { sel.property('ADBE Text Percent Offset').setValue(spec.selector.offset); }
+                    keyProp = spec.keys.on === 'advanced' ? sel.property('ADBE Text Range Advanced').property(spec.keys.matchName) : sel.property(spec.keys.matchName);
                     for (k = 0; k < spec.keys.list.length; k++) {
                         /* v0.64: on the comp's frame grid, like every MOE key (ENGINE2.md) */
                         keyProp.setValueAtTime(Math.round((startTime + spec.keys.list[k].t) / comp.frameDuration) * comp.frameDuration, spec.keys.list[k].v);
@@ -213,7 +218,9 @@
                         keyProp.setInterpolationTypeAtKey(k, KeyframeInterpolationType.BEZIER, KeyframeInterpolationType.BEZIER);
                         keyProp.setTemporalEaseAtKey(k, [new KeyframeEase(0, ke.inInfl || 33.33)], [new KeyframeEase(0, ke.outInfl || 33.33)]);
                     }
-                    out.push({ layerId: layer.id, name: layer.name, animator: args.name, index: idx, replaced: replaced, keys: keyProp.numKeys, firstKey: keyProp.keyTime(1), lastKey: keyProp.keyTime(keyProp.numKeys), props: setCount, wiggly: wig, hiddenSkipped: MOE.textHidden.slice(0) });
+                    var keyValues = [];
+                    for (k = 1; k <= keyProp.numKeys; k++) { keyValues.push(keyProp.keyValue(k)); }
+                    out.push({ layerId: layer.id, name: layer.name, animator: args.name, index: idx, replaced: replaced, keys: keyProp.numKeys, firstKey: keyProp.keyTime(1), lastKey: keyProp.keyTime(keyProp.numKeys), keyValues: keyValues, props: setCount, wiggly: wig, hiddenSkipped: MOE.textHidden.slice(0) });
                 }
                 return { layers: out };
             });

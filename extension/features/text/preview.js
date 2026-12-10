@@ -40,10 +40,14 @@ function amountAt(adv, i, n, o, order) {
   const e = 100 + o;
   const f = Math.min(1, Math.max(0, (p - s) / (e - s)));
   switch (adv.shape) {
-    case 1: { // square with smoothness
-      const edge = (adv.smoothness || 0) / 100 * 0.5;
-      if (edge <= 0) return p >= s && p <= e ? 1 : 0;
-      return p < s || p > e ? 0 : Math.min(1, (p - s) / (edge * 100 + 1e-6), (e - p) / (edge * 100 + 1e-6));
+    case 1: { // square: hard (the unit's centre is in the range) blended by Smoothness with how much of the unit the
+      // range covers — After Effects softens a Square over one unit's width, not over the range (v1.14, Titles)
+      const hard = p >= s && p <= e ? 1 : 0;
+      const sm = (adv.smoothness || 0) / 100;
+      if (sm <= 0) return hard;
+      const u0 = (idx / n) * 100, u1 = ((idx + 1) / n) * 100;
+      const cover = Math.max(0, Math.min(u1, e) - Math.max(u0, s)) / (u1 - u0);
+      return hard + (cover - hard) * sm;
     }
     case 2: return 1 - shaped(1 - f, adv) > 1 ? 1 : (p < s ? 0 : p > e ? 1 : shaped(f, adv));
     case 3: return p < s ? 1 : p > e ? 0 : shaped(1 - f, adv);

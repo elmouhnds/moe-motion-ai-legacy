@@ -56,7 +56,7 @@ const quickApply = require('./quickapply/tools'); // v1.0 Quick Apply: the pie's
 const TOOLS = [
   smartEase, stagger, proximity.apply, proximity.centerAnchor, proximity.remove,
   zoom.focus, zoom.follow, zoom.cursor, interact.click, links.relink,
-  text.animate, text.removeAnimation,
+  text.animate, text.removeAnimation, require('./text/titleTool').title,
   brand.applyColor, brand.applyFont, brand.extractPalette, brandSource.fromSource, brandAll.applyAll,
   select.selectLayers, select.selectStep,
   grid.build, grid.update, grid.items, grid.remove, grid.guides, grid.guidePreset, grid.placeInCells, gridEffector.effector, gridEffectorControls.controls, gridEffectorRemove.remove, gridEffectorRemove.freeze, gridTracer.tracer, gridEffectProperty.effectProperty, gridControls.controls, gridColour.colour, gridTrail.trail, rigBake.bake,

@@ -88,15 +88,14 @@ test('Trim Paths travel: MOE Trim added, End and Start keyed with lag; restore r
   assert.equal(root._children.some((c) => c.name === 'MOE Trim'), false);
 });
 
-test('Typewriter on Arabic text uses Words; Counter writes a live Source Text expression', async () => {
+test('Typewriter (v1.14) types the Source Text — Arabic letter by letter, joined; Counter writes a live Source Text expression', async () => {
   const { services, comp } = await createTestServices(keyed());
   select(comp, ['Title']);
   const t = await services.executor.run('quick.typewriter', { duration: 2 });
   assert.equal(t.status, 'success', JSON.stringify(t.verification || t.errors));
-  const anim = named(comp, 'Title').property('ADBE Text Properties').property('ADBE Text Animators').property(1);
-  assert.equal(anim.name, 'MOE Typewriter');
-  const adv = anim.property('ADBE Text Selectors').property(1).property('ADBE Text Range Advanced');
-  assert.equal(adv.property('ADBE Text Range Type2').value, 3, 'words for Arabic');
+  const doc = named(comp, 'Title').property('ADBE Text Properties').property('ADBE Text Document');
+  assert.match(doc.expression, /^\/\/ MOE Typewriter/);
+  assert.equal(named(comp, 'Title').property('ADBE Text Properties').property('ADBE Text Animators').numProperties, 0, 'no animator: the text is cut, so Arabic letters stay joined');
   const c = await services.executor.run('quick.counter', { from: 0, to: 12500, duration: 1, prefix: '$' });
   assert.equal(c.status, 'success', JSON.stringify(c.verification || c.errors));
   const src = named(comp, 'Title').property('ADBE Text Properties').property('ADBE Text Document');

@@ -2,6 +2,32 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.14.0] — 2026-12-10 — Titles from the owner's presets; Typewriter v2
+
+The owner sent twelve Text Motion Presets (.ffx) to add to the Text page and develop, and asked to improve the page
+and the Typewriter.
+- **Titles** (Text tab › Titles): eleven of the presets became one engine (`text.title`): Glide, Rise, Lead In, Zoom
+  Words, Flip Up, Lift, Wave Rise, Pop Letters, Jitter Drop, Blur Slide, Depth Burst. Each is the title's whole life —
+  in, hold, out — as named animators with real keyframes.
+  - One Motion Ease drives the whole title, the same curve as the presets.
+  - The Hold can run to the layer's end.
+  - An optional accent sweep uses the active client's accent.
+  - The title is timed from the playhead (the presets ran from the comp's 0 s).
+  - Your own text colour stays.
+  - Arabic is by words.
+  - It is one Ctrl+Z.
+- **Typewriter v2** (from preset 05):
+  - it types the Source Text with a cursor (`|`, `_`, `▍`, `>`) that is solid while typing and blinks while waiting;
+  - it can delete the text again after a hold;
+  - Rhythm gives a person's typing (pauses after spaces and punctuation);
+  - Arabic types letter by letter and stays joined;
+  - one MOE Typewriter slider holds the count.
+- **The Text page:**
+  - an In · Out · Titles switch;
+  - a picked title gets its timing dials (Reveal · Hold · Exit · Ease) and the accent sweep under the hero;
+  - the Typewriter types live in the hero, with its cursor and options.
+- Text previews: the Square shape softens over one unit's width like After Effects (it softened over half the line).
+
 ## [1.13.2] — 2026-12-10 — Text and Numbers in step; previews in phrases
 
 The owner: "the Text previews should be phrases of lines, not only two words, for presets that work by lines and

@@ -75,11 +75,21 @@ function oneClick(app, it) {
 function rawGroups(app, page, s) {
   if (page === 'text') {
     const kind = (s.ccText && s.ccText.kind) || 'in';
+    const TT = require('./textTitles');
+    // v1.14 (TEXT_TITLES.md): the owner's Text Motion Presets — a title's whole life, In · Hold · Out
+    const typeItem = (it) => (it ? Object.assign({}, it, { tile: Object.assign({}, it.tile, { args: TT.typeArgs(app) }) }) : null);
+    const add = { id: 'tx-add', label: 'Add', items: ['typewriter'].map(quickItem).map(typeItem).filter(Boolean), small: true };
+    if (kind === 'title') {
+      return [
+        { id: 'tx-title', label: 'Titles', switcher: 'text', items: require('../../features/text/titles').TITLES.map((T) => TT.titleItem(app, T)) },
+        add
+      ];
+    }
     const presets = (app.services.textLibrary ? app.services.textLibrary.all() : []).filter((p) => !p.previewOnly && p.kind === kind);
     return [
       // v1.13.2: the Number Counter is the page's Numbers side (layoutPanel.textSwitch) — the Count card went away
       { id: 'tx', label: kind === 'in' ? 'Text in' : 'Text out', switcher: 'text', items: presets.slice(0, 12).map(textItem), more: 'text' },
-      { id: 'tx-add', label: 'Add', items: ['typewriter'].map(quickItem).filter(Boolean), small: true }
+      add
     ];
   }
   if (page === 'design') {
@@ -142,6 +152,11 @@ function sampleText(s) {
 function thumbOf(app, it, s, big) {
   // v1.13.2: the phrase follows the preset's unit — two words by letters, two lines by words, three lines by lines
   if (it.preset) return require('./textPreview').previewCanvas(it.preset, require('../../features/text/samples').sampleFor(it.preset, sampleText(s) === TEXT_SAMPLE.ar));
+  // v1.14: a title plays its whole life; the Typewriter types with its cursor — both the tools' own plans
+  const SM = require('../../features/text/samples');
+  const ar = sampleText(s) === TEXT_SAMPLE.ar;
+  if (it.titleT) return require('./textTitles').titleCanvas(it.titleT, SM.sampleFor({ basedOn: it.titleT.unit === 'chars' ? 1 : 3 }, ar), it.tile.args, big);
+  if (it.key === 'quick/typewriter') return require('./textTitles').typeCanvas(SM.sampleFor({ basedOn: 3 }, ar), it.tile.args, big);
   if (it.icon && !it.tile.thumb) return h('div', { class: 'st-thumb icon' }, icon(it.icon, big ? 'lg' : ''));
   // v0.73: a background, big, is the real background (the palette card's still frame) — not colour bars
   if (big && it.tile.tool === 'design.background') {
@@ -162,7 +177,7 @@ function itemSquare(app, s, page, it, on, o) {
     onclick: () => pick(app, page, it), ondblclick: (e) => { e.preventDefault(); pick(app, page, it); apply(app, it); },
     oncontextmenu: it.page && studio.byId(it.page) ? (e) => { e.preventDefault(); app.go(it.page); } : undefined
   }, h('span', { class: 'cc-item-thumb' }, thumbOf(app, it, s)), h('span', { class: 'cc-item-name' }, it.label),
-  it.preset && it.preset.arabicSafe ? h('span', { class: 'cc-item-badge', title: 'By words / lines — keeps Arabic letters joined' }, 'ع') : null,
+  (it.preset && it.preset.arabicSafe) || (it.titleT && it.titleT.arabicSafe) ? h('span', { class: 'cc-item-badge', title: 'By words / lines — keeps Arabic letters joined' }, 'ع') : null,
   latinOnly ? h('span', { class: 'cc-item-badge warn', title: 'Letter by letter — not for Arabic' }, 'Aa') : null);
 }
 function stripSquare(app, s, page, it, on) {
@@ -195,16 +210,18 @@ function hero(app, s, page, it) {
   return h('div', { class: 'cc-sq cc-hero cc-page-hero', 'data-key': `cc-ph-${page}` },
     h('button', { class: 'cc-hero-hit', 'data-key': `cc-ph-hit-${page}`, title: `${it.label}\nDouble-click: apply now`, ondblclick: (e) => { e.preventDefault(); apply(app, it); } },
       h('span', { class: 'cc-hero-art' }, thumbOf(app, it, s, true)),
-      h('span', { class: 'cc-hero-cap' }, h('span', { class: 'cc-hero-name' }, it.label), h('span', { class: 'cc-hero-sub' }, it.section ? it.section.label : page === 'text' ? (it.preset ? `${it.preset.kind === 'out' ? 'Out' : 'In'} · ${it.preset.duration || 1} s${it.preset.arabicSafe ? ' · Arabic-safe' : ''}` : 'Text') : ''))));
+      h('span', { class: 'cc-hero-cap' }, h('span', { class: 'cc-hero-name' }, it.label), h('span', { class: 'cc-hero-sub' }, it.section ? it.section.label : page === 'text' ? (it.preset ? `${it.preset.kind === 'out' ? 'Out' : 'In'} · ${it.preset.duration || 1} s${it.preset.arabicSafe ? ' · Arabic-safe' : ''}` : it.titleT ? require('./textTitles').sub(it.titleT, it.tile.args) : it.key === 'quick/typewriter' ? 'Types the text · Arabic stays joined' : 'Text') : ''))));
 }
 
 /** A page's content: the hero, then its groups. */
 function render(app, s, page, o) {
   const it = pickedOf(app, page, s, o);
   const groups = groupsFor(app, page, s, o);
-  return [hero(app, s, page, it), groups.map((g) => h('section', { class: 'cc-group', 'data-key': `cc-g-${g.id}`, 'aria-label': g.label },
+  const TT = page === 'text' && it ? require('./textTitles') : null;
+  const tune = TT ? (it.titleT ? TT.titleTune(app, s, it) : it.key === 'quick/typewriter' ? TT.typeTune(app, s, it) : null) : null;
+  return [hero(app, s, page, it), tune, groups.map((g) => h('section', { class: 'cc-group', 'data-key': `cc-g-${g.id}`, 'aria-label': g.label },
     h('div', { class: 'cc-cap cc-cap-row' }, h('span', {}, g.label),
-      g.switcher === 'text' ? h('div', { class: 'cc-seg cc-seg-mini', role: 'radiogroup', 'aria-label': 'In or out' }, [['in', 'In'], ['out', 'Out']].map(([id, l]) => h('button', { class: 'cc-segb', role: 'radio', 'data-key': `cc-tk-${id}`, 'aria-checked': String(((s.ccText && s.ccText.kind) || 'in') === id), onclick: () => app.state.set({ ccText: { kind: id } }) }, l))) : null,
+      g.switcher === 'text' ? h('div', { class: 'cc-seg cc-seg-mini three', role: 'radiogroup', 'aria-label': 'In, out or a whole title' }, [['in', 'In'], ['out', 'Out'], ['title', 'Titles']].map(([id, l]) => h('button', { class: 'cc-segb', role: 'radio', 'data-key': `cc-tk-${id}`, title: { in: 'Text animations that bring text in', out: 'Text animations that take text out', title: 'A whole title: it comes in, holds and leaves — one Motion Ease, an optional accent sweep' }[id], 'aria-checked': String(((s.ccText && s.ccText.kind) || 'in') === id), onclick: () => app.state.set({ ccText: { kind: id } }) }, l))) : null,
       g.more ? h('button', { class: 'cc-more', 'data-key': `cc-more-${g.id}`, title: `All in ${(studio.byId(g.more) || {}).label || g.more}`, onclick: () => app.go(g.more) }, 'All', icon('chev', 'xs')) : null),
     g.big ? bigLink(app, g.big)
       : g.links ? h('div', { class: 'cc-links' }, g.links.map(([id, label]) => linkSquare(app, id, label)))

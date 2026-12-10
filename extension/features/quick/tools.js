@@ -398,29 +398,59 @@ const trim = {
 
 /* ---------------- text: typewriter & counter ---------------- */
 
+const TW = require('./typewriterPlan');
 const typewriter = {
-  id: 'quick.typewriter', version: '1.0.0', category: 'tools', group: 'Quick · Text', name: 'Typewriter',
-  description: 'Reveal text letter by letter (or word by word for Arabic) from the playhead.',
-  keywords: ['typewriter', 'typing', 'type on', 'write on', 'reveal'], icon: 'typewriter',
-  params: { duration: { type: 'number', label: 'Duration', min: 0.1, max: 30, step: 0.1, default: 1.5, unit: 's' }, unit: { type: 'enum', label: 'By', default: 'auto', options: [{ value: 'auto', label: 'Auto' }, { value: '1', label: 'Letters' }, { value: '3', label: 'Words' }] } },
-  requires: { comp: true, minLayers: 1 }, permissions: ['modify.layers'], recovery: 'undo+checkpoint', ai: { callable: true, hint: 'Typewriter reveal on selected text layers.' },
-  uses: { hostOps: ['text.applyAnimator', 'text.removeAnimator'], network: false }, compatibility: { minAE: '25.0' }, ui: { primaryLabel: 'Type' },
-  prepare(args, ctx) { const l = (ctx.layers || []).filter((x) => x.type === 'text'); return l.length ? { ok: true, layers: l, preview: { summary: `Typewriter ${args.duration}s on ${l.length} text layer(s)`, items: [] } } : { ok: false, error: 'Select text layers' }; },
-  async execute({ args, ctx, prepared, host }) {
-    const arabic = (t) => /[؀-ۿ]/.test(t || '');
-    const out = [];
-    for (const L of prepared.layers) {
-      const txt = typeof L.text === 'string' ? L.text : (L.text && L.text.text) || '';
-      const basedOn = args.unit === 'auto' ? (arabic(txt) ? 3 : 1) : Number(args.unit);
-      const spec = { selector: { start: 0, end: 100, advanced: { basedOn, shape: 1, easeHigh: 0, easeLow: 0 } }, props: [{ matchName: 'ADBE Text Opacity', value: 0 }], keys: { matchName: 'ADBE Text Percent Start', list: [{ t: 0, v: 0, outInfl: 0.1 }, { t: args.duration, v: 100, inInfl: 0.1 }] } };
-      out.push(await host.call('text.applyAnimator', { compId: ctx.comp.id, label: 'MOE: Typewriter', name: 'MOE Typewriter', layers: [{ layerId: L.id, startTime: ctx.comp.time }], spec }));
-    }
-    return { results: out };
+  id: 'quick.typewriter', version: '2.0.0', category: 'tools', group: 'Quick · Text', name: 'Typewriter',
+  // v1.14 (TEXT_TITLES.md, the owner's preset 05): Source Text typed letter by letter with a cursor; Arabic stays joined
+  description: 'Type the text letter by letter from the playhead, with a cursor that blinks while it waits — and, if you like, delete it again after a hold. The count is one MOE Typewriter slider you can re-key. Arabic types letter by letter and stays joined.',
+  keywords: ['typewriter', 'typing', 'type on', 'write on', 'reveal', 'cursor', 'blink', 'backspace', 'delete', 'terminal', 'كتابة', 'آلة كاتبة', 'مؤشر'], icon: 'typewriter',
+  params: {
+    duration: { type: 'number', label: 'Typing', min: 0.1, max: 30, step: 0.1, default: 1.5, unit: 's', description: 'How long it takes to type the whole text' },
+    cursor: { type: 'enum', label: 'Cursor', default: 'bar', options: [{ value: 'bar', label: '|' }, { value: 'underscore', label: '_' }, { value: 'block', label: '\u258D' }, { value: 'arrow', label: '>' }, { value: 'none', label: 'None' }] },
+    blink: { type: 'number', label: 'Blink', min: 0, max: 6, step: 0.5, default: 2, unit: '/s', description: 'Blinks per second while it waits (0 = solid)' },
+    keep: { type: 'boolean', label: 'Keep cursor', default: true, description: 'The cursor stays and blinks after the text is typed' },
+    rhythm: { type: 'number', label: 'Rhythm', min: 0, max: 100, step: 1, default: 40, unit: '%', description: '0 = even · higher = a person\'s typing: short pauses after spaces, longer after . , ! ? — the same in every render' },
+    exit: { type: 'enum', label: 'Then', default: 'none', options: [{ value: 'none', label: 'Stay' }, { value: 'backspace', label: 'Delete' }] },
+    hold: { type: 'number', label: 'Hold', min: 0, max: 30, step: 0.1, default: 1, unit: 's', description: 'How long it stays before it is deleted' },
+    exitDuration: { type: 'number', label: 'Delete', min: 0.1, max: 10, step: 0.1, default: 0.8, unit: 's' },
+    ease: { type: 'enum', label: 'Pace', default: 'linear', options: [{ value: 'linear', label: 'Even' }, { value: 'smooth', label: 'Ease' }] },
+    unit: { type: 'enum', label: 'By', default: 'auto', hidden: true, options: [{ value: 'auto', label: 'Auto' }, { value: '1', label: 'Letters' }, { value: '3', label: 'Words' }], description: 'v1 only: kept so saved buttons still validate' }
   },
-  verify({ result }) { const ls = result.results.flatMap((r) => r.layers); return { ok: ls.every((l) => !l.skipped && l.keys === 2), checks: ls.map((l) => ({ ok: !l.skipped && l.keys === 2, label: l.name, detail: l.skipped || `MOE Typewriter ${l.replaced ? 'replaced' : 'added'}` })) }; },
-  checkpoint({ result, ctx }) { return { compId: ctx.comp.id, items: result.results.flatMap((r) => r.layers.filter((l) => !l.skipped).map((l) => ({ layerId: l.layerId, name: 'MOE Typewriter' }))) }; },
-  async restore({ data, host }) { return host.call('text.removeAnimator', data); },
-  summarize(result) { return `Typewriter on ${result.results.length} layer(s)`; }
+  requires: { comp: true, minLayers: 1 }, permissions: ['modify.effects', 'modify.expressions', 'modify.keyframes'], recovery: 'undo+checkpoint', ai: { callable: true, hint: 'Typewriter on selected text layers: duration, cursor bar/underscore/block/arrow/none, blink per second, exit none/backspace with hold.' },
+  uses: { hostOps: ['effects.ensure', 'keys.write', 'expressions.set', 'text.removeAnimator'], network: false }, compatibility: { minAE: '25.0' }, ui: { primaryLabel: 'Type' },
+  prepare(args, ctx) {
+    const l = (ctx.layers || []).filter((x) => x.type === 'text' && !x.locked);
+    if (!l.length) return { ok: false, error: (ctx.layers || []).some((x) => x.type === 'text') ? 'Selected text layers are locked' : 'Select text layers' };
+    const start = ctx.comp.time;
+    const T = TW.timing(args);
+    return { ok: true, layers: l, start, preview: { summary: `Typewriter ${args.duration}s${args.exit === 'backspace' ? ` · hold ${args.hold}s · delete ${args.exitDuration}s` : ''} on ${l.length} text layer(s)`, items: [`MOE Typewriter slider 0 → 100 %${T.t3 ? ' → 0 %' : ''} from ${start.toFixed(2)} s`, 'Source Text: typed by an expression (a text with several styles shows the first one)'] } };
+  },
+  async execute({ args, ctx, prepared, host }) {
+    // one plan = one Ctrl+Z (ONE_UNDO.md): the v1 animator goes, the slider, its keys, the Source Text expression
+    const P = PLAN1(host, 'MOE: Typewriter');
+    P.add('text.removeAnimator', { compId: ctx.comp.id, items: prepared.layers.map((l) => ({ layerId: l.id, name: 'MOE Typewriter' })) });
+    const fxRef = P.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Typewriter', layers: prepared.layers.map((l) => ({ layer: { layerId: l.id }, items: [{ key: 'MOE Typewriter', matchName: 'ADBE Slider Control', before: [], params: [] }] })) });
+    const keys = TW.keys(args).map((k) => Object.assign({}, k, { t: k.t + prepared.start }));
+    const keysRef = P.add('keys.write', { compId: ctx.comp.id, label: 'MOE: Typewriter', items: prepared.layers.map((l) => ({ address: { layerId: l.id, matchNames: ['ADBE Effect Parade', 'name:MOE Typewriter', 'name:Slider'] }, keys })) });
+    const setRef = P.add('expressions.set', { compId: ctx.comp.id, label: 'MOE: Typewriter', revertOnError: true, targets: prepared.layers.map((l) => ({ address: { layerId: l.id, matchNames: ['ADBE Text Properties', 'ADBE Text Document'] }, expression: TW.expression(args, prepared.start), enabled: true })) });
+    await P.commit();
+    return { fx: fxRef.value(), keys: keysRef.value(), set: setRef.value(), want: keys.length };
+  },
+  verify({ result }) {
+    const c = result.set.targets.map((t) => ({ ok: !t.reverted && !t.after.expressionError, label: `${t.layerName} › Source Text`, detail: t.after.expressionError || 'typewriter expression active' }));
+    const k = (result.keys.items || []).map((it) => ({ ok: (it.written || []).length === result.want, label: `${it.layerName || 'layer'} › MOE Typewriter`, detail: `${(it.written || []).length} keys, wanted ${result.want}` }));
+    const all = c.concat(k);
+    return { ok: all.length > 0 && all.every((x) => x.ok), checks: all };
+  },
+  checkpoint({ result, ctx }) { const S = require('../compositing/shared'); return { compId: ctx.comp.id, fx: S.effectsCheckpoint(result.fx, ctx), expressions: result.set.targets.map((t) => ({ address: t.address, expression: t.before.expression, enabled: t.before.expressionEnabled })) }; },
+  async restore({ data, host }) {
+    const P = PLAN1(host, 'MOE: Restore Typewriter');
+    P.add('expressions.set', { compId: data.compId, label: 'MOE: Restore', revertOnError: false, targets: data.expressions });
+    P.add('effects.restore', { compId: data.fx.compId, label: 'MOE: Restore Effects', layers: data.fx.layers });
+    await P.commit();
+    return { ok: true };
+  },
+  summarize(result) { return `Typewriter on ${result.set.targets.length} layer(s)`; }
 };
 
 /** v1.6: the Source Text expression comes from counterFormat (the same code the panel previews with). */

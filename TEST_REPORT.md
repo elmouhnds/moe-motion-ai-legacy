@@ -1,5 +1,22 @@
 # Test Report
 
+## 1.14.0 (2026-12-10) — Titles, Typewriter v2 (branch editions/panels)
+
+- Mock: `npm run check` all pass.
+  - New: `tests/titles.test.js` and `tests/typewriter.test.js`.
+  - The ease fit stays within 0.06 of the presets' power curve.
+  - All 11 titles go hidden → at rest → hidden in `frameAt`.
+  - Arabic switches to words.
+  - Text Title on the mock: animators, Amount keys, values read back, Restore.
+  - Typewriter: the expression equals the reference for 6 options × 5 texts × 5 progress values × 5 times; its slider keys; Restore.
+- The `.ffx` files were read with a RIFX reader (chunk tree, display names, values, expressions). The reading is described in `docs/features/TEXT_TITLES.md`.
+- Audits: cut 0, size 0, repeat 0, stress stable, undo 0 mismatches and 0 writes without a group. A probe of the new Titles and Typewriter blocks at 320, 420 and 700 px: no text under 10 px, nothing cut, no overflow.
+- After Effects: not run yet. To verify there:
+  - keys on Advanced › Amount;
+  - a Fill Color animator value of 4 numbers;
+  - the Typewriter expression;
+  - a Wiggly Selector next to a Range Selector.
+
 ## 1.13.2 (2026-12-10) — Text · Numbers, phrases per unit (branch editions/panels)
 
 - Mock: `npm run check` all pass.

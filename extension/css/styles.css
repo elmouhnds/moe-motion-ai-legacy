@@ -1249,3 +1249,19 @@
 .tx-sw.on { background: var(--bg-raised); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
 .tx-sw.on .svg-i { color: var(--accent); }
 .tx-sw:focus-visible { outline: none; box-shadow: var(--focus); }
+
+/* v1.14 Titles + Typewriter on the Text page (app/ui/textTitles.js) — the hero's deck, the accent sweep, the cursor */
+.tt-tune { display: grid; gap: 6px; margin: 6px 0 2px; }
+.tt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; width: 100%; }
+.tt-row .ccx-bar { flex: 1 1 140px; min-width: 120px; }
+.tt-row .ccx-strip { flex: 1 1 160px; }
+.tt-swatch { position: relative; display: inline-flex; width: var(--h-m); height: var(--h-m); border-radius: var(--r); border: 1px solid var(--line); background: var(--sw, #FF360F); cursor: pointer; }
+.tt-swatch.off { opacity: .45; }
+.tt-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.tt-swatch:hover { border-color: var(--text-dim); }
+.tw-cursors .ccx-cell { min-height: var(--h-l); }
+.tw-glyph { font: 600 16px/1 var(--mono, monospace); color: var(--text); }
+.tw-cursors .ccx-cell:last-child .tw-glyph { font: 600 11px/1 var(--font); color: var(--text-dim); }
+.tt-canvas, .tw-canvas { display: block; width: 100%; height: 100%; }
+.cc-seg-mini .cc-segb { white-space: nowrap; }
+.cc-seg-mini.three { width: 150px; }

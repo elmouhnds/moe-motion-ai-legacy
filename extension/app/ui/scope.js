@@ -17,7 +17,7 @@
 
 const TOOLS = {
   animate: [
-    'quick.animate', 'text.animate', 'text.removeAnimation', 'quick.typewriter', 'quick.counter',
+    'quick.animate', 'text.animate', 'text.title', 'text.removeAnimation', 'quick.typewriter', 'quick.counter',
     'motion.easeCurve', 'motion.pasteEase', 'motion.smartEase', 'kit.interp', 'transform.anchor', 'transform.align',
     'motion.stagger', 'quick.reverseKeys', 'quick.mirrorKeys', 'quick.selectSame', 'motion.retime', 'motion.copyMotion', 'motion.pasteMotion',
     'markers.beats', 'kit.stare', 'kit.delay', 'quick.trimPaths', 'quick.depth', 'quick.wipe', 'quick.shake', 'reveal.matte', 'reveal.fx',
