@@ -2,6 +2,14 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.13.1] — 2026-12-10 — a preview for each Trim move, only under the mouse
+
+The owner: "a light preview of each Trim Paths move that plays only while I rest on it, not by itself".
+- Each of the eight moves has a small live preview of its own plan in its cell. Still, it shows the move part way;
+  under the mouse it plays.
+- The Trim, Wiggle and Delay stages also play only under the mouse (Calm). Settings › Motion › Full plays them all;
+  Off keeps them still.
+
 ## [1.13.0] — 2026-12-10 — Wiggle, Trim Paths and Delay on the Motion tab
 
 The owner, on the live preview (docs/features/MOTION_BLOCKS.md):

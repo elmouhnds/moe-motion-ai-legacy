@@ -1,5 +1,11 @@
 # Test Report
 
+## 1.13.1 (2026-12-10) — Trim move previews under the mouse (branch editions/panels)
+
+- UI (browser probe, pixels compared): with the mouse away, the Loop cell's preview and the Trim stage stay still. With
+  the mouse on the cell, the cell plays and the stage stays still. With the mouse on the stage, the stage plays. No
+  other page puts a canvas in a strip cell, so nothing else changed. 0 page errors.
+
 ## 1.13.0 (2026-12-10) — Wiggle · Trim Paths · Delay on the Motion tab (branch editions/panels)
 
 - Mock: `npm run check` all pass. `tests/motion.blocks.test.js` (6) checks:

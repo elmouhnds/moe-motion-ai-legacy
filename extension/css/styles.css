@@ -1239,3 +1239,5 @@
 .mb .ccx-strip.mb-ease .ccx-cell { min-height: 24px; }
 .mb .en-life.mb-dmode { position: static; align-self: flex-start; }
 .mb-delay .mb-note { top: 3px; bottom: auto; }
+/* v1.13.1: each Trim move's cell has a small canvas of its own plan (plays under the mouse) */
+.mb-tgc { display: block; width: 40px; height: 20px; }

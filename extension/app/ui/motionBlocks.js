@@ -127,7 +127,7 @@ function strokeSeg(c, pts, a, b) {
   }
   c.stroke();
 }
-function drawTrimFrame(c, Wd, H, args, t, acc, dim) {
+function drawTrimFrame(c, Wd, H, args, t, acc, dim, small) {
   const n = args.oneByOne ? 3 : 1;
   const v = trimAt(args, t);
   for (let k = 0; k < n; k++) {
@@ -136,7 +136,7 @@ function drawTrimFrame(c, Wd, H, args, t, acc, dim) {
     // one by one (After Effects' Individually): the paths share the 0–100 % range in order
     let a = v.a, b = v.b;
     if (n > 1) { a = Math.min(1, Math.max(0, v.a * n - k)); b = Math.min(1, Math.max(0, v.b * n - k)); }
-    c.strokeStyle = acc; c.lineWidth = n > 1 ? 2.2 : 3; c.lineCap = 'round';
+    c.strokeStyle = acc; c.lineWidth = small ? (n > 1 ? 1.4 : 2) : (n > 1 ? 2.2 : 3); c.lineCap = 'round';
     if (v.o) { // Offset slides the segment round the path (wraps)
       const o = ((v.o % 1) + 1) % 1;
       const A = a + o, B = b + o;
@@ -153,14 +153,21 @@ function drawTrim(cv, args, now) {
   drawTrimFrame(c, Wd, H, args, now == null ? end * 0.55 : now / 1000, acc, dim);
 }
 /** A mode's glyph: its own plan at 55 % of the way — a still of the real move. */
+/**
+ * v1.13.1 (the owner: "a light preview of each move that plays only while I rest on it — not by itself"): each move's
+ * cell holds a small canvas of its own plan. Still, it shows the move at 55 % of the way; under the mouse it plays
+ * (widgets.animated, the 'mb-hov' host — Calm). Settings › Motion › Full plays them all; Off keeps them still.
+ */
 function trimGlyph(mode, reverse) {
   const args = { mode, duration: 1, reverse };
-  const v = trimAt(args, trimAt(args, 0).end * 0.55);
-  const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24; pts.push([3 + 30 * u, 11 - 7 * Math.sin(u * Math.PI * 1.6)]); }
-  const seg = (a, b) => pts.filter((_, i) => i / 24 >= a - 1e-6 && i / 24 <= b + 1e-6).map((p) => p.join(',')).join(' ');
-  const o = ((v.o % 1) + 1) % 1;
-  const parts = v.o ? [[Math.min(v.a + o, 1), Math.min(v.b + o, 1)], v.b + o > 1 ? [0, v.b + o - 1] : null].filter(Boolean) : [[v.a, v.b]];
-  return h('span', { class: 'ccx-svg mb-tg', 'aria-hidden': 'true', html: `<svg viewBox="0 0 36 18" width="36" height="18"><polyline points="${seg(0, 1)}" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1"/>${parts.map(([a, b]) => `<polyline points="${seg(a, b)}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/>`).join('')}</svg>` });
+  const cv = h('canvas', { class: 'mb-tgc', 'data-key': `mb-tg-${mode}${reverse ? '-r' : ''}`, 'aria-hidden': 'true' });
+  W.animated(cv, (now) => {
+    const { c, W: Wd, H } = W.prep(cv);
+    const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#8b6cff';
+    const dim = getComputedStyle(document.documentElement).getPropertyValue('--line-strong').trim() || '#444';
+    drawTrimFrame(c, Wd, H, args, now == null ? trimAt(args, 0).end * 0.55 : now / 1000, acc, dim, true);
+  });
+  return cv;
 }
 
 /* ---------- Delay (Cinema 4D) ---------- */
@@ -219,7 +226,7 @@ function wiggleBlock(app, w0, ctl) {
   return h('section', { class: `cc-sq cc-wide mb mb-wiggle ${w.on ? 'on' : ''}`, 'data-key': 'mb-wiggle', 'aria-label': 'Wiggle' },
     head('wiggle', 'xWiggle', 'Wiggle', wiggleLabel(w).replace(/^Wiggle\s*/, ''), w.on, () => ctl.set('wiggle', { on: !w.on }), () => ctl.solo('wiggle')),
     h('div', { class: 'mb-row' },
-      h('div', { class: 'mb-stage-box' }, cv, h('span', { class: 'mb-note' }, id === 'blink' || id === 'flicker' ? 'its rhythm' : 'its feel — After Effects’ own noise in the comp')),
+      h('div', { class: 'mb-stage-box mb-hov' }, cv, h('span', { class: 'mb-note' }, id === 'blink' || id === 'flicker' ? 'its rhythm' : 'its feel — After Effects’ own noise in the comp')),
       X.strip('mb-wt', WIGGLE.map(([tid, label, , , , , short]) => [tid, short, null]), id, (v) => set({ target: v }), { label: 'Wiggle what', cls: 'mb-targets', titleOf: (tid) => (WIGGLE.find((x) => x[0] === tid) || [])[1] })),
     h('div', { class: 'mb-dials', 'data-key': 'mb-w-dials' }, dials),
     h('div', { class: 'en-leds mb-leds' },
@@ -242,8 +249,8 @@ function trimBlock(app, t0, n, ctl, shapes) {
     n > 1 ? knob('stagger', { label: 'Stagger', sub: 's', value: t.stagger, min: 0, max: 2, step: 0.01, reset: 0.1 }) : null].filter(Boolean);
   return h('section', { class: `cc-sq cc-wide mb mb-trim ${t.on ? 'on' : ''}`, 'data-key': 'mb-trim', 'aria-label': 'Trim Paths' },
     head('trim', 'trim', 'Trim Paths', shapes ? trimLabel(t).replace(/^Trim · /, '') : 'select shape layers', t.on, () => ctl.set('trim', { on: !t.on }), shapes ? () => ctl.solo('trim') : null),
-    h('div', { class: 'mb-stage-box' }, cv),
-    X.strip('mb-tm', TRIM.map(([id, label]) => [id, label, trimGlyph(id, t.reverse)]), t.mode, (v) => set({ mode: v }), { label: 'Trim move', cls: 'mb-trim-modes' }),
+    h('div', { class: 'mb-stage-box mb-hov' }, cv),
+    X.strip('mb-tm', TRIM.map(([id, label]) => [id, label, trimGlyph(id, t.reverse)]), t.mode, (v) => set({ mode: v }), { label: 'Trim move', cls: 'mb-trim-modes', titleOf: (id, name) => `${name} — rest the mouse here to see it` }),
     h('div', { class: 'mb-dials', 'data-key': 'mb-t-dials' }, dials),
     h('div', { class: 'en-leds mb-leds' },
       led('reverse', 'Other end', t.reverse, () => set({ reverse: !t.reverse }), 'The same move from the other end of the path'),
@@ -263,7 +270,7 @@ function delayBlock(app, d0, n, names, ctl) {
   const who = n > 1 ? `${names[0] || 'the first selected'} leads · ${n - 1} follow${n - 1 === 1 ? 's' : ''}` : 'one layer: its own keys lag';
   return h('section', { class: `cc-sq cc-wide mb mb-delay ${d.on ? 'on' : ''}`, 'data-key': 'mb-delay', 'aria-label': 'Delay' },
     head('delay', 'stagger', 'Delay', who, d.on, () => ctl.set('delay', { on: !d.on }), () => ctl.solo('delay')),
-    h('div', { class: 'mb-stage-box' }, cv, h('span', { class: 'mb-note' }, 'the leader on top — the rest follow, each one later')),
+    h('div', { class: 'mb-stage-box mb-hov' }, cv, h('span', { class: 'mb-note' }, 'the leader on top — the rest follow, each one later')),
     h('div', { class: 'en-life mb-dmode', role: 'radiogroup', 'aria-label': 'Delay mode', 'data-key': 'mb-dmode' }, DELAY.map(([id, label]) => h('button', {
       class: 'en-life-b', role: 'radio', 'aria-checked': String(d.mode === id), 'data-key': `mb-dm-${id}`,
       title: id === 'even' ? 'Even: follows at an even speed' : id === 'blend' ? 'Blend: quick at first, then settles slowly' : 'Spring: overshoots and settles', onclick: () => set({ mode: id }) }, label))),
