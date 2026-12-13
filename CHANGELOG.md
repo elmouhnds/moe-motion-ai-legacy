@@ -2,6 +2,22 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.14.1] — 2026-12-13 — After Effects no longer stops on a text edit with MOE open
+
+The owner: with the plugins open, After Effects stops on ANY text edit with "having to focus on ourselves (76 ::
+59)". The root cause, fixed at the root (docs/features/FOCUS_GATE.md):
+- **The panels no longer call After Effects while it has the focus.** One gate on the one door to After Effects lets a
+  call through only while you are in the panel, while a job you started runs, or right after you pressed something in
+  the panel. No background timer, no read when the pointer passes over, and no automatic retry runs a script in
+  After Effects behind your back any more — before, they did, even in the middle of a text edit.
+- **A panel never takes the keyboard focus from After Effects.** Before, a re-render gave the last-used field its focus
+  back, even with After Effects in front.
+- **Pages that read on their own wait quietly and read when you click into the panel:** your grid, the Motion Kit's
+  curve, the selection counts.
+- **Animations hold still while you work in After Effects.**
+- Change: after you change the selection in After Effects, a panel shows it when you click into it. A tool always
+  reads the comp fresh.
+
 ## [1.14.0] — 2026-12-10 — Titles from the owner's presets; Typewriter v2
 
 The owner sent twelve Text Motion Presets (.ffx) to add to the Text page and develop, and asked to improve the page

@@ -111,7 +111,7 @@ function sheet(app, s, c, tips) {
     if (e.key === 'Escape') { e.preventDefault(); app.closeCopilot(); }
   });
   input.addEventListener('input', () => { app.state.get().copilot.request = input.value; });
-  if (c.phase !== 'thinking') setTimeout(() => { if (document.activeElement !== input && !document.querySelector('.overlay') && document.contains(input)) input.focus(); }, 0);
+  if (c.phase !== 'thinking') setTimeout(() => { if (document.activeElement !== input && !document.querySelector('.overlay') && document.contains(input)) require('./dom').focusOwn(input); }, 0); // v1.14.1: an answer arriving while After Effects has the focus never takes it
   const thinking = c.phase === 'thinking';
   const prompts = W.PROMPTS[kind] || W.PROMPTS.none;
   const asks = W.ASK[kind] || W.ASK.none;

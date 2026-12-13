@@ -115,8 +115,9 @@ function autoRead(app, force) {
   const ctx = ctxOf(app);
   const p = keyed(ctx)[0];
   const sig = p ? JSON.stringify([p.address.layerId, p.address.matchNames, p.selectedKeys]) : '';
-  if (!force && sig === K.sig) return;
-  K.sig = sig;
+  // v1.14.1: a read refused while After Effects had the focus (AWAY) is tried again once the panel has it
+  if (!force && sig === K.sig && !(K.awaySig === sig && require('../dom').ownsFocus())) return;
+  K.sig = sig; K.awaySig = null;
   if (!p) { K.src = null; K.segs = null; K.unit = null; K.seg = 0; K.keysSig = null; return; }
   const keys = [...new Set(p.selectedKeys)].sort((a, b) => a - b).slice(0, 12);
   if (sig !== K.keysSig) { K.seg = 0; K.keysSig = sig; } // other keys selected → back to "All"
@@ -134,7 +135,7 @@ function autoRead(app, force) {
       K.srcBase = `${layer} › ${p.name}`;
       if (s0.hold) K.src = `${layer} › ${p.name}: hold`;
       else { K.curve = Object.assign({}, s0.curve); K.ghost = Object.assign({}, K.curve); K.src = `${layer} › ${p.name}${s0.linear ? ': linear' : K.seg ? ` · segment ${K.seg} (keys ${s0.a}–${s0.b})` : ` · keys ${keys[0]}–${keys[keys.length - 1]}`}`; }
-    } catch (e) { K.src = null; K.segs = null; } finally { K.reading = false; app.scheduleRender(); }
+    } catch (e) { if (e.code === 'AWAY') { K.awaySig = sig; return; } K.src = null; K.segs = null; } finally { K.reading = false; if (!K.awaySig) app.scheduleRender(); }
   }, 0);
 }
 

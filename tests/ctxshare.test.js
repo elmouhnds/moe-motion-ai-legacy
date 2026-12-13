@@ -49,49 +49,36 @@ test('A tool run (not quiet) still reads everything with the Type tool active; a
   assert.deepEqual(quiet, full);
 });
 
-test('tick(): who reads, who picks up, and how long to wait', () => {
-  const base = { now: 100000, hidden: false, pressing: false, lastInput: 0, lastPointer: 0, focused: false, typingAt: 0, changedAt: 100000, ctxMs: 50 };
-  const lead = () => true, follow = () => false;
-  // nobody at this panel: only the claim holder reads, the others pick up its result
-  assert.deepEqual(share.tick(Object.assign({}, base, { leads: lead })), { act: 'read', wait: 4000 });
-  assert.equal(share.tick(Object.assign({}, base, { leads: follow })).act, 'pick');
-  // the user is at this panel (focus or pointer): it reads for itself without asking the claim
-  let asked = 0;
-  assert.equal(share.tick(Object.assign({}, base, { focused: true, leads: () => { asked++; return false; } })).act, 'read');
-  assert.equal(share.tick(Object.assign({}, base, { lastPointer: 95000, leads: () => { asked++; return false; } })).act, 'read');
-  assert.equal(asked, 0);
-  assert.equal(share.tick(Object.assign({}, base, { focused: true, leads: lead })).wait, 2500);
+test('v1.14.1 tick(): a panel reads ONLY while it has the focus — never while After Effects has it', () => {
+  const base = { now: 100000, hidden: false, pressing: false, lastInput: 0, focused: false, typingAt: 0, changedAt: 100000, ctxMs: 50 };
+  // After Effects has the focus (the user may be editing any text there): no read, only what another panel read
+  assert.equal(share.tick(base).act, 'pick');
+  // the pointer has nothing to say any more: only the focus
+  assert.equal(share.tick(Object.assign({}, base, { lastPointer: 99999 })).act, 'pick');
+  // the user is in the panel: it reads
+  assert.deepEqual(share.tick(Object.assign({}, base, { focused: true })), { act: 'read', wait: 2500 });
   // never while hidden, pressed or right after an input
-  for (const o of [{ hidden: true }, { pressing: true }, { lastInput: 99500 }]) assert.equal(share.tick(Object.assign({}, base, o, { leads: lead })).act, 'none');
-  // typing a moment ago → wait longer, even at the panel
-  assert.equal(share.tick(Object.assign({}, base, { focused: true, typingAt: 95000, leads: lead })).wait, share.TYPING_WAIT);
-  // nothing changed for a minute and nobody here → slow down; a slow host slows everything down
-  assert.equal(share.tick(Object.assign({}, base, { changedAt: 100000 - share.IDLE_MS - 1, leads: lead })).wait, share.IDLE_WAIT);
-  assert.equal(share.tick(Object.assign({}, base, { ctxMs: 2000, leads: lead })).wait, 10000);
+  for (const o of [{ hidden: true }, { pressing: true }, { lastInput: 99500 }]) assert.equal(share.tick(Object.assign({}, base, o, { focused: true })).act, 'none');
+  // typing a moment ago → wait longer; nothing changed for a minute → slow down; a slow host slows everything down
+  assert.equal(share.tick(Object.assign({}, base, { focused: true, typingAt: 95000 })).wait, share.TYPING_WAIT);
+  assert.equal(share.tick(Object.assign({}, base, { focused: true, changedAt: 100000 - share.IDLE_MS - 1 })).wait, share.IDLE_WAIT);
+  assert.equal(share.tick(Object.assign({}, base, { focused: true, ctxMs: 2000 })).wait, 10000);
+  assert.ok(!('leads' in share.create({ store: { get: () => null, set() {} } })), 'there is no background reader any more');
 });
 
-test('One background reader for all panels: the claim, publish and pick-up through the shared data folder', () => {
+test('Publish and pick-up through the shared data folder (a file, never a host call)', () => {
   const docs = new Map();
   const store = { get: (k, d) => (docs.has(k) ? JSON.parse(JSON.stringify(docs.get(k))) : d), set: (k, v) => docs.set(k, JSON.parse(JSON.stringify(v))) };
   let t = 1000;
   const now = () => t;
   const a = share.create({ store }, 'animate', now), b = share.create({ store }, 'design', now);
-  assert.equal(a.leads(), true);
-  assert.equal(b.leads(), false, 'a second panel does not read while the first holds the claim');
   assert.equal(b.pick(), null);
   a.publish({ comp: { id: 7 }, layers: [{ index: 1 }] });
   t += 100;
   assert.deepEqual(b.pick(), { comp: { id: 7 }, layers: [{ index: 1 }] });
   assert.equal(b.pick(), null, 'picked once');
   assert.equal(a.pick(), null, 'a panel never picks up its own read');
-  // the reader's panel closes (no more ticks): its claim lapses and another panel takes over
-  t += share.CLAIM_MS + 1;
-  assert.equal(b.leads(), true);
-  assert.equal(a.leads(), false);
-  // an old published context is not taken
   b.publish({ comp: { id: 8 } });
   t += share.FRESH_MS + 1;
-  assert.equal(a.pick(), null);
-  b.release();
-  assert.equal(a.leads(), true);
+  assert.equal(a.pick(), null, 'an old published context is not taken');
 });

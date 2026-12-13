@@ -1,5 +1,16 @@
 # Test Report
 
+## 1.14.1 (2026-12-13) — focus gate (branch editions/panels)
+
+- Mock / Node: `npm run check` all pass.
+  - New: `tests/focusgate.test.js`. An `AWAY` refusal runs no script; `hold()` lets a job through until released; the
+    timer, the hover read, the retry and the shell gate ask the focus; only the allowed files call `.focus()`; the page
+    readers wait quietly on `AWAY`.
+  - `tests/ctxshare.test.js` is rewritten: the panel reads only with the focus, and there is no background reader.
+- Stress: stable (no swaps under the mouse, every click registered).
+- After Effects: **not verified yet**. It needs the owner's check that a text, layer-name and expression edit no
+  longer stops After Effects with the plugins open.
+
 ## 1.14.0 (2026-12-10) — Titles, Typewriter v2 (branch editions/panels)
 
 - Mock: `npm run check` all pass.

@@ -3,7 +3,7 @@
  * Panel shell + UI controller. Owns UI state and translates user actions into
  * service calls. All project changes go through services.executor.
  */
-const { h, icon, clear, morph } = require('./dom');
+const { h, icon, clear, morph, ownsFocus, focusOwn } = require('./dom');
 const { createState } = require('./state');
 const palette = require('./palette');
 const copilot = require('./copilot');
@@ -82,6 +82,7 @@ function createApp(root, services, env = {}) {
     const active = document.activeElement;
     const fk = active && active.getAttribute && active.getAttribute('data-fk');
     const kept = fk ? { fk, value: active.value, a: active.selectionStart, b: active.selectionEnd } : null;
+    // (the uncommitted text is kept either way; only the focus waits for the panel to have it)
     if (env.mode === 'kit') return renderKitPanel(s);
     if (env.mode === 'quick') return renderQuickPanel(s);
     if (env.mode === 'panel') return renderOnePanel(s);
@@ -292,7 +293,9 @@ function createApp(root, services, env = {}) {
     const c2 = root.querySelector('.content');
     if (c2 && content) c2.scrollTop = top;
     if (!app._densityPending) { app._densityPending = true; setTimeout(() => { app._densityPending = false; app.applyDensity(); }, 0); }
-    if (kept) { const el = root.querySelector(`[data-fk="${kept.fk}"]`); if (el) { el.value = kept.value; el.focus(); try { el.setSelectionRange(kept.a, kept.b); } catch (e) { /* not a text field */ } } }
+    // v1.14.1: give a field its focus back only while this panel HAS the focus — a render while After Effects has it
+    // (another panel's context arriving, a toast) must never pull the keyboard out of After Effects' own text edit
+    if (kept && ownsFocus()) { const el = root.querySelector(`[data-fk="${kept.fk}"]`); if (el) { el.value = kept.value; el.focus(); try { el.setSelectionRange(kept.a, kept.b); } catch (e) { /* not a text field */ } } }
   }
 
   /* Second dockable panel (Window › Extensions › MOE Motion Kit): only the kit, like Motion 4 docked
@@ -429,6 +432,7 @@ function createApp(root, services, env = {}) {
         if (sync.switched) app.toast(`${sync.project} → client ${sync.switched.name}`, 3200, 'ok');
         lastProject = sync.project || lastProject;
       } catch (e) {
+        if (e.code === 'AWAY') return; // v1.14.1: After Effects has the focus — the panel reads when you are back in it
         services.logger.warn('ui', 'context read failed', { code: e.code, message: e.message });
         if (app.state.get().hostError !== e.message) app.state.set({ hostError: e.message });
       } finally { ctxInFlight = null; }
@@ -451,6 +455,7 @@ function createApp(root, services, env = {}) {
   app.reconnect = async (auto = false) => {
     clearTimeout(retryTimer);
     if (!auto) retries = 0;
+    app._connecting = true; // v1.14.1: connecting (at start-up, or on the user's focus) passes the gate
     try {
       await services.host.init();
       const info = await services.host.call('host.ping', {});
@@ -461,8 +466,9 @@ function createApp(root, services, env = {}) {
       services.logger.error('host', 'connect failed', { code: e.code, message: e.message, attempt: retries + 1 });
       app.state.set({ hostError: e.message });
       const delays = [2000, 5000, 10000, 20000];
-      if (retries < delays.length) retryTimer = setTimeout(() => app.reconnect(true), delays[retries++]);
-    }
+      // v1.14.1: a retry is a host call too — it waits until the user is in the panel (the focus retries at once)
+      if (retries < delays.length) retryTimer = setTimeout(() => { if (ownsFocus()) app.reconnect(true); else app._reconnectOnFocus = true; }, delays[retries++]);
+    } finally { app._connecting = false; }
   };
 
   /* ---------- dialogs ---------- */
@@ -479,7 +485,7 @@ function createApp(root, services, env = {}) {
           h('button', { class: 'btn ghost', onclick: () => done(null) }, 'Cancel'))));
     overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') done(null); if (e.key === 'Enter') done(field ? field.value : true); });
     document.body.appendChild(overlay);
-    (field || overlay.querySelector('.btn.primary')).focus();
+    focusOwn(field || overlay.querySelector('.btn.primary')); // v1.14.1: never out of After Effects' own text edit
   });
 
   /* ---------- running tools ---------- */
@@ -853,7 +859,9 @@ function createApp(root, services, env = {}) {
        arriving on the panel IS the "re-read on hover" signal this file promises; do it on the event rather
        than hoping the next tick runs. Throttled (one read per 1.2 s), never while a button is down or right
        after an interaction — each read runs on After Effects' main thread. */
-    if (!pressing && now - lastHoverRead > 1200 && now - lastInput > 400) { lastHoverRead = now; app.refreshContext(); }
+    // v1.14.1 (ctxShare.js): and only while this panel has the focus — a pointer passing over it while the user types
+    // in After Effects must not run a script there
+    if (ownsFocus() && !pressing && now - lastHoverRead > 1200 && now - lastInput > 400) { lastHoverRead = now; app.refreshContext(); }
   }, { passive: true, capture: true });
   // Right button held on the panel (not on a control with its own right-click menu, not in a field) → pie.
   document.addEventListener('pointerdown', (e) => {
@@ -874,7 +882,26 @@ function createApp(root, services, env = {}) {
   document.addEventListener('keyup', (e) => { if (e.key === 'Alt') altView(false); }, true);
   window.addEventListener('blur', () => altView(false));
   let lastFocusRead = 0;
-  window.addEventListener('focus', () => { if (Date.now() - lastFocusRead > 1500) { lastFocusRead = Date.now(); app.refreshContext(); } });
+  window.addEventListener('focus', () => {
+    if (app._reconnectOnFocus) { app._reconnectOnFocus = false; app.reconnect(true); return; }
+    if (Date.now() - lastFocusRead > 1500) { lastFocusRead = Date.now(); app.refreshContext(); }
+    app.scheduleRender(); // a page that waited while After Effects had the focus (grid, keys, counts) reads now
+  });
+  /* v1.14.1 (the owner's report: "having to focus on ourselves (76 :: 59)" — After Effects stopped on ANY text edit
+     while MOE panels were open). THE gate on the one door to After Effects (core/host/bridge.js): a call goes through
+     only while this panel has the keyboard focus, while a job the user started runs (a tool, a batch, Tile Test,
+     Self-Test, a preview render, the Test Bridge — each holds the door open), right after the user pressed in the
+     panel or the global shortcut, or while the panel connects. Otherwise it is refused with AWAY and nothing runs on
+     After Effects' main thread — so nothing can interrupt After Effects' own text edit, whatever field it is in.
+     MOE Quick's window (env.mode 'quick') opens only because the user pressed its shortcut, so it has no gate. */
+  if (env.mode !== 'quick' && services.host.setGate) {
+    services.host.setGate(() => {
+      if (ownsFocus() || services.executor.running || app._connecting) return null;
+      const now = Date.now();
+      if (now - lastInput < 1500 || now - (app.intentAt || 0) < 3000) return null;
+      return 'After Effects has the focus — MOE reads when you are back in the panel';
+    });
+  }
   /* v0.99.5 (manual test, After Effects 26.5.3): this used to poll ONLY while the pointer had been over the
      panel in the last 20 s. Measured on the owner's machine: a CEP panel gets NO pointer events at all while
      After Effects has the keyboard focus — hovering a button does not even light it up — so `lastPointer`
@@ -888,9 +915,9 @@ function createApp(root, services, env = {}) {
      only ONE MOE panel reads for all of them when nobody is at a panel, and the reads slow down while the user types
      and when nothing changes. */
   const pollTick = () => {
-    let focused = false;
-    try { focused = document.hasFocus(); } catch (_) { /* preview */ }
-    const t = require('./ctxShare').tick({ now: Date.now(), hidden: document.hidden, pressing, lastInput, lastPointer, focused, leads: share.leads, typingAt, changedAt, ctxMs: app.stats.ctxMs || 0 });
+    const focused = ownsFocus();
+    // v1.14.1 (ctxShare.js): a read only while THIS panel has the focus — never while After Effects has it
+    const t = require('./ctxShare').tick({ now: Date.now(), hidden: document.hidden, pressing, lastInput, focused, typingAt, changedAt, ctxMs: app.stats.ctxMs || 0 });
     if (t.act === 'read') app.refreshContext();
     else if (t.act === 'pick') app.adoptContext(share.pick());
     poll = setTimeout(pollTick, t.wait);

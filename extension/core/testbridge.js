@@ -38,6 +38,7 @@ function createTestBridge({ services, http, fs, path, crypto, onReload, onChange
     const id = `${kind}-${Date.now().toString(36)}`;
     const job = { id, kind, state: 'running', progress: { i: 0, total: list.length, label: '' }, report: null, stop: false, startedAt: new Date().toISOString() };
     jobs.set(id, job); running = job;
+    const releaseJob = services.host && services.host.hold ? services.host.hold() : null; // v1.14.1: the job holds the door
     if (onChange) onChange();
     const runner = kind === 'selftest'
       // v0.99.5 (side session): the Self-Test checks OUTPUT against MOE's maths (the tile test only checks that a tool ran)
@@ -46,7 +47,7 @@ function createTestBridge({ services, http, fs, path, crypto, onReload, onChange
     runner
       .then((r) => { job.report = r; job.state = r.stopped ? 'stopped' : 'done'; })
       .catch((e) => { job.report = { error: String(e.message || e) }; job.state = 'failed'; })
-      .finally(() => { running = null; services.logger.info('bridge', `${kind} job ${job.state}`, { id }); if (onChange) onChange(); });
+      .finally(() => { running = null; if (releaseJob) releaseJob(); services.logger.info('bridge', `${kind} job ${job.state}`, { id }); if (onChange) onChange(); });
     return { job: id, tiles: list.length };
   }
 
@@ -125,7 +126,10 @@ function createTestBridge({ services, http, fs, path, crypto, onReload, onChange
     req.on('end', async () => {
       let body = {};
       try { body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}; } catch (e) { return send(res, 400, { error: 'body is not JSON' }); }
-      try { send(res, 200, await handlers[m[1]](body || {})); } catch (e) { send(res, e.status || 500, { error: String(e.message || e) }); }
+      // v1.14.1 (host/bridge.js gate): a command the owner allowed Claude to send is a job they started — it keeps the
+      // door to After Effects open while it is handled (a long job started by it holds its own, see `running`)
+      const release = services.host && services.host.hold ? services.host.hold() : null;
+      try { send(res, 200, await handlers[m[1]](body || {})); } catch (e) { send(res, e.status || 500, { error: String(e.message || e) }); } finally { if (release) release(); }
     });
   }
 

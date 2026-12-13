@@ -23,7 +23,7 @@ function render(app) {
         if (l) app.state.set({ labelNames: ['None', ...l.names.map((n, i) => n || M.DEFAULT_LABELS[i + 1])] });
       }
       app.render();
-    } catch (e) { setS({ status: e.message }); }
+    } catch (e) { if (e.code !== 'AWAY') setS({ status: e.message }); } // v1.14.1: After Effects has the focus — read when you are back
   };
   if (!snap && !s.selLoading) { app.state.get().selLoading = true; refresh(false).finally(() => { app.state.get().selLoading = false; }); }
 

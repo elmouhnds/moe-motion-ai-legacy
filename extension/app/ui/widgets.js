@@ -38,6 +38,9 @@ function loop(now) {
   lastFrame = now;
   frame++;
   const mode = (typeof document !== 'undefined' && document.documentElement.getAttribute('data-motion')) || 'calm';
+  // v1.14.1: while After Effects has the focus the panel holds still — every frame a CEP panel paints is composited
+  // by After Effects, and the user is working there (hover cannot reach a panel without the focus anyway)
+  const away = !require('./dom').ownsFocus();
   const vh = typeof window !== 'undefined' ? window.innerHeight : 1e9;
   for (const e of live) {
     if (!e.canvas.isConnected) { live.delete(e); continue; }
@@ -47,6 +50,7 @@ function loop(now) {
     // v0.75 (owner: "a preview of anything that moves plays when the mouse rests on it"): tiles, Control's squares and
     // heroes, palette cards — all play under the mouse in Calm; Inspector / tool previews keep playing (you are tuning them)
     if (mode === 'calm' && !e.still) { const host = e.canvas.closest('.ccx-cell, .mb-hov, .st-tile, .ae-tile, .tp-card, .cc-item, .cc-hero, .pc, .sk-item, .bk-curve, .st-inspector, .tool, .en-stage'); animate = !!host && (/(^| )(ccx-cell|mb-hov|st-tile|ae-tile|tp-card|cc-item|cc-hero|pc|sk-item|bk-curve)( |$)/.test(host.className) ? isOver(host) : true); } // v1.13.1: a Motion-tab stage or a move's cell plays only under the mouse
+    if (away) animate = false;
     // After a hover ends, draw the still frame once (it used to freeze on the last moving frame).
     if (!animate && e.drawn && !e.moving) continue;
     e.draw(animate ? now : null); e.drawn = true; e.moving = animate; // null = still frame (each drawer picks its rest pose)

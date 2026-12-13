@@ -128,4 +128,17 @@ function relTime(iso) {
   return new Date(iso).toLocaleDateString();
 }
 
-module.exports = { h, icon, clear, append, relTime, ICONS, morph, on };
+/**
+ * v1.14.1 (the owner's report: After Effects stopped on any text edit with "having to focus on ourselves (76 :: 59)"
+ * while MOE panels were open): a CEP panel must never take the keyboard while After Effects has it. ownsFocus() is
+ * true only while THIS panel window has the focus; focusOwn() focuses an element only then. Anything a render, a timer
+ * or an answer from the host does goes through them; only a key or click the user made in the panel focuses directly.
+ */
+function ownsFocus() {
+  // the browser preview (dev/preview.html) has no After Effects to take the focus from
+  if (typeof window !== 'undefined' && window.__MOE_PREVIEW) return true;
+  try { return typeof document !== 'undefined' && typeof document.hasFocus === 'function' && document.hasFocus(); } catch (_) { return false; }
+}
+function focusOwn(el, opts) { if (!el || !ownsFocus()) return false; try { el.focus(opts); } catch (_) { return false; } return true; }
+
+module.exports = { ownsFocus, focusOwn, h, icon, clear, append, relTime, ICONS, morph, on };

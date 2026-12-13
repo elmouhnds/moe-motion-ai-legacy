@@ -120,9 +120,29 @@ function createHostBridge({ evalScript, rootPath, timeoutMs = 30000, logger }) {
     return env.data;
   }
 
+  /* v1.14.1 (the owner's report: After Effects stopped on every text edit with "having to focus on ourselves
+     (76 :: 59)" while MOE panels were open): THE one door to After Effects. A panel sets a gate (shell.js) that
+     answers why a call must wait — the user is in After Effects, not in the panel — and the call is refused with
+     code AWAY instead of running a script on After Effects' main thread in the middle of its own text edit. A job the
+     user started (a tool run, Tile Test, Self-Test, preview render, the Test Bridge) holds the door open with
+     hold() until it ends, so it is never cut off when the user looks away. Without a gate (tests, Node) every call
+     goes through, as before. */
+  let gate = null, held = 0;
   return {
     init: () => enqueue(loadHost),
-    call: (op, args, opts) => enqueue(() => dispatch(op, args, opts)),
+    call: (op, args, opts) => {
+      if (gate && held <= 0) {
+        let why = null;
+        try { why = gate(op, opts || {}); } catch (_) { why = null; }
+        if (why) return Promise.reject(new HostError('AWAY', why, { op }));
+      }
+      return enqueue(() => dispatch(op, args, opts));
+    },
+    /** v1.14.1: who may call After Effects now — fn(op, opts) → null (yes) or the reason it waits */
+    setGate(fn) { gate = typeof fn === 'function' ? fn : null; },
+    /** v1.14.1: a job the user started keeps the door open until the returned release() is called */
+    hold() { held++; let done = false; return () => { if (!done) { done = true; held = Math.max(0, held - 1); } }; },
+    get held() { return held; },
     get ready() { return ready; },
     get busy() { return busy; }
   };

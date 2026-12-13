@@ -122,7 +122,8 @@ function attachOne(app, cs, deps = {}) {
       // v1.0.2: bare = no frame, no title bar, no background — only the wheel and its search float over After
       // Effects. The helper does it from outside (the page cannot), so it is a switch here, not a stylesheet.
       bare: ((services.settings.get().ui.pie || {}).bare) !== false,
-      onKey: () => openFor(cs, app),
+      // v1.14.1: the shortcut is the user's own act — the panel may read for it for a moment (shell.js gate, intentAt)
+      onKey: () => { app.intentAt = Date.now(); openFor(cs, app); },
       // v1.0.2: the helper answers a second or two after the page drew Settings, so the line there ("Listening: …" /
       // "Not listening: …") kept the state it had at render time — it read "Not listening: stopped." while the
       // shortcut was working. The state belongs on screen the moment it changes.

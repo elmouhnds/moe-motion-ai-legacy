@@ -4,6 +4,13 @@ const ST = require('../../../features/selftest/runner');
 const PR = require('../../../features/previews/renderer');
 const TT = require('../../../features/selftest/tileRunner');
 
+/* v1.14.1 (core/host/bridge.js gate): a job the user started here keeps the door to After Effects open until it ends,
+   even when the user looks away into After Effects while it runs */
+const held = (fn) => async (app, ...a) => { const release = app.services.host.hold ? app.services.host.hold() : null; try { return await fn(app, ...a); } finally { if (release) release(); } };
+const runTileTest = held((app) => runTileTestInner(app));
+const runTest = held((app) => runTestInner(app));
+const runRender = held((app, force) => runRenderInner(app, force));
+
 /* ---------- v0.98.2 Tile Test (docs/features/TILE_TEST.md) — every tile, inside After Effects ---------- */
 const tt = { step: 'idle', section: 'all', progress: null, report: null, stop: false, filter: 'fail' };
 const TT_KEY = 'tiletest-last';
@@ -13,7 +20,7 @@ function ownTiles(app, tiles) {
   return P ? tiles.filter((t) => SC.hasTool(P, t.tool)) : tiles;
 }
 
-async function runTileTest(app) {
+async function runTileTestInner(app) {
   const { SECTIONS } = require('../studio/sections');
   tt.step = 'running'; tt.stop = false; tt.report = null; tt.progress = { i: 0, total: 0, label: 'Starting' }; app.scheduleRender();
   try {
@@ -90,7 +97,7 @@ const test = { step: 'idle', progress: null, report: null };  // idle → confir
 const LAST_KEY = 'selftest-last';
 const STATUS = { pass: 'Pass', fail: 'Fail', info: 'Info', skip: 'Skipped' };
 
-async function runTest(app) {
+async function runTestInner(app) {
   test.step = 'running'; test.progress = { i: 0, total: ST.CHECKS.length, label: 'Making the test comp' }; app.scheduleRender();
   try {
     test.report = await ST.runSelfTest(app.services, { onProgress: (c, i, total) => { test.progress = { i, total, label: c.label }; app.scheduleRender(); } });
@@ -133,7 +140,7 @@ function libraryTiles(id) {
   const { SECTIONS } = require('../studio/sections');
   return SECTIONS.filter((s) => s.kind === 'library' && Array.isArray(s.tiles) && (id === 'all' || s.id === id)).flatMap((s) => s.tiles);
 }
-async function runRender(app, force) {
+async function runRenderInner(app, force) {
   rp.step = 'running'; rp.stop = false; rp.report = null; rp.progress = { i: 0, total: 0, label: 'Starting' }; app.scheduleRender();
   try {
     rp.report = await PR.renderTiles(app.services, ownTiles(app, libraryTiles(rp.section)), { force, shouldStop: () => rp.stop, onProgress: (i, total, label) => { rp.progress = { i, total, label }; app.scheduleRender(); } });

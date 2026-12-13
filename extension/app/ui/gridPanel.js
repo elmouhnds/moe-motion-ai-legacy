@@ -70,7 +70,8 @@ function render(app) {
   if (!grid) return null;
   const key = stamp(app);
   let e = cache.get(grid.id);
-  if (!e || e.key !== key) {
+  // v1.14.1: a read refused while After Effects had the focus (AWAY) is made again once the panel has it
+  if (!e || e.key !== key || (e.away && require('./dom').ownsFocus())) {
     e = { key, data: null, error: null };
     cache.set(grid.id, e);
     const entry = e;
@@ -86,7 +87,7 @@ function render(app) {
         // instant, not smooth: a smooth scroll is cut off by the next render (the shell restores scrollTop) and jiggles
         if (fresh) setTimeout(() => { const el = document.querySelector(`[data-key="gp-${grid.id}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }, 60);
       }
-    }, (err) => { entry.error = err.message; app.render(); });
+    }, (err) => { if (err.code === 'AWAY') { entry.away = true; return; } entry.error = err.message; app.render(); });
   }
   const d = e.data;
   const head = h('div', { class: 'gp-h' }, icon('grid', 'sm'), h('b', {}, grid.name), d ? h('span', { class: 'gp-sub' }, `${d.items.length} items`) : h('span', { class: 'gp-sub' }, e.error ? 'could not read' : 'reading…'), h('span', { class: 'spacer' }),

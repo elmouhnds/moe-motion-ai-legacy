@@ -81,8 +81,12 @@ function createExecutor({ registry, host, store, logger, getSettings, services }
   let outerTx = null;
   async function batch(label, fn) {
     if (outerTx) return fn();
-    outerTx = (await openTx(label)) ? label : null;
-    try { return await fn(); } finally { if (outerTx) { outerTx = null; await closeTx(); } }
+    // v1.14.1: a batch (a Mix, a recipe, Tune) is one job the user started: the door stays open between its tools
+    const release = host.hold ? host.hold() : null;
+    try {
+      outerTx = (await openTx(label)) ? label : null;
+      try { return await fn(); } finally { if (outerTx) { outerTx = null; await closeTx(); } }
+    } finally { if (release) release(); }
   }
 
   function saveCheckpoint(tool, data, label) {
@@ -122,6 +126,8 @@ function createExecutor({ registry, host, store, logger, getSettings, services }
     running = true;
     stopRequested = false; // a Stop belongs to the run it was pressed in
     const started = Date.now();
+    // v1.14.1 (host/bridge.js gate): a run the user started keeps the door to After Effects open until it ends
+    const release = host.hold ? host.hold() : null;
     emit({ type: 'start', toolId });
     try {
       const c = await check(toolId, args, { origin });
@@ -175,12 +181,17 @@ function createExecutor({ registry, host, store, logger, getSettings, services }
       return { ok: verification.ok, status, summary, result, verification, checkpointId, preview: prepared.preview };
     } finally {
       running = false;
+      if (release) release();
       emit({ type: 'end', toolId });
     }
   }
 
   async function restore(checkpointId) {
     if (running) return { ok: false, errors: ['Another operation is still running'] };
+    const releaseR = host.hold ? host.hold() : null; // v1.14.1: a Restore the user asked for
+    try { return await restoreInner(checkpointId); } finally { if (releaseR) releaseR(); }
+  }
+  async function restoreInner(checkpointId) {
     const cp = checkpoints.find((x) => x.id === checkpointId);
     if (!cp) return { ok: false, errors: ['Checkpoint not found'] };
     if (cp.restored) return { ok: false, errors: ['Checkpoint already restored'] };
