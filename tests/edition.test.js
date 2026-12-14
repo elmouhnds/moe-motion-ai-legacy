@@ -146,3 +146,23 @@ test('v1.12: each plugin installer ships only its own pages and the previews its
     if (SC.TOOLS[id]) assert.ok(SC.TOOLS[id].length);
   }
 });
+
+test('1.16.0 (the owner\'s installer report): a plugin installer\'s read-back checks a page the plugin really ships', () => {
+  // A plugin ships panel-<id>.html and no index.html, so "check after copying" failed on every plugin installer.
+  const dir = staged('animate');
+  try {
+    for (const [id, P] of Object.entries(E.PLUGINS)) {
+      const out = E.nsi(NSI(), P);
+      const m = out.match(/\$\{OrIfNot\} \$\{FileExists\} "\$INSTDIR\\([^"]+)"/);
+      assert.ok(m, `${id}: the read-back checks a page`);
+      assert.notEqual(m[1], 'index.html', id);
+      assert.equal(m[1], P.windows[0][1], `${id}: it is the plugin's own page`);
+    }
+    E.trim(dir, E.PLUGINS.animate);
+    assert.ok(fs.existsSync(path.join(dir, 'panel-animate.html')), 'the page the Animate installer checks is in its build');
+    assert.ok(!fs.existsSync(path.join(dir, 'index.html')), 'and index.html is not (that is why the old check failed)');
+    assert.match(fs.readFileSync(path.join(dir, 'CSXS/manifest.xml'), 'utf8'), /ExtensionBundleVersion="9\.9\.9"/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  // the full panel keeps checking index.html
+  assert.match(NSI(), /\$\{OrIfNot\} \$\{FileExists\} "\$INSTDIR\\index\.html"/);
+});

@@ -183,7 +183,14 @@ function nsi(src, E) {
     DetailPrint "Removed ${r.name} (${r.why})"
   \${EndIf}
 `).join('');
+  // the read-back after copying looks for the plugin's OWN page — a plugin ships panel-<id>.html, not index.html
+  // (1.16.0: every plugin installer stopped at "the check after copying failed" because of this)
+  const page = (E.windows[0] || [])[1];
+  if (!page) throw new Error(`nsi: ${E.name} has no page to check after copying`);
+  const CHECK = '${OrIfNot} ${FileExists} "$INSTDIR\\index.html"';
+  if (!src.includes(CHECK)) throw new Error('nsi: the installer\'s read-back check changed — update edition.nsi');
   return src
+    .replace(CHECK, () => `\${OrIfNot} \${FileExists} "$INSTDIR\\${page}"`)
     // the data folder is shared by every MOE plugin: name it, and say so before deleting it
     .replace(/\$APPDATA\\MOE Motion AI\)"/g, () => `$APPDATA\\${E.dataDir} — shared by every MOE plugin)"`)
     .replace('RMDir /r "$APPDATA\\MOE Motion AI"', () => `RMDir /r "$APPDATA\\${E.dataDir}"`)

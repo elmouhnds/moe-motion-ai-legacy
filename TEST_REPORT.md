@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.16.1 (2026-12-14) — plugin installers
+
+- Windows (the owner): the MOE Animate 1.16.0 installer stopped at "the check after copying failed".
+  - Cause: the read-back looked for `index.html`, which plugin builds do not ship.
+  - Fixed and tested in `tests/edition.test.js`, which fails on the old code.
+- The rebuilt installers are checked here by unpacking them. Each plugin's page and its manifest version are inside.
+- Not yet run on Windows.
+
 ## 1.16.0 (2026-12-14) — Text tab v2 + 10 tools (branch editions/panels)
 
 - Mock: `npm run check` all pass. New: `tests/texttools2.test.js` (9):

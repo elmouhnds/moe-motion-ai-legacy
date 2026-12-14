@@ -2,6 +2,12 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.16.1] — 2026-12-14 — every plugin installer installs again
+- **Fixed (the owner's report):** the plugin installers (Animate, MoGraph, Design, Look, Quick) stopped at "the check
+  after copying failed". After copying, the installer looked for `index.html`, which only the full panel has; a plugin
+  ships its own `panel-<id>.html`. Each plugin installer now checks its own page (`edition.nsi`, tested).
+- The Select page's label swatches are 24 px (the size audit found 22 px in Glass at 420 wide).
+
 ## [1.16.0] — 2026-12-14 — the Text tab redesigned; nine new text tools + Text Lens
 
 The owner picked the prototype: build it as it is, all nine tools, plus one creative tool of MOE's choosing.
