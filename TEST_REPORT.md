@@ -1,5 +1,22 @@
 # Test Report
 
+## 1.15.0 (2026-12-14) — Text tools (branch editions/panels)
+
+- Mock: `npm run check` all pass. New: `tests/texttools.test.js` (8):
+  - Split by lines and words (names, selection, the original hidden, Restore);
+  - Kashida rules, and its expression = the reference for 4 texts × 5 amounts;
+  - the Kashida slider keys and Restore, and Latin text refused;
+  - path shapes (length, centring, travel keys, right-to-left from the end);
+  - the MOE Path mask and Path Options › Path, margin keys, Restore, and a missing mask refused;
+  - the Highlight animator by Index with its colour and keys.
+- The mock gained Path Options (Path refuses an index with no mask behind it) and a Range Selector's Index Start / End.
+- Audits: cut 0, size 0, repeat 0, undo 0 writes without a group, stress stable. A probe of the new option blocks at 320, 420 and 700 px: no text under 10 px, nothing cut, no overflow.
+- After Effects: not run yet. To check there:
+  - Path Options › Path set to a mask index by script;
+  - Index Start / End;
+  - the tatweel in the fonts you use;
+  - Split by lines on centred and Arabic text.
+
 ## 1.14.1 (2026-12-13) — focus gate (branch editions/panels)
 
 - Mock / Node: `npm run check` all pass.

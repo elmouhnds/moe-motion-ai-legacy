@@ -588,6 +588,8 @@ function makeSelector(parent) {
   sel._prop('Start', 'ADBE Text Percent Start', 'OneD', 0);
   sel._prop('End', 'ADBE Text Percent End', 'OneD', 100);
   sel._prop('Offset', 'ADBE Text Percent Offset', 'OneD', 0);
+  sel._prop('Start', 'ADBE Text Index Start', 'OneD', 0); // v1.15: shown when Units = Index
+  sel._prop('End', 'ADBE Text Index End', 'OneD', 10);
   const adv = new MockNode('Advanced', 'ADBE Text Range Advanced', sel);
   sel._children.push(adv);
   ADV_PROPS.forEach(([n, mn, v]) => adv._prop(n, mn, 'OneD', v));
@@ -836,7 +838,16 @@ class MockLayer {
       if (spec.textKeys) spec.textKeys.forEach((t) => doc.setValueAtTime(t, new TextDocument(spec.text, spec.textStyle || {})));
       const anims = new MockNode('Animators', 'ADBE Text Animators', tp, PropertyType.INDEXED_GROUP);
       anims._factory = { 'ADBE Text Animator': makeAnimator };
-      tp._children.push(anims);
+      // v1.15 Text on Path: Path Options like After Effects (Path = the mask's index, 0 = None). After Effects refuses an
+      // index with no mask behind it — so does the mock (the message is the mock's own; the rule is After Effects').
+      const po = new MockNode('Path Options', 'ADBE Text Path Options', tp);
+      const layerRef = this;
+      const pathProp = po._prop('Path', 'ADBE Text Path', 'OneD', 0);
+      const setPath = pathProp.setValue.bind(pathProp);
+      pathProp.setValue = (v) => { const n = layerRef._masks ? layerRef._masks.numProperties : 0; if (v < 0 || v > n) throw new Error(`After Effects error: no mask ${v} on this layer`); return setPath(v); };
+      [['Reverse Path', 'ADBE Text Reverse Path', 0], ['Perpendicular To Path', 'ADBE Text Perpendicular To Path', 1], ['Force Alignment', 'ADBE Text Force Align Path', 0],
+        ['First Margin', 'ADBE Text First Margin', 0], ['Last Margin', 'ADBE Text Last Margin', 0]].forEach(([n, mn, v]) => po._prop(n, mn, 'OneD', v));
+      tp._children.push(anims, po);
       this._group._children.push(tp);
     }
     if (spec.shapes) { const c = makeShapeContents(this, spec.shapes); this._group._children.push(c); }

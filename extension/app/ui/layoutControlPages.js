@@ -78,7 +78,8 @@ function rawGroups(app, page, s) {
     const TT = require('./textTitles');
     // v1.14 (TEXT_TITLES.md): the owner's Text Motion Presets — a title's whole life, In · Hold · Out
     const typeItem = (it) => (it ? Object.assign({}, it, { tile: Object.assign({}, it.tile, { args: TT.typeArgs(app) }) }) : null);
-    const add = { id: 'tx-add', label: 'Add', items: ['typewriter'].map(quickItem).map(typeItem).filter(Boolean), small: true };
+    // v1.15 (TEXT_TOOLS.md): the text tools sit together — Typewriter, Split, Kashida, Text on Path, Highlight
+    const add = { id: 'tx-add', label: 'Text tools', items: ['typewriter'].map(quickItem).map(typeItem).filter(Boolean).concat(require('./textToolsUi').items(app)), small: true };
     if (kind === 'title') {
       return [
         { id: 'tx-title', label: 'Titles', switcher: 'text', items: require('../../features/text/titles').TITLES.map((T) => TT.titleItem(app, T)) },
@@ -157,6 +158,7 @@ function thumbOf(app, it, s, big) {
   const ar = sampleText(s) === TEXT_SAMPLE.ar;
   if (it.titleT) return require('./textTitles').titleCanvas(it.titleT, SM.sampleFor({ basedOn: it.titleT.unit === 'chars' ? 1 : 3 }, ar), it.tile.args, big);
   if (it.key === 'quick/typewriter') return require('./textTitles').typeCanvas(SM.sampleFor({ basedOn: 3 }, ar), it.tile.args, big);
+  if (it.textTool) return require('./textToolsUi').canvasFor(it, it.textTool === 'text.splitLayers' && it.tile.args.by === 'lines' ? SM.sampleFor({ basedOn: 4 }, ar) : SM.sampleFor({ basedOn: it.textTool === 'text.onPath' ? 1 : 3 }, ar), big);
   if (it.icon && !it.tile.thumb) return h('div', { class: 'st-thumb icon' }, icon(it.icon, big ? 'lg' : ''));
   // v0.73: a background, big, is the real background (the palette card's still frame) — not colour bars
   if (big && it.tile.tool === 'design.background') {
@@ -210,7 +212,7 @@ function hero(app, s, page, it) {
   return h('div', { class: 'cc-sq cc-hero cc-page-hero', 'data-key': `cc-ph-${page}` },
     h('button', { class: 'cc-hero-hit', 'data-key': `cc-ph-hit-${page}`, title: `${it.label}\nDouble-click: apply now`, ondblclick: (e) => { e.preventDefault(); apply(app, it); } },
       h('span', { class: 'cc-hero-art' }, thumbOf(app, it, s, true)),
-      h('span', { class: 'cc-hero-cap' }, h('span', { class: 'cc-hero-name' }, it.label), h('span', { class: 'cc-hero-sub' }, it.section ? it.section.label : page === 'text' ? (it.preset ? `${it.preset.kind === 'out' ? 'Out' : 'In'} · ${it.preset.duration || 1} s${it.preset.arabicSafe ? ' · Arabic-safe' : ''}` : it.titleT ? require('./textTitles').sub(it.titleT, it.tile.args) : it.key === 'quick/typewriter' ? 'Types the text · Arabic stays joined' : 'Text') : ''))));
+      h('span', { class: 'cc-hero-cap' }, h('span', { class: 'cc-hero-name' }, it.label), h('span', { class: 'cc-hero-sub' }, it.section ? it.section.label : page === 'text' ? (it.preset ? `${it.preset.kind === 'out' ? 'Out' : 'In'} · ${it.preset.duration || 1} s${it.preset.arabicSafe ? ' · Arabic-safe' : ''}` : it.titleT ? require('./textTitles').sub(it.titleT, it.tile.args) : it.key === 'quick/typewriter' ? 'Types the text · Arabic stays joined' : it.textTool ? require('./textToolsUi').sub(it) : 'Text') : ''))));
 }
 
 /** A page's content: the hero, then its groups. */
@@ -218,7 +220,7 @@ function render(app, s, page, o) {
   const it = pickedOf(app, page, s, o);
   const groups = groupsFor(app, page, s, o);
   const TT = page === 'text' && it ? require('./textTitles') : null;
-  const tune = TT ? (it.titleT ? TT.titleTune(app, s, it) : it.key === 'quick/typewriter' ? TT.typeTune(app, s, it) : null) : null;
+  const tune = TT ? (it.titleT ? TT.titleTune(app, s, it) : it.key === 'quick/typewriter' ? TT.typeTune(app, s, it) : it.textTool ? require('./textToolsUi').tune(app, s, it) : null) : null;
   return [hero(app, s, page, it), tune, groups.map((g) => h('section', { class: 'cc-group', 'data-key': `cc-g-${g.id}`, 'aria-label': g.label },
     h('div', { class: 'cc-cap cc-cap-row' }, h('span', {}, g.label),
       g.switcher === 'text' ? h('div', { class: 'cc-seg cc-seg-mini three', role: 'radiogroup', 'aria-label': 'In, out or a whole title' }, [['in', 'In'], ['out', 'Out'], ['title', 'Titles']].map(([id, l]) => h('button', { class: 'cc-segb', role: 'radio', 'data-key': `cc-tk-${id}`, title: { in: 'Text animations that bring text in', out: 'Text animations that take text out', title: 'A whole title: it comes in, holds and leaves — one Motion Ease, an optional accent sweep' }[id], 'aria-checked': String(((s.ccText && s.ccText.kind) || 'in') === id), onclick: () => app.state.set({ ccText: { kind: id } }) }, l))) : null,

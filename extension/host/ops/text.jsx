@@ -198,6 +198,9 @@
                     if (spec.selector.start !== undefined) { sel.property('ADBE Text Percent Start').setValue(spec.selector.start); }
                     if (spec.selector.end !== undefined) { sel.property('ADBE Text Percent End').setValue(spec.selector.end); }
                     setAdvanced(sel, spec.selector.advanced || {});
+                    /* v1.15 Highlight: Units = Index shows Index Start / End (set after Units, or After Effects hides them) */
+                    if (spec.selector.indexStart !== undefined) { setShown(sel.property('ADBE Text Index Start'), num(spec.selector.indexStart), 'Index Start'); }
+                    if (spec.selector.indexEnd !== undefined) { setShown(sel.property('ADBE Text Index End'), num(spec.selector.indexEnd), 'Index End'); }
                     var wig = null;
                     if (spec.wiggly) {
                         anim.property('ADBE Text Selectors').addProperty('ADBE Text Wiggly Selector');
@@ -280,6 +283,8 @@
             ch = line.charAt(i);
             if (ch === ' ' || ch === '\t') { i++; continue; }
             if (by === 'letters') { out.push({ s: i, e: i + 1 }); i++; continue; }
+            /* v1.15 (features/text/split.js lineTokens): a line is one piece, trimmed */
+            if (by === 'lines') { s0 = line.length; while (s0 > i && (line.charAt(s0 - 1) === ' ' || line.charAt(s0 - 1) === '\t')) { s0--; } out.push({ s: i, e: s0 }); break; }
             s0 = i;
             while (i < line.length && line.charAt(i) !== ' ' && line.charAt(i) !== '\t') { i++; }
             out.push({ s: s0, e: i });
@@ -314,12 +319,13 @@
     }
     function keyedOrExpr(p) { return !!(p && (p.numKeys > 0 || (p.canSetExpression && p.expressionEnabled && p.expression))); }
 
-    /* args: { compId, layerId, by: 'words'|'letters', max } -> { pieces, sourceId, sourceEnabled, rtl, by, lines } */
+    /* args: { compId, layerId, by: 'words'|'lines'|'letters', max, select: 'replace'|'add'|undefined }
+       -> { pieces, sourceId, sourceEnabled, rtl, by, lines } */
     ops['text.split'] = {
         mutates: true,
         run: function (args) {
             var comp = U.compById(args.compId), L = U.findLayer(comp, { layerId: args.layerId }), t = comp.time;
-            var by = args.by === 'letters' ? 'letters' : 'words', sp = textProp(L), tg = L.property('ADBE Transform Group');
+            var by = args.by === 'letters' ? 'letters' : (args.by === 'lines' ? 'lines' : 'words'), sp = textProp(L), tg = L.property('ADBE Transform Group');
             var doc, text, boxed = false, arabic, rtl, J, start, lines, li, total = 0, fs, lead, k, names = ['ADBE Anchor Point', 'ADBE Position', 'ADBE Scale', 'ADBE Rotate Z'];
             if (keyedOrExpr(sp)) { U.fail('ANIMATED_TEXT', 'Source Text of "' + L.name + '" has keyframes or an expression - split works on still text.'); }
             for (k = 0; k < names.length; k++) { if (keyedOrExpr(tg.property(names[k]))) { U.fail('ANIMATED', '"' + L.name + '" has keyframes or expressions on its Transform - remove them first, then animate the pieces.'); } }
@@ -384,7 +390,7 @@
                        off the place the maths worked out. */
                     try { pd.direction = rtl ? ParagraphDirection.DIRECTION_RIGHT_TO_LEFT : ParagraphDirection.DIRECTION_LEFT_TO_RIGHT; } catch (ePd) { }
                     P.property('ADBE Text Properties').property('ADBE Text Document').setValue(pd);
-                    P.name = (by === 'letters' ? 'MOE Letter ' : 'MOE Word ') + (j + 1) + ' \u00B7 ' + L.name;
+                    P.name = (by === 'letters' ? 'MOE Letter ' : (by === 'lines' ? 'MOE Line ' : 'MOE Word ')) + (j + 1) + ' \u00B7 ' + L.name;
                     // anchor on the piece's own centre; position = where that centre was in the source
                     c0 = [pieces[j].own[0] + pieces[j].box[2] / 2, pieces[j].own[1] + pieces[j].box[3] / 2];
                     c1 = [pieces[j].box[0] + pieces[j].box[2] / 2, pieces[j].box[1] + pieces[j].box[3] / 2];
@@ -396,6 +402,11 @@
                 }
                 wasOn = L.enabled;
                 L.enabled = false;
+                /* v1.15 Split Text: the pieces are selected, ready for a stagger or a text animation (layer.selected) */
+                if (args.select === 'replace' || args.select === 'add') {
+                    if (args.select === 'replace') { for (k = 1; k <= comp.numLayers; k++) { if (comp.layer(k).selected) { comp.layer(k).selected = false; } } }
+                    for (j = 0; j < pieces.length; j++) { try { U.findLayer(comp, { layerId: pieces[j].layerId }).selected = true; } catch (eSel) { } }
+                }
                 return { pieces: pieces, sourceId: L.id, sourceEnabled: wasOn, rtl: rtl, by: by, lines: lines.length };
             });
         }
@@ -411,7 +422,7 @@
                 for (i = 0; i < args.layerIds.length; i++) {
                     L = null;
                     try { L = U.findLayer(comp, { layerId: args.layerIds[i] }); } catch (eF) { L = null; }
-                    if (L && /^MOE (Word|Letter) \d+ /.test(L.name)) { L.remove(); removed++; }
+                    if (L && /^MOE (Word|Letter|Line) \d+ /.test(L.name)) { L.remove(); removed++; }
                 }
                 L = U.findLayer(comp, { layerId: args.sourceId });
                 L.enabled = args.sourceEnabled !== false;
@@ -494,6 +505,104 @@
                     tmp.remove();
                 }
                 return { items: out };
+            });
+        }
+    };
+
+    /*
+     * v1.15 Text on Path (features/text/textPath.js, docs/features/TEXT_TOOLS.md) - After Effects' own Path Options.
+     * Match names from the After Effects scripting guide's match-name list for text layers: ADBE Text Path Options,
+     * ADBE Text Path (the mask's index, 0 = None), ADBE Text Reverse Path, ADBE Text Perpendicular To Path,
+     * ADBE Text Force Align Path, ADBE Text First Margin, ADBE Text Last Margin. A mask is ADBE Mask Atom in
+     * ADBE Mask Parade, its path ADBE Mask Shape (a Shape: vertices, inTangents, outTangents, closed).
+     */
+    function shapeOut(v) {
+        var o = { vertices: [], inTangents: [], outTangents: [], closed: !!v.closed }, i;
+        for (i = 0; i < v.vertices.length; i++) {
+            o.vertices.push([num(v.vertices[i][0]), num(v.vertices[i][1])]);
+            o.inTangents.push([num(v.inTangents[i][0]), num(v.inTangents[i][1])]);
+            o.outTangents.push([num(v.outTangents[i][0]), num(v.outTangents[i][1])]);
+        }
+        return o;
+    }
+    function pathOpts(L) { return L.property('ADBE Text Properties').property('ADBE Text Path Options'); }
+
+    /* args: { compId, layerId } -> { rect, masks: [{ index, name, shape }], path, rtl, justification, margins, keyed } (reads only) */
+    ops['text.pathInfo'] = {
+        run: function (args) {
+            var comp = U.compById(args.compId), L = U.findLayer(comp, { layerId: args.layerId }), r, M, i, m, out = [], po, sp, d;
+            sp = textProp(L);
+            if (!sp) { U.fail('NOT_TEXT', '"' + L.name + '" is not a text layer.'); }
+            d = sp.value;
+            r = L.sourceRectAtTime(comp.time, false);
+            M = L.property('ADBE Mask Parade');
+            for (i = 1; i <= M.numProperties; i++) { m = M.property(i); out.push({ index: i, name: m.name, shape: shapeOut(m.property('ADBE Mask Shape').value) }); }
+            po = pathOpts(L);
+            return {
+                rect: { left: num(r.left), top: num(r.top), width: num(r.width), height: num(r.height) },
+                masks: out, path: num(po.property('ADBE Text Path').value), rtl: hasArabic(String(d.text)), justification: num(d.justification),
+                margins: { first: num(po.property('ADBE Text First Margin').value), last: num(po.property('ADBE Text Last Margin').value) },
+                keyed: po.property('ADBE Text First Margin').numKeys > 0 || po.property('ADBE Text Last Margin').numKeys > 0,
+                locked: !!L.locked, layerName: L.name
+            };
+        }
+    };
+
+    /* args: { compId, layerId, shape? | maskIndex?, rtl, marginProp, rest, perpendicular }
+       -> { maskIndex, made, before: { path, justification, first, last } }
+       A shape becomes the mask "MOE Path" (made, or replaced in place) with mode None, so nothing is cut away. */
+    ops['text.pathApply'] = {
+        mutates: true,
+        run: function (args) {
+            var comp = U.compById(args.compId);
+            return U.withUndo('MOE: Text on Path', function () {
+                var L = U.findLayer(comp, { layerId: args.layerId }), M = L.property('ADBE Mask Parade'), sp = textProp(L), d = sp.value, po = pathOpts(L);
+                var before = { path: num(po.property('ADBE Text Path').value), justification: num(d.justification), first: num(po.property('ADBE Text First Margin').value), last: num(po.property('ADBE Text Last Margin').value) };
+                var idx = 0, made = false, m, i, S, want;
+                if (args.shape) {
+                    for (i = 1; i <= M.numProperties; i++) { if (M.property(i).name === 'MOE Path') { idx = i; } }
+                    if (!idx) { m = M.addProperty('ADBE Mask Atom'); idx = m.propertyIndex; made = true; }
+                    m = L.property('ADBE Mask Parade').property(idx);
+                    m.name = 'MOE Path';
+                    m.maskMode = MaskMode.NONE;
+                    S = new Shape();
+                    S.vertices = args.shape.vertices; S.inTangents = args.shape.inTangents; S.outTangents = args.shape.outTangents; S.closed = !!args.shape.closed;
+                    m.property('ADBE Mask Shape').setValue(S);
+                } else {
+                    idx = num(args.maskIndex);
+                    if (idx < 1 || idx > M.numProperties) { U.fail('NO_MASK', '"' + L.name + '" has no mask ' + idx + ' - draw one with the Pen tool on the text layer.'); }
+                }
+                /* left-to-right text is laid from the path's start, right-to-left from its end */
+                want = args.rtl ? ParagraphJustification.RIGHT_JUSTIFY : ParagraphJustification.LEFT_JUSTIFY;
+                if (d.justification !== want) { d = sp.value; d.justification = want; sp.setValue(d); }
+                po = pathOpts(L);
+                po.property('ADBE Text Path').setValue(idx);
+                po = pathOpts(L);
+                MOE.textHidden = [];
+                setShown(po.property('ADBE Text Perpendicular To Path'), args.perpendicular === false ? 0 : 1, 'Perpendicular To Path');
+                setShown(po.property('ADBE Text Force Align Path'), 0, 'Force Alignment');
+                setShown(po.property(args.marginProp === 'ADBE Text Last Margin' ? 'ADBE Text Last Margin' : 'ADBE Text First Margin'), num(args.rest), 'Margin');
+                return { maskIndex: idx, made: made, before: before, hidden: MOE.textHidden.slice(0), path: num(pathOpts(L).property('ADBE Text Path').value) };
+            });
+        }
+    };
+
+    /* args: { compId, layerId, removeMask (bool), before: { path, justification, first, last } } - puts the text back */
+    ops['text.pathRemove'] = {
+        mutates: true,
+        run: function (args) {
+            var comp = U.compById(args.compId);
+            return U.withUndo('MOE: Restore Text Path', function () {
+                var L = U.findLayer(comp, { layerId: args.layerId }), M = L.property('ADBE Mask Parade'), i, po, b = args.before || {}, sp = textProp(L), d, k, p, names = ['ADBE Text First Margin', 'ADBE Text Last Margin'], vals = [num(b.first), num(b.last)], removed = 0;
+                po = pathOpts(L);
+                for (k = 0; k < names.length; k++) { p = po.property(names[k]); while (p.numKeys > 0) { p.removeKey(p.numKeys); } }
+                if (args.removeMask) { for (i = M.numProperties; i >= 1; i--) { if (M.property(i).name === 'MOE Path') { M.property(i).remove(); removed++; } } }
+                po = pathOpts(L);
+                if (!args.removeMask || num(b.path) <= L.property('ADBE Mask Parade').numProperties) { try { po.property('ADBE Text Path').setValue(num(b.path)); } catch (eP) { } }
+                po = pathOpts(L);
+                for (k = 0; k < names.length; k++) { try { po.property(names[k]).setValue(vals[k]); } catch (eM) { } }
+                if (b.justification) { d = sp.value; if (d.justification !== b.justification) { d.justification = b.justification; sp.setValue(d); } }
+                return { removed: removed };
             });
         }
     };

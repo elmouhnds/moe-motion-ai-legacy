@@ -2,6 +2,29 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.15.0] — 2026-12-14 — Text tools: Split, Kashida, Text on Path, Highlight
+
+The owner: the Text section, in the full plugin and in Animate, needs tools for text in general. The Text page now has
+a **Text tools** group: Typewriter · Split Text · Kashida · Text on Path · Highlight Word. Each plays what it does
+and shows its options under the preview.
+- **Split Text:**
+  - one layer per word, line or letter, each exactly where it was (After Effects measures every piece);
+  - the original is hidden, not deleted, and the pieces are selected;
+  - Arabic splits by words or lines, so the letters stay joined.
+- **Kashida:**
+  - the Arabic stretch: tatweel grows in the joins, one per word like a calligrapher, or in every join;
+  - it stretches, stretches & goes back, or breathes in a loop;
+  - letters stay joined;
+  - one MOE Kashida slider holds the amount.
+- **Text on Path:**
+  - the text follows an arc, a wave, a circle, an S-curve, a slope, or the mask you drew (any path), with After
+    Effects' own Path Options;
+  - it can travel along the path or go back & forth;
+  - Arabic stays joined.
+- **Highlight Word:**
+  - one word or a run of words takes a colour (the client's accent) and pops in;
+  - it works by words, so Arabic is fine.
+
 ## [1.14.1] — 2026-12-13 — After Effects no longer stops on a text edit with MOE open
 
 The owner: with the plugins open, After Effects stops on ANY text edit with "having to focus on ourselves (76 ::
