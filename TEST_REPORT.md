@@ -9,6 +9,7 @@
   - each tool on the mock, with Restore.
 - The mock gained Create Shapes from Text, an Expression Selector, and paint / operators at a shape layer's root (as in
   After Effects).
+- Audits: cut names 0; size 0 after the Glass Select label swatches went from 22 to 24 px (the click probe found 22 px at 420 wide).
 - After Effects: not run yet. To check there:
   - the Expression Selector Amount match name;
   - Create Shapes from Text by its menu name;
@@ -26,6 +27,7 @@
   - the Highlight animator by Index with its colour and keys.
 - The mock gained Path Options (Path refuses an index with no mask behind it) and a Range Selector's Index Start / End.
 - Audits: cut 0, size 0, repeat 0, undo 0 writes without a group, stress stable. A probe of the new option blocks at 320, 420 and 700 px: no text under 10 px, nothing cut, no overflow.
+- Audits: cut names 0; size 0 after the Glass Select label swatches went from 22 to 24 px (the click probe found 22 px at 420 wide).
 - After Effects: not run yet. To check there:
   - Path Options › Path set to a mask index by script;
   - Index Start / End;
