@@ -1,4 +1,4 @@
-# Text tools (v1.15)
+# Text tools (v1.15, v1.16)
 
 The owner (2026-12-14) asked for the Text section, in the full plugin and in Animate, to have tools for text in
 general:
@@ -85,3 +85,69 @@ hero, and the page's sticky bar applies it. Every tool is ONE plan (one Ctrl+Z) 
   - the Index Start / End of a Range Selector set by script;
   - the tatweel in the fonts you use;
   - Split by lines on a centred and an Arabic paragraph.
+
+
+## v1.16 — the Text tab redesigned, nine more tools and Text Lens
+
+The owner used the prototype (https://claude.ai/artifact/K8pyqfF5SDzQbVESdstRra) and said: build it as it is, with all
+nine tools, plus one more creative tool with a new technique — MOE to decide.
+
+### The page
+
+- **Three sides**: Animate · Tools · Numbers. `layoutPanel.textSwitch` remembers the side in `cc-text-side`, and Numbers
+  is the Counter, unchanged.
+- **Animate**:
+  - In · Out · Titles are big choices (`textKinds`), the preview below them, then its options;
+  - the squares are compact (three to a row) under one line of family chips.
+- **Tools**: one toolbar of all 15 text tools, each with its preview and its options.
+- **Options**:
+  - Titles and In/Out presets use a **timeline bar** (`textTitles.timeline`): drag a border to move time between two
+    parts, drag up / down inside In or Out for its ease (the curve is drawn in the part), and ⇥ makes the Hold run to
+    the layer's end;
+  - the accent is the active client's colours as dots, plus any colour, and a tint track;
+  - the new tools' options come from their own params (`textToolsUi.genericTune`): menus as strips, numbers as one deck
+    of dials, switches, colours as dots, words as a field.
+- **Drags on the preview** (`textToolsUi.DRAGS`, `layoutControlPages.stageDragOf`), all through `scrub.track` (one commit):
+  - distance for a move;
+  - kashida stretch;
+  - path bend;
+  - highlight pop, and a tap picks the word;
+  - lens swell;
+  - box padding;
+  - echo delay.
+
+### The tools (`features/text/textTools2.js`, maths in `textPlans2.js`)
+
+| Tool | What it writes |
+|---|---|
+| Word Rotator | animator `MOE Rotator` (no keys) + three `// MOE Rotator` expressions: Source Text (the word), Advanced › Amount (in / out), Position (up / down) — all `textPlans2.rotator` SRC |
+| Caption Box | shape layer `MOE Box · <layer>` parented to the text (identity transform), its rect's size and centre `// MOE Box` expressions reading `parent.sourceRectAtTime` — live |
+| Karaoke Words | animator `MOE Karaoke` by words, LINEAR keys on End (all so far) or Offset (the current word) |
+| Gradient Text | animators `MOE Gradient A` (colour A) and `MOE Gradient B` (colour B on a ramp across the letters); Flow keys the ramp's Offset with `loopOut` |
+| Outline Draw | After Effects' Create Shapes from Text (by name) → `MOE Outline · <layer>`, letter fills off, one root `MOE Draw` Trim Paths + `MOE Stroke`; the text's Opacity keyed to fill in |
+| Fit to Frame | Scale (and Anchor at the measured centre + Position at the comp centre); refuses keyed transforms |
+| Echo Stack | copies `MOE Echo n · <layer>` under the text, each `delay` later (startTime — every animation echoes), fading, offset, tinted by `MOE Echo Colour` |
+| Line Bars | each line measured by After Effects (`text.lineRects`) → one bar per line in `MOE Bars · <layer>`, its group Scale keyed from the line's start edge (right edge for Arabic) |
+| Case & Clean | the text itself (`text.setContent`): UPPER / lower / Title / Sentence / tidy spaces, or the paragraph direction |
+| **Text Lens** | the creative one: animator `MOE Lens` with an **Expression Selector** — its Amount `// MOE Lens` is a Gaussian of the letter's place against the slider `MOE Lens` (where the lens is, keyed sweep / back & forth); Scale + Lift + Tracking (the swollen letters make room). Arabic swells by words. |
+
+**Why Text Lens.** The brainstorm also had a variable-font weight wave (After Effects 25 cannot animate font axes by
+script), a physics drop (too heavy for an expression), a marquee (close to Word Rotator) and a 3D cube rotator (needs
+per-character 3D, which turns the layer 3D). The lens is:
+- a look that reads as premium in product and brand videos;
+- live in After Effects (re-key one slider);
+- a technique MOE did not have: a selector driven by an expression.
+
+### Verified
+
+- Mock (`tests/texttools2.test.js`):
+  - the Rotator and Lens expressions equal the reference at every sampled time;
+  - the case and fit maths;
+  - every tool on the mock with its Restore.
+- The mock gained After Effects' Create Shapes from Text (a shape layer `<name> Outlines` with a group per letter,
+  the text off) and an Expression Selector.
+- **Not yet in After Effects.** To check there:
+  - the Expression Selector's Amount match name;
+  - Create Shapes from Text through the menu name in non-English After Effects (it is refused with a message if not
+    found);
+  - `parent.sourceRectAtTime` in a shape expression.

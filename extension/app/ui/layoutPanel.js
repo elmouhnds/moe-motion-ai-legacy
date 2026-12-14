@@ -32,11 +32,19 @@ function tabs(app, s, P, view) {
  * { top, content, bottom, hideCtx } for one plugin (an id of panels.PANELS, or a definition such as panels.FULL — the
  * full panel's Control style) and its current view. body(view) draws a full-panel page.
  */
-/** v1.13.2: Text and Numbers are two sides of the Text tab — the same switch, in the same place, on both pages. */
+/** v1.13.2: Text and Numbers are two sides of the Text tab — the same switch, in the same place, on both pages.
+    v1.16 (the owner chose the prototype): three sides — Animate (In · Out · Titles) · Tools (every text tool) · Numbers. */
 function textSwitch(app, cur) {
-  return h('div', { class: 'tx-switch', role: 'tablist', 'aria-label': 'Text or numbers', 'data-key': 'tx-switch' },
-    [['cc-text', 'Text', 'type', 'Text presets: in, out, typewriter'], ['counter', 'Numbers', 'counter', 'The Number Counter: from → to, signs, Arabic digits']].map(([id, label, ic, title]) => h('button', {
-      class: `tx-sw ${cur === id ? 'on' : ''}`, role: 'tab', 'aria-selected': String(cur === id), 'data-key': `tx-sw-${id}`, title, onclick: () => { if (cur !== id) app.go(id); }
+  const CP = require('./layoutControlPages');
+  const side = cur === 'counter' ? 'counter' : CP.textSide(app);
+  const go = (id) => {
+    if (id === 'counter') { if (cur !== 'counter') app.go('counter'); return; }
+    try { app.services.store.set(CP.TEXT_SIDE, id); } catch (_) { /* preview */ }
+    if (cur === 'counter') app.go('cc-text'); else app.render();
+  };
+  return h('div', { class: 'tx-switch three', role: 'tablist', 'aria-label': 'Animate, tools or numbers', 'data-key': 'tx-switch' },
+    [['anim', 'Animate', 'type', 'Text animations: In, Out and whole Titles'], ['tools', 'Tools', 'split', 'Text tools: split, kashida, path, lens, rotator, captions…'], ['counter', 'Numbers', 'counter', 'The Number Counter: from → to, signs, Arabic digits']].map(([id, label, ic, title]) => h('button', {
+      class: `tx-sw ${side === id ? 'on' : ''}`, role: 'tab', 'aria-selected': String(side === id), 'data-key': `tx-sw-${id}`, title, onclick: () => go(id)
     }, icon(ic, 'sm'), h('span', {}, label))));
 }
 

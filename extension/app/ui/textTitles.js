@@ -100,26 +100,124 @@ function rgbOf(col) {
 function mix(a, b, t) { const A = rgbOf(a), B = rgbOf(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; }
 
 /** The deck under the hero for a picked title: timing dials, then the accent sweep and how it leaves. */
+/*
+ * v1.16 (the owner chose the prototype): the timing is ONE timeline — In | Hold | Out. Drag a border to move time between
+ * two parts, drag up / down inside In or Out for its ease (the curve is drawn in the part), ⇥ makes the Hold run to the
+ * layer's end. Every drag goes through scrub.track (one commit at the end — DRAG_ENGINE.md); the bar is drawn live
+ * on a data-fresh element while dragging.
+ */
+const EASE_CURVE = (ease, out) => {
+  const p = 1 + 7 * Math.max(0, Math.min(100, ease)) / 100;
+  let d = '';
+  for (let i = 0; i <= 20; i++) { const u = i / 20, e = u < 0.5 ? 0.5 * Math.pow(2 * u, p) : 1 - 0.5 * Math.pow(2 * (1 - u), p), y = out ? 1 - e : e; d += `${i ? 'L' : 'M'}${(u * 100).toFixed(1)},${((1 - y) * 100).toFixed(1)}`; }
+  return d;
+};
+function timeline(o) {
+  // o: { key, parts: [{ id, label, t, ease? }], pin?: { on, onTap }, commit(patch), hint }
+  const total = o.parts.reduce((a, p) => a + Math.max(0.05, p.t), 0);
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const bar = h('div', { class: 'tl-bar', 'data-key': `tl-${o.key}`, 'data-fresh': '1', role: 'group', 'aria-label': 'Timing' });
+  const draw = (parts) => {
+    const tot = parts.reduce((a, p) => a + Math.max(0.05, p.t), 0);
+    bar.textContent = '';
+    let x = 0;
+    parts.forEach((p, i) => {
+      const w = Math.max(0.05, p.t) / tot * 100;
+      const seg = document.createElement('div');
+      seg.className = `tl-seg tl-${p.id}`;
+      seg.style.left = `${x}%`; seg.style.width = `${w}%`;
+      if (p.ease !== undefined) {
+        const sv = document.createElementNS(SVGNS, 'svg'); sv.setAttribute('viewBox', '0 0 100 100'); sv.setAttribute('preserveAspectRatio', 'none');
+        const pa = document.createElementNS(SVGNS, 'path'); pa.setAttribute('d', EASE_CURVE(p.ease, p.id === 'out')); pa.setAttribute('vector-effect', 'non-scaling-stroke');
+        sv.appendChild(pa); seg.appendChild(sv);
+        seg.title = `${p.label}: drag up / down for its ease (${Math.round(p.ease)} %)`;
+        seg.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; startEase(e, i, seg); });
+      }
+      const lab = document.createElement('span'); lab.textContent = p.text || `${p.label} ${p.t.toFixed(2)}`; seg.appendChild(lab);
+      bar.appendChild(seg);
+      x += w;
+      if (i < parts.length - 1 || o.single) {
+        const hd = document.createElement('div'); hd.className = 'tl-hdl'; hd.style.left = `${x}%`;
+        hd.title = o.single ? 'Drag: how long it takes' : `Drag: between ${p.label} and ${parts[i + 1].label}`;
+        hd.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; startEdge(e, i); });
+        bar.appendChild(hd);
+      }
+    });
+    if (o.pin) {
+      const pb = document.createElement('button'); pb.className = `tl-pin ${o.pin.on ? 'on' : ''}`; pb.type = 'button'; pb.textContent = '⇥';
+      pb.setAttribute('aria-pressed', String(!!o.pin.on)); pb.title = o.pin.on ? 'The Hold runs to the layer\'s end — click: a set Hold' : 'Click: the Hold runs to the layer\'s end';
+      pb.addEventListener('click', o.pin.onTap);
+      bar.appendChild(pb);
+    }
+  };
+  const SC = () => require('./scrub');
+  function startEdge(e, i) {
+    e.preventDefault();
+    const parts = o.parts.map((p) => Object.assign({}, p)), w = bar.getBoundingClientRect().width || 300;
+    const a0 = parts[i].t, b0 = o.single ? 0 : parts[i + 1].t;
+    SC().track(e, { el: bar, marks: [bar], v0: a0, vert: false, per: total / w, factor: (m) => (m.shiftKey ? 4 : (m.ctrlKey || m.metaKey) ? 0.25 : 1),
+      value: (v) => Math.round(Math.max(0.1, o.single ? Math.min(30, v) : Math.min(a0 + b0 - (parts[i + 1].min || 0), v)) * 100) / 100,
+      live: (v) => { parts[i].t = v; if (!o.single) parts[i + 1].t = Math.max(parts[i + 1].min || 0, a0 + b0 - v); draw(parts); },
+      commit: (v) => o.commit(o.single ? { [parts[i].id]: v } : { [parts[i].id]: v, [parts[i + 1].id]: Math.round(Math.max(parts[i + 1].min || 0, a0 + b0 - v) * 100) / 100 }),
+      click: () => {} });
+  }
+  function startEase(e, i, seg) {
+    const parts = o.parts.map((p) => Object.assign({}, p));
+    SC().track(e, { el: seg, marks: [seg], v0: parts[i].ease, vert: true, per: 0.8, factor: (m) => (m.shiftKey ? 4 : 1),
+      value: (v) => Math.round(Math.max(0, Math.min(100, v))),
+      live: (v) => { parts[i].ease = v; draw(parts); },
+      commit: (v) => o.commit({ [`${parts[i].id}Ease`]: v }),
+      click: () => {} });
+  }
+  draw(o.parts);
+  return h('div', { class: 'blk tl-blk', 'data-key': `tlb-${o.key}` }, h('div', { class: 'tl-k' }, h('span', {}, o.hint), h('b', {}, o.total || `${total.toFixed(2)} s`)), bar);
+}
+
+/** v1.16: a tint track — the gradient from the text's colour to the accent, the marker where the sweep rests. */
+function tintTrack(app, T, a) {
+  return X.bar('tt-spread', { label: 'Tint', unit: '%', value: a.spread, min: -100, max: 100, step: 1, reset: T.spread, slim: true, disabled: a.accent ? '' : 'Turn the accent sweep on', disabledShort: 'off', title: 'Where the sweep rests during the Hold — drag left: more words stay in the accent\nDrag · double-click: 60 %', commit: (v) => tuneTitle(app, T, { spread: v }) });
+}
+
+/** The brand's colours first (the active client), then MOE's accent pair — one tap each. */
+function brandDots(app) {
+  const out = [];
+  try {
+    const brand = require('../../features/brand/kit').activeBrand(app.services.store, app.services.brands);
+    const r = brand ? require('../../features/brand/applyAll').brandRoles(brand) : null;
+    if (r) ['accent', 'primary', 'secondary'].forEach((k) => { if (r[k] && r[k].hex && !out.includes(r[k].hex.toUpperCase())) out.push(r[k].hex.toUpperCase()); });
+  } catch (_) { /* no client */ }
+  ['#FF360F', '#FFB547', '#3ECF8E', '#2F9BFF', '#8052FF'].forEach((c) => { if (out.length < 6 && !out.includes(c)) out.push(c); });
+  return out;
+}
+
 function titleTune(app, s, it) {
   const T = it.titleT;
   const a = it.tile.args;
-  const dial = (key, o) => X.knob(`tt-${key}`, Object.assign({ mini: true }, o));
-  const deck = h('div', { class: 'en-deck tt-deck', 'data-key': 'tt-deck', role: 'group', 'aria-label': 'Timing', style: { '--n': '4' } },
-    dial('reveal', { label: 'Reveal', unit: 's', value: a.reveal, min: 0.1, max: 6, step: 0.05, reset: T.reveal, title: `How long it takes to come in\nDrag up / down · double-click: ${T.reveal} s`, commit: (v) => tuneTitle(app, T, { reveal: v }) }),
-    dial('hold', { label: 'Hold', unit: 's', value: a.hold, min: 0, max: 30, step: 0.05, reset: T.hold, disabled: a.until === 'layer' && a.out ? 'Hold: runs to the layer\'s end' : '', disabledShort: 'to end', title: `How long it stays\nDrag up / down · double-click: ${T.hold} s`, commit: (v) => tuneTitle(app, T, { hold: v }) }),
-    dial('exit', { label: 'Exit', unit: 's', value: a.exit, min: 0.1, max: 6, step: 0.05, reset: T.exit, disabled: a.out ? '' : 'No Out: it stays', disabledShort: 'off', title: `How long it takes to leave\nDrag up / down · double-click: ${T.exit} s`, commit: (v) => tuneTitle(app, T, { exit: v }) }),
-    dial('ease', { label: 'Ease', unit: '%', value: a.ease, min: 0, max: 100, step: 1, reset: T.ease, title: `Motion Ease: 0 = even speed · 100 = a strong ease in and out\nDrag up / down · double-click: ${T.ease} %`, commit: (v) => tuneTitle(app, T, { ease: v }) }));
-  const swatch = h('label', { class: `tt-swatch ${a.accent ? '' : 'off'}`, 'data-key': 'tt-swatch', title: 'The accent colour (the active client\'s accent when left as it is)', style: { '--sw': a.accentColor } },
-    h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(a.accentColor) ? a.accentColor : TL.ACCENT, 'aria-label': 'Accent colour', 'data-fresh': '1', onchange: (e) => put(app, KEY_T, { accentColor: e.target.value.toUpperCase(), accent: true }) }));
-  const sweep = h('div', { class: 'en-casc tt-sweep', 'data-key': 'tt-sweep', role: 'group', 'aria-label': 'Accent sweep and leaving' },
-    h('div', { class: 'tt-row' },
-      X.toggle('tt-accent', 'Accent sweep', a.accent, () => put(app, KEY_T, { accent: !a.accent }), 'A colour sweeps across the words as they come in, leaves a tint and goes with the Out'),
-      swatch,
-      X.bar('tt-spread', { label: 'Tint', unit: '%', value: a.spread, min: -100, max: 100, step: 1, reset: T.spread, slim: true, disabled: a.accent ? '' : 'Turn the accent sweep on', disabledShort: 'off', title: 'Where the sweep rests during the Hold — lower leaves more words in the accent\nDrag · double-click: 60 %', commit: (v) => tuneTitle(app, T, { spread: v }) })),
-    h('div', { class: 'tt-row' },
-      X.toggle('tt-out', 'Out', a.out, () => put(app, KEY_T, { out: !a.out }), 'Off: it comes in and stays'),
-      X.strip('tt-until', [['hold', 'After Hold'], ['layer', 'At layer end']].map(([id, l]) => [id, l, null]), a.until, (v) => put(app, KEY_T, { until: v }), { label: 'Leaves', disabled: !a.out, cls: 'tt-until' })));
-  return h('div', { class: 'tt-tune', 'data-key': 'tt-tune' }, deck, sweep);
+  const pinned = a.out && a.until === 'layer';
+  const parts = a.out
+    ? [{ id: 'reveal', label: 'In', t: a.reveal, ease: a.ease }, { id: 'hold', label: 'Hold', t: a.hold, min: 0, text: pinned ? 'Hold → layer end' : `Hold ${a.hold.toFixed(2)}` }, { id: 'exit', label: 'Out', t: a.exit, ease: a.ease }]
+    : [{ id: 'reveal', label: 'In', t: a.reveal, ease: a.ease }];
+  const tl = timeline({ key: `title-${T.id}`, parts, single: !a.out, hint: 'Drag the borders · drag up / down in In or Out: ease',
+    total: a.out ? `${a.reveal.toFixed(2)} · ${pinned ? 'to end' : a.hold.toFixed(2)} · ${a.exit.toFixed(2)} s · ease ${a.ease}` : `${a.reveal.toFixed(2)} s · ease ${a.ease}`,
+    pin: a.out ? { on: pinned, onTap: () => put(app, KEY_T, { until: pinned ? 'hold' : 'layer' }) } : null,
+    commit: (patch) => { const p = {}; Object.keys(patch).forEach((k) => { if (/Ease$/.test(k)) p.ease = patch[k]; else p[k] = patch[k]; }); tuneTitle(app, T, p); } });
+  const dots = h('div', { class: 'tt-dots', role: 'radiogroup', 'aria-label': 'Accent colour', 'data-key': 'tt-dots' }, brandDots(app).map((c) => h('button', { class: 'tt-dot', role: 'radio', 'aria-checked': String(a.accent && a.accentColor.toUpperCase() === c), 'data-key': `tt-dot-${c}`, title: `Accent ${c}`, 'aria-label': `Accent ${c}`, style: { '--sw': c }, onclick: () => put(app, KEY_T, { accentColor: c, accent: !(a.accent && a.accentColor.toUpperCase() === c) }) })),
+    h('label', { class: 'tt-swatch', 'data-key': 'tt-swatch', title: 'Any colour', style: { '--sw': a.accentColor } }, h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(a.accentColor) ? a.accentColor : TL.ACCENT, 'aria-label': 'Accent colour', 'data-fresh': '1', onchange: (e) => put(app, KEY_T, { accentColor: e.target.value.toUpperCase(), accent: true }) })));
+  const sweep = h('div', { class: 'blk tt-sweep', 'data-key': 'tt-sweep', role: 'group', 'aria-label': 'Accent sweep' },
+    h('div', { class: 'tl-k' }, h('span', {}, 'Accent sweep — tap a colour'), h('b', {}, a.accent ? `${a.accentColor} · tint ${a.spread}%` : 'off')),
+    h('div', { class: 'tt-row' }, dots, h('div', { class: `tt-tint ${a.accent ? '' : 'off'}`, style: { '--sw': a.accentColor } }, tintTrack(app, T, a))),
+    h('div', { class: 'tt-row' }, X.toggle('tt-out', 'Out', a.out, () => put(app, KEY_T, { out: !a.out }), 'Off: it comes in and stays')));
+  return h('div', { class: 'tt-tune', 'data-key': 'tt-tune' }, tl, sweep);
+}
+
+/** v1.16: an In / Out preset gets the same timeline, one part, and its distance on the stage. */
+const KEY_A = 'cc-text-anim';
+function presetArgs(app, p) { const all = get(app, KEY_A); return Object.assign({ presetId: p.id, duration: p.duration || 1 }, all[p.id] || {}); }
+function presetTune(app, s, it) {
+  const p = it.preset, a = it.tile.args;
+  const save = (patch) => { const all = get(app, KEY_A); all[p.id] = Object.assign({}, all[p.id] || {}, patch); put(app, KEY_A, all); };
+  return h('div', { class: 'tt-tune', 'data-key': 'tp-tune' },
+    timeline({ key: `preset-${p.id}`, single: true, parts: [{ id: 'duration', label: p.kind === 'out' ? 'Out' : 'In', t: a.duration || p.duration || 1 }], hint: 'Drag the end: how long it takes · drag ↔ on the preview: distance', total: `${(a.duration || p.duration || 1).toFixed(2)} s · distance ${a.distance === undefined ? 100 : a.distance}%`, commit: (patch) => save(patch) }));
 }
 
 /* ---------------- Typewriter ---------------- */
@@ -180,4 +278,4 @@ function typeTune(app, s, it) {
   return h('div', { class: 'tt-tune tw-tune', 'data-key': 'tw-tune' }, cursor, deck, then);
 }
 
-module.exports = { titleItem, titleArgs, titleCanvas, titleTune, sub, typeArgs, typeCanvas, typeTune, KEY_T, KEY_W };
+module.exports = { titleItem, titleArgs, titleCanvas, titleTune, sub, typeArgs, typeCanvas, typeTune, presetArgs, presetTune, timeline, brandDots, KEY_T, KEY_W, KEY_A };

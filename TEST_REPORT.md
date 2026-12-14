@@ -1,5 +1,20 @@
 # Test Report
 
+## 1.16.0 (2026-12-14) — Text tab v2 + 10 tools (branch editions/panels)
+
+- Mock: `npm run check` all pass. New: `tests/texttools2.test.js` (9):
+  - the Rotator expressions equal the reference at every 0.07 s for 6 s;
+  - the Lens selector expression equals the Gaussian for 3 lens places × 10 letters;
+  - the case and fit maths;
+  - each tool on the mock, with Restore.
+- The mock gained Create Shapes from Text, an Expression Selector, and paint / operators at a shape layer's root (as in
+  After Effects).
+- After Effects: not run yet. To check there:
+  - the Expression Selector Amount match name;
+  - Create Shapes from Text by its menu name;
+  - `parent.sourceRectAtTime` in a shape expression;
+  - the timeline bar inside CEP.
+
 ## 1.15.0 (2026-12-14) — Text tools (branch editions/panels)
 
 - Mock: `npm run check` all pass. New: `tests/texttools.test.js` (8):

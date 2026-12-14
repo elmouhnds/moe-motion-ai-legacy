@@ -1265,3 +1265,50 @@
 .tt-canvas, .tw-canvas { display: block; width: 100%; height: 100%; }
 .cc-seg-mini .cc-segb { white-space: nowrap; }
 .cc-seg-mini.three { width: 150px; }
+
+/* v1.16 the Text tab (the owner chose the prototype): three sides, the big In · Out · Titles, the tools toolbar,
+   family chips, compact squares, the timeline bar, drags on the preview */
+.tx-switch.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tx-kinds { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 6px; margin: 8px 0; }
+.tx-kind { height: var(--h-l); border: 1px solid var(--line); border-radius: var(--r-lg); background: transparent; color: var(--text-dim); font: 600 12.5px/1 var(--font); cursor: pointer; }
+.tx-kind[aria-checked="true"] { border-color: var(--accent); color: var(--text); background: var(--accent-soft, rgba(128,82,255,.14)); }
+.tx-kind:hover { color: var(--text); }
+.tx-toolbar { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; margin: 8px 0; }
+.tx-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 46px; padding: 4px 2px; border: 1px solid var(--line); border-radius: var(--r-lg); background: transparent; color: var(--text-dim); font: 600 10.5px/1.15 var(--font); text-align: center; cursor: pointer; }
+.tx-tool span { overflow-wrap: anywhere; }
+.tx-tool[aria-checked="true"] { border-color: var(--accent); color: var(--text); background: var(--accent-soft, rgba(128,82,255,.14)); }
+.tx-tool:hover { color: var(--text); }
+.tx-fams { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; margin-bottom: 8px; }
+.tx-fam { flex: none; height: var(--h-s); padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text-dim); font: 600 11.5px/1 var(--font); cursor: pointer; }
+.tx-fam[aria-checked="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.cc-items.compact { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cc-items.compact .cc-item-thumb { height: 54px; }
+.cc-items.compact .cc-item-name { font-size: 11px; }
+.blk { margin-top: 8px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--cc-sq, transparent); padding: 8px 10px 10px; }
+.tl-k { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-dim); font-weight: 600; margin-bottom: 6px; }
+.tl-k b { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
+.tl-bar { position: relative; height: 54px; border-radius: var(--r); background: var(--bg-sunken); border: 1px solid var(--line); user-select: none; touch-action: none; overflow: hidden; }
+.tl-seg { position: absolute; top: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; font-size: 10.5px; color: var(--text-dim); cursor: ns-resize; }
+.tl-seg span { position: relative; white-space: nowrap; }
+.tl-seg svg { position: absolute; left: 4px; right: 4px; top: 5px; bottom: 18px; width: calc(100% - 8px); height: calc(100% - 23px); }
+.tl-seg svg path { fill: none; stroke: var(--accent); stroke-width: 2; }
+.tl-seg.tl-reveal, .tl-seg.tl-exit, .tl-seg.tl-duration { background: rgba(128, 82, 255, 0.18); }
+.tl-seg.tl-hold { cursor: default; }
+.tl-hdl { position: absolute; top: 0; bottom: 0; width: 16px; margin-left: -8px; cursor: ew-resize; display: flex; justify-content: center; z-index: 1; }
+.tl-hdl::after { content: ""; width: 3px; border-radius: 2px; background: var(--text); opacity: .85; }
+.tl-pin { position: absolute; right: 0; top: 0; bottom: 0; width: 24px; border: 0; background: transparent; color: var(--text-dim); font-size: 13px; cursor: pointer; z-index: 2; }
+.tl-pin.on { color: var(--accent); }
+.tt-dots { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.tt-dot { position: relative; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--sw); cursor: pointer; padding: 0; }
+.tt-dot::before { content: ""; position: absolute; inset: -2px; }
+.tt-dot[aria-checked="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+.tt-tint { flex: 1 1 140px; min-width: 120px; }
+.tt-tint .ccx-bar { background: linear-gradient(90deg, var(--bg-sunken), var(--sw)); }
+.tt-tint.off { opacity: .55; }
+.txt-field { display: grid; gap: 4px; }
+.txt-colors .ccx-k { min-width: 52px; }
+.cc-stage-drag { position: absolute; inset: 0 0 46px 0; z-index: 2; cursor: grab; touch-action: none; }
+.cc-stage-drag:active { cursor: grabbing; }
+.cc-stage-hint { position: absolute; top: 8px; right: 10px; font-size: 10.5px; color: var(--text-dim); background: rgba(0,0,0,.45); padding: 2px 8px; border-radius: 999px; pointer-events: none; }
+.cc-stage-val { color: var(--text); margin-left: 4px; }
+.cc-items.compact .cc-item-badge { top: auto; bottom: 5px; right: 5px; }

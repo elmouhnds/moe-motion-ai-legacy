@@ -192,6 +192,16 @@
                            MOE.textHidden), so the count follows it. */
                         if (setShown(props.property(spec.props[i].matchName), spec.props[i].value, 'Animator ' + spec.props[i].matchName)) { setCount = setCount + 1; }
                     }
+                    /* v1.16 (Text Lens, Word Rotator): an Expression Selector instead of a Range Selector - its Amount is
+                       set by an expression the plan writes next (expressions.set); no keys here */
+                    if (spec.selectorType === 'expression') {
+                        anim.property('ADBE Text Selectors').addProperty('ADBE Text Expressible Selector');
+                        anim = layer.property('ADBE Text Properties').property('ADBE Text Animators').property(idx);
+                        sel = anim.property('ADBE Text Selectors').property(1);
+                        if (spec.selector && spec.selector.basedOn) { setShown(sel.property('ADBE Text Range Type2'), num(spec.selector.basedOn), 'Based On'); }
+                        out.push({ layerId: layer.id, name: layer.name, animator: args.name, index: idx, replaced: replaced, keys: 0, props: setCount, selector: sel.matchName, hiddenSkipped: MOE.textHidden.slice(0) });
+                        continue;
+                    }
                     anim.property('ADBE Text Selectors').addProperty('ADBE Text Selector');
                     anim = layer.property('ADBE Text Properties').property('ADBE Text Animators').property(idx);
                     sel = anim.property('ADBE Text Selectors').property(1);
@@ -210,7 +220,9 @@
                     }
                     /* v1.14 (Titles): a static Offset when the keys are elsewhere, and keys on Advanced > Amount (the
                        whole line drifts as one) as well as on the selector itself */
-                    if (spec.selector.offset !== undefined && spec.selector.offset !== null && spec.keys.matchName !== 'ADBE Text Percent Offset') { sel.property('ADBE Text Percent Offset').setValue(spec.selector.offset); }
+                    if (spec.selector.offset !== undefined && spec.selector.offset !== null && (!spec.keys || spec.keys.matchName !== 'ADBE Text Percent Offset')) { sel.property('ADBE Text Percent Offset').setValue(spec.selector.offset); }
+                    /* v1.16: an animator with no keys (a still look: Gradient Text's base colour, Karaoke's range set by keys elsewhere) */
+                    if (!spec.keys) { out.push({ layerId: layer.id, name: layer.name, animator: args.name, index: idx, replaced: replaced, keys: 0, props: setCount, wiggly: wig, hiddenSkipped: MOE.textHidden.slice(0) }); continue; }
                     keyProp = spec.keys.on === 'advanced' ? sel.property('ADBE Text Range Advanced').property(spec.keys.matchName) : sel.property(spec.keys.matchName);
                     for (k = 0; k < spec.keys.list.length; k++) {
                         /* v0.64: on the comp's frame grid, like every MOE key (ENGINE2.md) */
@@ -218,6 +230,8 @@
                     }
                     for (k = 1; k <= keyProp.numKeys; k++) {
                         ke = spec.keys.list[k - 1];
+                        /* v1.16 (Karaoke): an even pace is LINEAR keys, not a slow bezier */
+                        if (ke.interp === 'linear') { keyProp.setInterpolationTypeAtKey(k, KeyframeInterpolationType.LINEAR, KeyframeInterpolationType.LINEAR); continue; }
                         keyProp.setInterpolationTypeAtKey(k, KeyframeInterpolationType.BEZIER, KeyframeInterpolationType.BEZIER);
                         keyProp.setTemporalEaseAtKey(k, [new KeyframeEase(0, ke.inInfl || 33.33)], [new KeyframeEase(0, ke.outInfl || 33.33)]);
                     }
@@ -505,6 +519,227 @@
                     tmp.remove();
                 }
                 return { items: out };
+            });
+        }
+    };
+
+    /*
+     * v1.16 Text tools 2 (docs/features/TEXT_TOOLS.md) - small, explicit primitives; the plans are in features/text.
+     */
+    function keyedOrExprProp(p) { return !!(p && (p.numKeys > 0 || (p.canSetExpression && p.expressionEnabled && p.expression))); }
+
+    /* args: { compId, label, items: [{ layerId, text?, rtl? (true|false) }] } -> { items: [{ layerId, name, before: { text, rtl }, after: { text } }] }
+       Case & Clean: the text and / or its paragraph direction. Refuses Source Text with keys or an expression. */
+    ops['text.setContent'] = {
+        mutates: true,
+        run: function (args) {
+            var comp = U.compById(args.compId), i, L, sp;
+            for (i = 0; i < args.items.length; i++) {
+                L = U.findLayer(comp, { layerId: args.items[i].layerId }); sp = textProp(L);
+                if (keyedOrExprProp(sp)) { U.fail('ANIMATED_TEXT', 'Source Text of "' + L.name + '" has keyframes or an expression - change still text only.'); }
+            }
+            return U.withUndo(args.label || 'MOE: Text', function () {
+                var out = [], it, d, before;
+                for (i = 0; i < args.items.length; i++) {
+                    it = args.items[i]; L = U.findLayer(comp, { layerId: it.layerId }); sp = textProp(L); d = sp.value;
+                    before = { text: String(d.text), rtl: null };
+                    try { before.rtl = d.direction === ParagraphDirection.DIRECTION_RIGHT_TO_LEFT; } catch (eD) { before.rtl = null; }
+                    if (it.text !== undefined && it.text !== null) { d.text = String(it.text); }
+                    if (it.rtl === true || it.rtl === false) {
+                        try { d.direction = it.rtl ? ParagraphDirection.DIRECTION_RIGHT_TO_LEFT : ParagraphDirection.DIRECTION_LEFT_TO_RIGHT; } catch (eD2) { /* AE < 24 */ }
+                        if (it.rtl) { try { d.composerEngine = ComposerEngine.UNIVERSAL_TYPE_ENGINE; } catch (eC) { } }
+                    }
+                    sp.setValue(d);
+                    out.push({ layerId: L.id, name: L.name, before: before, after: { text: String(textProp(L).value.text) } });
+                }
+                return { items: out };
+            });
+        }
+    };
+
+    /* args: { compId, layerId } -> { lines: [{ text, box: [x, y, w, h] }], rtl } - each line's box in the layer's own
+       space, measured by After Effects (the same measure() and justification shift as text.split). The temporary
+       duplicates are removed: one undo step that changes nothing. */
+    ops['text.lineRects'] = {
+        mutates: true,
+        run: function (args) {
+            var comp = U.compById(args.compId), L = U.findLayer(comp, { layerId: args.layerId }), sp = textProp(L), t = comp.time;
+            var doc = sp.value, text = String(doc.text), rtl = hasArabic(text), J = doc.justification, start, lines, li, fs, lead, out = [], full, shift;
+            if (L.threeDLayer) { U.fail('THREE_D', '"' + L.name + '" is a 3D layer - line bars work on 2D text.'); }
+            try { if (doc.boxText) { U.fail('BOX_TEXT', 'Paragraph (box) text is not supported yet - convert it to point text.'); } } catch (eB) { if (eB.moeCode) { throw eB; } }
+            start = rtl ? ParagraphJustification.RIGHT_JUSTIFY : ParagraphJustification.LEFT_JUSTIFY;
+            lines = text.split(/\r\n|\r|\n/);
+            if (lines.length > 40) { U.fail('TOO_MANY', '"' + L.name + '" has ' + lines.length + ' lines - at most 40.'); }
+            fs = num(doc.fontSize) || 100; lead = fs * 1.2;
+            try { if (!doc.autoLeading && doc.leading > 0) { lead = num(doc.leading); } } catch (eL) { }
+            return U.withUndo('MOE: Measure Lines', function () {
+                for (li = 0; li < lines.length; li++) {
+                    if (!lines[li].replace(/[ \t]/g, '')) { continue; }
+                    full = measure(L, sp, lines[li], start, t, rtl);
+                    if (J === start) { shift = 0; }
+                    else if (J === ParagraphJustification.CENTER_JUSTIFY) { shift = -(full.left + full.width / 2); }
+                    else if (J === ParagraphJustification.RIGHT_JUSTIFY) { shift = -(full.left + full.width); }
+                    else if (J === ParagraphJustification.LEFT_JUSTIFY) { shift = -full.left; }
+                    else { shift = 0; }
+                    out.push({ text: lines[li], line: li, box: [full.left + shift, li * lead + full.top, full.width, full.height] });
+                }
+                return { lines: out, rtl: rtl, fontSize: fs };
+            });
+        }
+    };
+
+    /* args: { compId, textId, name, rects: [{ name, size: [w, h], position: [x, y], anchor: [x, y], roundness }],
+               color [r,g,b] 0..1, opacity } -> { layerId, name, groups }
+       Caption Box / Line Bars: ONE shape layer under the text, parented to it with an identity transform, so its
+       layer space IS the text's - every rect is drawn where the text is and follows it. */
+    ops['text.boxLayer'] = {
+        mutates: true,
+        run: function (args) {
+            var comp = U.compById(args.compId), T = U.findLayer(comp, { layerId: args.textId });
+            if (String(args.name).substring(0, 4) !== 'MOE ') { U.fail('BAD_ARGS', 'A box layer is named MOE ...'); }
+            if (!args.rects || !args.rects.length || args.rects.length > 60) { U.fail('BAD_ARGS', 'From 1 to 60 boxes.'); }
+            /* a new layer takes the selection in After Effects - the user's selection is put back after (CLAUDE.md) */
+            var sel = [], q;
+            for (q = 1; q <= comp.numLayers; q++) { if (comp.layer(q).selected) { sel.push(comp.layer(q).id); } }
+            return U.withUndo('MOE: Text Box', function () {
+                var L = comp.layers.addShape(), R, gi, g, c, it, i, r, col = args.color || [1, 0.35, 0.24], tg, ok = false, names = [];
+                try {
+                    L.name = String(args.name);
+                    for (i = 0; i < args.rects.length; i++) {
+                        r = args.rects[i];
+                        R = L.property('ADBE Root Vectors Group');
+                        gi = R.addProperty('ADBE Vector Group').propertyIndex;
+                        g = L.property('ADBE Root Vectors Group').property(gi); g.name = String(r.name || ('Box ' + (i + 1)));
+                        it = g.property('ADBE Vectors Group').addProperty('ADBE Vector Shape - Rect').propertyIndex;
+                        c = L.property('ADBE Root Vectors Group').property(gi).property('ADBE Vectors Group').property(it);
+                        c.property('ADBE Vector Rect Size').setValue([num(r.size[0]), num(r.size[1])]);
+                        c.property('ADBE Vector Rect Roundness').setValue(num(r.roundness));
+                        it = L.property('ADBE Root Vectors Group').property(gi).property('ADBE Vectors Group').addProperty('ADBE Vector Graphic - Fill').propertyIndex;
+                        c = L.property('ADBE Root Vectors Group').property(gi).property('ADBE Vectors Group').property(it);
+                        c.property('ADBE Vector Fill Color').setValue([num(col[0]), num(col[1]), num(col[2]), 1]);
+                        g = L.property('ADBE Root Vectors Group').property(gi).property('ADBE Vector Transform Group');
+                        g.property('ADBE Vector Anchor').setValue([num((r.anchor || r.position)[0]), num((r.anchor || r.position)[1])]);
+                        g.property('ADBE Vector Position').setValue([num(r.position[0]), num(r.position[1])]);
+                        names.push(L.property('ADBE Root Vectors Group').property(gi).name);
+                    }
+                    /* the rect is drawn around (0,0) of its group: move each rect to its box centre inside the group */
+                    for (i = 0; i < args.rects.length; i++) {
+                        r = args.rects[i];
+                        c = L.property('ADBE Root Vectors Group').property(i + 1).property('ADBE Vectors Group').property(1);
+                        c.property('ADBE Vector Rect Position').setValue([num(r.center ? r.center[0] : r.position[0]), num(r.center ? r.center[1] : r.position[1])]);
+                    }
+                    L.moveAfter(T);
+                    L.parent = T;
+                    tg = L.property('ADBE Transform Group');
+                    tg.property('ADBE Anchor Point').setValue([0, 0]);
+                    tg.property('ADBE Position').setValue([0, 0]);
+                    tg.property('ADBE Scale').setValue([100, 100]);
+                    tg.property('ADBE Rotate Z').setValue(0);
+                    if (args.opacity !== undefined) { tg.property('ADBE Opacity').setValue(num(args.opacity)); }
+                    L.inPoint = T.inPoint; L.outPoint = T.outPoint;
+                    ok = true;
+                    L.selected = false;
+                    for (q = 0; q < sel.length; q++) { try { U.findLayer(comp, { layerId: sel[q] }).selected = true; } catch (eS) { } }
+                    return { layerId: L.id, name: L.name, groups: names, parentId: T.id };
+                } finally { if (!ok) { try { L.remove(); } catch (eR) { } } }
+            });
+        }
+    };
+
+    /* args: { compId, layerId, strokeColor [r,g,b], strokeWidth } -> { layerId (outline), name, textId, textEnabledBefore, groups }
+       Outline Draw: After Effects' own Layer > Create > Create Shapes from Text (found by NAME, never an id), then
+       the letters' fills go off and ONE root Trim Paths + Stroke draws every letter; the text layer stays on (its
+       Opacity is keyed by the plan to fill in after the draw). Refuses before anything when the text's Opacity is keyed. */
+    ops['text.outlineDraw'] = {
+        mutates: true,
+        run: function (args) {
+            var comp = U.compById(args.compId), T = U.findLayer(comp, { layerId: args.layerId }), id, before, k, N = null, i, g, j, c, n = 0, wasOn;
+            textProp(T);
+            if (keyedOrExprProp(T.property('ADBE Transform Group').property('ADBE Opacity'))) { U.fail('ANIMATED', 'Opacity of "' + T.name + '" has keyframes or an expression - Outline Draw keys it to fill the text in.'); }
+            id = app.findMenuCommandId('Create Shapes from Text');
+            if (!id) { U.fail('NO_COMMAND', 'After Effects did not answer "Create Shapes from Text" in this language/version.'); }
+            return U.withUndo('MOE: Outline Draw', function () {
+                wasOn = T.enabled;
+                before = comp.numLayers;
+                var had = {};
+                for (k = 1; k <= comp.numLayers; k++) { had[comp.layer(k).id] = true; if (comp.layer(k).selected) { comp.layer(k).selected = false; } }
+                T.selected = true;
+                app.executeCommand(id);
+                /* the new layer is the one that was not there before (its id) - never guessed by name or position */
+                for (k = 1; k <= comp.numLayers; k++) { if (!had[comp.layer(k).id]) { N = comp.layer(k); } }
+                if (!N || comp.numLayers !== before + 1) { U.fail('NO_RESULT', 'Create Shapes from Text made no shape layer.'); }
+                N.name = 'MOE Outline \u00B7 ' + T.name;
+                var R = N.property('ADBE Root Vectors Group');
+                for (i = 1; i <= R.numProperties; i++) {
+                    g = R.property(i);
+                    if (g.matchName !== 'ADBE Vector Group') { continue; }
+                    c = g.property('ADBE Vectors Group');
+                    for (j = 1; j <= c.numProperties; j++) { if (c.property(j).matchName === 'ADBE Vector Graphic - Fill') { c.property(j).enabled = false; n++; } }
+                }
+                var tr = N.property('ADBE Root Vectors Group').addProperty('ADBE Vector Filter - Trim');
+                tr.name = 'MOE Draw';
+                var st = N.property('ADBE Root Vectors Group').addProperty('ADBE Vector Graphic - Stroke');
+                st = N.property('ADBE Root Vectors Group').property(N.property('ADBE Root Vectors Group').numProperties);
+                st.name = 'MOE Stroke';
+                st.property('ADBE Vector Stroke Color').setValue([num(args.strokeColor[0]), num(args.strokeColor[1]), num(args.strokeColor[2]), 1]);
+                st.property('ADBE Vector Stroke Width').setValue(num(args.strokeWidth) || 2);
+                T.enabled = true;
+                N.selected = false; T.selected = true;
+                return { layerId: N.id, name: N.name, textId: T.id, textEnabledBefore: wasOn, fillsOff: n, opacityBefore: num(T.property('ADBE Transform Group').property('ADBE Opacity').value) };
+            });
+        }
+    };
+
+    /* args: { compId, outlineId, textId, textEnabled, opacityBefore } - undoes Outline Draw: the MOE Outline layer goes,
+       the text's Opacity keys go (it had none - outlineDraw refused otherwise), its value and switch come back. */
+    ops['text.outlineRemove'] = {
+        mutates: true,
+        run: function (args) {
+            var comp = U.compById(args.compId);
+            return U.withUndo('MOE: Restore Outline', function () {
+                var L = null, T, op;
+                try { L = U.findLayer(comp, { layerId: args.outlineId }); } catch (eF) { L = null; }
+                if (L && L.name.substring(0, 11) === 'MOE Outline') { L.remove(); }
+                T = U.findLayer(comp, { layerId: args.textId });
+                op = T.property('ADBE Transform Group').property('ADBE Opacity');
+                while (op.numKeys > 0) { op.removeKey(op.numKeys); }
+                op.setValue(args.opacityBefore === undefined ? 100 : num(args.opacityBefore));
+                T.enabled = args.textEnabled !== false;
+                return { removed: !!L };
+            });
+        }
+    };
+
+    /* args: { compId, layerId, count, delay (s), offset [dx, dy], fade (0..1 per copy) } -> { copies: [{ layerId, name, n }], skippedOffset }
+       Echo Stack: copies of the text BELOW it, each started `delay` later (startTime - its keys and animators move with
+       it, so every animation echoes), fading, shifted by n * offset when its Position has no keys. */
+    ops['text.echo'] = {
+        mutates: true,
+        run: function (args) {
+            var comp = U.compById(args.compId), S0 = U.findLayer(comp, { layerId: args.layerId });
+            textProp(S0);
+            var count = Math.max(1, Math.min(12, Math.round(num(args.count) || 3)));
+            return U.withUndo('MOE: Echo Stack', function () {
+                var out = [], i, D, after = S0, tg, pos, op, skipped = false, base = S0.name;
+                for (i = 1; i <= count; i++) {
+                    D = S0.duplicate();
+                    D.name = 'MOE Echo ' + i + ' \u00B7 ' + base;
+                    D.moveAfter(after); after = D;
+                    D.startTime = S0.startTime + i * num(args.delay);
+                    tg = D.property('ADBE Transform Group');
+                    op = tg.property('ADBE Opacity');
+                    if (!keyedOrExprProp(op)) { op.setValue(num(op.value) * Math.pow(Math.max(0, Math.min(1, num(args.fade))), i)); }
+                    pos = tg.property('ADBE Position');
+                    if (args.offset && (num(args.offset[0]) || num(args.offset[1]))) {
+                        if (pos.dimensionsSeparated || keyedOrExprProp(pos)) { skipped = true; }
+                        else { var v = pos.value; pos.setValue(v.length > 2 ? [v[0] + i * num(args.offset[0]), v[1] + i * num(args.offset[1]), v[2]] : [v[0] + i * num(args.offset[0]), v[1] + i * num(args.offset[1])]); }
+                    }
+                    out.push({ layerId: D.id, name: D.name, n: i });
+                }
+                /* the copies never keep the selection: the source text stays the one selected */
+                for (i = 0; i < out.length; i++) { try { U.findLayer(comp, { layerId: out[i].layerId }).selected = false; } catch (eS) { } }
+                S0.selected = true;
+                return { copies: out, skippedOffset: skipped };
             });
         }
     };

@@ -129,9 +129,13 @@ test('the composer: every setting is a valid Quick Counter arg; the riyal shows 
   // Text · Numbers switch on both pages, and the Counter lights the Text tab
   assert.ok(!CP.groupsFor({ services }, 'text', {}).some((x) => x.id === 'tx-count'), 'the switch replaced the Count card');
   const LP = require('../extension/app/ui/layoutPanel');
-  for (const cur of ['cc-text', 'counter']) {
-    const sw = LP.textSwitch({ go: () => {} }, cur);
-    assert.equal(sw.querySelector('[aria-selected="true"]').getAttribute('data-key'), `tx-sw-${cur}`);
+  // v1.16: three sides — Animate · Tools · Numbers (the Text page's side is remembered; the Counter is Numbers)
+  const docs = new Map(), store = { get: (k, d) => (docs.has(k) ? docs.get(k) : d), set: (k, v) => docs.set(k, v) };
+  for (const [cur, side, want] of [['cc-text', 'anim', 'tx-sw-anim'], ['cc-text', 'tools', 'tx-sw-tools'], ['counter', 'anim', 'tx-sw-counter']]) {
+    store.set(CP.TEXT_SIDE, side);
+    const sw = LP.textSwitch({ go: () => {}, services: { store } }, cur);
+    assert.equal(sw.querySelector('[aria-selected="true"]').getAttribute('data-key'), want);
+    assert.equal(sw.querySelectorAll('[role="tab"]').length, 3);
   }
   assert.equal(require('../extension/app/ui/panels').TAB_OF.counter, 'cc-text');
   assert.ok(!require('../extension/app/ui/panels').PANELS.animate.tabs.some(([id]) => id === 'counter'), 'no Counter tab (the owner: one place)');

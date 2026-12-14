@@ -602,10 +602,18 @@ function makeWiggly(parent) {
     ['Lock Dimensions', 'ADBE Text Wiggly Lock Dim', 0], ['Random Seed', 'ADBE Text Wiggly Random Seed', 0]].forEach(([n, mn, v]) => w._prop(n, mn, 'OneD', v));
   return w;
 }
+/* v1.16 Text Lens / Word Rotator: an Expression Selector — Based On, Amount (where the expression goes) */
+function makeExpressible(parent) {
+  const e = new MockNode('Expression Selector 1', 'ADBE Text Expressible Selector', parent);
+  e._prop('Based On', 'ADBE Text Range Type2', 'OneD', 1);
+  const a = e._prop('Amount', 'ADBE Text Expressible Amount', 'ThreeD', [100, 100, 100]);
+  if (a) a.canSetExpression = true;
+  return e;
+}
 function makeAnimator(parent) {
   const a = new MockNode('Animator ' + (parent._children.length + 1), 'ADBE Text Animator', parent);
   const sels = new MockNode('Selectors', 'ADBE Text Selectors', a, PropertyType.INDEXED_GROUP);
-  sels._factory = { 'ADBE Text Selector': makeSelector, 'ADBE Text Wiggly Selector': makeWiggly };
+  sels._factory = { 'ADBE Text Selector': makeSelector, 'ADBE Text Wiggly Selector': makeWiggly, 'ADBE Text Expressible Selector': makeExpressible };
   const props = new MockNode('Properties', 'ADBE Text Animator Properties', a, PropertyType.INDEXED_GROUP);
   props._factory = {};
   Object.entries(TEXT_PROPS).forEach(([mn, [n, vt, v]]) => { props._factory[mn] = (g) => new MockProperty({ name: n, matchName: mn, valueType: vt, value: v }, g, g._children.length + 1); });
@@ -625,7 +633,8 @@ function makeAnimator(parent) {
 function makeShapeContents(layer, shapes) {
   const root = new MockNode('Contents', 'ADBE Root Vectors Group', layer, PropertyType.INDEXED_GROUP);
   root.propertyDepth = 1;
-  root._factory = { 'ADBE Vector Group': makeVectorGroup, 'ADBE Vector Filter - Trim': makeTrim };
+  // v1.16: the root of a shape layer takes paint and operators too (After Effects allows a Stroke / Fill at the top level)
+  root._factory = Object.assign({}, VECTOR_ITEMS, { 'ADBE Vector Group': makeVectorGroup, 'ADBE Vector Filter - Trim': makeTrim });
   (shapes || []).forEach((sh) => {
     const g = new MockNode(sh.name, 'ADBE Vector Group', root);
     root._children.push(g);
@@ -1223,7 +1232,7 @@ function installAE(target, fixture, { readFile, evalCode }) {
       beginUndoGroup(label) { if (undo.depth === 0) { undo.entries.push(label); undo.stack.push({ label, snap: snapshot() }); } else undo.mismatch = (undo.mismatch || 0) + 1; undo.depth++; undo.groups.push(label); },
       purge(target) { (app0.purged = app0.purged || []).push(target); },
       findMenuCommandId(name) {
-        const fixed = { 'Reveal Layer Source in Project': 2517, 'Convert Audio to Keyframes': 3065 }[name];
+        const fixed = { 'Reveal Layer Source in Project': 2517, 'Convert Audio to Keyframes': 3065, 'Create Shapes from Text': 3781 }[name];
         if (fixed) return fixed;
         // v1.0 Quick Apply: menu commands this fixture's After Effects has (ids 5000+, in the fixture's order)
         const extra = ((fixture && fixture.menuCommands) || []).indexOf(name);
@@ -1240,6 +1249,21 @@ function installAE(target, fixture, { readFile, evalCode }) {
           if (undo.refuse) return;
           const e = undo.stack.pop();
           if (e) { restoreSnap(e.snap); undo.undone.push(e.label); const k = undo.entries.lastIndexOf(e.label); if (k >= 0) undo.entries.splice(k, 1); }
+          return;
+        }
+        // v1.16 mock of Layer > Create > Create Shapes from Text: for the selected text layer, a shape layer
+        // "<name> Outlines" ABOVE it with one group per letter (a path + a fill); the text layer's video goes off and the
+        // new layer becomes the selection — what After Effects does
+        if (id === 3781 && project && project.activeItem) {
+          const comp = project.activeItem, src = comp._layers.find((L) => L.selected && L.property('ADBE Text Properties'));
+          if (!src) return;
+          const N = comp.layers.addShape(); N.name = `${src.name} Outlines`;
+          const txt = String(src.property('ADBE Text Properties').property('ADBE Text Document').value.text || '');
+          const R = N.property('ADBE Root Vectors Group');
+          for (const ch of txt.replace(/\s/g, '')) { const g = R.addProperty('ADBE Vector Group'); g.name = ch; const c = g.property('ADBE Vectors Group'); c.addProperty('ADBE Vector Shape - Group'); c.addProperty('ADBE Vector Graphic - Fill'); }
+          comp._layers.splice(comp._layers.indexOf(N), 1); comp._layers.splice(comp._layers.indexOf(src), 0, N);
+          src.enabled = false;
+          comp._layers.forEach((L) => { L.selected = L === N; });
           return;
         }
         // mock of Convert Audio to Keyframes: an "Audio Amplitude" null at the top with Left / Right / Both Channels

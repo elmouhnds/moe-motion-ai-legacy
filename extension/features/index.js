@@ -58,6 +58,7 @@ const TOOLS = [
   zoom.focus, zoom.follow, zoom.cursor, interact.click, links.relink,
   text.animate, text.removeAnimation, require('./text/titleTool').title,
   ...Object.values(require('./text/textTools')), // v1.15 Text tools: Split, Kashida, Text on Path, Highlight
+  ...Object.values(require('./text/textTools2')), // v1.16: Rotator, Caption Box, Karaoke, Gradient, Outline, Fit, Echo, Line Bars, Case, Lens
   brand.applyColor, brand.applyFont, brand.extractPalette, brandSource.fromSource, brandAll.applyAll,
   select.selectLayers, select.selectStep,
   grid.build, grid.update, grid.items, grid.remove, grid.guides, grid.guidePreset, grid.placeInCells, gridEffector.effector, gridEffectorControls.controls, gridEffectorRemove.remove, gridEffectorRemove.freeze, gridTracer.tracer, gridEffectProperty.effectProperty, gridControls.controls, gridColour.colour, gridTrail.trail, rigBake.bake,

@@ -22,7 +22,8 @@ test('catalog: effects, presets (both roots, .ffx only) and only the menu comman
   assert.ok(cat.effects.some((e) => /Gaussian/.test(e.n)));
   assert.deepEqual(cat.presets.map((p) => p.n).sort(), ['Fade Up Words', 'Grid', 'My Bounce']);
   assert.equal(cat.presets.find((p) => p.n === 'Fade Up Words').c, 'Presets/Text/Animate In');
-  assert.deepEqual(cat.commands.filter((c) => !/Audio|Reveal/.test(c)), ['Pre-compose...', 'Trim Comp to Work Area']);
+  // v1.16: the mock knows Create Shapes from Text (Outline Draw) like After Effects does — a real command, kept out here
+  assert.deepEqual(cat.commands.filter((c) => !/Audio|Reveal|Create Shapes from Text/.test(c)), ['Pre-compose...', 'Trim Comp to Work Area']);
   assert.ok(!cat.commands.includes('Undo') && !cat.commands.includes('Scripts'), 'only names asked for and known');
 });
 

@@ -39,8 +39,11 @@ const hasArabic = (t) => /[؀-ۿ]/.test(t || '');
 /** A library tile as a page item. */
 const tileItem = (secId, t) => ({ key: `${secId}/${t.id}`, label: t.label, section: studio.byId(secId), tile: t, page: secId });
 /** A text preset as a page item (applied by text.animate, like the Text page). */
-const textItem = (p) => ({ key: `text/${p.id}`, label: p.name, section: null, page: 'text', preset: p,
-  tile: { id: `tp-${p.id}`, label: p.name, tool: 'text.animate', args: { presetId: p.id, duration: p.duration || 1 } } });
+const textItem = (p, args) => ({ key: `text/${p.id}`, label: p.name, section: null, page: 'text', preset: p,
+  tile: { id: `tp-${p.id}`, label: p.name, tool: 'text.animate', args: args || { presetId: p.id, duration: p.duration || 1 } } });
+/** v1.16: which side of the Text tab is open (Animate or Tools — Numbers is its own page, the Counter) */
+const TEXT_SIDE = 'cc-text-side';
+function textSide(app) { try { return app.services.store.get(TEXT_SIDE, 'anim') === 'tools' ? 'tools' : 'anim'; } catch (_) { return 'anim'; } }
 /** A Quick Bar tool as a page item. */
 function quickItem(id) {
   const a = require('./quickbar').ACTIONS.find((x) => x.id === id);
@@ -74,24 +77,21 @@ function oneClick(app, it) {
 }
 function rawGroups(app, page, s) {
   if (page === 'text') {
-    const kind = (s.ccText && s.ccText.kind) || 'in';
+    /* v1.16 (the owner chose the prototype): the Text tab has three sides — Animate · Tools · Numbers (layoutPanel.
+       textSwitch). Animate: In · Out · Titles as big choices, the squares compact, three to a row, by family. Tools:
+       one toolbar of every text tool (Typewriter first), each with its preview and its own options. */
     const TT = require('./textTitles');
-    // v1.14 (TEXT_TITLES.md): the owner's Text Motion Presets — a title's whole life, In · Hold · Out
-    const typeItem = (it) => (it ? Object.assign({}, it, { tile: Object.assign({}, it.tile, { args: TT.typeArgs(app) }) }) : null);
-    // v1.15 (TEXT_TOOLS.md): the text tools sit together — Typewriter, Split, Kashida, Text on Path, Highlight
-    const add = { id: 'tx-add', label: 'Text tools', items: ['typewriter'].map(quickItem).map(typeItem).filter(Boolean).concat(require('./textToolsUi').items(app)), small: true };
-    if (kind === 'title') {
-      return [
-        { id: 'tx-title', label: 'Titles', switcher: 'text', items: require('../../features/text/titles').TITLES.map((T) => TT.titleItem(app, T)) },
-        add
-      ];
+    if (textSide(app) === 'tools') {
+      const typeItem = (it) => (it ? Object.assign({}, it, { toolIcon: 'typewriter', tile: Object.assign({}, it.tile, { args: TT.typeArgs(app) }) }) : null);
+      return [{ id: 'tx-tools', label: 'Text tools', toolbar: true, items: ['typewriter'].map(quickItem).map(typeItem).filter(Boolean).concat(require('./textToolsUi').items(app)) }];
     }
-    const presets = (app.services.textLibrary ? app.services.textLibrary.all() : []).filter((p) => !p.previewOnly && p.kind === kind);
-    return [
-      // v1.13.2: the Number Counter is the page's Numbers side (layoutPanel.textSwitch) — the Count card went away
-      { id: 'tx', label: kind === 'in' ? 'Text in' : 'Text out', switcher: 'text', items: presets.slice(0, 12).map(textItem), more: 'text' },
-      add
-    ];
+    const kind = (s.ccText && s.ccText.kind) || 'title';
+    const all = kind === 'title'
+      ? require('../../features/text/titles').TITLES.map((T) => Object.assign(TT.titleItem(app, T), { family: T.family }))
+      : (app.services.textLibrary ? app.services.textLibrary.all() : []).filter((p) => !p.previewOnly && p.kind === kind).map((p) => Object.assign(textItem(p, TT.presetArgs(app, p)), { family: p.group === 'Signature' ? 'Signature' : p.group }));
+    const fams = ['All'].concat([...new Set(all.map((x) => x.family).filter(Boolean))]);
+    const fam = fams.includes((s.ccText && s.ccText.fam) || 'All') ? ((s.ccText && s.ccText.fam) || 'All') : 'All';
+    return [{ id: 'tx', label: kind === 'in' ? 'Text in' : kind === 'out' ? 'Text out' : 'Titles', families: fams, fam, compact: true, items: all.filter((x) => fam === 'All' || x.family === fam), more: kind === 'title' ? null : 'text' }];
   }
   if (page === 'design') {
     return [
@@ -209,10 +209,46 @@ function bigLink(app, [id, label, sub]) {
 /** The hero: the picked item, big, with its name. */
 function hero(app, s, page, it) {
   if (!it) return null;
+  const drag = page === 'text' ? stageDragOf(app, it) : null;
   return h('div', { class: 'cc-sq cc-hero cc-page-hero', 'data-key': `cc-ph-${page}` },
+    drag ? h('div', { class: 'cc-stage-drag', 'data-key': `cc-sd-${it.key}`, title: `${drag.hint}\nDouble-click: apply now`, onpointerdown: (e) => { if (e.button === 0) drag.start(e, e.currentTarget); }, ondblclick: (e) => { e.preventDefault(); apply(app, it); } }, h('span', { class: 'cc-stage-hint' }, drag.hint, h('b', { class: 'cc-stage-val' }, ''))) : null,
     h('button', { class: 'cc-hero-hit', 'data-key': `cc-ph-hit-${page}`, title: `${it.label}\nDouble-click: apply now`, ondblclick: (e) => { e.preventDefault(); apply(app, it); } },
       h('span', { class: 'cc-hero-art' }, thumbOf(app, it, s, true)),
       h('span', { class: 'cc-hero-cap' }, h('span', { class: 'cc-hero-name' }, it.label), h('span', { class: 'cc-hero-sub' }, it.section ? it.section.label : page === 'text' ? (it.preset ? `${it.preset.kind === 'out' ? 'Out' : 'In'} · ${it.preset.duration || 1} s${it.preset.arabicSafe ? ' · Arabic-safe' : ''}` : it.titleT ? require('./textTitles').sub(it.titleT, it.tile.args) : it.key === 'quick/typewriter' ? 'Types the text · Arabic stays joined' : it.textTool ? require('./textToolsUi').sub(it) : 'Text') : ''))));
+}
+
+/** v1.16: the number a drag on the Text page's preview sets — a tool's own (textToolsUi DRAGS) or the distance of a move. */
+function stageDragOf(app, it) {
+  if (it.textTool) return require('./textToolsUi').stageDrag(app, it);
+  if (!it.preset && !it.titleT) return null;
+  const TT = require('./textTitles'), a = it.tile.args;
+  const save = (v) => {
+    if (it.titleT) { const all = app.services.store.get(TT.KEY_T, {}) || {}; const tune = Object.assign({}, all.tune || {}); tune[it.titleT.id] = Object.assign({}, tune[it.titleT.id] || {}, { distance: v }); app.services.store.set(TT.KEY_T, Object.assign(all, { tune })); }
+    else { const all = app.services.store.get(TT.KEY_A, {}) || {}; all[it.preset.id] = Object.assign({}, all[it.preset.id] || {}, { distance: v }); app.services.store.set(TT.KEY_A, all); }
+    app.render();
+  };
+  return { hint: 'drag ↔ on the text: distance', start(e, el) {
+    require('./scrub').track(e, { el, marks: [el], v0: a.distance === undefined ? 100 : a.distance, vert: false, per: 0.6, factor: (m) => (m.shiftKey ? 4 : (m.ctrlKey || m.metaKey) ? 0.25 : 1),
+      value: (v) => Math.round(Math.max(0, Math.min(300, v))), live: (v) => { const b = el.querySelector('.cc-stage-val'); if (b) b.textContent = ` ${v}%`; }, commit: save, click: () => {} });
+  } };
+}
+
+/** v1.16 the Text tab's big choice: In · Out · Titles (the owner: "the switch was a tiny thing in a corner") */
+function textKinds(app, s) {
+  const cur = (s.ccText && s.ccText.kind) || 'title';
+  return h('div', { class: 'tx-kinds', role: 'radiogroup', 'aria-label': 'In, out or a whole title', 'data-key': 'tx-kinds' }, [['in', 'In', 'Text animations that bring text in'], ['out', 'Out', 'Text animations that take text out'], ['title', 'Titles · In + Out', 'A whole title: it comes in, holds and leaves']].map(([id, l, title]) => h('button', {
+    class: 'tx-kind', role: 'radio', 'aria-checked': String(cur === id), 'data-key': `cc-tk-${id}`, title, onclick: () => app.state.set({ ccText: { kind: id, fam: 'All' } }) }, l)));
+}
+/** v1.16 Tools: every text tool in one toolbar, an icon and a name each */
+function toolbar(app, s, page, g, it) {
+  return h('div', { class: 'tx-toolbar', role: 'radiogroup', 'aria-label': 'Text tools', 'data-key': 'tx-toolbar' }, g.items.map((x) => h('button', {
+    class: 'tx-tool', role: 'radio', 'aria-checked': String(!!(it && it.key === x.key)), 'data-key': `cc-i-${x.key}`, title: `${x.label}\nClick: pick · double-click: apply now`,
+    onclick: () => pick(app, page, x), ondblclick: (e) => { e.preventDefault(); pick(app, page, x); apply(app, x); } }, icon(x.toolIcon || x.icon || 'type', 'sm'), h('span', {}, x.label))));
+}
+/** v1.16 a family filter: one line of chips */
+function families(app, s, g) {
+  return h('div', { class: 'tx-fams', role: 'radiogroup', 'aria-label': 'Family', 'data-key': `tx-fams-${g.id}` }, g.families.map((f) => h('button', {
+    class: 'tx-fam', role: 'radio', 'aria-checked': String(g.fam === f), 'data-key': `tx-fam-${f}`, onclick: () => app.state.set((x) => ({ ccText: Object.assign({}, x.ccText, { fam: f }) })) }, f)));
 }
 
 /** A page's content: the hero, then its groups. */
@@ -220,7 +256,15 @@ function render(app, s, page, o) {
   const it = pickedOf(app, page, s, o);
   const groups = groupsFor(app, page, s, o);
   const TT = page === 'text' && it ? require('./textTitles') : null;
-  const tune = TT ? (it.titleT ? TT.titleTune(app, s, it) : it.key === 'quick/typewriter' ? TT.typeTune(app, s, it) : it.textTool ? require('./textToolsUi').tune(app, s, it) : null) : null;
+  const tune = TT ? (it.titleT ? TT.titleTune(app, s, it) : it.preset ? TT.presetTune(app, s, it) : it.key === 'quick/typewriter' ? TT.typeTune(app, s, it) : it.textTool ? require('./textToolsUi').tune(app, s, it) : null) : null;
+  if (page === 'text') {
+    // v1.16: Animate — the big choice, the preview, its options, then the squares by family; Tools — the toolbar first
+    const bar = groups.find((g) => g.toolbar);
+    return [bar ? toolbar(app, s, page, bar, it) : textKinds(app, s), hero(app, s, page, it), tune, groups.filter((g) => !g.toolbar).map((g) => h('section', { class: 'cc-group tx-group', 'data-key': `cc-g-${g.id}`, 'aria-label': g.label },
+      h('div', { class: 'cc-cap cc-cap-row' }, h('span', {}, g.label), g.more ? h('button', { class: 'cc-more', 'data-key': `cc-more-${g.id}`, title: 'All text presets', onclick: () => app.go(g.more) }, 'All', icon('chev', 'xs')) : null),
+      g.families && g.families.length > 2 ? families(app, s, g) : null,
+      h('div', { class: 'cc-items compact' }, g.items.map((x) => itemSquare(app, s, page, x, it && it.key === x.key, { small: true })))))];
+  }
   return [hero(app, s, page, it), tune, groups.map((g) => h('section', { class: 'cc-group', 'data-key': `cc-g-${g.id}`, 'aria-label': g.label },
     h('div', { class: 'cc-cap cc-cap-row' }, h('span', {}, g.label),
       g.switcher === 'text' ? h('div', { class: 'cc-seg cc-seg-mini three', role: 'radiogroup', 'aria-label': 'In, out or a whole title' }, [['in', 'In'], ['out', 'Out'], ['title', 'Titles']].map(([id, l]) => h('button', { class: 'cc-segb', role: 'radio', 'data-key': `cc-tk-${id}`, title: { in: 'Text animations that bring text in', out: 'Text animations that take text out', title: 'A whole title: it comes in, holds and leaves — one Motion Ease, an optional accent sweep' }[id], 'aria-checked': String(((s.ccText && s.ccText.kind) || 'in') === id), onclick: () => app.state.set({ ccText: { kind: id } }) }, l))) : null,
@@ -264,4 +308,4 @@ function tabs(app, s, kind) {
   }, icon(p.icon, 'sm'), h('span', {}, p.label), fit === p.id && cur !== p.id ? h('span', { class: 'ae-dot', 'aria-hidden': 'true' }) : null)));
 }
 
-module.exports = { TEXT_SAMPLE, sampleText, PAGES, PAGE_KEY, pageOf, fitsPage, groupsFor, itemsOf, pickedOf, render, pickBar, tabs };
+module.exports = { TEXT_SIDE, textSide, TEXT_SAMPLE, sampleText, PAGES, PAGE_KEY, pageOf, fitsPage, groupsFor, itemsOf, pickedOf, render, pickBar, tabs };

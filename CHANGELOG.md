@@ -2,6 +2,34 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.16.0] — 2026-12-14 — the Text tab redesigned; nine new text tools + Text Lens
+
+The owner picked the prototype: build it as it is, all nine tools, plus one creative tool of MOE's choosing.
+- **The Text tab has three sides: Animate · Tools · Numbers.**
+  - **Animate:**
+    - In · Out · Titles are big choices;
+    - the squares are compact, three to a row, with family chips;
+    - timing is one **timeline bar**: drag the borders, drag up or down inside In / Out for the ease, and ⇥ runs the
+      Hold to the layer's end;
+    - the accent is your client's colours as dots, plus a tint track;
+    - drag on the preview to change the distance.
+  - **Tools:** one toolbar with all 15 text tools, each with its own preview and options; some numbers are set by
+    dragging on the preview itself.
+- **New tools:**
+  - **Word Rotator:** words that swap in place.
+  - **Caption Box:** a box that follows the text's size live.
+  - **Karaoke Words:** words light up in turn.
+  - **Gradient Text:** still or flowing.
+  - **Outline Draw:** the letters are drawn as a line, then filled in.
+  - **Fit to Frame:** the text takes the width of the frame.
+  - **Echo Stack:** later, fainter copies that echo every animation.
+  - **Line Bars:** a bar behind each line, wiping in.
+  - **Case & Clean:** UPPER / lower / Title / Sentence, tidy spaces, direction.
+- **Text Lens (the creative one):**
+  - a lens sweeps across the text and the letters swell, lift and make room, like a magnifier over a dock;
+  - it is a live Expression Selector on one slider you can re-key;
+  - Arabic swells by words.
+
 ## [1.15.0] — 2026-12-14 — Text tools: Split, Kashida, Text on Path, Highlight
 
 The owner: the Text section, in the full plugin and in Animate, needs tools for text in general. The Text page now has
