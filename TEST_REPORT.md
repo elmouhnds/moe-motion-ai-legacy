@@ -10,6 +10,7 @@
 - Tests updated for the new tab order: `control.full`, `edition`, `selectmods`.
 - The mock records parenting but does not draw. That nothing jumps rests on After Effects' documented `Layer.parent`
   compensation.
+- Audits: repeat 0, size 0, cut 0, undo 0 writes without a group (0 mismatches), stress stable.
 - After Effects: not run yet.
 
 ## 1.16.1 (2026-12-14) — plugin installers
