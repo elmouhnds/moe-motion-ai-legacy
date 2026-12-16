@@ -155,4 +155,57 @@ function warnings(s, exprs) {
   return w;
 }
 
-module.exports = { AT, graphOf, chain, sharedParent, uniqueName, usesValue, structure, boxOf, place, above, warnings };
+/* ---------- v1.18 Release Null (docs/features/SMART_NULL.md) — the opposite move ----------
+   Every child of a released layer goes back to the nearest ancestor that is NOT being released (so releasing nested
+   nulls in one click works), with After Effects' parenting compensation (nothing moves at the playhead). The null is
+   deleted only when it is a real null that nothing else uses: an expression naming it, or a layer using it as its
+   track matte, keeps it (said in the result). A null with its own animation is refused unless asked: its children
+   would stop following that motion. */
+
+/** Which selected layers are released and where each child goes — from the context (compLayers carry parentId). */
+function releaseStructure(ctx) {
+  const g = graphOf(ctx);
+  const sel = (ctx.layers || []).filter((l) => !l.locked);
+  const rel = new Set(sel.map((l) => l.id));
+  const all = [...g.values()];
+  const kids = (id) => all.filter((l) => l.parentId === id);
+  const released = sel.filter((l) => kids(l.id).length);
+  const ids = new Set(released.map((l) => l.id));
+  const target = (id) => chain(g, id).find((p) => !ids.has(p));
+  const moves = [];
+  for (const r of released) {
+    const to = target(r.id);
+    for (const c of kids(r.id)) if (!ids.has(c.id)) moves.push({ layerId: c.id, name: c.name, from: r.name, parentId: to == null ? null : to, to: to == null ? null : (g.get(to) || {}).name });
+  }
+  return { released, moves, idle: sel.filter((l) => !rel.has(l.id) || !kids(l.id).length).map((l) => l.name) };
+}
+
+/**
+ * The final plan once After Effects answered `layers.nullUsage` (who the children really are, locked or not, whether
+ * the null is animated or used).
+ * @param {Array} usage  [{ id, name, isNull, parentId, animated, children: [{ id, name, locked }], usedBy: [names], matteFor: [names] }]
+ * @param {object} o     { evenIfAnimated }
+ */
+function releasePlan(usage, o = {}) {
+  const byId = new Map(usage.map((u) => [u.id, u]));
+  const ids = new Set(usage.filter((u) => u.children.length).map((u) => u.id));
+  const target = (u) => { let p = u.parentId, guard = 0; while (p != null && ids.has(p) && guard++ < 100) p = (byId.get(p) || {}).parentId; return p == null ? null : p; };
+  const blocked = [], animated = [], moves = [], remove = [], kept = [];
+  for (const u of usage) {
+    if (!u.children.length) continue;
+    if (u.animated && !o.evenIfAnimated) animated.push(u.name);
+    for (const c of u.children) {
+      if (ids.has(c.id)) continue;
+      if (c.locked) blocked.push(`${c.name} (under ${u.name})`);
+      moves.push({ layerId: c.id, name: c.name, parentId: target(u) });
+    }
+    const why = !u.isNull ? 'not a null — only its children were released' : u.usedBy.length ? `an expression uses it (${u.usedBy.slice(0, 2).join(', ')})` : u.matteFor.length ? `it is the track matte of ${u.matteFor.slice(0, 2).join(', ')}` : '';
+    if (why) kept.push({ name: u.name, why }); else remove.push(u.id);
+  }
+  const error = blocked.length ? `Unlock first: ${blocked.join(', ')}`
+    : animated.length ? `${animated.join(', ')} ${animated.length === 1 ? 'is' : 'are'} animated — the children would stop following that motion. Right-click › Release anyway, or bake it first`
+      : !moves.length ? 'Nothing to release: the selected layers have no children' : null;
+  return { ok: !error, error, moves, remove, kept };
+}
+
+module.exports = { AT, graphOf, chain, sharedParent, uniqueName, usesValue, structure, boxOf, place, above, warnings, releaseStructure, releasePlan };

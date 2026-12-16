@@ -64,7 +64,7 @@ const TOOLS = [
   grid.build, grid.update, grid.items, grid.remove, grid.guides, grid.guidePreset, grid.placeInCells, gridEffector.effector, gridEffectorControls.controls, gridEffectorRemove.remove, gridEffectorRemove.freeze, gridTracer.tracer, gridEffectProperty.effectProperty, gridControls.controls, gridColour.colour, gridTrail.trail, rigBake.bake,
   adapt.resize, adapt.suggest,
   exprQuick.quick, expr.apply, expr.validate, expr.inspect, expr.remove, assist,
-  quick.reveal, quick.purge, quick.duplicate, quick.flip, quick.parentNull, quick.precompose, quick.separate,
+  quick.reveal, quick.purge, quick.duplicate, quick.flip, quick.parentNull, quick.releaseNull, quick.followPosition, quick.precompose, quick.separate,
   quick.selectSame, quick.reverseKeys, quick.mirrorKeys, quick.animate, quick.shake, wipe, matte, matteFx, clickFx, carousel, depth, quick.trim, quick.typewriter, quick.counter,
   ...compositing,
   glass.apply, glass.look, thickGlass.thick, thickGlass.thickLook,

@@ -183,6 +183,90 @@
         }
     };
 
+    /* v1.18 Release Null (docs/features/SMART_NULL.md). Read-only: for each layer, its children in the ACTIVE comp,
+       whether its own transform moves (keys or an expression), and whether anything else uses it - an expression that
+       names it (by name or by its MOE-LINK id; the comp's layers only, at most 8000 properties) or a layer that uses it
+       as its track matte. Changes nothing. */
+    function has(s, part) { return String(s).split(part).length > 1; }
+    function exprUses(group, needles, left) {
+        var i, p, e;
+        for (i = 1; i <= group.numProperties && left.n > 0; i++) {
+            p = group.property(i); left.n--;
+            if (!p) { continue; }
+            if (p.propertyType === PropertyType.PROPERTY) {
+                e = '';
+                try { e = (p.canSetExpression && p.expressionEnabled) ? String(p.expression || '') : ''; } catch (eE) { e = ''; }
+                if (e !== '') {
+                    for (var k = 0; k < needles.length; k++) { if (has(e, needles[k])) { return true; } }
+                }
+            } else if (p.numProperties) {
+                if (exprUses(p, needles, left)) { return true; }
+            }
+        }
+        return false;
+    }
+    var MOVES = ['ADBE Anchor Point', 'ADBE Position', 'ADBE Position_0', 'ADBE Position_1', 'ADBE Position_2', 'ADBE Scale', 'ADBE Orientation', 'ADBE Rotate X', 'ADBE Rotate Y', 'ADBE Rotate Z'];
+    ops['layers.nullUsage'] = {
+        mutates: false,
+        run: function (args) {
+            var comp = U.compById(args.compId), out = [], i, j, L, X, tg, p, animated, kids, usedBy, matteFor, needles, left;
+            for (i = 0; i < args.layerIds.length; i++) {
+                L = U.findLayer(comp, { layerId: args.layerIds[i] });
+                tg = L.property('ADBE Transform Group'); animated = false;
+                for (j = 0; j < MOVES.length; j++) {
+                    p = null;
+                    try { p = tg.property(MOVES[j]); } catch (eP) { p = null; }
+                    if (p && (p.numKeys > 0 || (p.expressionEnabled && String(p.expression || '') !== ''))) { animated = true; }
+                }
+                kids = []; usedBy = []; matteFor = [];
+                needles = ['layer("' + L.name + '")', "layer('" + L.name + "')", 'MOE-LINK:' + L.id + '*/'];
+                left = { n: 8000 };
+                for (j = 1; j <= comp.numLayers; j++) {
+                    X = comp.layer(j);
+                    if (X.parent && X.parent.id === L.id) { kids.push({ id: X.id, name: X.name, locked: !!X.locked }); }
+                    if (X.id !== L.id && left.n > 0 && exprUses(X, needles, left)) { usedBy.push(X.name); }
+                    try { if (X.hasTrackMatte && X.trackMatteLayer && X.trackMatteLayer.id === L.id) { matteFor.push(X.name); } } catch (eM) { /* After Effects before 23.0 */ }
+                }
+                out.push({ id: L.id, name: L.name, isNull: !!L.nullLayer, parentId: L.parent ? L.parent.id : null, animated: animated,
+                    children: kids, usedBy: usedBy, matteFor: matteFor, scanCapped: left.n <= 0 });
+            }
+            return { layers: out };
+        }
+    };
+
+    /* v1.18 Release Null. args: { compId, moves: [{ layerId, parentId }], remove: [layerIds] } - the JS plan
+       (nullPlan.releasePlan) decided everything; each child gets Layer.parent = its new parent (documented compensation:
+       it stays where it is), then each null nothing uses is removed with its own "Null N" solid. Read back. */
+    ops['layers.releaseNull'] = {
+        mutates: true,
+        run: function (args) {
+            var comp = U.compById(args.compId);
+            return U.withUndo('MOE: Release Null', function () {
+                var i, L, P, out = [], removed = [];
+                for (i = 0; i < args.moves.length; i++) {
+                    L = U.findLayer(comp, { layerId: args.moves[i].layerId });
+                    if (L.locked) { U.fail('LOCKED', '"' + L.name + '" is locked.'); }
+                }
+                for (i = 0; i < args.moves.length; i++) {
+                    L = U.findLayer(comp, { layerId: args.moves[i].layerId });
+                    P = (args.moves[i].parentId !== null && args.moves[i].parentId !== undefined) ? U.findLayer(comp, { layerId: args.moves[i].parentId }) : null;
+                    out.push({ layerId: L.id, name: L.name, before: L.parent ? L.parent.id : null });
+                    L.parent = P;
+                }
+                for (i = 0; i < (args.remove || []).length; i++) {
+                    L = U.findLayer(comp, { layerId: args.remove[i] });
+                    removed.push(L.name);
+                    U.dropProbe(L);
+                }
+                for (i = 0; i < out.length; i++) {
+                    L = U.findLayer(comp, { layerId: out[i].layerId });
+                    out[i].after = L.parent ? L.parent.id : null;
+                }
+                return { layers: out, removed: removed };
+            });
+        }
+    };
+
     /* args: { compId, layerIds, name, moveAll } */
     ops['layers.precompose'] = {
         mutates: true,

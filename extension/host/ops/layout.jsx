@@ -480,7 +480,10 @@
                        and the same inputs - which is exactly what a restore can leave behind. */
                     var pre = null;
                     if (args.withPreExpression) { try { pre = plain(r.prop.valueAtTime(args.items[i].time === undefined ? t : num(args.items[i].time), true)); } catch (eP) { pre = null; } }
-                    out.push({ value: plain(r.prop.valueAtTime(args.items[i].time === undefined ? t : num(args.items[i].time), false)), pre: pre, error: String(r.prop.expressionError || ''), numKeys: r.prop.numKeys || 0, expression: ex });
+                    /* v1.18: a Position split into X / Y Position takes no expression on Position (Follow refuses it) */
+                    var sep = false;
+                    try { sep = !!r.prop.dimensionsSeparated; } catch (eS) { sep = false; }
+                    out.push({ value: plain(r.prop.valueAtTime(args.items[i].time === undefined ? t : num(args.items[i].time), false)), pre: pre, error: String(r.prop.expressionError || ''), numKeys: r.prop.numKeys || 0, expression: ex, separated: sep });
                 }
                 catch (e) { out.push({ value: null, error: String(e.message) }); }
             }

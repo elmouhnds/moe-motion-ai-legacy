@@ -1,5 +1,21 @@
 # Test Report
 
+## 1.18.0 (2026-12-16) — Release Null + Follow Position
+
+- Mock: `tests/smartnull.test.js` has 5 new tests (11 in total).
+  - Release, plan: nested nulls go to the nearest kept ancestor. Refused when a child is locked or the null is
+    animated. Kept when an expression uses it or it is not a null.
+  - Release, on the mock: Parent to Null, then Release. Every parent comes back, and the null and its "Null N" solid
+    are gone. An animated null changes nothing.
+  - Follow, expression: SRC is evaluated with stub layers and compared with `followPlan.at`.
+    - Combinations: 3 axes × 2 lags × 2 amounts × with / without a parent × 2D / 3D × 4 times.
+  - Follow, on the mock: one plan with the slider and the linked expression. Re-apply replaces it. Restore is exact.
+    The user's own expression is never replaced.
+- After Effects: not run yet. The real After Effects still has to confirm:
+  - `Layer.parent` compensation on release;
+  - `toWorld` / `fromWorld` with a time argument inside the Follow expression;
+  - `dimensionsSeparated` read through `props.values`.
+
 ## 1.17.0 (2026-12-16) — Motion first + Smart Null
 
 - Mock: `tests/smartnull.test.js` (6):

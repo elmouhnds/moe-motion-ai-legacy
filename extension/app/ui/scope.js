@@ -19,6 +19,8 @@ const TOOLS = {
   animate: [
     'quick.animate', 'text.animate', 'text.title', 'text.removeAnimation', 'text.splitLayers', 'text.kashida', 'text.onPath', 'text.highlight', 'text.rotator', 'text.captionBox', 'text.karaoke', 'text.gradient', 'text.outlineDraw', 'text.fitFrame', 'text.echo', 'text.lineBars', 'text.caseClean', 'text.lens', 'quick.typewriter', 'quick.counter',
     'motion.easeCurve', 'motion.pasteEase', 'motion.smartEase', 'kit.interp', 'transform.anchor', 'transform.align',
+    // v1.17 / v1.18: the Null family sits beside Anchor and Align in the Motion Control
+    'quick.parentToNull', 'quick.releaseNull', 'quick.followPosition',
     'motion.stagger', 'quick.reverseKeys', 'quick.mirrorKeys', 'quick.selectSame', 'motion.retime', 'motion.copyMotion', 'motion.pasteMotion',
     'markers.beats', 'kit.stare', 'kit.delay', 'quick.trimPaths', 'quick.depth', 'quick.wipe', 'quick.shake', 'reveal.matte', 'reveal.fx',
     'expressions.quick', 'expressions.apply', 'expressions.validate', 'expressions.inspect', 'expressions.remove', 'expressions.assist'

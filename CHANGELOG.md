@@ -2,6 +2,24 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.18.0] — 2026-12-16 — Release Null and Follow Position
+The Null in the Motion Control is now a row of three: **Null · Release · Follow** (docs/features/SMART_NULL.md).
+- **Release Null:** select a null; its children go back to the parent above it without moving.
+  - Nested nulls release in one click.
+  - The null is removed with its solid, unless an expression uses it or a layer uses it as a track matte (then it
+    stays, and the result says why).
+  - An animated null is refused (its children would stop following that motion) unless you choose Release anyway.
+  - Locked children are named before anything changes.
+  - One Ctrl+Z.
+- **Follow Position:** the other selected layers follow the first one's move, not its scale or rotation, which
+  parenting cannot do.
+  - Live expression; nothing moves at the playhead.
+  - Works inside a parent and in 3D.
+  - Options: Lag (frames), X / Y only, and a **MOE Follow** slider you can key to 0 to let go.
+  - Refused before writing: your own Position expression, separated X / Y, a leader that already follows one of
+    them, duplicate leader names. A layer already parented to the leader is left out.
+- **Fixed:** Null, Release and Follow are now in MOE Animate's own tool list, so its search and history show them.
+
 ## [1.17.0] — 2026-12-16 — Motion first; a Null you can trust
 - **Motion is the first tab** (the owner), then Entry. This applies to MOE Animate and to the full panel; Ctrl+1 opens
   Motion.

@@ -27,6 +27,8 @@ const MAP = {
   // v0.30.1 Ease Copy (the old paste icon read as a bin)
   easeCopy: 'clipboard-copy', easePaste: 'clipboard-paste',
   // v1.12 MOE Quick: After Effects' own commands
+  // v1.18 Release Null · Follow Position
+  unlink: 'unlink', followPos: 'footprints',
   scissors: 'scissors', square: 'square', camera: 'camera', pause: 'pause', fitFrame: 'scaling', lineBars: 'rows-3', spline: 'spline', highlighter: 'highlighter', kashida: 'unfold-horizontal', wholeWord: 'whole-word', split: 'split', snowflake: 'snowflake'
 };
 

@@ -33,6 +33,9 @@ const ACTIONS = [
   A('flipV', 'quick.flip', { axis: 'v' }, 'flipV', 'Flip Vertical', 'Layer'),
   // v1.17 Smart Null: Shift = centred on the first selected layer, Alt = at the comp centre (right-click: options)
   Object.assign(A('parentNull', 'quick.parentToNull', {}, 'parentNull', 'Parent to Null', 'Layer'), { mods: { shift: { args: { at: 'first' }, label: 'on the first layer' }, alt: { args: { at: 'comp' }, label: 'at the comp centre' } } }),
+  // v1.18 the Null family's other two jobs (docs/features/SMART_NULL.md)
+  A('releaseNull', 'quick.releaseNull', {}, 'unlink', 'Release Null', 'Layer'),
+  A('followPos', 'quick.followPosition', {}, 'followPos', 'Follow Position', 'Layer'),
   A('precompose', 'quick.precompose', {}, 'precomp', 'Pre-compose', 'Layer'),
   A('separate', 'quick.separateXY', {}, 'separate', 'Separate X/Y', 'Layer'),
 

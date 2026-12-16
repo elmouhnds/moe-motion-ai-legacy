@@ -386,7 +386,7 @@ function velocity(app) {
  * "how it moves". opts.rail = show them (NOW / Now card / MOE top / docked Motion Kit).
  */
 function rail(app) {
-  return h('div', { class: 'kit-rail', 'data-key': 'kit-rail', role: 'group', 'aria-label': 'Anchor, align and null' }, anchorBlock(app, true), alignBlock(app, true), nullBlock(app));
+  return h('div', { class: 'kit-rail', 'data-key': 'kit-rail', role: 'group', 'aria-label': 'Anchor, align and null' }, anchorBlock(app, true), alignBlock(app, true, nullBlock(app)));
 }
 function easeBlock(app, opts = {}) {
   const pr = prefs(app);
@@ -486,25 +486,35 @@ function anchorBlock(app, mini) {
  */
 function nullBlock(app) {
   const qb = require('../quickbar');
-  const a = qb.byId('parentNull');
-  if (!a) return null;
-  const rd = library.readiness(app, { tool: a.tool, args: a.args });
-  let line = '';
-  try { const c = require('../../../core/toolcard').card(app.services.registry.get(a.tool), Object.assign({}, a.args), app.state.get().ctx, app.services); line = c && c.ready ? [].concat(c.writes.slice(1, 3), (c.warnings || []).slice(0, 1)).join('\n') : ''; } catch (e) { line = ''; }
-  return h('section', { class: 'kit-block kit-null mini', 'aria-label': 'Null' },
-    h('button', {
-      class: `kit-nullbtn ${rd.ok ? '' : 'off'}`, 'data-key': 'kit-null', 'aria-label': a.label, disabled: !!app.state.get().running,
-      title: `Parent to Null — a controller null; nothing moves\nOnly the top of each hierarchy goes under it, inside the parent the layers share; 3D when they are${line ? `\n${line}` : ''}\n${require('../../../features/quick/bar').modsHint(a)}\nRight-click: options (name, place, keep links)${rd.ok ? '' : `\n— ${rd.hint}`}`,
+  const BAR = require('../../../features/quick/bar');
+  // v1.18: the Null family is one row — make one, release one, follow without parenting
+  const FAMILY = [
+    ['parentNull', 'Null', 'A controller null; nothing moves\nOnly the top of each hierarchy goes under it, inside the parent the layers share; 3D when they are'],
+    ['releaseNull', 'Release', 'Release the selected null: its children go back to the parent above it without moving, and the null goes when nothing else uses it'],
+    ['followPos', 'Follow', 'The other selected layers follow the FIRST one\'s position — not its scale or rotation (live; a MOE Follow slider lets go)']
+  ];
+  const btn = ([id, label, what]) => {
+    const a = qb.byId(id);
+    if (!a) return null;
+    const rd = library.readiness(app, { tool: a.tool, args: a.args });
+    let line = '';
+    try { const c = require('../../../core/toolcard').card(app.services.registry.get(a.tool), Object.assign({}, a.args), app.state.get().ctx, app.services); line = c && c.ready ? [].concat(c.writes.slice(0, 3), (c.warnings || []).slice(0, 1)).join('\n') : ''; } catch (e) { line = ''; }
+    const mods = BAR.modsHint(a);
+    return h('button', {
+      class: `kit-nullbtn ${rd.ok ? '' : 'off'}`, 'data-key': `kit-${id}`, 'aria-label': a.label, disabled: !!app.state.get().running,
+      title: `${a.label} — ${what}${line ? `\n${line}` : ''}${mods ? `\n${mods}` : ''}\nRight-click: options${rd.ok ? '' : `\n— ${rd.hint}`}`,
       onclick: (e) => qb.run(app, a, e),
       oncontextmenu: (e) => { e.preventDefault(); qb.openOptions(app, a); }
-    }, icon('parentNull', 'sm'), h('span', {}, 'Null')));
+    }, icon(a.icon, 'sm'), h('span', {}, label));
+  };
+  return h('section', { class: 'kit-block kit-null mini', role: 'group', 'aria-label': 'Null' }, FAMILY.map(btn));
 }
 /**
  * Align (v0.13): two rows — ↔ and ↕ — each with align (edges / centre) and spread (distribute
  * centres / space evenly). Target: the selection, the key layer (first selected stays) or the comp.
  * Alt-click = to the comp, Shift-click = to the key layer (one-off). Gap: empty = even, a number = fixed px.
  */
-function alignBlock(app, mini) {
+function alignBlock(app, mini, extra) {
   const pr = prefs(app);
   const to = (v, l, t) => h('button', { 'aria-pressed': String(pr.to === v), title: t, onclick: () => setPref(app, { to: v }) }, l);
   const btn = ([mode, ic, label]) => {
@@ -540,7 +550,9 @@ function alignBlock(app, mini) {
       h('span', { class: 'kit-axis', 'aria-hidden': 'true' }, r.axis),
       h('div', { class: 'kit-ibgroup' }, r.align.map(btn)),
       h('div', { class: 'kit-ibgroup' }, r.spread.map(btn)))),
-    f ? null : h('label', { class: 'kit-gapl' }, h('span', {}, 'Gap'), gap, h('span', { class: 'kit-vunit' }, 'px')));
+    f ? null : h('label', { class: 'kit-gapl' }, h('span', {}, 'Gap'), gap, h('span', { class: 'kit-vunit' }, 'px')),
+    // v1.18: the Null family sits under Align in every width (the narrow rail is one row that does not wrap)
+    extra || null);
 }
 
 /* ---------- tools ---------- */

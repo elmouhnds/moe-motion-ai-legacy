@@ -53,3 +53,48 @@ Motion Control, beside Anchor and Align. It is the same Quick action as everywhe
 - a cycle refused by the host op.
 
 Not yet run in After Effects.
+
+## v1.18 — Release and Follow (the owner chose them from the list)
+
+The Null is a row of three in the Motion Control, under Align: **Null · Release · Follow**.
+
+### Release Null (`quick.releaseNull`, `nullPlan.releaseStructure` / `releasePlan`)
+
+1. The card is built from the context (`compLayers[].parentId`). It shows who goes where. A child goes to the nearest
+   ancestor that is not being released, so nested nulls release in one click.
+2. `layers.nullUsage` reads, without changing anything:
+   - the children (and whether they are locked);
+   - whether the null's own transform moves (keys or an expression);
+   - whether anything uses it: an expression that names it by name or by its MOE-LINK id (at most 8000 properties of
+     the active comp), or a layer that uses it as its track matte.
+3. Refused before writing:
+   - a locked child;
+   - an animated null, because its children would stop following that motion (*Release anyway*).
+4. `layers.releaseNull` writes in one call: each child gets `Layer.parent = …` (the documented compensation, so it
+   does not move). Then the nulls nothing uses are removed with their "Null N" solid (`U.dropProbe`). It reads back
+   before returning.
+5. A layer that is not a null only has its children released; it is never deleted.
+6. Recovery is Ctrl+Z (`recovery: 'undo'`), like Remove Effector. Re-making a deleted null exactly is not faked.
+
+### Follow Position (`quick.followPosition`, `followPlan.js`)
+
+- The first selected layer leads (MOE's key layer); the others follow its MOVE only.
+- The expression (`// MOE Follow Position`) is `followPlan.SRC`, tested against `followPlan.at`:
+
+  ```
+  value + (leader's world anchor at time − lag) − (at t0)
+  ```
+
+  - With a parent, both points go through `parent.fromWorld`.
+  - Axes are masked.
+  - × the **MOE Follow** slider (%, keyable: key it to 0 to let go).
+  - A camera or light leader is followed by its origin.
+- It is linked by id (`expressions.set` → `U.linkCode`).
+- Re-applying replaces the expression and keeps the one slider.
+- Restore puts back the expression and the effects as they were.
+- Refused before writing:
+  - a follower's own Position expression;
+  - a Position separated into X / Y;
+  - a leader that already follows one of them (a loop);
+  - two layers with the leader's name.
+- A follower already parented to the leader is left out (it moves already).

@@ -147,6 +147,94 @@ const parentNull = {
   }
 };
 
+// v1.18 Release Null (docs/features/SMART_NULL.md): the opposite of Parent to Null — read, plan (nullPlan.releasePlan),
+// then one write call (one Ctrl+Z). Ctrl+Z is its way back: re-making a deleted null exactly is not something to fake.
+const releaseNull = {
+  id: 'quick.releaseNull', version: '1.0.0', category: 'tools', group: 'Quick · Layer', name: 'Release Null',
+  description: 'Undo a controller: its children go back to the parent above it without moving, and the null is removed when nothing else uses it.',
+  keywords: ['release', 'unparent', 'remove null', 'ungroup', 'dissolve', 'null'], icon: 'unlink',
+  params: { evenIfAnimated: { type: 'boolean', label: 'Release anyway', default: false, hint: 'Also when the null is animated — its children stop following that motion' } },
+  requires: { comp: true, minLayers: 1 }, permissions: ['modify.layers'], recovery: 'undo', ai: { callable: true, hint: 'Remove a controller null and keep its children where they are.' },
+  uses: { hostOps: ['layers.nullUsage', 'layers.releaseNull'], network: false }, compatibility: { minAE: '25.0' }, ui: { primaryLabel: 'Release' },
+  prepare(args, ctx) {
+    const r = NP.releaseStructure(ctx);
+    if (!r.released.length) return { ok: false, error: 'Select a null (or any layer) that has children' };
+    const items = r.moves.slice(0, 4).map((m) => `${m.name} → ${m.to || 'the comp'}`);
+    if (r.moves.length > 4) items.push(`+${r.moves.length - 4} more`);
+    return { ok: true, structure: r, preview: { summary: `Release ${r.released.map((l) => l.name).join(', ')} (${r.moves.length} child layer${r.moves.length === 1 ? '' : 's'})`, items } };
+  },
+  async execute({ args, ctx, prepared, host }) {
+    const u = await host.call('layers.nullUsage', { compId: ctx.comp.id, layerIds: prepared.structure.released.map((l) => l.id) });
+    const p = NP.releasePlan(u.layers, { evenIfAnimated: args.evenIfAnimated });
+    if (!p.ok) throw Object.assign(new Error(p.error), { code: 'REFUSED' });
+    const r = await host.call('layers.releaseNull', { compId: ctx.comp.id, moves: p.moves.map((m) => ({ layerId: m.layerId, parentId: m.parentId })), remove: p.remove });
+    return Object.assign(r, { plan: p });
+  },
+  verify({ result }) {
+    const want = new Map(result.plan.moves.map((m) => [m.layerId, m.parentId == null ? null : m.parentId]));
+    const checks = result.layers.map((l) => ({ ok: l.after === want.get(l.layerId), label: l.name, detail: 'parent read back' }));
+    checks.push({ ok: result.removed.length === result.plan.remove.length, label: 'Removed', detail: result.removed.join(', ') || 'none' });
+    return { ok: checks.every((c) => c.ok), checks };
+  },
+  summarize(result) {
+    const kept = result.plan.kept.map((k) => `kept ${k.name}: ${k.why}`);
+    return [`Released ${result.layers.length} layer(s)`, result.removed.length ? `removed ${result.removed.join(', ')}` : '', ...kept].filter(Boolean).join(' · ');
+  }
+};
+
+// v1.18 Follow Position Only (docs/features/SMART_NULL.md): a // MOE Follow Position expression + one MOE Follow slider
+// per follower, one plan (one Ctrl+Z); the expression IS followPlan.SRC (tested against followPlan.at).
+const FP = require('./followPlan');
+const followPosition = {
+  id: 'quick.followPosition', version: '1.0.0', category: 'tools', group: 'Quick · Layer', name: 'Follow Position',
+  description: 'The other selected layers follow the first one\'s move — not its scale or rotation. Live, with a lag and an amount you can key to let go.',
+  keywords: ['follow', 'position only', 'parent position', 'stick', 'attach', 'track', 'lag', 'null'], icon: 'followPos',
+  params: {
+    amount: { type: 'number', label: 'Amount', min: 0, max: 100, step: 1, default: 100, unit: '%', description: 'The MOE Follow slider — key it to 0 to let go' },
+    lag: { type: 'integer', label: 'Lag', min: 0, max: 60, default: 0, unit: 'frames' },
+    axes: { type: 'enum', label: 'Axes', default: 'all', options: FP.AXES }
+  },
+  requires: { comp: true, minLayers: 2 }, permissions: ['modify.effects', 'modify.expressions'], recovery: 'undo+checkpoint', ai: { callable: true, hint: 'Make layers follow the first selected layer\'s position only.' },
+  uses: { hostOps: ['props.values', 'effects.ensure', 'expressions.set'], network: false }, compatibility: { minAE: '25.0' }, ui: { primaryLabel: 'Follow' },
+  prepare(args, ctx) {
+    const s = FP.structure(ctx);
+    if (s.error) return { ok: false, error: s.error };
+    const items = [`leader: ${s.leader.name} (the first selected)`];
+    if (args.lag) items.push(`${args.lag} frame${args.lag === 1 ? '' : 's'} behind`);
+    if (s.skipped.length) items.push(`leaves out ${s.skipped.map((l) => l.name).join(', ')} (already parented to it)`);
+    return { ok: true, layers: s.followers, structure: s, preview: { summary: `${s.followers.map((l) => l.name).join(', ')} follow${s.followers.length === 1 ? 's' : ''} ${s.leader.name}'s position`, items } };
+  },
+  async execute({ args, ctx, prepared, host }) {
+    const s = prepared.structure;
+    const POSA = (id) => ({ layerId: id, matchNames: ['ADBE Transform Group', 'ADBE Position'] });
+    const read = await host.call('props.values', { compId: ctx.comp.id, withExpression: true, items: [s.leader].concat(s.followers).map((l) => ({ address: POSA(l.id) })) });
+    const [lead, ...mine] = read.items;
+    const names = new Set(s.followers.map((l) => l.name));
+    if (FP.isMine(lead.expression) && names.has(FP.leaderOf(lead.expression))) throw Object.assign(new Error(`${s.leader.name} already follows ${FP.leaderOf(lead.expression)} — they would follow each other`), { code: 'REFUSED' });
+    const theirs = s.followers.filter((l, i) => mine[i].expression && !FP.isMine(mine[i].expression));
+    if (theirs.length) throw Object.assign(new Error(`${theirs.map((l) => l.name).join(', ')}: Position has your own expression — MOE does not replace it`), { code: 'REFUSED' });
+    const sep = s.followers.filter((l, i) => mine[i].separated);
+    if (sep.length) throw Object.assign(new Error(`${sep.map((l) => l.name).join(', ')}: Position is separated into X / Y — join the dimensions first`), { code: 'REFUSED' });
+    const fd = ctx.comp.frameDuration || 1 / (ctx.comp.frameRate || 25);
+    const o = { leader: s.leader.name, t0: FG.snap(ctx.comp.time, fd), lag: args.lag * fd, axes: args.axes, point: s.point };
+    const P = PLAN1(host, 'MOE: Follow Position');
+    const fxRef = P.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Follow Position', layers: s.followers.map((l) => ({ layer: { layerId: l.id }, items: [{ key: FP.SLIDER, matchName: 'ADBE Slider Control', before: [], params: [{ id: 'Slider', value: args.amount, names: ['Slider'] }] }] })) });
+    const setRef = P.add('expressions.set', { compId: ctx.comp.id, label: 'MOE: Follow Position', revertOnError: true, targets: s.followers.map((l) => ({ address: POSA(l.id), expression: FP.SRC(o), enabled: true })) });
+    await P.commit();
+    return { fx: fxRef.value(), set: setRef.value(), leader: s.leader.name, o };
+  },
+  verify({ result }) { const c = result.set.targets.map((t) => ({ ok: !t.skipped && !t.reverted && !(t.after && t.after.expressionError), label: `${t.layerName || 'Layer'} › Position`, detail: t.skipped || (t.after && t.after.expressionError) || `follows ${result.leader}` })); return { ok: c.every((x) => x.ok), checks: c }; },
+  checkpoint({ result, ctx }) { const S = require('../compositing/shared'); return { compId: ctx.comp.id, fx: S.effectsCheckpoint(result.fx, ctx), expressions: result.set.targets.filter((t) => !t.skipped).map((t) => ({ address: t.address, expression: t.before.expression, enabled: t.before.expressionEnabled })) }; },
+  async restore({ data, host }) {
+    const P = PLAN1(host, 'MOE: Restore Follow');
+    P.add('expressions.set', { compId: data.compId, label: 'MOE: Restore', revertOnError: false, targets: data.expressions });
+    P.add('effects.restore', { compId: data.fx.compId, label: 'MOE: Restore Effects', layers: data.fx.layers });
+    await P.commit();
+    return { ok: true };
+  },
+  summarize(result) { return `${result.set.targets.length} layer(s) follow ${result.leader}'s position${result.o.lag ? ` · lag ${Math.round(result.o.lag * 1000) / 1000}s` : ''} · MOE Follow slider = amount`; }
+};
+
 const precompose = {
   id: 'quick.precompose', version: '1.0.0', category: 'tools', group: 'Quick · Layer', name: 'Pre-compose',
   description: 'Pre-compose the selected layers (moving all attributes) under a name you choose.',
@@ -623,4 +711,4 @@ const shake = {
   summarize(result) { return `${SH.TYPES[result.type].label} on ${new Set(result.keys.items.map((i) => i.layerName)).size} layer(s)`; }
 };
 
-module.exports = { reveal, purge, duplicate, flip, parentNull, precompose, separate, selectSame, reverseKeys, mirrorKeys, animate, trim, typewriter, counter, counterExpression, offscreen, shake };
+module.exports = { reveal, purge, duplicate, flip, parentNull, releaseNull, followPosition, precompose, separate, selectSame, reverseKeys, mirrorKeys, animate, trim, typewriter, counter, counterExpression, offscreen, shake };
