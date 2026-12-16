@@ -11,6 +11,7 @@
     - Combinations: 3 axes × 2 lags × 2 amounts × with / without a parent × 2D / 3D × 4 times.
   - Follow, on the mock: one plan with the slider and the linked expression. Re-apply replaces it. Restore is exact.
     The user's own expression is never replaced.
+- Audits: repeat 0, size 0, cut 0, undo 0 writes without a group (0 mismatches), stress stable.
 - After Effects: not run yet. The real After Effects still has to confirm:
   - `Layer.parent` compensation on release;
   - `toWorld` / `fromWorld` with a time argument inside the Follow expression;
