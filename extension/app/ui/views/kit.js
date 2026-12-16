@@ -386,7 +386,7 @@ function velocity(app) {
  * "how it moves". opts.rail = show them (NOW / Now card / MOE top / docked Motion Kit).
  */
 function rail(app) {
-  return h('div', { class: 'kit-rail', 'data-key': 'kit-rail', role: 'group', 'aria-label': 'Anchor and align' }, anchorBlock(app, true), alignBlock(app, true));
+  return h('div', { class: 'kit-rail', 'data-key': 'kit-rail', role: 'group', 'aria-label': 'Anchor, align and null' }, anchorBlock(app, true), alignBlock(app, true), nullBlock(app));
 }
 function easeBlock(app, opts = {}) {
   const pr = prefs(app);
@@ -478,6 +478,26 @@ function anchorBlock(app, mini) {
         onclick: (e) => run(app, 'transform.anchor', { point: p, masks: pr.masks, place: !!e.altKey }, `Anchor ${TM.POINT_LABEL[p]}${e.altKey ? ' + place' : ''}`)
       }, h('span')))),
     mini ? null : h('label', { class: 'kit-check', title: 'Use the layer\'s masks for the box instead of its content' }, h('input', { type: 'checkbox', checked: pr.masks, onchange: (e) => setPref(app, { masks: e.target.checked }) }), 'Masks')));
+}
+/**
+ * v1.17 Smart Null (docs/features/SMART_NULL.md — the owner: "near the anchor and align buttons"): one button beside
+ * them in the Motion Control. The same Quick action as everywhere (quick:parentNull — Shift / Alt variants, right-click
+ * options), its readiness from the tool's own prepare(), its card line saying what it will keep.
+ */
+function nullBlock(app) {
+  const qb = require('../quickbar');
+  const a = qb.byId('parentNull');
+  if (!a) return null;
+  const rd = library.readiness(app, { tool: a.tool, args: a.args });
+  let line = '';
+  try { const c = require('../../../core/toolcard').card(app.services.registry.get(a.tool), Object.assign({}, a.args), app.state.get().ctx, app.services); line = c && c.ready ? [].concat(c.writes.slice(1, 3), (c.warnings || []).slice(0, 1)).join('\n') : ''; } catch (e) { line = ''; }
+  return h('section', { class: 'kit-block kit-null mini', 'aria-label': 'Null' },
+    h('button', {
+      class: `kit-nullbtn ${rd.ok ? '' : 'off'}`, 'data-key': 'kit-null', 'aria-label': a.label, disabled: !!app.state.get().running,
+      title: `Parent to Null — a controller null; nothing moves\nOnly the top of each hierarchy goes under it, inside the parent the layers share; 3D when they are${line ? `\n${line}` : ''}\n${require('../../../features/quick/bar').modsHint(a)}\nRight-click: options (name, place, keep links)${rd.ok ? '' : `\n— ${rd.hint}`}`,
+      onclick: (e) => qb.run(app, a, e),
+      oncontextmenu: (e) => { e.preventDefault(); qb.openOptions(app, a); }
+    }, icon('parentNull', 'sm'), h('span', {}, 'Null')));
 }
 /**
  * Align (v0.13): two rows — ↔ and ↕ — each with align (edges / centre) and spread (distribute

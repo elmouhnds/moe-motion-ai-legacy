@@ -2,6 +2,20 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.17.0] — 2026-12-16 — Motion first; a Null you can trust
+- **Motion is the first tab** (the owner), then Entry. This applies to MOE Animate and to the full panel; Ctrl+1 opens
+  Motion.
+- **Smart Null**, a button in the Motion Control beside Anchor and Align (docs/features/SMART_NULL.md):
+  - **Hierarchies:** only the top of each hierarchy goes under the null, so Arm → Hand stays.
+  - **Shared parent:** the null joins the parent the layers share.
+  - **Different parents:** a link that would be replaced is named before Apply; *Keep links* leaves those layers out.
+  - **3D:** 3D layers get a 3D null at their anchor points.
+  - **Track mattes:** a matte pair is never split.
+  - **Name:** it never repeats a layer name.
+  - **One Ctrl+Z:** the whole result is one undo step, read back before it says done.
+  - **Variants:** Shift-click places it on the first layer, Alt-click at the comp centre, and right-click opens the
+    options.
+
 ## [1.16.1] — 2026-12-14 — every plugin installer installs again
 - **Fixed (the owner's report):** the plugin installers (Animate, MoGraph, Design, Look, Quick) stopped at "the check
   after copying failed". After copying, the installer looked for `index.html`, which only the full panel has; a plugin

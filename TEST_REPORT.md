@@ -1,5 +1,17 @@
 # Test Report
 
+## 1.17.0 (2026-12-16) — Motion first + Smart Null
+
+- Mock: `tests/smartnull.test.js` (6):
+  - the seven hard cases on the pure plan;
+  - a rig on the mock: roots only, the shared parent, a unique name, order, the null selected, and an exact restore;
+  - a 3D null at the mean of the anchors;
+  - the host refuses a cycle.
+- Tests updated for the new tab order: `control.full`, `edition`, `selectmods`.
+- The mock records parenting but does not draw. That nothing jumps rests on After Effects' documented `Layer.parent`
+  compensation.
+- After Effects: not run yet.
+
 ## 1.16.1 (2026-12-14) — plugin installers
 
 - Windows (the owner): the MOE Animate 1.16.0 installer stopped at "the check after copying failed".

@@ -4,8 +4,9 @@
  * user installs and docks only when the work needs them. Each plugin is ONE job, its OWN installer and extension
  * (tools/edition.js); the full MOE Motion AI panel stays a separate product.
  *
- *   Animate — v1.3 (the owner: "merge Motion and Animate"): Entry (the composer: preview + duration, amount, cascade…) ·
- *             Text · Motion (the Motion Control, loop, wiggle, key jobs) · Presets · Expressions
+ *   Animate — v1.3 (the owner: "merge Motion and Animate"); v1.17 (the owner): Motion first — the Motion Control, loop,
+ *             wiggle, key jobs, Null — then Entry (the composer: preview + duration, amount, cascade…) · Text · Presets ·
+ *             Expressions
  *   MoGraph — Layout & Grid: Cloner, Effectors, Fields, Trails, Tracer, Bake
  *   Design  — v1.3: opens on the animated Backgrounds (the composer, its live stage) · Design · Deliver
  *   Look    — v1.5: Styles · Looks (separate, the owner) · Zoom · Key & Colour
@@ -19,7 +20,7 @@
  *   skip     Control page groups another tab already is
  */
 const PANELS = {
-  animate: { label: 'Animate', control: 'full', noMove: true, libs: [], tabs: [['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['cc-move', 'Motion', 'easeCurve'], ['animate', 'Presets', 'presets'], ['expressions', 'Expressions', 'expr']] },
+  animate: { label: 'Animate', control: 'full', noMove: true, libs: [], tabs: [['cc-move', 'Motion', 'easeCurve'], ['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['animate', 'Presets', 'presets'], ['expressions', 'Expressions', 'expr']] },
   mograph: { label: 'MoGraph', tabs: [['layout', 'MoGraph', 'grid']] },
   design: { label: 'Design', skip: ['bg'], tabs: [['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Design', 'palette'], ['cc-deliver', 'Deliver', 'gTiktok']] },
   // v1.5 (the owner): Styles and Looks stay separate pages — each grows into kits for several design directions
@@ -33,7 +34,7 @@ const PANELS = {
  * Motion tab keeps the Libraries row (every page of the full panel, one click); the rest stays in the sidebar.
  */
 const FULL = { id: 'full', label: 'Control', control: 'full', noMove: true, skip: ['bg'],
-  tabs: [['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['cc-move', 'Motion', 'easeCurve'], ['layout', 'MoGraph', 'grid'],
+  tabs: [['cc-move', 'Motion', 'easeCurve'], ['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['layout', 'MoGraph', 'grid'],
     ['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Design', 'palette'], ['cc-styles', 'Styles', 'sparkles'], ['cc-looks', 'Looks', 'glass'], ['cc-deliver', 'Deliver', 'gTiktok']] };
 const FULL_TAB_KEY = 'cc-tab';
 /** The full panel's remembered tab (the first when none or unknown). */

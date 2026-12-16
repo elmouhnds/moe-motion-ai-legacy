@@ -825,7 +825,7 @@ function createApp(root, services, env = {}) {
       // Classic: Ctrl+1…6 = the six tabs (Keys · Animate · Layer · Design · Effect · Comp)
       e.preventDefault(); app.state.set({ aeQ: '', aeTabMenu: null }); app.go(require('./layoutAE').TAB_IDS[Number(e.code.slice(5)) - 1]);
     } else if ((e.ctrlKey || e.metaKey) && /^Digit[1-9]$/.test(e.code) && require('./layouts').layoutOf(app) === 'control') {
-      // Control (v0.72): Ctrl+1…5 were its pages; v1.4 its tabs; v1.5 Ctrl+1…9 = Entry · Text · Motion · MoGraph · Backgrounds · Design · Styles · Looks · Deliver
+      // Control (v0.72): Ctrl+1…5 were its pages; v1.4 its tabs; v1.17 Ctrl+1…9 = Motion · Entry · Text · MoGraph · Backgrounds · Design · Styles · Looks · Deliver
       e.preventDefault(); const PN = require('./panels'); app.state.set({ aeQ: '' }); app.go(PN.FULL.tabs[Number(e.code.slice(5)) - 1][0]);
     } else if (!typing && e.key === 'Enter' && !e.ctrlKey && !e.altKey && !app.state.get().modal && !app.paletteOpen && (env.mode === 'panel' || require('./layouts').layoutOf(app) === 'control') &&
       (app.state.get().view === 'entry' || (app.state.get().view === 'home' && require('./panels').fullTab(app) === 'entry'))) {

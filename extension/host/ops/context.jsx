@@ -73,6 +73,11 @@
         } catch (e) { return null; }
     }
 
+    /* v1.17 Smart Null: the layer's track matte (AVLayer.trackMatteLayer, After Effects 23.0+) - null when none or unknown */
+    function matteIdOf(L) {
+        try { return (L.hasTrackMatte && L.trackMatteLayer) ? L.trackMatteLayer.id : null; } catch (e) { return null; }
+    }
+
     function listEffects(layer) {
         var out = [], parade = null, i, fx;
         try { parade = layer.property('ADBE Effect Parade'); } catch (e) { parade = null; }
@@ -144,6 +149,8 @@
                     name: L.name,
                     type: U.layerType(L),
                     parentIndex: L.parent ? L.parent.index : null,
+                    parentId: L.parent ? L.parent.id : null,
+                    matteId: matteIdOf(L),
                     startTime: L.startTime,
                     inPoint: L.inPoint,
                     outPoint: L.outPoint,
@@ -163,7 +170,7 @@
             result.compLayers = [];
             for (i = 1; i <= comp.numLayers && i <= limits.maxCompLayers; i++) {
                 L = comp.layer(i);
-                result.compLayers.push({ index: L.index, id: L.id, name: L.name, type: U.layerType(L), inPoint: L.inPoint, outPoint: L.outPoint });
+                result.compLayers.push({ index: L.index, id: L.id, name: L.name, type: U.layerType(L), inPoint: L.inPoint, outPoint: L.outPoint, parentId: L.parent ? L.parent.id : null });
             }
 
             var props = comp.selectedProperties, p, owner;

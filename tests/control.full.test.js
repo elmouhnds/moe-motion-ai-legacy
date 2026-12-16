@@ -14,7 +14,7 @@ const S = require('../extension/app/ui/studio/sections');
 test('the full panel\'s Control tabs are every plugin\'s tabs, each job once', () => {
   const CP = require('../extension/app/ui/layoutControlPages');
   const ids = PN.FULL.tabs.map(([id]) => id);
-  assert.deepEqual(ids, ['entry', 'cc-text', 'cc-move', 'layout', 'backgrounds', 'cc-design', 'cc-styles', 'cc-looks', 'cc-deliver']);
+  assert.deepEqual(ids, ['cc-move', 'entry', 'cc-text', 'layout', 'backgrounds', 'cc-design', 'cc-styles', 'cc-looks', 'cc-deliver']);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids) { const cc = PN.ccPage(id); assert.ok(cc ? CP.PAGES.some((p) => p.id === cc) : PN.OWN.includes(id) || !!S.byId(id), id); }
   // every plugin's page is in the full panel: its Control pages and composers as tabs, its libraries one click away
@@ -28,7 +28,7 @@ test('the full panel\'s Control tabs are every plugin\'s tabs, each job once', (
 
 test('Control\'s home draws the remembered tab with the plugins\' tabs; Ctrl+1â€¦8 and Enter follow them', async () => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>');
-  global.window = dom.window; global.document = dom.window.document; global.Node = dom.window.Node;
+  global.window = dom.window; global.document = dom.window.document; global.Node = dom.window.Node; global.getComputedStyle = dom.window.getComputedStyle;
   const noop = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : noop), apply: () => noop, set: () => true });
   dom.window.HTMLCanvasElement.prototype.getContext = () => noop;
   const { createTestServices } = require('./helpers/harness');
@@ -42,7 +42,11 @@ test('Control\'s home draws the remembered tab with the plugins\' tabs; Ctrl+1â€
   let p = C.build(app, app.state.get(), body);
   const root = document.createElement('div'); [].concat(p.content).forEach((x) => x && root.appendChild(x));
   assert.ok(root.querySelector('[data-key="op-tab-entry"]'), 'the plugins\' tabs');
-  assert.ok(root.querySelector('[data-key="en"]'), 'Home opens on Entry, the first tab');
+  assert.ok(root.querySelector('[data-key="op-tab-cc-move"][aria-selected="true"]'), 'v1.17 (the owner): Home opens on Motion, the first tab');
+  services.store.set(PN.FULL_TAB_KEY, 'entry');
+  app = mk('home'); p = C.build(app, app.state.get(), body);
+  const r1 = document.createElement('div'); [].concat(p.content).forEach((x) => x && r1.appendChild(x));
+  assert.ok(r1.querySelector('[data-key="en"]'), 'Entry is the second tab');
   assert.ok(p.bottom, 'with its Apply bar');
   services.store.set(PN.FULL_TAB_KEY, 'cc-looks');
   app = mk('home'); p = C.build(app, app.state.get(), body);

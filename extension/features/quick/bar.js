@@ -31,7 +31,8 @@ const ACTIONS = [
 
   A('flipH', 'quick.flip', { axis: 'h' }, 'flipH', 'Flip Horizontal', 'Layer'),
   A('flipV', 'quick.flip', { axis: 'v' }, 'flipV', 'Flip Vertical', 'Layer'),
-  A('parentNull', 'quick.parentToNull', {}, 'parentNull', 'Parent to Null', 'Layer'),
+  // v1.17 Smart Null: Shift = centred on the first selected layer, Alt = at the comp centre (right-click: options)
+  Object.assign(A('parentNull', 'quick.parentToNull', {}, 'parentNull', 'Parent to Null', 'Layer'), { mods: { shift: { args: { at: 'first' }, label: 'on the first layer' }, alt: { args: { at: 'comp' }, label: 'at the comp centre' } } }),
   A('precompose', 'quick.precompose', {}, 'precomp', 'Pre-compose', 'Layer'),
   A('separate', 'quick.separateXY', {}, 'separate', 'Separate X/Y', 'Layer'),
 

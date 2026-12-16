@@ -31,8 +31,11 @@ const FILTERS = ['selText', 'selShape', 'selSolid', 'selNull', 'selPrecomp', 'se
 test('the 12 filters have Shift / Alt; All, Invert, None and Back do not (they are whole-comp moves)', () => {
   for (const id of FILTERS) assert.deepEqual(act(id).mods, BAR.SELECT_MODS, id);
   for (const id of ['selAll', 'selInvert', 'selNone', 'selBack']) assert.ok(!act(id).mods, id);
-  // no other action reads the keys — Alt-click keeps opening their options on the Quick Bar
-  assert.deepEqual(BAR.ACTIONS.filter((a) => a.mods).map((a) => a.id).sort(), FILTERS.slice().sort());
+  // no other action reads the keys — Alt-click keeps opening their options on the Quick Bar — except v1.17's Smart
+  // Null (Shift: on the first layer, Alt: at the comp centre; right-click still opens its options)
+  assert.deepEqual(BAR.ACTIONS.filter((a) => a.mods).map((a) => a.id).sort(), FILTERS.concat(['parentNull']).sort());
+  assert.deepEqual(BAR.withMods(act('parentNull'), { shiftKey: true }).args, { at: 'first' });
+  assert.deepEqual(BAR.withMods(act('parentNull'), { altKey: true }).args, { at: 'comp' });
 });
 
 test('withMods: Shift = add, Alt = remove (Alt wins when both are held), no keys = the plain action', () => {

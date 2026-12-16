@@ -84,25 +84,67 @@ const flip = {
 const flipExec = flip.execute;
 flip.execute = async (o) => Object.assign(await flipExec(o), { axis: o.args.axis });
 
+// v1.17 Smart Null (docs/features/SMART_NULL.md — the owner): the plan is features/quick/nullPlan.js (pure, tested);
+// this tool measures, reads, then writes ONE host call (one Ctrl+Z).
+const NP = require('./nullPlan');
+const POS = ['ADBE Transform Group', 'ADBE Position'];
 const parentNull = {
-  id: 'quick.parentToNull', version: '1.0.0', category: 'tools', group: 'Quick · Layer', name: 'Parent to Null',
-  description: 'Create a null at the centre of the selection and parent the selected layers to it (they stay where they are).',
-  keywords: ['parent', 'null', 'controller', 'group', 'rig'], icon: 'parentNull',
-  params: { name: { type: 'string', label: 'Name', default: 'Control', maxLength: 60 } },
-  requires: { comp: true, minLayers: 1 }, permissions: ['modify.layers'], recovery: 'undo+checkpoint', ai: { callable: true, hint: 'Group selected layers under a new controller null.' },
-  uses: { hostOps: ['layers.bounds', 'layers.parentToNull', 'layers.unparentFromNull'], network: false }, compatibility: { minAE: '25.0' }, ui: { primaryLabel: 'Parent' },
-  prepare(args, ctx) { const l = visual(ctx); return l.length ? { ok: true, layers: l, preview: { summary: `Null "${args.name}" for ${l.length} layer(s)`, items: [] } } : { ok: false, error: 'Select layers' }; },
-  async execute({ args, ctx, prepared, host }) {
-    const b = await host.call('layers.bounds', { compId: ctx.comp.id, layerIds: prepared.layers.map((l) => l.id), times: [ctx.comp.time] });
-    const boxes = b.layers.map((x) => x.boxes[0]).filter(Boolean);
-    const box = boxes.reduce((u, x) => [Math.min(u[0], x[0]), Math.min(u[1], x[1]), Math.max(u[2], x[2]), Math.max(u[3], x[3])], [Infinity, Infinity, -Infinity, -Infinity]);
-    const pos = boxes.length ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] : [ctx.comp.width / 2, ctx.comp.height / 2];
-    return host.call('layers.parentToNull', { compId: ctx.comp.id, layerIds: prepared.layers.map((l) => l.id), name: args.name || 'Control', position: pos });
+  id: 'quick.parentToNull', version: '2.0.0', category: 'tools', group: 'Quick · Layer', name: 'Parent to Null',
+  description: 'A controller null for the selection: only the top of each hierarchy goes under it, it joins the parent the layers share, 3D when they are, and nothing moves.',
+  keywords: ['parent', 'null', 'controller', 'group', 'rig', 'smart null'], icon: 'parentNull',
+  params: {
+    name: { type: 'string', label: 'Name', default: 'Control', maxLength: 60 },
+    at: { type: 'enum', label: 'Place', default: 'centre', options: NP.AT },
+    keepLinks: { type: 'boolean', label: 'Keep links', default: false, hint: 'Leave out layers whose own parent the null would replace' }
   },
-  verify({ result }) { return { ok: true, checks: [{ ok: true, label: result.name, detail: `${result.layers.length} layer(s) parented` }] }; },
+  requires: { comp: true, minLayers: 1 }, permissions: ['modify.layers'], recovery: 'undo+checkpoint', ai: { callable: true, hint: 'Group selected layers under a new controller null (keeps hierarchies).' },
+  uses: { hostOps: ['layers.bounds', 'props.values', 'layers.parentToNull', 'layers.unparentFromNull'], network: false }, compatibility: { minAE: '25.0' }, ui: { primaryLabel: 'Parent' },
+  prepare(args, ctx) {
+    const s = NP.structure(ctx, { keepLinks: args.keepLinks });
+    if (!s.roots.length) return { ok: false, error: (ctx.layers || []).length ? 'Every selected layer would keep a link it has — turn off Keep links' : 'Select layers' };
+    const items = [];
+    if (s.parentName) items.push(`the null goes under ${s.parentName}, which they share`);
+    if (s.kept.length) items.push(`keeps ${s.kept.slice(0, 3).map((k) => `${k.name} → ${k.under}`).join(', ')}${s.kept.length > 3 ? ` +${s.kept.length - 3}` : ''}`);
+    if (s.left.length) items.push(`leaves out ${s.left.map((k) => k.name).join(', ')} (Keep links)`);
+    if (s.threeD) items.push('3D null (a 3D layer is in it)');
+    return { ok: true, layers: s.roots, structure: s, preview: { summary: `Null "${args.name || 'Control'}" for ${s.roots.length} layer(s)`, items } };
+  },
+  explain(args, ctx, p) { return p && p.structure ? { warnings: NP.warnings(p.structure, []) } : {}; },
+  async execute({ args, ctx, prepared, host }) {
+    const s = prepared.structure;
+    const ids = s.roots.map((r) => r.id);
+    const vis = s.roots.filter((r) => !['camera', 'light'].includes(r.type)).map((r) => r.id);
+    const read = await host.call('props.values', { compId: ctx.comp.id, withExpression: true, items: ids.map((id) => ({ address: { layerId: id, matchNames: POS } })) });
+    const positions = new Map(), exprs = [];
+    read.items.forEach((it, i) => {
+      positions.set(ids[i], it.value);
+      if (it.expression) exprs.push({ name: s.roots[i].name, code: it.expression });
+    });
+    const boxes = new Map();
+    if (args.at !== 'comp' && vis.length) {
+      const b = await host.call('layers.bounds', { compId: ctx.comp.id, layerIds: vis, times: [ctx.comp.time] });
+      (b.layers || []).forEach((x) => boxes.set(x.layerId, (x.boxes || [])[0] || null));
+    }
+    const pl = NP.place(s, { boxes, positions, comp: ctx.comp }, args.at);
+    const name = NP.uniqueName(args.name, (ctx.compLayers || []).map((l) => l.name));
+    const r = await host.call('layers.parentToNull', { compId: ctx.comp.id, layerIds: ids, name, position: pl.position, threeD: s.threeD, parentId: s.parentId, space: pl.space, aboveId: NP.above(s, ctx) });
+    return Object.assign(r, { how: pl.how, kept: s.kept, relinked: s.relinked, left: s.left, parentName: s.parentName, warnings: NP.warnings(Object.assign({}, s, { relinked: [] }), exprs) });
+  },
+  verify({ result, prepared }) {
+    const s = prepared.structure;
+    const checks = [
+      { ok: result.allUnder, label: result.name, detail: `${result.layers.length} layer(s) under it (read back)` },
+      { ok: (result.parentId == null ? null : result.parentId) === (s.parentId == null ? null : s.parentId), label: 'Shared parent', detail: s.parentName ? `under ${s.parentName}` : 'none (comp)' },
+      { ok: result.threeD === s.threeD, label: '3D', detail: result.threeD ? 'yes' : 'no' }
+    ];
+    return { ok: checks.every((c) => c.ok), checks };
+  },
   checkpoint({ result, ctx }) { return { compId: ctx.comp.id, nullId: result.nullId, layers: result.layers }; },
   async restore({ data, host }) { return host.call('layers.unparentFromNull', data); },
-  summarize(result) { return `${result.name} controls ${result.layers.length} layer(s)`; }
+  summarize(result) {
+    const extra = [result.parentName ? `under ${result.parentName}` : '', result.kept.length ? `kept ${result.kept.length} link(s)` : '', result.how].filter(Boolean).join(' · ');
+    return `${result.name} controls ${result.layers.length} layer(s)${extra ? ` — ${extra}` : ''}${result.warnings.length ? ` · ${result.warnings.join(' · ')}` : ''}`;
+  }
 };
 
 const precompose = {

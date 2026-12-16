@@ -115,24 +115,51 @@
         }
     };
 
-    /* args: { compId, layerIds, name, position: [x, y] } - Layer.parent keeps each layer where it is (pick-whip behaviour). */
+    /* v1.17 Smart Null (docs/features/SMART_NULL.md). The JS plan (features/quick/nullPlan.js) decides WHO goes under
+       the null (the roots of the selection), UNDER WHOM (the deepest parent they share) and WHERE; this op only writes it:
+       args: { compId, layerIds (roots), name, position: [x, y(, z)], threeD, parentId, space: 'comp' | 'parent', aboveId }
+         space 'comp'   - the null is placed at a comp point, then Layer.parent = P keeps it there (documented
+                          compensation, the pick-whip's behaviour);
+         space 'parent' - the point is already in P's space (3D anchor points): Layer.setParentWithJump(P), then the value.
+       Each root: Layer.parent = null keeps it where it is. Everything is read back before returning. */
     ops['layers.parentToNull'] = {
         mutates: true,
         run: function (args) {
             var comp = U.compById(args.compId);
             return U.withUndo('MOE: Parent to Null', function () {
-                var n = comp.layers.addNull(comp.duration), i, L, out = [], top = comp.numLayers + 1;
+                var P = (args.parentId !== undefined && args.parentId !== null) ? U.findLayer(comp, { layerId: args.parentId }) : null;
+                var roots = [], i, j, L, a, out = [], ids = {};
+                for (i = 0; i < args.layerIds.length; i++) { L = U.findLayer(comp, { layerId: args.layerIds[i] }); roots.push(L); ids[L.id] = true; }
+                if (!roots.length) { U.fail('BAD_ARGS', 'No layers to parent.'); }
+                /* never a cycle: the shared parent may not be a root or a child of one */
+                for (a = P; a; a = a.parent) { if (ids[a.id]) { U.fail('BAD_ARGS', 'The shared parent "' + P.name + '" is inside the selection.'); } }
+                for (i = 0; i < roots.length; i++) { if (roots[i].locked) { U.fail('LOCKED', '"' + roots[i].name + '" is locked.'); } }
+                var n = comp.layers.addNull(comp.duration);
                 n.name = args.name;
                 n.label = 13;
-                n.property('ADBE Transform Group').property('ADBE Position').setValue([num(args.position[0]), num(args.position[1])]);
-                for (i = 0; i < args.layerIds.length; i++) {
-                    L = U.findLayer(comp, { layerId: args.layerIds[i] });
-                    if (L.index < top) { top = L.index; }
+                if (args.threeD === true) { n.threeDLayer = true; }
+                var pos = [num(args.position[0]), num(args.position[1])];
+                if (args.threeD === true) { pos.push(num(args.position[2] || 0)); }
+                var posProp = n.property('ADBE Transform Group').property('ADBE Position');
+                if (P && args.space === 'parent') { n.setParentWithJump(P); posProp.setValue(pos); }
+                else { posProp.setValue(pos); if (P) { n.parent = P; } }
+                for (i = 0; i < roots.length; i++) {
+                    L = roots[i];
                     out.push({ layerId: L.id, name: L.name, before: L.parent ? L.parent.id : null });
                     L.parent = n;
                 }
-                if (top - 1 > 1) { n.moveBefore(comp.layer(top)); }
-                return { nullId: n.id, name: n.name, layers: out };
+                if (args.aboveId !== undefined && args.aboveId !== null) {
+                    L = U.findLayer(comp, { layerId: args.aboveId });
+                    if (L.id !== n.id) { n.moveBefore(L); }
+                }
+                /* read back: every root under the null, the null under P */
+                for (i = 0; i < out.length; i++) {
+                    L = U.findLayer(comp, { layerId: out[i].layerId });
+                    out[i].after = L.parent ? L.parent.id : null;
+                }
+                for (j = 0; j < out.length; j++) { if (out[j].after !== n.id) { break; } }
+                return { nullId: n.id, name: n.name, index: n.index, threeD: !!n.threeDLayer, parentId: n.parent ? n.parent.id : null,
+                    position: plain(posProp.value), layers: out, allUnder: j === out.length };
             });
         }
     };

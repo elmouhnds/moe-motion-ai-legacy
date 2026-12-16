@@ -24,7 +24,9 @@ test('v1.2: every tab of a plugin is a Control page or a page of the full panel 
   }
   // v1.3: Motion is merged into Animate — Entry first, the Motion Control open on its Motion tab, no Move squares twice
   assert.equal(P.PANELS.motion, undefined);
-  assert.equal(P.startPage('animate'), 'entry');
+  assert.equal(P.startPage('animate'), 'cc-move', 'v1.17 (the owner): Motion first, then Entry');
+  assert.deepEqual(P.PANELS.animate.tabs.slice(0, 2).map((t) => t[0]), ['cc-move', 'entry']);
+  assert.deepEqual(P.FULL.tabs.slice(0, 2).map((t) => t[0]), ['cc-move', 'entry']);
   assert.equal(P.PANELS.animate.control, 'full'); assert.equal(P.PANELS.animate.noMove, true);
   // v1.3: Design opens on the animated Backgrounds, and its Design page does not show them again
   assert.equal(P.startPage('design'), 'backgrounds'); assert.deepEqual(P.PANELS.design.skip, ['bg']);
