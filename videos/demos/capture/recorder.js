@@ -15,11 +15,11 @@ const OUT = path.join(__dirname, '..', 'public', 'rec');
 const DSF = 3;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-async function openPanel(b, { fixture, height = 3000 } = {}) {
+async function openPanel(b, { fixture, height = 3000, panel = 'animate' } = {}) {
   const p = await b.newPage({ viewport: { width: 420, height }, deviceScaleFactor: DSF });
   p.on('pageerror', (e) => console.log('page error:', e.message));
   await p.clock.install();
-  await p.goto(`${BASE}/?layout=control&mode=panel&panel=animate&w=380${fixture ? '&fixture=' + fixture : ''}`);
+  await p.goto(`${BASE}/?layout=control&mode=panel&panel=${panel}&w=380${fixture ? '&fixture=' + fixture : ''}`);
   await p.addStyleTag({ content: '.assistant,.as-fab,.dev-banner{display:none!important}' });
   await p.clock.runFor(2500);
   return p;

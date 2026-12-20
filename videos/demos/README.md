@@ -43,6 +43,15 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 | Anchor (Motion Control rail, click · Alt) | `AnchorPoint-*` | 10.9 s | `capture/layer.js` → `public/panel/layer/` | 〃 |
 | Align · Space evenly (Motion Control rail) | `AlignLayers-*` | 10.9 s | 〃 | 〃 |
 | Parent to Null (Motion Control rail) | `SmartNull-*` | 8.7 s | 〃 | 〃 |
+| MoGraph · Arrange (layouts, Alt morph, Build Grid) | `MgArrange-*` | ~15.5 s | `capture/rec/arrange.js` → `public/rec/arrange.*` | Batch 5 — **MOE MoGraph**, recorded panel (Style E) — `renders/mograph-<id>-*.mp4` |
+| MoGraph · Clone (count, spacing, Clone) | `MgClone-*` | ~13 s | `capture/rec/clone.js` | 〃 |
+| MoGraph · Effectors (falloff, behaviours, Spring) | `MgEffectors-*` | ~16 s | `capture/rec/effectors.js` | 〃 |
+| MoGraph · Colours & Tracers | `MgColours-*` | ~17 s | `capture/rec/colours.js` | 〃 |
+| MoGraph · Trails | `MgTrails-*` | ~12 s | `capture/rec/trails.js` | 〃 |
+| MoGraph · Text Cloner | `MgTextCloner-*` | ~12 s | `capture/rec/textclone.js` | 〃 |
+| MoGraph · Carousel | `MgCarousel-*` | ~12.5 s | `capture/rec/carousel.js` | 〃 |
+| MoGraph · Proximity | `MgProximity-*` | ~12 s | `capture/rec/proximity.js` | 〃 |
+| MoGraph · Cells | `MgCells-*` | ~13 s | `capture/rec/cells.js` | 〃 |
 
 ### Batch 1 — Key timing (what is real)
 
@@ -125,6 +134,21 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
   layer is its `sourceRectAtTime` box placed by its read-back position, anchor and scale. In the Null clip, the null
   moving its children after the run is a drawing of what parenting does; the tool writes no key.
 
+### Batch 5 — MOE MoGraph (what is real)
+
+- Same method as batch 2: the real panel (`?panel=mograph`, the `layout` preview fixture: nine cards, a logo, an
+  animated headline) is recorded on the **mock** host while the pointer clicks its real buttons. The Instrument's stage
+  and the library tiles are the panel's own drawings of the tools' maths (`grid/sim.js`, the tiles' plans) — not After
+  Effects renders, and the videos do not say otherwise.
+- Every run ends with the panel's own toast (e.g. "MOE Grid 1: 9 layers arranged", "MOE Effector 1 on MOE Grid 1
+  (9 items)"): the viewport is sized so the toast, fixed to the panel's bottom, falls inside the recording.
+- Off camera, before a recording starts: Effectors and Colours build a grid first with the panel's own Build Grid
+  (an effector or a colour needs one); Text Cloner removes the headline's position keys on the mock (the tool refuses a
+  keyed Transform — it said so in the first take); Cells selects four cards (a 2 × 2 needs four).
+- When a run adds controls above the tiles (Text Cloner's new grid, Cells), the page is scrolled back so the tile sits
+  where it was; Colours selects the grid again after the tracer (a new layer takes the selection, as in After Effects)
+  and uses the panel's own Refresh. `capture/rec/libtiles.js` refuses to finish when a tile does not come back.
+
 ## Rebuild
 
 ```bash
@@ -137,6 +161,7 @@ node capture/keys.js
 node capture/loop.js
 node capture/layer.js
 node capture/record.js ease wiggle trim delay entry titles typewriter texttools counter
+node capture/record.js arrange clone effectors colours trails textclone carousel proximity cells
 # 3. render (in the cloud container, point Remotion at the pre-installed headless shell)
 export MOE_CHROME=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
 npx remotion render src/index.ts Kashida-1x1 out/kashida-1x1.mp4 --crf=16

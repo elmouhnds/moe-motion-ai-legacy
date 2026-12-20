@@ -10,6 +10,15 @@ import typewriter from '../../../public/rec/typewriter.json';
 import texttools from '../../../public/rec/texttools.json';
 import counter from '../../../public/rec/counter.json';
 import ease from '../../../public/rec/ease.json';
+import mg_arrange from '../../../public/rec/arrange.json';
+import mg_clone from '../../../public/rec/clone.json';
+import mg_effectors from '../../../public/rec/effectors.json';
+import mg_colours from '../../../public/rec/colours.json';
+import mg_trails from '../../../public/rec/trails.json';
+import mg_textclone from '../../../public/rec/textclone.json';
+import mg_carousel from '../../../public/rec/carousel.json';
+import mg_proximity from '../../../public/rec/proximity.json';
+import mg_cells from '../../../public/rec/cells.json';
 
 /** Clips whose panel has its own live preview: the panel is recorded (capture/rec/<id>.js) and played by RecE. */
 type Copy = {kicker: string; title: [string, string]; sub: string; marquee: string; end: [string, string]; endSub: string; plugin?: string};
@@ -32,5 +41,24 @@ export const REC_CLIPS: {id: string; rec: RecData; copy: Copy}[] = [
     end: ['More than', 'just words.'], endSub: 'Typewriter · Kashida · Text on Path · and more'}},
   {id: 'Counter', rec: counter as RecData, copy: {kicker: 'Numbers', title: ['Counter,', 'any currency'], sub: 'Riyal, dirham, dollar — Arabic or Latin digits.', marquee: 'COUNTER · عدّاد · ',
     end: ['Numbers', 'that count.'], endSub: 'Currency sign · Arabic digits · short, minutes, hours'}},
+  // MOE MoGraph (batch 5): the MoGraph Instrument and its library, recorded on the mock host
+  {id: 'MgArrange', rec: mg_arrange as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Arrange', title: ['Arrange,', 'any shape'], sub: 'Grid, spiral, sunflower, globe — your layers, one click.', marquee: 'ARRANGE · ترتيب · ',
+    end: ['Any layout.', 'Morph between two.'], endSub: 'One null drives the grid · Alt-click morphs · one Ctrl+Z'}},
+  {id: 'MgClone', rec: mg_clone as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Clone', title: ['Clone,', 'one becomes many'], sub: 'Drag the count — honeycomb, brick or straight.', marquee: 'CLONE · استنساخ · ',
+    end: ['One layer.', 'A whole grid.'], endSub: 'Up to 20 × 12 · seven layouts · one Ctrl+Z'}},
+  {id: 'MgEffectors', rec: mg_effectors as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Effect', title: ['Effectors,', 'fields that move'], sub: 'Grow, move, turn or tint the items near a null.', marquee: 'EFFECTORS · مؤثرات · ',
+    end: ['Move the null.', 'The grid reacts.'], endSub: 'Sphere · box · linear · noise · spring'}},
+  {id: 'MgColours', rec: mg_colours as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Library', title: ['Colours', '& tracers'], sub: 'Colour every clone, draw lines between them.', marquee: 'COLOURS · ألوان · ',
+    end: ['Colour it.', 'Connect it.'], endSub: 'Cycle · gradient · random · tracer line, grid, hub'}},
+  {id: 'MgTrails', rec: mg_trails as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Library', title: ['Trails,', 'motion echoes'], sub: 'Copies that follow a move, a few frames behind.', marquee: 'TRAILS · أثر الحركة · ',
+    end: ['One move.', 'Its echo.'], endSub: 'Echo · ghost · spin · no keys on the copies'}},
+  {id: 'MgTextCloner', rec: mg_textclone as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Library', title: ['Text Cloner,', 'word by word'], sub: 'One text becomes a grid of its words or letters.', marquee: 'TEXT CLONER · نص مستنسخ · ',
+    end: ['Split it.', 'Arrange it.'], endSub: 'Words or letters · Arabic by words'}},
+  {id: 'MgCarousel', rec: mg_carousel as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Library', title: ['Carousel,', 'in 3D'], sub: 'Your layers on a turning ring.', marquee: 'CAROUSEL · دوّار · ',
+    end: ['Round', 'and round.'], endSub: '3D · tilted · quick · one null turns it'}},
+  {id: 'MgProximity', rec: mg_proximity as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Library', title: ['Proximity,', 'react to a point'], sub: 'Layers grow or step aside as a point passes.', marquee: 'PROXIMITY · قرب · ',
+    end: ['Bring it near.', 'Watch them react.'], endSub: 'Grow · repel · one null you move'}},
+  {id: 'MgCells', rec: mg_cells as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Library', title: ['Cells,', 'split the screen'], sub: 'Halves, quarters, tiles — one layer per cell.', marquee: 'CELLS · تقسيم الشاشة · ',
+    end: ['Split the frame.', 'Fill every cell.'], endSub: '2 × 2 · 3 × 2 · split · each layer fitted'}},
 ];
 export const makeRecClip = (rec: RecData, copy: Copy): React.FC<{accent?: AccentName}> => ({accent}) => <RecE accent={accent} rec={rec} {...copy} />;
