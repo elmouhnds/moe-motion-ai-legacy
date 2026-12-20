@@ -61,3 +61,23 @@ export const Cursor: React.FC<{size: number; press: number}> = ({size, press}) =
     <path d="M3 2 L3 19 L7.6 14.8 L10.6 21.4 L13.6 20 L10.7 13.6 L17 13.4 Z" fill="#fff" stroke="#0b0b10" strokeWidth="1.2" strokeLinejoin="round" />
   </svg>
 );
+
+import layout from '../../../public/panel/kashida/layout.json';
+type Box = {x: number; y: number; w: number; h: number};
+/** The real panel capture's size (CSS px) and its four option buttons (capture/kashida.js → layout.json). */
+export const PANEL = {w: layout.tight.w, h: layout.tight.h, buttons: layout.buttons as Record<string, Box>};
+/** A button's click point at a given display scale. */
+export const buttonAt = (i: number, scale: number) => {const b = PANEL.buttons[MODES[i].label]; return {x: (b.x + b.w * 0.55) * scale, y: (b.y + b.h * 0.6) * scale};};
+/** The cursor that clicks each option 9 frames before its stretch starts: position, press and the click ring. */
+export function clickTrack(f: number, scale: number, lead = 22) {
+  const rest = {x: buttonAt(0, scale).x + 120 * scale / 1.7, y: buttonAt(0, scale).y + 140 * scale / 1.7};
+  let x = rest.x, y = rest.y, press = 0;
+  for (let i = 0; i < MODES.length; i++) {
+    const t0 = MODES[i].at - lead, t1 = MODES[i].at - 9;
+    const prev = i === 0 ? rest : buttonAt(i - 1, scale);
+    if (f >= t0) {const k = ramp(f, t0, t1, EXPO_IN_OUT); x = prev.x + (buttonAt(i, scale).x - prev.x) * k; y = prev.y + (buttonAt(i, scale).y - prev.y) * k;}
+    press = Math.max(press, Math.min(ramp(f, t1 - 1, t1 + 2), 1 - ramp(f, t1 + 4, t1 + 9)));
+  }
+  const mi = modeIndex(f, 9), ringAt = MODES[mi].at - 9;
+  return {x, y, press, mi, ring: ramp(f, ringAt, ringAt + 20), ringOn: f >= ringAt};
+}

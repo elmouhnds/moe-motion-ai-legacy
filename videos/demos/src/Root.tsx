@@ -3,6 +3,9 @@ import {Composition} from 'remotion';
 import {Kashida, KASHIDA_FRAMES} from './clips/Kashida';
 import {KashidaB} from './clips/KashidaB';
 import {KashidaC} from './clips/KashidaC';
+import {KashidaD} from './clips/KashidaD';
+import {KashidaE} from './clips/KashidaE';
+import {KashidaF} from './clips/KashidaF';
 import {FPS} from './kit/theme';
 
 /** One composition per tool, square (1080²) and vertical (1080×1920). */
@@ -14,5 +17,11 @@ export const Root: React.FC = () => (
     <Composition id="KashidaB-9x16" component={KashidaB} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1920} defaultProps={{accent: 'blue' as const}} />
     <Composition id="KashidaC-1x1" component={KashidaC} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1080} defaultProps={{accent: 'green' as const}} />
     <Composition id="KashidaC-9x16" component={KashidaC} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1920} defaultProps={{accent: 'green' as const}} />
+    <Composition id="KashidaD-1x1" component={KashidaD} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1080} defaultProps={{accent: 'purple' as const}} />
+    <Composition id="KashidaD-9x16" component={KashidaD} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1920} defaultProps={{accent: 'purple' as const}} />
+    <Composition id="KashidaE-1x1" component={KashidaE} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1080} defaultProps={{accent: 'purple' as const}} />
+    <Composition id="KashidaE-9x16" component={KashidaE} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1920} defaultProps={{accent: 'purple' as const}} />
+    <Composition id="KashidaF-1x1" component={KashidaF} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1080} defaultProps={{accent: 'purple' as const}} />
+    <Composition id="KashidaF-9x16" component={KashidaF} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1920} defaultProps={{accent: 'purple' as const}} />
   </>
 );

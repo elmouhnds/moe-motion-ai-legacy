@@ -19,7 +19,7 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 
 | Clip | Compositions | Length | Captures | Notes |
 |---|---|---|---|---|
-| Kashida (MOE Animate › Text › Tools) | `Kashida-*` (A), `KashidaB-*`, `KashidaC-*` — each `1x1` and `9x16` | 9.5 s | `capture/kashida.js` → `public/panel/kashida/` | Three style proposals on ONE timeline (`src/clips/kashida/shared.tsx`), waiting for the owner's pick |
+| Kashida (MOE Animate › Text › Tools) | `Kashida-*` (A), `KashidaB-*` … `KashidaF-*` — each `1x1` and `9x16` | 9.5 s | `capture/kashida.js` → `public/panel/kashida/` | Style proposals on ONE timeline (`src/clips/kashida/shared.tsx`), waiting for the owner's pick |
 
 Style proposals (Kashida, `renders/kashida-{A,B,C}-*.mp4`, side by side in `renders/kashida-ABC-compare.mp4`):
 
@@ -31,6 +31,21 @@ Style proposals (Kashida, `renders/kashida-{A,B,C}-*.mp4`, side by side in `rend
   value; the text's six joins as tiles lit by `kashida.joints()` per option, big counts (6 · 2 / 6 · 0 broken
   letters), the real panel flat beside them, the Breathe curve with a bright dot riding it (the same function the word
   breathes with).
+
+Round 2 (the owner: "change the styles and the direction of the motion, keep the identity") — all three in the MOE
+identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel), each with its own direction of motion
+(`renders/kashida-{D,E,F}-*.mp4`, side by side in `renders/kashida-DEF-compare.mp4`):
+
+- **D — Depth** (forward, z): one camera that only moves forward. The word, the panel and the end arrive out of the
+  dark far away and fly past the lens; depth of field blurs what is off the focus plane; star dust speeds up in each
+  push; the four options float around the panel at different depths and the clicked one comes forward, lit.
+- **E — Sweep RTL** (lateral, right → left, the way Arabic reads): purple slabs wipe the frame between beats; the word
+  arrives from the right with a motion trail; the titles rise out of masks; the options are a filmstrip of the real
+  panel that pans left, a card showing its option only once the cursor has clicked it; a giant outline marquee runs
+  behind.
+- **F — Orbit** (rotation): scenes open and close through an iris (a purple ring sweeps out, the frame closes to a
+  dot); the options orbit the real panel on a tilted ring and the clicked one swings to the front; the panel turns on
+  a turntable; a bright dot circles the word; the mark spins into the lockup.
 
 ## Rebuild
 
