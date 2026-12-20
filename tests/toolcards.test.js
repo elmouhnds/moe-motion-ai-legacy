@@ -132,3 +132,10 @@ test('Tool Card lines read like sentences: plurals follow the count', () => {
   assert.equal(TC.tidy('Wiggle on 1 propert(ies)'), 'Wiggle on 1 property');
   assert.equal(TC.tidy('on 3 propert(ies)'), 'on 3 properties');
 });
+
+test('a result line is tidied like a tool card (executor summary)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'extension', 'core', 'executor.js'), 'utf8');
+  assert.ok(/const summary = tidy\(/.test(src), 'executor passes the summary through toolcard.tidy');
+  assert.equal(TC.tidy('Reversed 3 propert(ies)'), 'Reversed 3 properties');
+  assert.equal(TC.tidy('3 key(s) pasted'), '3 keys pasted');
+});

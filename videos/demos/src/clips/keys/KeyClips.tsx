@@ -3,7 +3,7 @@ import {ClipE, clipTimes, Step} from '../../kit/ClipE';
 import {KeyTimeline, timelineHeight} from '../../kit/Timeline';
 import {AccentName} from '../../kit/theme';
 import {ramp} from '../../kit/ease';
-import {PANEL, FPS_AE, toPlayhead, spaceEvenly, offset, random} from './plan';
+import {PANEL, FPS_AE, toPlayhead, spaceEvenly, offset, random, stagger, reverse, mirror, clone} from './plan';
 
 /** Batch 1 — the v1.20 key timing tools (docs/features/KEY_TIMING.md), Style E. The panel, its lit button and its
  *  toast are captures of the real panel on the preview's mock host (capture/keys.js); the timeline is a schematic whose
@@ -52,3 +52,42 @@ export const RandomTiming: React.FC<P> = ({accent}) => (
     stage={({f, p, w, tall, A}) => <KeyTimeline A={A} w={w} tall={tall} t0={0} t1={1.6} fps={FPS_AE} rows={random.rows(p[0])} ghost={1 - ramp(f, S_RANDOM[0].at + 40, S_RANDOM[0].at + 60)} />}
     end={['Organic,', 'not even.']} endSub="Same seed, same scatter · the earliest layer stays" />
 );
+
+/* ---- Batch 3 — the rest of the key row. The timeline shows what the tool wrote on the mock (read back after the click). ---- */
+const KICK3 = 'Keyframes';
+const ghostAt = (f: number, at: number) => 1 - ramp(f, at + 40, at + 60);
+
+const S_STAGGER: Step[] = [{at: 122, button: 'Stagger', caption: 'Stagger', hint: `Each layer ${stagger.step} frames after the one above — top to bottom.`, lit: 'grid-stagger', toast: 'toast-stagger'}];
+export const KEYS_STAGGER_FRAMES = clipTimes(S_STAGGER).frames;
+export const StaggerLayers: React.FC<P> = ({accent}) => (
+  <ClipE accent={accent} kicker={KICK3} title={['Stagger', 'layers']} sub="One click: every layer a few frames after the last."
+    marquee="STAGGER · تتابع الطبقات · " panel={PANEL} steps={S_STAGGER} stageH={(t) => timelineHeight(4, t)}
+    stage={({f, p, w, tall, A}) => <KeyTimeline A={A} w={w} tall={tall} t0={0} t1={1.6} fps={FPS_AE} rows={stagger.rows(p[0])} ghost={ghostAt(f, S_STAGGER[0].at)} />}
+    end={['A cascade,', 'frame-exact.']} endSub="Top → bottom · by selection · random order · on frames" />
+);
+
+const S_REVERSE: Step[] = [{at: 122, button: 'Reverse', caption: 'Reverse', hint: 'Times mirrored, values swapped — the motion plays backwards.', lit: 'grid-reverse', toast: 'toast-reverse'}];
+export const KEYS_REVERSE_FRAMES = clipTimes(S_REVERSE).frames;
+export const ReverseKeys: React.FC<P> = ({accent}) => (
+  <ClipE accent={accent} kicker={KICK3} title={['Reverse', 'keys']} sub="The same animation, played backwards — eases swapped too."
+    marquee="REVERSE · عكس الحركة · " panel={PANEL} steps={S_REVERSE} stageH={(t) => timelineHeight(3, t)}
+    stage={({f, p, w, tall, A}) => <KeyTimeline A={A} w={w} tall={tall} t0={0} t1={1.4} fps={FPS_AE} rows={reverse.rows(p[0])} ghost={ghostAt(f, S_REVERSE[0].at)} />}
+    end={['In becomes', 'out.']} endSub="Selected keys, or every key of the property · one Ctrl+Z" />
+);
+
+const pasteClip = (id: 'mirror' | 'clone', plan: typeof mirror, button: string, title: [string, string], sub: string, marquee: string, hint: string, end: [string, string], endSub: string) => {
+  const S: Step[] = [{at: 122, button, caption: button, hint, lit: `grid-${id}`, toast: `toast-${id}`}];
+  const C: React.FC<P> = ({accent}) => (
+    <ClipE accent={accent} kicker={KICK3} title={title} sub={sub} marquee={marquee} panel={PANEL} steps={S} stageH={(t) => timelineHeight(3, t)}
+      stage={({f, p, w, tall, A}) => <KeyTimeline A={A} w={w} tall={tall} t0={0} t1={3.0} fps={FPS_AE} rows={plan.rows(p[0])}
+        playhead={{t: plan.time, glow: Math.min(ramp(f, S[0].at + 10, S[0].at + 20), 1 - ramp(f, S[0].at + 30, S[0].at + 50))}} />}
+      end={end} endSub={endSub} />
+  );
+  return {C, frames: clipTimes(S).frames};
+};
+const M_ = pasteClip('mirror', mirror, 'Mirror', ['Mirror', 'keys'], 'The selected keys, pasted at the playhead — back to the start.', 'MIRROR · مرآة · ',
+  'At the playhead, in reverse order: the out move for free.', ['Animate in.', 'Get the out.'], 'Select the in keys · playhead · Mirror');
+export const MirrorKeys = M_.C; export const KEYS_MIRROR_FRAMES = M_.frames;
+const C_ = pasteClip('clone', clone, 'Clone keys', ['Clone', 'keys'], 'The selected keys, pasted at the playhead as they are.', 'CLONE · نسخ المفاتيح · ',
+  'The same keys again, starting at the playhead.', ['Once more,', 'on cue.'], 'Values, eases and spacing kept · one Ctrl+Z');
+export const CloneKeys = C_.C; export const KEYS_CLONE_FRAMES = C_.frames;

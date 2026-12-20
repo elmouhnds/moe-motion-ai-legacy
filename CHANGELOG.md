@@ -2,6 +2,13 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [Unreleased]
+- **Result lines read properly:** "Reversed 3 propert(ies)" / "3 key(s) pasted" are now "Reversed 3 properties" /
+  "3 keys pasted" — the executor passes every result through the same `toolcard.tidy` the tool cards already used.
+- Demo clips (`videos/demos`, not part of the extension): batch 2 (the panel recorded with its own previews — Ease,
+  Wiggle, Trim Paths, Delay, Entry, Titles, Typewriter, Text tools, Counter) and batch 3 (Stagger, Reverse, Mirror,
+  Clone keys).
+
 ## [1.20.0] — 2026-12-20 — Four key timing tools
 The owner chose all four (docs/features/KEY_TIMING.md):
 - **Keys to Playhead:** the selected keys move together so the first one sits on the playhead; their spacing stays.

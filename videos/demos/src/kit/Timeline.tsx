@@ -3,7 +3,7 @@ import {Glass} from './Glass';
 import {Accent, FONT, INK} from './theme';
 
 /** A key on a row: where it is now (t), where it came from (from: drawn as a ghost while it travels), selected or not. */
-export type TKey = {t: number; from?: number; sel?: boolean};
+export type TKey = {t: number; from?: number; sel?: boolean; label?: string; o?: number};
 /** One timeline row: a property's keys, or a layer's bar (start) with its keys. chip: a note at the row's end. */
 export type TRow = {layer: string; prop?: string; keys: TKey[]; bar?: {start: number; from?: number}; chip?: {text: string; o: number}; gaps?: number};
 
@@ -84,7 +84,9 @@ export const KeyTimeline: React.FC<{
                     {travel ? <div style={{position: 'absolute', left: Math.min(cx, fx), width: Math.abs(cx - fx), top: rowH / 2 - 1.5, height: 3, borderRadius: 2, opacity: ghost * 0.9,
                       background: cx > fx ? `linear-gradient(90deg, transparent, ${A.main})` : `linear-gradient(270deg, transparent, ${A.main})`}} /> : null}
                     {travel ? <Diamond cx={fx} ghost o={ghost * 0.7} /> : null}
-                    <Diamond cx={cx} sel={kk.sel} />
+                    <Diamond cx={cx} sel={kk.sel} o={kk.o} />
+                    {kk.label ? <div style={{position: 'absolute', left: cx, top: rowH / 2 + d * 0.95, translate: '-50% 0', fontSize: 14 * k, fontWeight: 700, color: kk.sel ? A.soft : INK.faint,
+                      opacity: kk.o ?? 1, fontVariantNumeric: 'tabular-nums'}}>{kk.label}</div> : null}
                   </React.Fragment>;
                 })}
                 {r.gaps && ks.length > 1 ? ks.slice(1).map((t, j) => (

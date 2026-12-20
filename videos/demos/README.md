@@ -24,6 +24,19 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 | Space Keys Evenly | `SpaceKeys-1x1`, `-9x16` | 8.7 s | 〃 | 〃 |
 | Offset Keys (click · Shift · Alt) | `OffsetKeys-1x1`, `-9x16` | 11.6 s | 〃 | 〃 |
 | Random Timing | `RandomTiming-1x1`, `-9x16` | 8.7 s | 〃 | 〃 |
+| Ease Curves (MOE Animate › Motion Control, keys selected) | `EaseCurves-1x1`, `-9x16` | 11.5 s | `capture/rec/ease.js` → `public/rec/ease.*` | Batch 2 (recorded panel, Style E) — `renders/<kebab-id>-*.mp4` |
+| Wiggle (Animate › Motion block) | `Wiggle-*` | 10 s | `capture/rec/wiggle.js` | 〃 |
+| Trim Paths (Animate › Motion block) | `TrimPaths-*` | 10.4 s | `capture/rec/trim.js` | 〃 |
+| Delay (Animate › Motion block) | `Delay-*` | 10.3 s | `capture/rec/delay.js` | 〃 |
+| Entry (Animate › Entry) | `Entry-*` | 11.3 s | `capture/rec/entry.js` | 〃 |
+| Titles (Animate › Text › Animate) | `Titles-*` | 10.5 s | `capture/rec/titles.js` | 〃 |
+| Typewriter (Animate › Text › Tools) | `Typewriter-*` | 10 s | `capture/rec/typewriter.js` | 〃 |
+| Text tools (Lens, Highlight, Rotator, Karaoke, Outline, Echo) | `TextTools-*` | 11.1 s | `capture/rec/texttools.js` | 〃 |
+| Counter (Animate › Text › Numbers) | `Counter-*` | 11.7 s | `capture/rec/counter.js` | 〃 |
+| Stagger Layers (key row) | `StaggerLayers-*` | 8.7 s | `capture/keys.js` → `public/panel/keys/` | Batch 3 (key row, Style E) — read back from the mock |
+| Reverse Keys (key row) | `ReverseKeys-*` | 8.7 s | 〃 | 〃 |
+| Mirror Keys (key row) | `MirrorKeys-*` | 8.7 s | 〃 | 〃 |
+| Clone Keys (key row) | `CloneKeys-*` | 8.7 s | 〃 | 〃 |
 
 ### Batch 1 — Key timing (what is real)
 
@@ -64,6 +77,31 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
   dot); the options orbit the real panel on a tilted ring and the clicked one swings to the front; the panel turns on
   a turntable; a bright dot circles the word; the mark spins into the lockup.
 
+### Batch 3 — Stagger · Reverse · Mirror · Clone (what is real)
+
+- Same template and panel shots as batch 1. These four are host ops (`keys.reverse`, `keys.mirror`,
+  `motion.stagger`), so the timeline does not recompute them: `capture/keys.js` clicks the real button and reads every
+  layer's start time and Transform keys (time, value, selection) back from the **mock** host; `src/clips/keys/plan.ts`
+  draws exactly that and refuses to build when the read-back does not hold the expected keys.
+- Reverse labels each key by its value (1 · 2 · 3) so the swap is visible even where a time does not move; Mirror /
+  Clone label the pasted copies by the key whose value they carry (3′ 2′ 1′ / 1′ 2′ 3′). Selection is drawn as read.
+ (what is real)
+
+- These tools have their own live preview in the panel (a stage that plays the tool's maths: Trim plays
+  `animatePlan.trim`, Delay plays `delay.simulate`, Titles plays `titles.frameAt`, the ease graph draws the keys' own
+  curve). So the clip plays a **recording of the real panel** on the preview's mock host: `capture/recorder.js` drives
+  the page with Playwright on a fake clock, one screenshot per frame at 30 fps, while the pointer moves and clicks the
+  real buttons (`capture/rec/<id>.js`, run with `node capture/record.js <id…>`); ffmpeg makes `public/rec/<id>.mp4`,
+  and `<id>.json` holds the pointer's path, the captions and the preview's rectangle.
+- `src/kit/RecE.tsx` plays it in Style E: scene 1 and 3 show the panel's own preview (cropped from the recording),
+  scene 2 the recorded panel with a camera that follows the pointer. The pointer and its click ring are **drawn** on
+  the recorded path (Playwright's pointer is invisible in a screenshot); every click is a real click on the panel.
+- Wiggle's stage is the panel's labelled stand-in of the feel (After Effects' noise is its own). Nothing here is an
+  After Effects render and the videos do not say otherwise.
+- The ease recording starts after one warm-up run (the panel's result strip moves the layout once). On Position the
+  drag on the curve cannot overshoot — the panel clamps the speed and says so, as the tool does.
+- Titles fit their frame: `src/kit/fit.ts` measures each line with the real font before the first frame.
+
 ## Rebuild
 
 ```bash
@@ -73,6 +111,7 @@ node tools/dev-server.js
 # 2. captures (Playwright with its Chromium)
 node capture/kashida.js
 node capture/keys.js
+node capture/record.js ease wiggle trim delay entry titles typewriter texttools counter
 # 3. render (in the cloud container, point Remotion at the pre-installed headless shell)
 export MOE_CHROME=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
 npx remotion render src/index.ts Kashida-1x1 out/kashida-1x1.mp4 --crf=16
@@ -83,7 +122,7 @@ npx remotion render src/index.ts Kashida-9x16 out/kashida-9x16.mp4 --crf=16
 
 ## Kit
 
-`src/kit/` — `ClipE` (Style E as a template: stage · real panel with cursor, modifier key and toast · end lines),
+`src/kit/` — `RecE` (Style E around a panel recording, follow camera), `fit.ts` (fit a title to the frame), `ClipE` (Style E as a template: stage · real panel with cursor, modifier key and toast · end lines),
 `Timeline` (the key-timeline schematic), `Slabs`, `Cursor`, `Stage` (near-black, one accent bloom, dot grid, live grain, vignette), `Glass` (frosted card, thin bright
 rim), `Mark` (logo), `theme.ts` (accents: MOE purple `#8B63FF`, blue, acid green — one per clip), `ease.ts`.
 

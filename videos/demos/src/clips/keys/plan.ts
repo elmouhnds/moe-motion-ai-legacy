@@ -102,3 +102,70 @@ export const random = (() => {
     }),
   };
 })();
+
+/* ---- Batch 3: Stagger · Reverse · Mirror · Clone — the clip shows what the tool wrote on the MOCK host (capture/keys.js
+ *      reads every layer's start time and Transform keys back after the real click), never a guess. ---- */
+type KeyShot = {t: number; v: number | number[]; s: boolean};
+type LayerShot = {id: number; name: string; startTime: number; keys?: Record<string, KeyShot[]>};
+const shots = layout.layers as unknown as Record<string, {before: LayerShot[]; after: LayerShot[]}>;
+const same = (a: KeyShot['v'], b: KeyShot['v']) => JSON.stringify(a) === JSON.stringify(b);
+const PROPS: [string, string][] = [['Title', 'Position'], ['Title', 'Scale'], ['Subtitle', 'Opacity']];
+const keysOf = (ls: LayerShot[], layer: string, prop: string) => (ls.find((l) => l.name === layer)?.keys || {})[prop] || [];
+
+/** Stagger: each selected layer starts N frames after the one above (default 2 f, top → bottom). */
+export const stagger = (() => {
+  const s = shots.stagger;
+  const pick = ['Title', 'Subtitle', 'Logo', 'Light Sweep'];
+  const own: Record<string, number[]> = {Title: [0, 0.6, 1.2], Subtitle: [0.2, 0.8], Logo: [], 'Light Sweep': []};
+  const moves = pick.map((name) => {
+    const a = s.before.find((l) => l.name === name)!, b = s.after.find((l) => l.name === name)!;
+    return {name, from: a.startTime, to: b.startTime, frames: Math.round((b.startTime - a.startTime) / FD)};
+  });
+  const step = moves[1].frames;
+  return {
+    step,
+    rows: (p: number): TRow[] => moves.map((m) => {
+      const st = mix(p, m.from, m.to);
+      return {layer: m.name, prop: own[m.name].length ? `${own[m.name].length} keys` : 'no keys', bar: {start: st, from: m.from},
+        keys: own[m.name].map((t) => ({t: st + t, from: m.from + t, sel: false})),
+        chip: {text: m.frames ? fmtF(m.frames) : 'first', o: Math.max(0, (p - 0.55) / 0.45)}};
+    }),
+  };
+})();
+
+/** Reverse: the keys play backwards — times mirrored inside their span, values swapped (labels follow the values). */
+export const reverse = (() => {
+  const s = shots.reverse;
+  const rows = PROPS.map(([layer, prop]) => {
+    const a = keysOf(s.before, layer, prop), b = keysOf(s.after, layer, prop);
+    if (a.length !== b.length || !a.length) throw new Error(`reverse ${layer}/${prop}: ${a.length} → ${b.length} keys`);
+    // where did each original key go? the key that now holds its value
+    const to = a.map((k) => b.find((x) => same(x.v, k.v))!.t);
+    return {layer, prop, a, to};
+  });
+  return {
+    rows: (p: number): TRow[] => rows.map((r) => ({layer: r.layer, prop: r.prop,
+      keys: r.a.map((k, i) => ({t: mix(p, k.t, r.to[i]), from: k.t, sel: r.prop === 'Position', label: String(i + 1)}))})),
+  };
+})();
+
+/** Mirror / Clone: the selected keys pasted at the playhead — mirrored (back to the start) or as they are. */
+const pasted = (id: 'mirror' | 'clone') => {
+  const s = shots[id];
+  const a = keysOf(s.before, 'Title', 'Position'), b = keysOf(s.after, 'Title', 'Position');
+  const added = b.filter((k) => !a.some((x) => Math.abs(x.t - k.t) < 1e-6));
+  if (added.length !== a.length) throw new Error(`${id}: ${added.length} keys pasted`);
+  const label = (k: KeyShot) => String(a.findIndex((x) => same(x.v, k.v)) + 1) + '′';
+  return {
+    time: (SCENE as Record<string, {time?: number}>)[id].time || 0, added: added.map((k) => k.t),
+    rows: (p: number): TRow[] => [
+      {layer: 'Title', prop: 'Position', keys: [
+        ...a.map((k, i) => ({t: k.t, sel: b.find((x) => Math.abs(x.t - k.t) < 1e-6)!.s, label: String(i + 1)})),
+        ...added.map((k, j) => ({t: k.t, sel: k.s, label: label(k), o: Math.max(0, Math.min(1, p * added.length - j * 0.6))})),
+      ]},
+      ...PROPS.slice(1).map(([layer, prop]) => ({layer, prop, keys: keysOf(s.before, layer, prop).map((k) => ({t: k.t, sel: false}))})),
+    ],
+  };
+};
+export const mirror = pasted('mirror');
+export const clone = pasted('clone');

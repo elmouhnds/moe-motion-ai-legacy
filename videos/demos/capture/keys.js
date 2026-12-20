@@ -12,7 +12,8 @@ const OUT = path.join(__dirname, '..', 'public', 'panel', 'keys');
 const BASE = process.env.MOE_PREVIEW || 'http://localhost:5173';
 const LABELS = ['Stagger', 'Random timing', 'Offset', 'To playhead', 'Space evenly', 'Reverse', 'Mirror', 'Clone keys', 'Retime', 'Same property', 'Copy motion', 'Paste motion'];
 // [file id, button, modifier]
-const RUNS = [['toPlayhead', 'To playhead', null, 'toPlayhead'], ['spaceEvenly', 'Space evenly', null, 'spaceEvenly'], ['offset', 'Offset', null, 'offset'], ['offsetShift', 'Offset', 'Shift', 'offset'], ['offsetAlt', 'Offset', 'Alt', 'offset'], ['random', 'Random timing', null, 'random']];
+const RUNS = [['toPlayhead', 'To playhead', null, 'toPlayhead'], ['spaceEvenly', 'Space evenly', null, 'spaceEvenly'], ['offset', 'Offset', null, 'offset'], ['offsetShift', 'Offset', 'Shift', 'offset'], ['offsetAlt', 'Offset', 'Alt', 'offset'], ['random', 'Random timing', null, 'random'],
+  ['stagger', 'Stagger', null, 'stagger'], ['reverse', 'Reverse', null, 'reverse'], ['mirror', 'Mirror', null, 'mirror'], ['clone', 'Clone keys', null, 'clone']];
 const SCENE = JSON.parse(fs.readFileSync(path.join(__dirname, 'keys-scene.json'), 'utf8'));
 
 /** Sets the demo scene on the mock comp (keys' times + selection, the playhead) — the panel then reads it as usual. */
@@ -30,10 +31,18 @@ function setScene(sc) {
   }
   for (const ref of sc.unselect || []) prop(ref)._keys.forEach((k) => { k.selected = false; });
   const out = [];
-  for (let i = 1; i <= c.numLayers; i++) out.push({ id: c.layer(i).id, name: c.layer(i).name, startTime: c.layer(i).startTime });
-  return out;
+  return null;
 }
-const readLayers = () => { const c = app.project.activeItem, out = []; for (let i = 1; i <= c.numLayers; i++) out.push({ id: c.layer(i).id, name: c.layer(i).name, startTime: c.layer(i).startTime }); return out; };
+/** Every layer's start time and its Transform keys (time, value, selected) — the mock's state, read back after a run. */
+const readLayers = () => {
+  const c = app.project.activeItem, out = [];
+  for (let i = 1; i <= c.numLayers; i++) {
+    const L = c.layer(i), T = L.property('ADBE Transform Group'), keys = {};
+    for (let j = 1; j <= T.numProperties; j++) { const q = T.property(j); if (q && q._keys && q._keys.length) keys[q.name] = q._keys.map((k) => ({ t: k.t, v: k.value, s: !!k.selected })); }
+    out.push({ id: L.id, name: L.name, startTime: L.startTime, keys });
+  }
+  return out;
+};
 
 async function open(b) {
   const p = await b.newPage({ viewport: { width: 420, height: 1400 }, deviceScaleFactor: 3 });
@@ -67,7 +76,8 @@ async function open(b) {
   for (const [id, label, mod, scene] of RUNS) {
     await p.close();
     ({ p, v } = await open(b));
-    const before = await p.evaluate(setScene, SCENE[scene]);
+    await p.evaluate(setScene, SCENE[scene]);
+    const before = await p.evaluate(readLayers);
     await p.locator('button[title^="Refresh"], button[aria-label^="Refresh"]').first().click().catch(() => {});
     await p.clock.runFor(600);
     // the button lit as the panel lights it under a resting pointer (its own :hover style), shot before the run

@@ -13,6 +13,7 @@ const { validateArgs } = require('./schema');
 const contextReq = require('./context');
 const { decide } = require('./permissions');
 const LOCK = require('./lockpolicy');
+const { tidy } = require('./toolcard'); // "3 propert(ies)" → "3 properties" in every result line, as on the tool cards
 
 const MAX_CHECKPOINTS = 50;
 
@@ -170,7 +171,7 @@ function createExecutor({ registry, host, store, logger, getSettings, services }
         const data = tool.checkpoint({ result, ctx, args: c.args });
         if (data) checkpointId = saveCheckpoint(tool, data, prepared.preview.summary);
       }
-      const summary = tool.summarize ? tool.summarize(result, verification) : prepared.preview.summary;
+      const summary = tidy(tool.summarize ? tool.summarize(result, verification) : prepared.preview.summary);
       const status = verification.ok ? 'success' : (verification.checks.some((x) => x.ok) ? 'partial' : 'failed');
       record({
         t: new Date().toISOString(), toolId, toolName: tool.name, origin, batchId, status, summary,
