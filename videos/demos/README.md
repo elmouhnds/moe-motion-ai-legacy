@@ -39,7 +39,7 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 | Clone Keys (key row) | `CloneKeys-*` | 8.7 s | 〃 | 〃 |
 | Retime (key row) | `RetimeKeys-*` | 8.7 s | `capture/keys.js` → `public/panel/keys/` | Batch 4 (finishes MOE Animate, Style E) — read back from the mock |
 | Copy / Paste Motion (key row) | `CopyPasteMotion-*` | 10.5 s | 〃 | 〃 |
-| Loop (Animate › Motion, Add) | `LoopKeys-*` | 11 s | `capture/loop.js` → `public/panel/loop/` | 〃 |
+| Loop (Animate › Motion, Add) | `LoopKeys-*` | 12.5 s | `capture/loop.js` → `public/panel/loop/` | 〃 |
 | Anchor (Motion Control rail, click · Alt) | `AnchorPoint-*` | 10.9 s | `capture/layer.js` → `public/panel/layer/` | 〃 |
 | Align · Space evenly (Motion Control rail) | `AlignLayers-*` | 10.9 s | 〃 | 〃 |
 | Parent to Null (Motion Control rail) | `SmartNull-*` | 8.7 s | 〃 | 〃 |
