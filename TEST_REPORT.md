@@ -1,5 +1,17 @@
 # Test Report
 
+## 1.19.0 (2026-12-20) — Kashida: where it stretches
+
+- Mock: `tests/texttools.test.js` has 2 new tests (10 in total) and a longer mock test.
+  - The pure plan: Right / Middle / Left / Every join × Every / First / Last word on known words, the first word
+    that can stretch, and an unknown value falling back to the default.
+  - Expression = reference: the Source Text expression for each of the 12 combinations is run on 4 texts × 3
+    amounts and compared with `kashida.stretch`; each expression is ASCII.
+  - The tool: the new params and defaults; the card names the place; on the mock the expression carries the chosen
+    place and words.
+- After Effects: not run yet. The expression only adds string arguments and array `slice`, which After Effects'
+  JavaScript expression engine has; this still has to be confirmed in After Effects.
+
 ## 1.18.0 (2026-12-16) — Release Null + Follow Position
 
 - Mock: `tests/smartnull.test.js` has 5 new tests (11 in total).

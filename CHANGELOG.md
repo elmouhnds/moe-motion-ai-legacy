@@ -2,6 +2,16 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.19.0] — 2026-12-20 — Kashida: choose where it stretches
+The owner asked to choose where the kashida goes: the right or the left of the word, or of the text
+(docs/features/TEXT_TOOLS.md).
+- **Where in the word:** **Right** (the first join, where an Arabic word starts), **Middle**, **Left** (the last
+  join, the old *One per word* and still the default), or **Every join**.
+- **Which words:** **Every word** (default), **First word** (the rightmost), or **Last word** (the leftmost). A
+  word with no join is skipped, so *First word* is the first one that can stretch.
+- The Text page's Kashida preview and the card before Apply show the chosen place. Old tiles and presets keep the
+  left / every-word stretch.
+
 ## [1.18.0] — 2026-12-16 — Release Null and Follow Position
 The Null in the Motion Control is now a row of three: **Null · Release · Follow** (docs/features/SMART_NULL.md).
 - **Release Null:** select a null; its children go back to the parent above it without moving.

@@ -27,8 +27,17 @@ hero, and the page's sticky bar applies it. Every tool is ONE plan (one Ctrl+Z) 
 ## Kashida Stretch — `text.kashida`
 
 - Tatweel (U+0640 ـ) grows in the joins of Arabic words.
-  - **One per word** (default): before the last letter that can take it, like a calligrapher.
-  - **Every join**: everywhere a kashida can go.
+- **Where in the word** (`place`, v1.19 — the owner):
+  - **Right** (`start`): the first join, where an Arabic word starts.
+  - **Middle** (`middle`): the middle join (of two, the right one).
+  - **Left** (`word`, default): the last join, before the last letter that can take it, like a calligrapher. This
+    was *One per word* in v1.15, so old tiles keep it.
+  - **Every join** (`all`): everywhere a kashida can go.
+- **Which words** (`words`, v1.19): **Every word** (`all`, default), **First word** (`first`, the rightmost) or
+  **Last word** (`last`, the leftmost). Words with no join are skipped, so First / Last is the first / last word
+  that can stretch.
+- The values are strings stored in presets and in the expression: add new ones, never rename `word` or `all`. An
+  unknown value falls back to the default.
 - Motion: **Stretch** and stay; **Stretch & back**; or **Breathe** (a loop, `loopOut("cycle")` on the slider).
 - Where a kashida may go (`features/text/kashida.js`):
   - only after a letter that joins forward (never after ا د ذ ر ز و ة ء);

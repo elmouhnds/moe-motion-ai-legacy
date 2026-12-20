@@ -64,6 +64,37 @@ test('Kashida: joins after forward-joining letters only, never inside lam-alef o
   assert.equal((a.match(/ـ/g) || []).length, 4);
 });
 
+test('Kashida v1.19: where in the word (right / middle / left / every join) and which words (every / first / last); the expression IS the reference for each', () => {
+  const s = 'محمد رسول الله';
+  assert.equal(KA.stretch(s, 2, 'start'), 'مــحمد رســول الــله', 'right = the first join of each word');
+  assert.equal(KA.stretch(s, 2, 'middle'), 'محــمد رســول الــله', 'the middle join');
+  assert.equal(KA.stretch(s, 2, 'word'), 'محمــد رســول اللــه', 'left = the last join (the v1.15 default, unchanged)');
+  assert.equal(KA.stretch(s, 2, 'start', 'first'), 'مــحمد رسول الله', 'only the first (rightmost) word');
+  assert.equal(KA.stretch(s, 2, 'word', 'last'), 'محمد رسول اللــه', 'only the last (leftmost) word');
+  assert.equal(KA.stretch(s, 1, 'all', 'last'), 'محمد رسول الـلـه', 'every join of the last word');
+  assert.equal(KA.stretch('دار محمد', 1, 'start', 'first'), 'دار مـحمد', 'the first word that CAN stretch (دار has no join)');
+  assert.equal(KA.stretch(s, 2, 'nonsense', 'nonsense'), KA.stretch(s, 2, 'word', 'all'), 'an unknown value falls back to the default');
+  assert.deepEqual(KA.PLACES.map((p) => p.value), ['start', 'middle', 'word', 'all']);
+  assert.deepEqual(KA.WORDS.map((w) => w.value), ['all', 'first', 'last']);
+  for (const p of KA.PLACES) for (const w of KA.WORDS) {
+    const expr = KA.expression({ place: p.value, words: w.value });
+    const run = (t, v) => new Function('text', 'effect', expr.replace(/\n(moeKashida\(text[^\n]*)$/, '\nreturn $1'))({ sourceText: { toString: () => t } }, () => () => ({ value: v })); // eslint-disable-line no-new-func
+    for (const t of ['محمد رسول الله', 'بِسْمِ اللَّهِ الرَّحْمَنِ', 'Hello عالم', 'السلام عليكم']) for (const v of [0, 0.5, 2.5]) assert.equal(run(t, v), KA.stretch(t, v, p.value, w.value), `${p.value}/${w.value} ${t} ${v}`);
+    assert.ok(/^[\x00-\x7f]*$/.test(expr), 'the expression is ASCII');
+  }
+});
+
+test('Kashida tool: the new choices are params with their defaults (old tiles keep the left / every-word stretch)', () => {
+  assert.equal(TT.kashida.params.place.default, 'word');
+  assert.equal(TT.kashida.params.words.default, 'all');
+  assert.deepEqual(TT.kashida.params.words.options.map((o) => o.value), ['all', 'first', 'last']);
+  const ctx = { comp: { id: 1, time: 0 }, layers: [{ id: 1, name: 'T', type: 'text', text: 'محمد رسول الله' }] };
+  const p = TT.kashida.prepare({ amount: 2, place: 'start', words: 'first', style: 'pulse', duration: 1 }, ctx);
+  assert.ok(p.ok);
+  assert.match(p.preview.summary, /right of the word · first word/);
+  assert.equal(p.preview.items[0], 'T: مــحمد رسول الله');
+});
+
 test('Kashida on the mock: MOE Kashida slider keyed (stretch & back), the Source Text expression; Latin text is refused; Restore', async () => {
   const { services, comp: c } = await createTestServices(comp('محمد رسول الله'));
   const L = c._layers.find((l) => l.name === 'Title');
@@ -75,6 +106,10 @@ test('Kashida on the mock: MOE Kashida slider keyed (stretch & back), the Source
   assert.match(L.property('ADBE Text Properties').property('ADBE Text Document').expression, /^\/\/ MOE Kashida/);
   assert.ok((await services.executor.restore(r.checkpointId)).ok);
   assert.equal(L.property('ADBE Effect Parade').numProperties, 0);
+  const { services: s3, comp: c3 } = await createTestServices(comp('محمد رسول الله'));
+  const r3 = await s3.executor.run('text.kashida', defs(TT.kashida, { place: 'start', words: 'last' }));
+  assert.equal(r3.status, 'success', JSON.stringify(r3.verification || r3.errors));
+  assert.match(c3._layers.find((l) => l.name === 'Title').property('ADBE Text Properties').property('ADBE Text Document').expression, /"start", "last"\);$/);
   const { services: s2 } = await createTestServices(comp('Hello world'));
   const r2 = await s2.executor.run('text.kashida', defs(TT.kashida));
   assert.notEqual(r2.status, 'success');

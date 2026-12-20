@@ -115,8 +115,8 @@ const DRAW = {
     const keys = KA.keys(a), d = Math.max(0.1, a.duration || 1);
     const loop = d + (a.style === 'stretch' ? 0.8 : 0.3);
     const n = t === null ? (a.style === 'stretch' ? a.amount : a.amount * 0.6) : PLAN.valueAt(keys, Math.min(d, t % loop));
-    const out = KA.stretch(s, n, a.place);
-    const full = KA.stretch(s, a.amount, a.place);
+    const out = KA.stretch(s, n, a.place, a.words);
+    const full = KA.stretch(s, a.amount, a.place, a.words);
     c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle';
     fitFont(c, css, full, Wd * 0.88, Hd * 0.32);
     c.fillStyle = css('--text', '#eee');
@@ -334,6 +334,7 @@ function rgbOf(col) {
 function mix(a, b, t) { const A = rgbOf(a), B = rgbOf(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; }
 
 /* ---------------- the options under the hero ---------------- */
+const hintOf = (list) => (v, name) => (list.find((x) => x.value === v) || {}).hint || name;
 function tune(app, s, it) {
   const id = it.textTool, a = it.tile.args;
   const put = (patch) => set(app, id, patch);
@@ -345,7 +346,7 @@ function tune(app, s, it) {
   if (id === 'text.splitLayers') {
     kids = [strip('by', P.by.options, a.by, 'Into'), h('div', { class: 'tt-row' }, X.toggle('ttl-select', 'Select the pieces', a.select, () => put({ select: !a.select }), 'The pieces are selected after the split — ready for a stagger or a text animation'))];
   } else if (id === 'text.kashida') {
-    kids = [strip('place', KA.PLACES, a.place, 'Where'), strip('style', KA.STYLES, a.style, 'Motion'),
+    kids = [strip('place', KA.PLACES, a.place, 'Where in the word', { titleOf: hintOf(KA.PLACES) }), strip('words', KA.WORDS, a.words || 'all', 'Which words', { titleOf: hintOf(KA.WORDS) }), strip('style', KA.STYLES, a.style, 'Motion'),
       h('div', { class: 'en-deck', 'data-key': 'ttl-kd', style: { '--n': '2' } },
         dial('amount', { label: 'Stretch', unit: '', value: a.amount, min: 0.5, max: 20, step: 0.5, reset: 4, title: 'Tatweels per join at the full stretch\nDrag up / down · double-click: 4', commit: (v) => put({ amount: v }) }),
         dial('duration', { label: 'Duration', unit: 's', value: a.duration, min: 0.1, max: 20, step: 0.05, reset: 1.2, title: 'Drag up / down · double-click: 1.2 s', commit: (v) => put({ duration: v }) }))];

@@ -8,6 +8,9 @@
  * ا د ذ ر ز و ة ء (they do not join forward), never between ل and an alef (the lam-alef ligature would break), and
  * after the harakat that sit on the letter, never between a letter and its marks.
  *
+ * v1.19 where in the word (the owner): Right (the first join — the start of an Arabic word), Middle, Left (the last
+ * join, the v1.15 'One per word'), or Every join; and which words: every word, or only the first / last one.
+ *
  * The count lives on ONE slider, `MOE Kashida` (tatweels per join; a fraction spreads over the joins in order, so the
  * stretch grows one join at a time). The Source Text expression is `SRC` — the same code the panel previews with
  * (tests run both). The text is changed by an expression, not by animators, so the letters stay joined.
@@ -31,25 +34,31 @@ function moeKashMark(c) {
   var k = c.charCodeAt(0);
   return (k >= 0x064B && k <= 0x065F) || k === 0x0670;
 }
-function moeKashJoints(s, place) {
-  var out = [], i, j, a, b, last = -1;
+function moeKashJoints(s, place, words) {
+  var groups = [], cur = [], out = [], i, j, a, b, g, n;
   for (i = 0; i < s.length; i++) {
     a = s.charAt(i);
     if (moeKashMark(a)) { continue; }
-    if (!moeKashLetter(a) && a !== "\\u0640") { if (place === "word" && last >= 0) { out.push(last); } last = -1; continue; }
+    if (!moeKashLetter(a) && a !== "\\u0640") { if (cur.length) { groups.push(cur); } cur = []; continue; }
     j = i + 1;
     while (j < s.length && moeKashMark(s.charAt(j))) { j++; }
     if (j >= s.length) { break; }
     b = s.charAt(j);
-    if (moeKashJoinsNext(a) && moeKashLetter(b) && !(a === "\\u0644" && "\\u0627\\u0623\\u0625\\u0622".indexOf(b) >= 0)) {
-      if (place === "word") { last = j; } else { out.push(j); }
-    }
+    if (moeKashJoinsNext(a) && moeKashLetter(b) && !(a === "\\u0644" && "\\u0627\\u0623\\u0625\\u0622".indexOf(b) >= 0)) { cur.push(j); }
   }
-  if (place === "word" && last >= 0) { out.push(last); }
+  if (cur.length) { groups.push(cur); }
+  if (words === "first") { groups = groups.slice(0, 1); } else if (words === "last") { groups = groups.slice(groups.length - 1); }
+  for (g = 0; g < groups.length; g++) {
+    n = groups[g].length;
+    if (place === "all") { for (j = 0; j < n; j++) { out.push(groups[g][j]); } }
+    else if (place === "start") { out.push(groups[g][0]); }
+    else if (place === "middle") { out.push(groups[g][Math.floor((n - 1) / 2)]); }
+    else { out.push(groups[g][n - 1]); }
+  }
   return out;
 }
-function moeKashida(s, n, place) {
-  var at = moeKashJoints(s, place), out = "", i, p = 0, each, extra, k, m, t;
+function moeKashida(s, n, place, words) {
+  var at = moeKashJoints(s, place, words), out = "", i, p = 0, each, extra, k, m, t;
   if (!at.length || !(n > 0)) { return s; }
   n = Math.min(n, 40);
   each = Math.floor(n);
@@ -68,14 +77,31 @@ function moeKashida(s, n, place) {
 // eslint-disable-next-line no-new-func
 const REF = new Function(`${SRC}\nreturn { moeKashida: moeKashida, moeKashJoints: moeKashJoints };`)();
 
-const PLACES = [{ value: 'word', label: 'One per word' }, { value: 'all', label: 'Every join' }];
+/* Where in each word (Arabic reads right to left: the start of a word is its right side). The values are stored in
+ * presets and expressions — 'word' (the end, the v1.15 default) and 'all' keep their meaning; new ones are added. */
+const PLACES = [
+  { value: 'start', label: 'Right', hint: 'At the start of each word — its first join, on the right' },
+  { value: 'middle', label: 'Middle', hint: 'At the middle join of each word' },
+  { value: 'word', label: 'Left', hint: 'At the end of each word — its last join, on the left, like a calligrapher' },
+  { value: 'all', label: 'Every join', hint: 'In every join of each word' }
+];
+/* Which words of the text: all of them, or only the first (rightmost) or the last (leftmost) word that can stretch. */
+const WORDS = [
+  { value: 'all', label: 'Every word', hint: 'Every word that can take a kashida' },
+  { value: 'first', label: 'First word', hint: 'Only the first word — the rightmost in Arabic' },
+  { value: 'last', label: 'Last word', hint: 'Only the last word — the leftmost in Arabic' }
+];
+const PLACE_IDS = PLACES.map((p) => p.value);
+const WORD_IDS = WORDS.map((w) => w.value);
+const placeOf = (p) => (PLACE_IDS.includes(p) ? p : 'word');
+const wordsOf = (w) => (WORD_IDS.includes(w) ? w : 'all');
 const STYLES = [{ value: 'stretch', label: 'Stretch' }, { value: 'pulse', label: 'Stretch & back' }, { value: 'breathe', label: 'Breathe (loop)' }];
 const hasArabic = (s) => /[؀-ۿ]/.test(String(s || ''));
 
 /** The text with n tatweels per join (the reference — the expression is the same code). */
-function stretch(text, n, place = 'word') { return REF.moeKashida(String(text), Number(n) || 0, place); }
+function stretch(text, n, place = 'word', words = 'all') { return REF.moeKashida(String(text), Number(n) || 0, placeOf(place), wordsOf(words)); }
 /** Where the kashidas go: the index each one is inserted before. */
-function joints(text, place = 'word') { return REF.moeKashJoints(String(text), place); }
+function joints(text, place = 'word', words = 'all') { return REF.moeKashJoints(String(text), placeOf(place), wordsOf(words)); }
 
 /** The MOE Kashida slider's keys (relative to the start): stretch to `amount` and stay, or go back, or loop. */
 function keys(args) {
@@ -91,8 +117,7 @@ const sliderExpression = (args) => (args.style === 'breathe' ? '// MOE Kashida\n
 
 /** The Source Text expression (ASCII only, tagged). */
 function expression(args) {
-  const place = args.place === 'all' ? 'all' : 'word';
-  return ['// MOE Kashida', SRC, `moeKashida(text.sourceText.toString(), effect("MOE Kashida")(1).value, "${place}");`].join('\n');
+  return ['// MOE Kashida', SRC, `moeKashida(text.sourceText.toString(), effect("MOE Kashida")(1).value, "${placeOf(args.place)}", "${wordsOf(args.words)}");`].join('\n');
 }
 
-module.exports = { TATWEEL, SRC, PLACES, STYLES, hasArabic, stretch, joints, keys, expression, sliderExpression };
+module.exports = { TATWEEL, SRC, PLACES, WORDS, STYLES, hasArabic, stretch, joints, keys, expression, sliderExpression };

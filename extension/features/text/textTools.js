@@ -85,21 +85,27 @@ const splitLayers = {
 };
 
 /* ---------------- Kashida ---------------- */
+const placeName = (a) => {
+  const p = (KA.PLACES.find((x) => x.value === a.place) || KA.PLACES[2]).label.toLowerCase();
+  const w = (KA.WORDS.find((x) => x.value === a.words) || KA.WORDS[0]).label.toLowerCase();
+  return `${p === 'every join' ? 'every join' : `${p} of the word`} · ${w}`;
+};
 const kashida = {
-  id: 'text.kashida', version: '1.0.0', category: 'text', group: 'Text', name: 'Kashida Stretch',
-  description: 'The Arabic stretch: tatweel (ـ) grows in the joins of the words — one per word like a calligrapher, or in every join — and settles, goes back, or breathes in a loop. Letters stay joined: the text is stretched, not cut. The amount lives on one MOE Kashida slider you can re-key.',
+  id: 'text.kashida', version: '1.1.0', category: 'text', group: 'Text', name: 'Kashida Stretch',
+  description: 'The Arabic stretch: tatweel (ـ) grows in the joins of the words — at the right (start), the middle or the left (end) of each word, or in every join; in every word, or only the first or the last one — and settles, goes back, or breathes in a loop. Letters stay joined: the text is stretched, not cut. The amount lives on one MOE Kashida slider you can re-key.',
   keywords: ['kashida', 'tatweel', 'stretch', 'elongate', 'arabic', 'extend', 'كشيدة', 'تطويل', 'مد', 'تمديد', 'استطالة', 'عربي'],
   icon: 'kashida',
   params: {
     amount: { type: 'number', label: 'Stretch', min: 0.5, max: 20, step: 0.5, default: 4, description: 'Tatweels per join at the full stretch' },
-    place: { type: 'enum', label: 'Where', default: 'word', options: KA.PLACES },
+    place: { type: 'enum', label: 'Where in the word', default: 'word', options: KA.PLACES, description: 'Right = the start of an Arabic word, Left = its end' },
+    words: { type: 'enum', label: 'Which words', default: 'all', options: KA.WORDS, description: 'First = the rightmost word, Last = the leftmost' },
     style: { type: 'enum', label: 'Motion', default: 'pulse', options: KA.STYLES },
     duration: { type: 'number', label: 'Duration', min: 0.1, max: 20, step: 0.05, default: 1.2, unit: 's' }
   },
   requires: { comp: true, minLayers: 1 },
   permissions: ['modify.effects', 'modify.expressions', 'modify.keyframes'],
   recovery: 'undo+checkpoint',
-  ai: { callable: true, hint: 'Arabic kashida (tatweel) stretch on Arabic text layers: amount, place word/all, style stretch/pulse/breathe.' },
+  ai: { callable: true, hint: 'Arabic kashida (tatweel) stretch on Arabic text layers: amount, place start (right) / middle / word (left, end) / all, words all/first/last, style stretch/pulse/breathe.' },
   uses: { hostOps: ['effects.ensure', 'keys.write', 'expressions.set'], network: false },
   compatibility: { minAE: '25.0' },
   ui: { primaryLabel: 'Stretch' },
@@ -108,10 +114,10 @@ const kashida = {
     if (!t.usable.length) return noText(t);
     const ar = t.usable.filter((l) => KA.hasArabic(textOf(l)));
     if (!ar.length) return { ok: false, error: 'Kashida is for Arabic text — select an Arabic text layer' };
-    const none = ar.filter((l) => !KA.joints(textOf(l), args.place).length);
-    const use = ar.filter((l) => KA.joints(textOf(l), args.place).length);
+    const none = ar.filter((l) => !KA.joints(textOf(l), args.place, args.words).length);
+    const use = ar.filter((l) => KA.joints(textOf(l), args.place, args.words).length);
     if (!use.length) return { ok: false, error: `${none[0].name} has no join a kashida can go into` };
-    return { ok: true, layers: use, start: ctx.comp.time, preview: { summary: `Kashida ×${args.amount} on ${use.length} Arabic text layer(s) · ${args.style}`, items: [...use.map((l) => `${l.name}: ${KA.stretch(textOf(l), Math.min(args.amount, 3), args.place)}`), ...t.usable.filter((l) => !KA.hasArabic(textOf(l))).map((l) => `Skipped: ${l.name} (not Arabic)`), ...none.map((l) => `Skipped: ${l.name} (no join for a kashida)`), 'Source Text: an expression (a text with several styles shows the first one)'] } };
+    return { ok: true, layers: use, start: ctx.comp.time, preview: { summary: `Kashida ×${args.amount} on ${use.length} Arabic text layer(s) · ${placeName(args)} · ${args.style}`, items: [...use.map((l) => `${l.name}: ${KA.stretch(textOf(l), Math.min(args.amount, 3), args.place, args.words)}`), ...t.usable.filter((l) => !KA.hasArabic(textOf(l))).map((l) => `Skipped: ${l.name} (not Arabic)`), ...none.map((l) => `Skipped: ${l.name} (no join for a kashida)`), 'Source Text: an expression (a text with several styles shows the first one)'] } };
   },
   explain(args, ctx, p) { return p && p.ok ? { writes: ['MOE Kashida (slider, keyed)', 'Source Text expression // MOE Kashida'] } : {}; },
   async execute({ args, ctx, prepared, host }) {
