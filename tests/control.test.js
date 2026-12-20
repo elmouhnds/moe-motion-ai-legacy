@@ -451,10 +451,11 @@ test('v0.81 layout plan: Bento stages start folded and remember; with keys the M
   assert.equal(AE.placeToggle(mk('glass'), 'keys'), null); assert.equal(AE.placeToggle(mk('bento'), 'layer'), null);
   // Control's key jobs are registered Quick actions already in Timing › Keyframes & Loops (one tool, two styles)
   const ctl = src('layoutControl.js');
-  const refs = [...ctl.match(/const KEY_REFS = \[(.*?)\];\n/)[1].matchAll(/'(quick:[a-zA-Z_]+)'/g)].map((m) => m[1]);
+  const refs = [...ctl.match(/const KEY_REFS = \[([\s\S]*?)\n\];\n/)[1].matchAll(/\['(quick:[a-zA-Z_]+)'/g)].map((m) => m[1]);
   const A = require('../extension/app/ui/actions');
   const assist = AE.TABS.find((t) => t.id === 'ae-keys').groups.find((g) => g.id === 'assist');
-  assert.equal(refs.length, 6);
+  assert.equal(refs.length, 8, 'v1.19.2: + Clone keys and Same property');
+  assert.deepEqual(refs.slice(-2), ['quick:k_copyMotion', 'quick:k_pasteMotion']);
   refs.forEach((r) => { assert.ok(A.resolve(r), r); assert.ok(assist.refs.includes(r), `${r} is in Keyframes & Loops`); });
   // one word for one place across the styles
   const P = require('../extension/app/ui/layoutControlPages');

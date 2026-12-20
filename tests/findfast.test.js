@@ -137,7 +137,13 @@ test('no two different tools share a name (words compared, centre = center, colo
   assert.equal(BAR.migrate('centerAnchor'), 'anchorC');
   assert.ok(!BAR.ACTIONS.some((a) => a.id === 'centerAnchor'));
   assert.equal(W.EVERYDAY[2], 'anchorC', 'Alt+3 keeps the job');
-  assert.equal(A.resolve('quick:clone').label.startsWith('Copy'), true);
+  assert.equal(A.resolve('quick:clone').label, 'Clone Keys', 'v1.19.2: Clone (the owner\'s word), so it is not read as Copy Motion or Copy ease');
+  // v1.19.2: Copy / Paste motion and Copy / Paste ease are different tools and no longer share an icon
+  const ic = (ref) => A.resolve(ref).icon;
+  assert.notEqual(ic('quick:k_copyMotion'), 'easeCopy'); assert.notEqual(ic('quick:k_pasteMotion'), 'easePaste');
+  assert.notEqual(ic('quick:k_copyMotion'), ic('quick:k_pasteMotion'));
+  const UI = require('../extension/app/ui/icons-ui');
+  ['motionCopy', 'motionPaste', 'keyClone'].forEach((n) => assert.ok(JSON.stringify(UI).includes(n), `${n} is drawn`));
   assert.equal(A.resolve('quick:selectSame').label, 'Same Property');
   assert.ok(!/Look/.test(S.byId('layout').tiles.find((t) => t.id === 'efLook').label));
 });

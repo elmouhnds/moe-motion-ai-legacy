@@ -61,13 +61,26 @@ function restoreTune(app) {
   for (const k of Object.keys(DEFAULTS)) cc[k] = Object.assign({}, DEFAULTS[k], saved[k] || {}, { on: false });
   app.state.set({ cc });
 }
-const KEY_REFS = [['quick:k_stagger', 'Stagger'], ['quick:reverse', 'Reverse'], ['quick:mirror', 'Mirror'], ['quick:k_retime', 'Retime'], ['quick:k_copyMotion', 'Copy motion'], ['quick:k_pasteMotion', 'Paste motion']];
+/* v1.19.2 (the owner: "Copy / Paste motion — is that the Copy ease we already have?"): no — ease copies only the
+   curve of the selected keys (under the graph); motion copies a layer's whole animation to other layers. Each now has
+   its own icon and says what it copies. Clone keys (the selected keys again at the playhead) and Same property (select
+   it on the other layers) join the row: both existed in the other styles but not here. */
+const KEY_REFS = [
+  ['quick:k_stagger', 'Stagger', 'Offsets the selected layers in time, one after the other'],
+  ['quick:reverse', 'Reverse', 'Plays the selected keys backwards'],
+  ['quick:mirror', 'Mirror', 'Adds the selected keys again, backwards, from the playhead — there and back'],
+  ['quick:clone', 'Clone keys', 'Adds the selected keys again, as they are, from the playhead'],
+  ['quick:k_retime', 'Retime', 'Makes the selected keys faster or slower; the ease is kept'],
+  ['quick:selectSame', 'Same property', 'Selects the same property on the other selected layers'],
+  ['quick:k_copyMotion', 'Copy motion', "Copies a layer's WHOLE animation: keys, values, ease, paths and expressions (Copy ease, under the graph, copies only the curve)"],
+  ['quick:k_pasteMotion', 'Paste motion', 'Pastes the copied animation on the selected layers at the playhead; Position keeps each layer in its place']
+];
 /** One-click key jobs for the selected keys (registered Quick actions; readiness from the tool itself). */
 function keyRow(app) {
-  return h('div', { class: 'cc-sq cc-keys', 'data-key': 'cc-keys', role: 'group', 'aria-label': 'Key jobs' }, KEY_REFS.map(([ref, label]) => {
+  return h('div', { class: 'cc-sq cc-keys', 'data-key': 'cc-keys', role: 'group', 'aria-label': 'Key jobs' }, KEY_REFS.map(([ref, label, what]) => {
     const a = A.resolve(ref); if (!a) return null;
     const rd = a.ready(app);
-    return h('button', { class: `cc-key ${rd.ok ? '' : 'off'}`, 'data-key': `cc-key-${ref}`, 'aria-label': a.label, title: `${a.label}${rd.ok ? '' : ` — ${rd.hint}`}${a.hint ? `\n${a.hint}` : ''}\nRuns now (one Ctrl+Z) — it is not added to the Mix`,
+    return h('button', { class: `cc-key ${rd.ok ? '' : 'off'}`, 'data-key': `cc-key-${ref}`, 'aria-label': a.label, title: `${a.label}${rd.ok ? '' : ` — ${rd.hint}`}${what ? `\n${what}` : ''}${a.hint ? `\n${a.hint}` : ''}\nRuns now (one Ctrl+Z) — it is not added to the Mix`,
       onclick: (e) => { if (!rd.ok) app.toast(`${a.label}: ${rd.hint}`, 4500, 'warn'); else a.run(app, e); } }, icon(a.icon || 'bolt', ''), h('span', {}, label));
   }));
 }

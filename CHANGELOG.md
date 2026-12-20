@@ -2,6 +2,18 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.19.2] — 2026-12-20 — Key jobs: no look-alikes, Clone keys back
+The owner asked whether Copy / Paste motion is the Copy ease of the Motion Control. It is not:
+- **Copy ease / Paste ease** (under the graph) copy only the curve of the selected keys.
+- **Copy motion / Paste motion** (the key row) copy a layer's whole animation — keys, values, ease, paths and
+  expressions — onto other layers.
+
+They shared an icon, so they read as one tool twice. Now:
+- Copy motion and Paste motion have their own icons (film, stamp), and each key button's tooltip says what it copies.
+- **Clone keys** (the selected keys again, as they are, from the playhead) and **Same property** (select it on the
+  other layers) join Control's key row. Both were already in the other styles. The row now has eight buttons.
+- "Copy Keys at Playhead" is named **Clone Keys** again, so no other button starts with "Copy".
+
 ## [1.19.1] — 2026-12-20 — The selection updates when you come back to the panel
 - **Fixed** (the owner's report): after selecting more layers in After Effects, the page still acted on one layer — no
   Order / Reverse / Random for many — until you opened another tab and came back. The same happened on every page.

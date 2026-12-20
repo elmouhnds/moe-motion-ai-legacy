@@ -70,7 +70,7 @@ function parseClip(text) {
 const copyMotion = {
   id: 'motion.copyMotion', version: '1.0.0', category: 'motion', group: 'Timing', name: 'Copy Motion',
   description: 'Copy how a layer moves: the keys (with their ease and paths) and expressions of its Position, Scale, Rotation, Opacity and Anchor Point.',
-  keywords: ['copy motion', 'copy animation', 'copy keys', 'same move', 'transfer animation'], icon: 'copy',
+  keywords: ['copy motion', 'copy animation', 'copy keys', 'same move', 'transfer animation'], icon: 'motionCopy',
   params: {}, requires: { comp: true, minLayers: 1, maxLayers: 1 }, permissions: ['read'], recovery: 'none',
   ai: { callable: false }, uses: { hostOps: ['keys.snapshot'], network: false }, compatibility: { minAE: '25.0' }, ui: { primaryLabel: 'Copy Motion', lockedOk: true },
   prepare(args, ctx) {
@@ -95,7 +95,7 @@ const copyMotion = {
 const pasteMotion = {
   id: 'motion.pasteMotion', version: '1.0.0', category: 'motion', group: 'Timing', name: 'Paste Motion',
   description: 'Give the selected layers the copied motion, starting at the playhead. Position keeps each layer where it is — the move is pasted, not the place.',
-  keywords: ['paste motion', 'paste animation', 'apply same move', 'transfer animation'], icon: 'kPaste',
+  keywords: ['paste motion', 'paste animation', 'apply same move', 'transfer animation'], icon: 'motionPaste',
   params: {
     clip: { type: 'string', label: 'Copied motion', maxLength: CLIP_MAX, hidden: true, description: 'Filled from Copy Motion' },
     expressions: { type: 'boolean', label: 'Expressions too', default: true }

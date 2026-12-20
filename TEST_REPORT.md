@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.19.2 (2026-12-20) — Key jobs
+
+- Mock: `tests/control.test.js` checks the 8 key jobs; each is a registered action in Keyframes & Loops, so it is one
+  tool in two styles. `tests/findfast.test.js` checks that Clone Keys is named Clone, and that Copy / Paste motion
+  share no icon with Copy / Paste ease or with each other. 834 pass.
+- Audits: cut 0, size 0, repeat 0, arrange 0.
+- After Effects: nothing new to check in After Effects; the tools are unchanged, only their buttons.
+
 ## 1.19.1 (2026-12-20) — The selection after coming back to the panel
 
 - Mock + jsdom: `tests/comeback.test.js` (new) runs the real shell on the mock.

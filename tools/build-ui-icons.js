@@ -29,6 +29,8 @@ const MAP = {
   // v1.12 MOE Quick: After Effects' own commands
   // v1.18 Release Null · Follow Position
   unlink: 'unlink', followPos: 'footprints',
+  // v1.19.2 the key row: Copy / Paste motion had Copy / Paste ease's icons — they read as one tool twice
+  motionCopy: 'film', motionPaste: 'stamp', keyClone: 'diamond-plus',
   scissors: 'scissors', square: 'square', camera: 'camera', pause: 'pause', fitFrame: 'scaling', lineBars: 'rows-3', spline: 'spline', highlighter: 'highlighter', kashida: 'unfold-horizontal', wholeWord: 'whole-word', split: 'split', snowflake: 'snowflake'
 };
 
