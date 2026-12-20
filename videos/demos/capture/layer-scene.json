@@ -1,0 +1,56 @@
+{
+ "_": "The demo layouts capture/layer.js sets on the preview's MOCK comp (HERO_Title_v03, 1920×1080) before clicking the real rail buttons.",
+ "anchor": {
+  "select": [
+   "Title"
+  ],
+  "place": {
+   "Title": [
+    960,
+    540
+   ]
+  }
+ },
+ "align": {
+  "select": [
+   "Title",
+   "Subtitle",
+   "Logo"
+  ],
+  "place": {
+   "Title": [
+    900,
+    300
+   ],
+   "Subtitle": [
+    1180,
+    420
+   ],
+   "Logo": [
+    520,
+    860
+   ]
+  }
+ },
+ "null": {
+  "select": [
+   "Title",
+   "Subtitle",
+   "Logo"
+  ],
+  "place": {
+   "Title": [
+    960,
+    470
+   ],
+   "Subtitle": [
+    960,
+    610
+   ],
+   "Logo": [
+    960,
+    820
+   ]
+  }
+ }
+}

@@ -1,0 +1,469 @@
+{
+  "grid": {
+    "w": 364,
+    "h": 120
+  },
+  "scale": 3,
+  "buttons": {
+    "Loop": {
+      "x": 18,
+      "y": 18,
+      "w": 328,
+      "h": 46
+    },
+    "Cycle": {
+      "x": 20,
+      "y": 78,
+      "w": 106.65625,
+      "h": 24
+    },
+    "Ping-Pong": {
+      "x": 128.65625,
+      "y": 78,
+      "w": 106.671875,
+      "h": 24
+    },
+    "Offset": {
+      "x": 237.328125,
+      "y": 78,
+      "w": 106.671875,
+      "h": 24
+    }
+  },
+  "toasts": {
+    "cycle": "Loop Cycle on 1 property",
+    "cycle:size": {
+      "w": 182.203125
+    },
+    "pingpong": "Ping-Pong on 1 property",
+    "pingpong:size": {
+      "w": 178.40625
+    },
+    "offset": "Loop Offset on 1 property",
+    "offset:size": {
+      "w": 184.546875
+    }
+  },
+  "runs": {
+    "cycle": {
+      "before": {
+        "Title/Position": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                960,
+                620,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                960,
+                580,
+                0
+              ]
+            },
+            {
+              "t": 1.2,
+              "v": [
+                960,
+                540,
+                0
+              ]
+            }
+          ]
+        },
+        "Title/Scale": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                90,
+                90,
+                100
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                100,
+                100,
+                100
+              ]
+            }
+          ]
+        },
+        "Title/Rotation": {
+          "expr": "value + Math.sin(time * 4) * 3 // swing",
+          "keys": []
+        },
+        "Subtitle/Opacity": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0.2,
+              "v": 0
+            },
+            {
+              "t": 0.8,
+              "v": 100
+            }
+          ]
+        }
+      },
+      "after": {
+        "Title/Position": {
+          "expr": "// MOE Expr: Loop Cycle\nloopOut(\"cycle\");",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                960,
+                620,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                960,
+                580,
+                0
+              ]
+            },
+            {
+              "t": 1.2,
+              "v": [
+                960,
+                540,
+                0
+              ]
+            }
+          ]
+        },
+        "Title/Scale": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                90,
+                90,
+                100
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                100,
+                100,
+                100
+              ]
+            }
+          ]
+        },
+        "Title/Rotation": {
+          "expr": "value + Math.sin(time * 4) * 3 // swing",
+          "keys": []
+        },
+        "Subtitle/Opacity": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0.2,
+              "v": 0
+            },
+            {
+              "t": 0.8,
+              "v": 100
+            }
+          ]
+        }
+      }
+    },
+    "pingpong": {
+      "before": {
+        "Title/Position": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                960,
+                620,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                960,
+                580,
+                0
+              ]
+            },
+            {
+              "t": 1.2,
+              "v": [
+                960,
+                540,
+                0
+              ]
+            }
+          ]
+        },
+        "Title/Scale": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                90,
+                90,
+                100
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                100,
+                100,
+                100
+              ]
+            }
+          ]
+        },
+        "Title/Rotation": {
+          "expr": "value + Math.sin(time * 4) * 3 // swing",
+          "keys": []
+        },
+        "Subtitle/Opacity": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0.2,
+              "v": 0
+            },
+            {
+              "t": 0.8,
+              "v": 100
+            }
+          ]
+        }
+      },
+      "after": {
+        "Title/Position": {
+          "expr": "// MOE Expr: Ping-Pong\nloopOut(\"pingpong\");",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                960,
+                620,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                960,
+                580,
+                0
+              ]
+            },
+            {
+              "t": 1.2,
+              "v": [
+                960,
+                540,
+                0
+              ]
+            }
+          ]
+        },
+        "Title/Scale": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                90,
+                90,
+                100
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                100,
+                100,
+                100
+              ]
+            }
+          ]
+        },
+        "Title/Rotation": {
+          "expr": "value + Math.sin(time * 4) * 3 // swing",
+          "keys": []
+        },
+        "Subtitle/Opacity": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0.2,
+              "v": 0
+            },
+            {
+              "t": 0.8,
+              "v": 100
+            }
+          ]
+        }
+      }
+    },
+    "offset": {
+      "before": {
+        "Title/Position": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                960,
+                620,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                960,
+                580,
+                0
+              ]
+            },
+            {
+              "t": 1.2,
+              "v": [
+                960,
+                540,
+                0
+              ]
+            }
+          ]
+        },
+        "Title/Scale": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                90,
+                90,
+                100
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                100,
+                100,
+                100
+              ]
+            }
+          ]
+        },
+        "Title/Rotation": {
+          "expr": "value + Math.sin(time * 4) * 3 // swing",
+          "keys": []
+        },
+        "Subtitle/Opacity": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0.2,
+              "v": 0
+            },
+            {
+              "t": 0.8,
+              "v": 100
+            }
+          ]
+        }
+      },
+      "after": {
+        "Title/Position": {
+          "expr": "// MOE Expr: Loop Offset\nloopOut(\"offset\");",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                960,
+                620,
+                0
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                960,
+                580,
+                0
+              ]
+            },
+            {
+              "t": 1.2,
+              "v": [
+                960,
+                540,
+                0
+              ]
+            }
+          ]
+        },
+        "Title/Scale": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0,
+              "v": [
+                90,
+                90,
+                100
+              ]
+            },
+            {
+              "t": 0.6,
+              "v": [
+                100,
+                100,
+                100
+              ]
+            }
+          ]
+        },
+        "Title/Rotation": {
+          "expr": "value + Math.sin(time * 4) * 3 // swing",
+          "keys": []
+        },
+        "Subtitle/Opacity": {
+          "expr": "",
+          "keys": [
+            {
+              "t": 0.2,
+              "v": 0
+            },
+            {
+              "t": 0.8,
+              "v": 100
+            }
+          ]
+        }
+      }
+    }
+  }
+}

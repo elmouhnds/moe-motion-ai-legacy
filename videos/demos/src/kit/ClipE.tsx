@@ -22,7 +22,8 @@ loadMoeFonts();
 export type Box = {x: number; y: number; w: number; h: number};
 export type PanelShots = {dir: string; w: number; h: number; buttons: Record<string, Box>; idle: string; toastW: Record<string, number>};
 /** lit: the panel's capture with this button under the pointer (hover); toast: the panel's own answer to the run. */
-export type Step = {at: number; button: string; mod?: 'Shift' | 'Alt'; caption: string; hint: string; lit: string; toast: string};
+/** One click on the panel. `double`: a double-click (two presses, two rings). `toast`: the panel's answer, if the click runs a tool. */
+export type Step = {at: number; button: string; mod?: 'Shift' | 'Alt'; double?: boolean; caption: string; hint: string; lit: string; toast?: string};
 export type StageArgs = {f: number; p: number[]; w: number; tall: boolean; A: Accent; scene: number};
 export type ClipEProps = {
   accent?: AccentName; kicker: string; title: [string, string]; sub: string; marquee: string;
@@ -63,6 +64,7 @@ export const ClipE: React.FC<ClipEProps> = ({accent = 'purple', kicker, title, s
     const prev = i ? bAt(steps[i - 1]) : rest, b = bAt(s);
     if (f >= s.at - 20) {const k = ramp(f, s.at - 20, s.at - 3, EXPO_IN_OUT); cx = mix(k, prev.x, b.x); cy = mix(k, prev.y, b.y); cur = i;}
     press = Math.max(press, Math.min(ramp(f, s.at - 2, s.at + 1), 1 - ramp(f, s.at + 3, s.at + 8)));
+    if (s.double) press = Math.max(press, Math.min(ramp(f, s.at + 7, s.at + 9), 1 - ramp(f, s.at + 11, s.at + 15)));
   });
   const clicked = steps.reduce((n, s, i) => (f >= s.at ? i : n), -1);
   const step = cur >= 0 ? steps[cur] : steps[0];
@@ -74,7 +76,9 @@ export const ClipE: React.FC<ClipEProps> = ({accent = 'purple', kicker, title, s
   const keyDown = step.mod ? Math.min(ramp(f, step.at - 6, step.at - 3), 1 - ramp(f, step.at + 6, step.at + 10)) : 0;
 
   const mqX = -((f * 4.2) % 2600);
-  const multi = steps.length > 1;
+  // steps that share a caption (pick a mode, then run it) count as one
+  const groupOf = (i: number) => steps.slice(0, i + 1).filter((s, j) => !j || s.caption !== steps[j - 1].caption).length - 1;
+  const multi = groupOf(steps.length - 1) > 0;
   const textX = tall ? M : CX + CW + 40, textW = tall ? width - 2 * M : width - M - textX;
   const textY = tall ? CY + CH + 56 : CY + 6;
 
@@ -112,6 +116,8 @@ export const ClipE: React.FC<ClipEProps> = ({accent = 'purple', kicker, title, s
             </Glass>
             {clicked >= 0 ? <div style={{position: 'absolute', left: bAt(steps[clicked]).x, top: bAt(steps[clicked]).y, width: 64, height: 64, translate: '-50% -50%', borderRadius: 99,
               border: `3px solid ${A.soft}`, boxShadow: `0 0 24px ${A.glow}`, scale: String(0.4 + 1.4 * ring), opacity: 1 - ring}} /> : null}
+            {clicked >= 0 && steps[clicked].double && f >= steps[clicked].at + 8 ? (() => {const r2 = ramp(f, steps[clicked].at + 8, steps[clicked].at + 28); return <div style={{position: 'absolute', left: bAt(steps[clicked]).x, top: bAt(steps[clicked]).y, width: 64, height: 64, translate: '-50% -50%', borderRadius: 99,
+              border: `3px solid ${A.soft}`, boxShadow: `0 0 24px ${A.glow}`, scale: String(0.4 + 1.4 * r2), opacity: 1 - r2}} />;})() : null}
             <div style={{position: 'absolute', left: cx, top: cy, opacity: cursorO}}><Cursor size={tall ? 56 : 42} press={press} /></div>
             {step.mod ? <div style={{position: 'absolute', left: cx + (tall ? 58 : 44), top: cy + (tall ? 50 : 38), opacity: keyO * cursorO, translate: `0 ${keyDown * 4}px`,
               padding: tall ? '12px 22px' : '9px 17px', borderRadius: 12, fontSize: tall ? 30 : 23, fontWeight: 700, color: keyDown > 0.5 ? '#fff' : INK.text,
@@ -121,15 +127,18 @@ export const ClipE: React.FC<ClipEProps> = ({accent = 'purple', kicker, title, s
           {/* caption + the panel's own toast */}
           <div style={{position: 'absolute', left: textX, top: textY, width: textW, textAlign: tall ? 'center' : 'left'}}>
             {steps.map((s, i) => {
-              const k = i === (cur < 0 ? 0 : cur) ? ramp(f, s.at - 18, s.at - 4, EXPO_OUT) : 0;
+              // a caption shared by consecutive steps (pick a mode, then run it) stays put instead of sliding in again
+              let i0 = i; while (i0 > 0 && steps[i0 - 1].caption === s.caption) i0--;
+              const k = i === (cur < 0 ? 0 : cur) ? ramp(f, steps[i0].at - 18, steps[i0].at - 4, EXPO_OUT) : 0;
               return <div key={i} style={{position: 'absolute', width: '100%', opacity: k, translate: `${(1 - k) * 60}px 0`}}>
-                {multi ? <div style={{fontSize: tall ? 22 : 18, letterSpacing: 3, color: INK.faint, marginBottom: 10}}>{String(i + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}</div> : null}
+                {multi ? <div style={{fontSize: tall ? 22 : 18, letterSpacing: 3, color: INK.faint, marginBottom: 10}}>{String(groupOf(i) + 1).padStart(2, '0')} / {String(groupOf(steps.length - 1) + 1).padStart(2, '0')}</div> : null}
                 <div style={{fontSize: tall ? 52 : 42, fontWeight: 700, color: A.soft, textShadow: `0 0 26px ${A.glow}`, lineHeight: 1.05}}>{s.caption}</div>
                 <div style={{fontSize: tall ? 30 : 24, color: INK.dim, marginTop: 10, lineHeight: 1.3}}>{s.hint}</div>
               </div>;
             })}
             {steps.map((s, i) => {
-              const on = ramp(f, s.at + 8, s.at + 22, EXPO_OUT) * (i === clicked ? 1 : 0);
+              if (!s.toast) return null;
+              const on = ramp(f, s.at + (s.double ? 14 : 8), s.at + (s.double ? 28 : 22), EXPO_OUT) * (i === clicked ? 1 : 0);
               const tw = panel.toastW[s.toast] * (tall ? 2.3 : 1.75);
               return on > 0 ? <div key={'t' + i} style={{position: 'absolute', top: tall ? 250 : 196, left: tall ? (textW - tw) / 2 : 0, opacity: on, translate: `${(1 - on) * 70}px 0`,
                 filter: `drop-shadow(0 18px 40px rgba(0,0,0,0.6))`}}>

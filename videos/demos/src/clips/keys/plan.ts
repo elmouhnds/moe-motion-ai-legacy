@@ -169,3 +169,48 @@ const pasted = (id: 'mirror' | 'clone') => {
 };
 export const mirror = pasted('mirror');
 export const clone = pasted('clone');
+
+/* ---- Batch 4: Retime · Copy / Paste Motion (read back from the mock, like batch 3) ---- */
+
+/** Retime (75 %): every selected property's keys stretch around its first key — faster, ease kept, on frames. */
+export const retime = (() => {
+  const s = shots.retime;
+  const rows = PROPS.map(([layer, prop]) => {
+    const a = keysOf(s.before, layer, prop), b = keysOf(s.after, layer, prop);
+    if (a.length !== b.length || !a.length) throw new Error(`retime ${layer}/${prop}: ${a.length} → ${b.length}`);
+    return {layer, prop, a: a.map((k) => k.t), b: b.map((k) => k.t)};
+  });
+  const pct = Math.round(((rows[0].b[rows[0].b.length - 1] - rows[0].b[0]) / (rows[0].a[rows[0].a.length - 1] - rows[0].a[0])) * 100);
+  return {
+    pct,
+    rows: (p: number): TRow[] => rows.map((r) => ({layer: r.layer, prop: r.prop, keys: r.a.map((t, i) => ({t: mix(p, t, r.b[i]), from: t, sel: true})),
+      chip: {text: `${Math.round(((r.b[r.b.length - 1] - r.b[0]) / (r.a[r.a.length - 1] - r.a[0])) * 100)} %`, o: Math.max(0, (p - 0.55) / 0.45)}})),
+  };
+})();
+
+/** Copy Motion on Logo, then Paste Motion on Subtitle + Light Sweep at the playhead (Position pasted as a move). */
+export const copyPaste = (() => {
+  const c = shots.copy, s = shots.paste;
+  const src: [string, string][] = [['Logo', 'Position'], ['Logo', 'Scale']];
+  const dst = ['Subtitle', 'Light Sweep'];
+  const srcRows = src.map(([layer, prop]) => ({layer, prop, keys: keysOf(c.after, layer, prop)}));
+  const dstRows = dst.map((layer) => {
+    const pos = keysOf(s.after, layer, 'Position');
+    if (pos.length !== srcRows[0].keys.length) throw new Error(`paste ${layer}: ${pos.length} Position keys`);
+    const st = s.before.find((l) => l.name === layer)!;
+    return {layer, keys: pos, scale: keysOf(s.after, layer, 'Scale').length, start: st};
+  });
+  const time = (SCENE as Record<string, {time?: number}>).paste.time || 0;
+  // the move each target got: its own Position, offset like the source's (read back, not computed)
+  const dy = (k: KeyShot[]) => Math.round((k[k.length - 1].v as number[])[1] - (k[0].v as number[])[1]);
+  return {
+    time, move: dy(srcRows[0].keys), moves: dstRows.map((r) => dy(r.keys)),
+    rows: (p: number[]): TRow[] => [
+      ...srcRows.map((r) => ({layer: r.layer, prop: r.prop, keys: r.keys.map((k) => ({t: k.t, sel: true})),
+        chip: r.prop === 'Position' ? {text: 'copied', o: Math.max(0, Math.min(1, (p[0] - 0.4) / 0.4)) * (1 - Math.max(0, Math.min(1, (p[1] - 0.2) / 0.3)))} : undefined})),
+      ...dstRows.map((r, j) => ({layer: r.layer, prop: p[1] > 0.3 ? `Position · Scale` : 'no keys yet',
+        keys: r.keys.map((k, i) => ({t: k.t, sel: false, o: Math.max(0, Math.min(1, p[1] * 3 - i * 0.5 - j * 0.4))})),
+        chip: {text: `${dy(r.keys) > 0 ? '+' : '−'}${Math.abs(dy(r.keys))} px`, o: Math.max(0, (p[1] - 0.6) / 0.4)}})),
+    ],
+  };
+})();

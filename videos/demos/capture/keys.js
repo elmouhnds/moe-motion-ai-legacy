@@ -13,7 +13,10 @@ const BASE = process.env.MOE_PREVIEW || 'http://localhost:5173';
 const LABELS = ['Stagger', 'Random timing', 'Offset', 'To playhead', 'Space evenly', 'Reverse', 'Mirror', 'Clone keys', 'Retime', 'Same property', 'Copy motion', 'Paste motion'];
 // [file id, button, modifier]
 const RUNS = [['toPlayhead', 'To playhead', null, 'toPlayhead'], ['spaceEvenly', 'Space evenly', null, 'spaceEvenly'], ['offset', 'Offset', null, 'offset'], ['offsetShift', 'Offset', 'Shift', 'offset'], ['offsetAlt', 'Offset', 'Alt', 'offset'], ['random', 'Random timing', null, 'random'],
-  ['stagger', 'Stagger', null, 'stagger'], ['reverse', 'Reverse', null, 'reverse'], ['mirror', 'Mirror', null, 'mirror'], ['clone', 'Clone keys', null, 'clone']];
+  ['stagger', 'Stagger', null, 'stagger'], ['reverse', 'Reverse', null, 'reverse'], ['mirror', 'Mirror', null, 'mirror'], ['clone', 'Clone keys', null, 'clone'],
+  ['retime', 'Retime', null, 'retime'],
+  // Copy Motion on one layer, then — on the same page — Paste Motion on others at the playhead
+  ['copy', 'Copy motion', null, 'copy', ['paste', 'Paste motion', null, 'paste']]];
 const SCENE = JSON.parse(fs.readFileSync(path.join(__dirname, 'keys-scene.json'), 'utf8'));
 
 /** Sets the demo scene on the mock comp (keys' times + selection, the playhead) — the panel then reads it as usual. */
@@ -22,6 +25,14 @@ function setScene(sc) {
   const find = (n) => { for (let i = 1; i <= c.numLayers; i++) if (c.layer(i).name === n) return c.layer(i); return null; };
   const prop = (ref) => { const [l, p] = ref.split('/'); return find(l).property('ADBE Transform Group').property(p); };
   c.time = sc.time || 0;
+  if (sc.select) for (let i = 1; i <= c.numLayers; i++) c.layer(i).selected = sc.select.includes(c.layer(i).name);
+  // a property with no keys gets them through the mock's own setValueAtTime: { "Layer/Prop": { "t": [...], "v": [...] } }
+  for (const ref of Object.keys(sc.make || {})) {
+    const P = prop(ref), m = sc.make[ref];
+    P._keys = [];
+    m.t.forEach((t, i) => P.setValueAtTime(t, m.v[i]));
+    P._keys.forEach((k) => { k.selected = true; }); P.selected = true;
+  }
   for (const ref of Object.keys(sc.props || {})) {
     const P = prop(ref), times = sc.props[ref], keys = P._keys;
     const vals = keys.map((k) => k.value);
@@ -73,14 +84,12 @@ async function open(b) {
   await p.screenshot({ path: path.join(OUT, 'grid.png'), clip: crop });
   const toasts = {};
   const scenes = {};
-  for (const [id, label, mod, scene] of RUNS) {
-    await p.close();
-    ({ p, v } = await open(b));
+  /** One run on the open page: the scene, the button lit by its own :hover, the click, the toast, the read-back. */
+  const shoot = async (p, v, id, label, mod, scene) => {
     await p.evaluate(setScene, SCENE[scene]);
     const before = await p.evaluate(readLayers);
     await p.locator('button[title^="Refresh"], button[aria-label^="Refresh"]').first().click().catch(() => {});
     await p.clock.runFor(600);
-    // the button lit as the panel lights it under a resting pointer (its own :hover style), shot before the run
     await v('Stagger').scrollIntoViewIfNeeded(); await p.clock.runFor(100);
     const a2 = await v('Stagger').boundingBox();
     await v(label).hover(); await p.clock.runFor(200);
@@ -95,6 +104,13 @@ async function open(b) {
     } else toasts[id] = null;
     scenes[id] = { before, after: await p.evaluate(readLayers) };
     console.log(id, '→', toasts[id]);
+    await p.clock.runFor(5000); // the toast goes before a next run on the same page
+  };
+  for (const [id, label, mod, scene, then] of RUNS) {
+    await p.close();
+    ({ p, v } = await open(b));
+    await shoot(p, v, id, label, mod, scene);
+    if (then) await shoot(p, v, ...then);
   }
   fs.writeFileSync(path.join(OUT, 'layout.json'), JSON.stringify({ grid: { w: crop.width, h: crop.height }, scale: 3, buttons, toasts, layers: scenes }, null, 2));
   await b.close();

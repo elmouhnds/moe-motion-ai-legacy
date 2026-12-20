@@ -1,0 +1,1430 @@
+{
+  "grid": {
+    "w": 332,
+    "h": 205.3125
+  },
+  "scale": 3,
+  "buttons": {
+    "Top left": {
+      "x": 14,
+      "y": 54,
+      "w": 32.359375,
+      "h": 45.4375
+    },
+    "Top": {
+      "x": 48.359375,
+      "y": 54,
+      "w": 32.375,
+      "h": 45.4375
+    },
+    "Top right": {
+      "x": 82.734375,
+      "y": 54,
+      "w": 32.375,
+      "h": 45.4375
+    },
+    "Left": {
+      "x": 14,
+      "y": 101.4375,
+      "w": 32.359375,
+      "h": 45.4375
+    },
+    "Centre": {
+      "x": 48.359375,
+      "y": 101.4375,
+      "w": 32.375,
+      "h": 45.4375
+    },
+    "Right": {
+      "x": 82.734375,
+      "y": 101.4375,
+      "w": 32.375,
+      "h": 45.4375
+    },
+    "Bottom left": {
+      "x": 14,
+      "y": 148.875,
+      "w": 32.359375,
+      "h": 45.4375
+    },
+    "Bottom": {
+      "x": 48.359375,
+      "y": 148.875,
+      "w": 32.375,
+      "h": 45.4375
+    },
+    "Bottom right": {
+      "x": 82.734375,
+      "y": 148.875,
+      "w": 32.375,
+      "h": 45.4375
+    },
+    "Align left edges to the selection": {
+      "x": 145.109375,
+      "y": 32.3125,
+      "w": 31.90625,
+      "h": 24
+    },
+    "Space evenly ↕": {
+      "x": 286.421875,
+      "y": 64.3125,
+      "w": 31.578125,
+      "h": 24
+    },
+    "Parent to Null": {
+      "x": 150.109375,
+      "y": 131.3125,
+      "w": 69.046875,
+      "h": 28
+    }
+  },
+  "toasts": {
+    "anchorBL": "Anchor moved on 1 layer",
+    "anchorBL:size": {
+      "w": 179.90625
+    },
+    "anchorTRalt": "Anchor moved on 1 layer",
+    "anchorTRalt:size": {
+      "w": 179.90625
+    },
+    "alignL": "Aligned 2 layers",
+    "alignL:size": {
+      "w": 135.21875
+    },
+    "spaceV": "Aligned 1 layer",
+    "spaceV:size": {
+      "w": 127.1875
+    },
+    "null": "Control controls 3 layers — centre of the selection",
+    "null:size": {
+      "w": 210
+    }
+  },
+  "runs": {
+    "anchorBL": {
+      "before": [
+        {
+          "id": 101,
+          "name": "Title",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -320,
+            "top": -60,
+            "width": 640,
+            "height": 120
+          },
+          "pos": [
+            960,
+            540,
+            0
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            90,
+            90,
+            100
+          ]
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -240,
+            "top": -30,
+            "width": 480,
+            "height": 60
+          },
+          "pos": [
+            960,
+            640
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -80,
+            "top": -80,
+            "width": 160,
+            "height": 160
+          },
+          "pos": [
+            1700,
+            140
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        }
+      ],
+      "after": [
+        {
+          "id": 101,
+          "name": "Title",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -320,
+            "top": -60,
+            "width": 640,
+            "height": 120
+          },
+          "pos": [
+            672,
+            594,
+            0
+          ],
+          "anchor": [
+            -320,
+            60
+          ],
+          "scale": [
+            90,
+            90,
+            100
+          ]
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -240,
+            "top": -30,
+            "width": 480,
+            "height": 60
+          },
+          "pos": [
+            960,
+            640
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -80,
+            "top": -80,
+            "width": 160,
+            "height": 160
+          },
+          "pos": [
+            1700,
+            140
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        }
+      ]
+    },
+    "anchorTRalt": {
+      "before": [
+        {
+          "id": 101,
+          "name": "Title",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -320,
+            "top": -60,
+            "width": 640,
+            "height": 120
+          },
+          "pos": [
+            672,
+            594,
+            0
+          ],
+          "anchor": [
+            -320,
+            60
+          ],
+          "scale": [
+            90,
+            90,
+            100
+          ]
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -240,
+            "top": -30,
+            "width": 480,
+            "height": 60
+          },
+          "pos": [
+            960,
+            640
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -80,
+            "top": -80,
+            "width": 160,
+            "height": 160
+          },
+          "pos": [
+            1700,
+            140
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        }
+      ],
+      "after": [
+        {
+          "id": 101,
+          "name": "Title",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -320,
+            "top": -60,
+            "width": 640,
+            "height": 120
+          },
+          "pos": [
+            1920,
+            0,
+            0
+          ],
+          "anchor": [
+            320,
+            -60
+          ],
+          "scale": [
+            90,
+            90,
+            100
+          ]
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -240,
+            "top": -30,
+            "width": 480,
+            "height": 60
+          },
+          "pos": [
+            960,
+            640
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -80,
+            "top": -80,
+            "width": 160,
+            "height": 160
+          },
+          "pos": [
+            1700,
+            140
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        }
+      ]
+    },
+    "alignL": {
+      "before": [
+        {
+          "id": 101,
+          "name": "Title",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -320,
+            "top": -60,
+            "width": 640,
+            "height": 120
+          },
+          "pos": [
+            900,
+            300,
+            0
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            90,
+            90,
+            100
+          ]
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -240,
+            "top": -30,
+            "width": 480,
+            "height": 60
+          },
+          "pos": [
+            1180,
+            420
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -80,
+            "top": -80,
+            "width": 160,
+            "height": 160
+          },
+          "pos": [
+            520,
+            860
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        }
+      ],
+      "after": [
+        {
+          "id": 101,
+          "name": "Title",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -320,
+            "top": -60,
+            "width": 640,
+            "height": 120
+          },
+          "pos": [
+            728,
+            300,
+            0
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            90,
+            90,
+            100
+          ]
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -240,
+            "top": -30,
+            "width": 480,
+            "height": 60
+          },
+          "pos": [
+            680,
+            420
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -80,
+            "top": -80,
+            "width": 160,
+            "height": 160
+          },
+          "pos": [
+            520,
+            860
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        }
+      ]
+    },
+    "spaceV": {
+      "before": [
+        {
+          "id": 101,
+          "name": "Title",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -320,
+            "top": -60,
+            "width": 640,
+            "height": 120
+          },
+          "pos": [
+            728,
+            300,
+            0
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            90,
+            90,
+            100
+          ]
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -240,
+            "top": -30,
+            "width": 480,
+            "height": 60
+          },
+          "pos": [
+            680,
+            420
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -80,
+            "top": -80,
+            "width": 160,
+            "height": 160
+          },
+          "pos": [
+            520,
+            860
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        }
+      ],
+      "after": [
+        {
+          "id": 101,
+          "name": "Title",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -320,
+            "top": -60,
+            "width": 640,
+            "height": 120
+          },
+          "pos": [
+            728,
+            300,
+            0
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            90,
+            90,
+            100
+          ]
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -240,
+            "top": -30,
+            "width": 480,
+            "height": 60
+          },
+          "pos": [
+            680,
+            567
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -80,
+            "top": -80,
+            "width": 160,
+            "height": 160
+          },
+          "pos": [
+            520,
+            860
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        }
+      ]
+    },
+    "null": {
+      "before": [
+        {
+          "id": 101,
+          "name": "Title",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -320,
+            "top": -60,
+            "width": 640,
+            "height": 120
+          },
+          "pos": [
+            960,
+            470,
+            0
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            90,
+            90,
+            100
+          ]
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -240,
+            "top": -30,
+            "width": 480,
+            "height": 60
+          },
+          "pos": [
+            960,
+            610
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "null": false,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": -80,
+            "top": -80,
+            "width": 160,
+            "height": 160
+          },
+          "pos": [
+            960,
+            820
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        }
+      ],
+      "after": [
+        {
+          "id": 108,
+          "name": "Control",
+          "null": true,
+          "parent": null,
+          "selected": true,
+          "rect": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          },
+          "pos": [
+            960,
+            658
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 101,
+          "name": "Title",
+          "null": false,
+          "parent": "Control",
+          "selected": false,
+          "rect": {
+            "left": -320,
+            "top": -60,
+            "width": 640,
+            "height": 120
+          },
+          "pos": [
+            960,
+            470,
+            0
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            90,
+            90,
+            100
+          ]
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "null": false,
+          "parent": "Control",
+          "selected": false,
+          "rect": {
+            "left": -240,
+            "top": -30,
+            "width": 480,
+            "height": 60
+          },
+          "pos": [
+            960,
+            610
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "null": false,
+          "parent": "Control",
+          "selected": false,
+          "rect": {
+            "left": -80,
+            "top": -80,
+            "width": 160,
+            "height": 160
+          },
+          "pos": [
+            960,
+            820
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "null": false,
+          "parent": null,
+          "selected": false,
+          "rect": {
+            "left": -960,
+            "top": -540,
+            "width": 1920,
+            "height": 1080
+          },
+          "pos": [
+            960,
+            540
+          ],
+          "anchor": [
+            0,
+            0
+          ],
+          "scale": [
+            100,
+            100
+          ]
+        }
+      ]
+    }
+  }
+}

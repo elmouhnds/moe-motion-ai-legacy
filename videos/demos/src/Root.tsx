@@ -8,11 +8,16 @@ import {KashidaE} from './clips/KashidaE';
 import {KashidaF} from './clips/KashidaF';
 import {FPS} from './kit/theme';
 import {REC_CLIPS, makeRecClip} from './clips/rec/RecClips';
+import {LoopKeys, LOOP_FRAMES} from './clips/loop/LoopClip';
+import {AnchorPoint, ANCHOR_FRAMES, AlignLayers, ALIGN_FRAMES, SmartNull, NULL_FRAMES} from './clips/layer/LayerClips';
 import {KeysToPlayhead, KEYS_PLAYHEAD_FRAMES, SpaceKeys, KEYS_SPACE_FRAMES, OffsetKeys, KEYS_OFFSET_FRAMES, RandomTiming, KEYS_RANDOM_FRAMES,
-  StaggerLayers, KEYS_STAGGER_FRAMES, ReverseKeys, KEYS_REVERSE_FRAMES, MirrorKeys, KEYS_MIRROR_FRAMES, CloneKeys, KEYS_CLONE_FRAMES} from './clips/keys/KeyClips';
+  StaggerLayers, KEYS_STAGGER_FRAMES, ReverseKeys, KEYS_REVERSE_FRAMES, MirrorKeys, KEYS_MIRROR_FRAMES, CloneKeys, KEYS_CLONE_FRAMES,
+  RetimeKeys, KEYS_RETIME_FRAMES, CopyPasteMotion, KEYS_MOTION_FRAMES} from './clips/keys/KeyClips';
 
 const KEYS = [['KeysToPlayhead', KeysToPlayhead, KEYS_PLAYHEAD_FRAMES], ['SpaceKeys', SpaceKeys, KEYS_SPACE_FRAMES], ['OffsetKeys', OffsetKeys, KEYS_OFFSET_FRAMES], ['RandomTiming', RandomTiming, KEYS_RANDOM_FRAMES],
-  ['StaggerLayers', StaggerLayers, KEYS_STAGGER_FRAMES], ['ReverseKeys', ReverseKeys, KEYS_REVERSE_FRAMES], ['MirrorKeys', MirrorKeys, KEYS_MIRROR_FRAMES], ['CloneKeys', CloneKeys, KEYS_CLONE_FRAMES]] as const;
+  ['StaggerLayers', StaggerLayers, KEYS_STAGGER_FRAMES], ['ReverseKeys', ReverseKeys, KEYS_REVERSE_FRAMES], ['MirrorKeys', MirrorKeys, KEYS_MIRROR_FRAMES], ['CloneKeys', CloneKeys, KEYS_CLONE_FRAMES],
+  ['RetimeKeys', RetimeKeys, KEYS_RETIME_FRAMES], ['LoopKeys', LoopKeys, LOOP_FRAMES], ['CopyPasteMotion', CopyPasteMotion, KEYS_MOTION_FRAMES],
+  ['AnchorPoint', AnchorPoint, ANCHOR_FRAMES], ['AlignLayers', AlignLayers, ALIGN_FRAMES], ['SmartNull', SmartNull, NULL_FRAMES]] as const;
 
 /** One composition per tool, square (1080²) and vertical (1080×1920). */
 export const Root: React.FC = () => (

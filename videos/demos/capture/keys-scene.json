@@ -102,5 +102,75 @@
    "Title/Scale",
    "Subtitle/Opacity"
   ]
+ },
+ "retime": {
+  "time": 0,
+  "props": {
+   "Title/Position": [
+    0.2,
+    0.84,
+    1.48
+   ],
+   "Title/Scale": [
+    0.2,
+    0.84
+   ],
+   "Subtitle/Opacity": [
+    0.4,
+    1.04
+   ]
+  }
+ },
+ "copy": {
+  "time": 0,
+  "select": [
+   "Logo"
+  ],
+  "make": {
+   "Logo/Position": {
+    "t": [
+     0,
+     0.4,
+     1.0
+    ],
+    "v": [
+     [
+      1700,
+      260
+     ],
+     [
+      1700,
+      150
+     ],
+     [
+      1700,
+      140
+     ]
+    ]
+   },
+   "Logo/Scale": {
+    "t": [
+     0,
+     0.4
+    ],
+    "v": [
+     [
+      80,
+      80
+     ],
+     [
+      100,
+      100
+     ]
+    ]
+   }
+  }
+ },
+ "paste": {
+  "time": 1.2,
+  "select": [
+   "Subtitle",
+   "Light Sweep"
+  ]
  }
 }

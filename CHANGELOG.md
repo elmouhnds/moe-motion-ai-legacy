@@ -7,7 +7,7 @@ All notable changes. Versioning: semver, independent of other MOE products.
   "3 keys pasted" — the executor passes every result through the same `toolcard.tidy` the tool cards already used.
 - Demo clips (`videos/demos`, not part of the extension): batch 2 (the panel recorded with its own previews — Ease,
   Wiggle, Trim Paths, Delay, Entry, Titles, Typewriter, Text tools, Counter) and batch 3 (Stagger, Reverse, Mirror,
-  Clone keys).
+  Clone keys), and batch 4, which finishes MOE Animate (Retime, Copy / Paste Motion, Loop, Anchor, Align, Parent to Null).
 
 ## [1.20.0] — 2026-12-20 — Four key timing tools
 The owner chose all four (docs/features/KEY_TIMING.md):

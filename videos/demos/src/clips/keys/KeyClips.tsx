@@ -3,7 +3,7 @@ import {ClipE, clipTimes, Step} from '../../kit/ClipE';
 import {KeyTimeline, timelineHeight} from '../../kit/Timeline';
 import {AccentName} from '../../kit/theme';
 import {ramp} from '../../kit/ease';
-import {PANEL, FPS_AE, toPlayhead, spaceEvenly, offset, random, stagger, reverse, mirror, clone} from './plan';
+import {PANEL, FPS_AE, toPlayhead, spaceEvenly, offset, random, stagger, reverse, mirror, clone, retime, copyPaste} from './plan';
 
 /** Batch 1 — the v1.20 key timing tools (docs/features/KEY_TIMING.md), Style E. The panel, its lit button and its
  *  toast are captures of the real panel on the preview's mock host (capture/keys.js); the timeline is a schematic whose
@@ -91,3 +91,26 @@ export const MirrorKeys = M_.C; export const KEYS_MIRROR_FRAMES = M_.frames;
 const C_ = pasteClip('clone', clone, 'Clone keys', ['Clone', 'keys'], 'The selected keys, pasted at the playhead as they are.', 'CLONE · نسخ المفاتيح · ',
   'The same keys again, starting at the playhead.', ['Once more,', 'on cue.'], 'Values, eases and spacing kept · one Ctrl+Z');
 export const CloneKeys = C_.C; export const KEYS_CLONE_FRAMES = C_.frames;
+
+/* ---- Batch 4 — Retime · Copy / Paste Motion ---- */
+const S_RETIME: Step[] = [{at: 122, button: 'Retime', caption: 'Retime', hint: `${retime.pct} % of the length — every key keeps its ease, and lands on a frame.`, lit: 'grid-retime', toast: 'toast-retime'}];
+export const KEYS_RETIME_FRAMES = clipTimes(S_RETIME).frames;
+export const RetimeKeys: React.FC<P> = ({accent}) => (
+  <ClipE accent={accent} kicker={KICK3} title={['Retime', 'keys']} sub="The same move, faster or slower — the ease stays."
+    marquee="RETIME · تسريع · " panel={PANEL} steps={S_RETIME} stageH={(t) => timelineHeight(3, t)}
+    stage={({f, p, w, tall, A}) => <KeyTimeline A={A} w={w} tall={tall} t0={0} t1={1.6} fps={FPS_AE} rows={retime.rows(p[0])} ghost={ghostAt(f, S_RETIME[0].at)} />}
+    end={['Faster.', 'Same feel.']} endSub="Stretches from the first key · right-click for any %" />
+);
+
+const S_MOTION: Step[] = [
+  {at: 122, button: 'Copy motion', caption: 'Copy motion', hint: 'Logo’s whole move: keys, values, ease, paths.', lit: 'grid-copy', toast: 'toast-copy'},
+  {at: 176, button: 'Paste motion', caption: 'Paste motion', hint: 'On the other layers, at the playhead — each one moves from where it is.', lit: 'grid-paste', toast: 'toast-paste'},
+];
+export const KEYS_MOTION_FRAMES = clipTimes(S_MOTION).frames;
+export const CopyPasteMotion: React.FC<P> = ({accent}) => (
+  <ClipE accent={accent} kicker={KICK3} title={['Copy motion,', 'paste it'] } sub="One layer’s animation onto others — the move, not the place."
+    marquee="COPY MOTION · نسخ الحركة · " panel={PANEL} steps={S_MOTION} stageH={(t) => timelineHeight(4, t)}
+    stage={({f, p, w, tall, A}) => <KeyTimeline A={A} w={w} tall={tall} t0={0} t1={2.5} fps={FPS_AE} rows={copyPaste.rows(p)}
+      playhead={f >= S_MOTION[1].at - 30 ? {t: copyPaste.time, glow: Math.min(ramp(f, S_MOTION[1].at + 10, S_MOTION[1].at + 20), 1 - ramp(f, S_MOTION[1].at + 30, S_MOTION[1].at + 50))} : undefined} />}
+    end={['Animate once.', 'Use it everywhere.']} endSub="Position pasted as a move · Scale, Rotation, Opacity as they are" />
+);

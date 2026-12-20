@@ -37,6 +37,12 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 | Reverse Keys (key row) | `ReverseKeys-*` | 8.7 s | 〃 | 〃 |
 | Mirror Keys (key row) | `MirrorKeys-*` | 8.7 s | 〃 | 〃 |
 | Clone Keys (key row) | `CloneKeys-*` | 8.7 s | 〃 | 〃 |
+| Retime (key row) | `RetimeKeys-*` | 8.7 s | `capture/keys.js` → `public/panel/keys/` | Batch 4 (finishes MOE Animate, Style E) — read back from the mock |
+| Copy / Paste Motion (key row) | `CopyPasteMotion-*` | 10.5 s | 〃 | 〃 |
+| Loop (Animate › Motion, Add) | `LoopKeys-*` | 11 s | `capture/loop.js` → `public/panel/loop/` | 〃 |
+| Anchor (Motion Control rail, click · Alt) | `AnchorPoint-*` | 10.9 s | `capture/layer.js` → `public/panel/layer/` | 〃 |
+| Align · Space evenly (Motion Control rail) | `AlignLayers-*` | 10.9 s | 〃 | 〃 |
+| Parent to Null (Motion Control rail) | `SmartNull-*` | 8.7 s | 〃 | 〃 |
 
 ### Batch 1 — Key timing (what is real)
 
@@ -85,7 +91,7 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
   draws exactly that and refuses to build when the read-back does not hold the expected keys.
 - Reverse labels each key by its value (1 · 2 · 3) so the swap is visible even where a time does not move; Mirror /
   Clone label the pasted copies by the key whose value they carry (3′ 2′ 1′ / 1′ 2′ 3′). Selection is drawn as read.
- (what is real)
+### Batch 2 — Recorded panel (what is real)
 
 - These tools have their own live preview in the panel (a stage that plays the tool's maths: Trim plays
   `animatePlan.trim`, Delay plays `delay.simulate`, Titles plays `titles.frameAt`, the ease graph draws the keys' own
@@ -104,6 +110,21 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
   drag on the curve cannot overshoot — the panel clamps the speed and says so, as the tool does.
 - Titles fit their frame: `src/kit/fit.ts` measures each line with the real font before the first frame.
 
+### Batch 4 — Retime · Copy / Paste Motion · Loop · Anchor · Align · Null (what is real)
+
+- Same template (`ClipE`) and the same method as batch 3: the capture clicks the real button in the preview and reads
+  the **mock** host back; each clip's `plan.ts` draws that read-back and refuses to build when it does not hold what
+  the clip says (Retime's percentage, Loop's `loopOut("<mode>")` expression, the anchor on the corner with the box
+  unmoved, equal gaps, every layer parented to the null).
+- Retime scales the key spans by the read-back (the scene's spans are whole multiples of 4 frames so 75 % is exact).
+  Copy / Paste Motion copies Logo's keys and pastes them on Subtitle and Light Sweep as a move (an offset), as the tool
+  does.
+- Loop's graph is a drawing of After Effects' documented `loopOut()` after the last key — never a render; the panel's
+  own expression is printed under it, as written (tag line dropped).
+- The layer clips draw the comp as a **labelled schematic** (`src/kit/CompView.tsx`, "schematic" in its corner): each
+  layer is its `sourceRectAtTime` box placed by its read-back position, anchor and scale. In the Null clip, the null
+  moving its children after the run is a drawing of what parenting does; the tool writes no key.
+
 ## Rebuild
 
 ```bash
@@ -113,6 +134,8 @@ node tools/dev-server.js
 # 2. captures (Playwright with its Chromium)
 node capture/kashida.js
 node capture/keys.js
+node capture/loop.js
+node capture/layer.js
 node capture/record.js ease wiggle trim delay entry titles typewriter texttools counter
 # 3. render (in the cloud container, point Remotion at the pre-installed headless shell)
 export MOE_CHROME=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
@@ -125,7 +148,7 @@ npx remotion render src/index.ts Kashida-9x16 out/kashida-9x16.mp4 --crf=16
 ## Kit
 
 `src/kit/` — `RecE` (Style E around a panel recording, follow camera), `fit.ts` (fit a title to the frame), `ClipE` (Style E as a template: stage · real panel with cursor, modifier key and toast · end lines),
-`Timeline` (the key-timeline schematic), `Slabs`, `Cursor`, `Stage` (near-black, one accent bloom, dot grid, live grain, vignette), `Glass` (frosted card, thin bright
+`Timeline` (the key-timeline schematic), `LoopGraph` (a value graph with loopOut after the last key), `CompView` (a schematic comp from read-back boxes), `Slabs`, `Cursor`, `Stage` (near-black, one accent bloom, dot grid, live grain, vignette), `Glass` (frosted card, thin bright
 rim), `Mark` (logo), `theme.ts` (accents: MOE purple `#8B63FF`, blue, acid green — one per clip), `ease.ts`.
 
 Remotion licence: free for individuals and companies of up to 3 people; a larger company needs a company licence
