@@ -67,6 +67,10 @@ function restoreTune(app) {
    it on the other layers) join the row: both existed in the other styles but not here. */
 const KEY_REFS = [
   ['quick:k_stagger', 'Stagger', 'Offsets the selected layers in time, one after the other'],
+  ['quick:k_randomTime', 'Random timing', 'Each selected layer starts a random number of frames later — organic, not even (seed in its options)'],
+  ['quick:k_offsetKeys', 'Offset', 'Moves the selected keys 1 frame later · Shift: 10 frames · Alt: 1 frame earlier'],
+  ['quick:k_toPlayhead', 'To playhead', 'Moves the selected keys together so the first one sits on the playhead'],
+  ['quick:k_spaceKeys', 'Space evenly', 'The first and last selected keys stay; the ones between land at equal steps'],
   ['quick:reverse', 'Reverse', 'Plays the selected keys backwards'],
   ['quick:mirror', 'Mirror', 'Adds the selected keys again, backwards, from the playhead — there and back'],
   ['quick:clone', 'Clone keys', 'Adds the selected keys again, as they are, from the playhead'],

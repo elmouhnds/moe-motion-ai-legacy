@@ -21,7 +21,7 @@ const TOOLS = {
     'motion.easeCurve', 'motion.pasteEase', 'motion.smartEase', 'kit.interp', 'transform.anchor', 'transform.align',
     // v1.17 / v1.18: the Null family sits beside Anchor and Align in the Motion Control
     'quick.parentToNull', 'quick.releaseNull', 'quick.followPosition',
-    'motion.stagger', 'quick.reverseKeys', 'quick.mirrorKeys', 'quick.selectSame', 'motion.retime', 'motion.copyMotion', 'motion.pasteMotion',
+    'motion.stagger', 'quick.reverseKeys', 'quick.mirrorKeys', 'quick.selectSame', 'motion.retime', 'motion.copyMotion', 'motion.pasteMotion', 'motion.keysToPlayhead', 'motion.spaceKeys', 'motion.offsetKeys', 'motion.randomTiming',
     'markers.beats', 'kit.stare', 'kit.delay', 'quick.trimPaths', 'quick.depth', 'quick.wipe', 'quick.shake', 'reveal.matte', 'reveal.fx',
     'expressions.quick', 'expressions.apply', 'expressions.validate', 'expressions.inspect', 'expressions.remove', 'expressions.assist'
   ],

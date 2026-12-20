@@ -1,5 +1,22 @@
 # Test Report
 
+## 1.20.0 (2026-12-20) — Key timing tools
+
+- Mock: `tests/keytiming.test.js` (6, new). 840 pass.
+  - The pure plan (`keyPlan.js`): frame snapping, kept spacing / value / ease / tangents, every refusal, the input never
+    changed, and one seed giving the same scatter in any selection order.
+  - On the mock:
+    - one undo step named after the tool;
+    - values travel with their keys;
+    - a refused offset writes nothing;
+    - Restore is exact;
+    - Random Timing twice with one seed gives the same start times.
+  - Updated: control (12 key jobs), selectmods (Offset Keys' Shift / Alt), fewer (79 Quick actions).
+- Audits: cut 0, size 0, repeat 0, arrange 0, undo 0 writes without a group.
+- After Effects: not run yet. `keys.rebuild` is the op Retime and Restore already use. It now takes the tool's own
+  undo name, and After Effects must confirm Edit › Undo shows it. Note: as in After Effects, rebuilt keys are no
+  longer selected after a tool or a Restore.
+
 ## 1.19.2 (2026-12-20) — Key jobs
 
 - Mock: `tests/control.test.js` checks the 8 key jobs; each is a registered action in Keyframes & Loops, so it is one

@@ -35,7 +35,7 @@ async function hostProfile(host) {
   }
 }
 
-const KEYED = /^(motion\.smartEase|motion\.easeCurve|motion\.pasteEase|motion\.retime|motion\.copyMotion|quick\.reverseKeys|quick\.mirrorKeys|expressions\.quick|kit\.interp|kit\.trimToKeys)$/;
+const KEYED = /^(motion\.smartEase|motion\.easeCurve|motion\.pasteEase|motion\.retime|motion\.copyMotion|motion\.keysToPlayhead|motion\.spaceKeys|motion\.offsetKeys|quick\.reverseKeys|quick\.mirrorKeys|expressions\.quick|kit\.interp|kit\.trimToKeys)$/;
 const ON_GRID = /^(grid\.colour|grid\.tracer|grid\.controls|grid\.effector|grid\.update|grid\.items|grid\.remove|grid\.trail|rig\.bake)$/;
 const ON_EFFECTOR = /^(grid\.effectorControls|grid\.effectorFreeze|grid\.effectorRemove)$/;
 

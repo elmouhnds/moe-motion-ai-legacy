@@ -652,7 +652,7 @@
 .mc-place { margin-left: auto; }
 .mc-place.on { color: var(--accent); border-color: var(--accent); }
 /* Control: key jobs for the selected keys; Libraries wrap into rows (it was one row cut on the right) */
-.app.layout-control .cc-keys { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; padding: 10px; min-height: 0; }
+.app.layout-control .cc-keys { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; padding: 10px; min-height: 0; }
 .app.layout-control .cc-key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 64px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-sunken); color: var(--text); font: 600 var(--fs-sm) var(--font, inherit); text-align: center; cursor: pointer; }
 .app.layout-control .cc-key:hover { border-color: var(--accent); color: var(--accent); }
 .app.layout-control .cc-key:focus-visible { outline: none; box-shadow: var(--focus); }

@@ -2,6 +2,23 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.20.0] — 2026-12-20 — Four key timing tools
+The owner chose all four (docs/features/KEY_TIMING.md):
+- **Keys to Playhead:** the selected keys move together so the first one sits on the playhead; their spacing stays.
+- **Space Keys Evenly:** the first and last selected key stay; the ones between land at equal steps.
+- **Offset Keys:** the selected keys move 1 frame later. Shift-click: 10 frames. Alt-click: 1 frame earlier. Any
+  number in its options.
+- **Random Timing:** each selected layer starts a random number of frames later (Range, Seed). It gives an organic
+  scatter instead of an even Stagger. The earliest layer stays, and the same seed always gives the same result.
+
+Common to the four:
+- Values, ease, interpolation and path tangents are kept; only the times change, always on frames.
+- One Ctrl+Z, named after the tool.
+- A move that would land on a key that is not moving, merge two keys, or go before the comp starts is refused before
+  anything is written.
+- Where: Control's key row (now 12 buttons, three columns), Timing › Keyframes & Loops (a new **Time** row), the Quick
+  Bar and Ctrl+K (English and Arabic).
+
 ## [1.19.2] — 2026-12-20 — Key jobs: no look-alikes, Clone keys back
 The owner asked whether Copy / Paste motion is the Copy ease of the Motion Control. It is not:
 - **Copy ease / Paste ease** (under the graph) copy only the curve of the selected keys.

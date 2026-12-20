@@ -47,6 +47,11 @@ const ACTIONS = [
   A('k_retime', 'motion.retime', { percent: 75 }, 'clock', 'Retime Keys (faster)', 'Keys'),
   A('k_copyMotion', 'motion.copyMotion', {}, 'motionCopy', 'Copy Motion', 'Keys'),
   A('k_pasteMotion', 'motion.pasteMotion', {}, 'motionPaste', 'Paste Motion', 'Keys'),
+  // v1.20 key timing (docs/features/KEY_TIMING.md)
+  A('k_toPlayhead', 'motion.keysToPlayhead', {}, 'keysToPlayhead', 'Keys to Playhead', 'Keys'),
+  A('k_spaceKeys', 'motion.spaceKeys', {}, 'spaceKeys', 'Space Keys Evenly', 'Keys'),
+  Object.assign(A('k_offsetKeys', 'motion.offsetKeys', { frames: 1 }, 'offsetKeys', 'Offset Keys (1 frame later)', 'Keys'), { mods: { shift: { args: { frames: 10 }, label: '10 frames later' }, alt: { args: { frames: -1 }, label: '1 frame earlier' } } }),
+  A('k_randomTime', 'motion.randomTiming', { range: 12, seed: 1 }, 'randomTiming', 'Random Timing', 'Keys'),
 
 
   // v0.9 Anchor & Align (Motion-4-style one-clickers)

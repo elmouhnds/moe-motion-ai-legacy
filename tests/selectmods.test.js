@@ -33,7 +33,11 @@ test('the 12 filters have Shift / Alt; All, Invert, None and Back do not (they a
   for (const id of ['selAll', 'selInvert', 'selNone', 'selBack']) assert.ok(!act(id).mods, id);
   // no other action reads the keys — Alt-click keeps opening their options on the Quick Bar — except v1.17's Smart
   // Null (Shift: on the first layer, Alt: at the comp centre; right-click still opens its options)
-  assert.deepEqual(BAR.ACTIONS.filter((a) => a.mods).map((a) => a.id).sort(), FILTERS.concat(['parentNull']).sort());
+  // and v1.20's Offset Keys (the owner: Shift = 10 frames; Alt = 1 frame earlier)
+  assert.deepEqual(BAR.ACTIONS.filter((a) => a.mods).map((a) => a.id).sort(), FILTERS.concat(['parentNull', 'k_offsetKeys']).sort());
+  assert.deepEqual(BAR.withMods(act('k_offsetKeys'), { shiftKey: true }).args, { frames: 10 });
+  assert.deepEqual(BAR.withMods(act('k_offsetKeys'), { altKey: true }).args, { frames: -1 });
+  assert.deepEqual(BAR.withMods(act('k_offsetKeys'), {}).args, { frames: 1 });
   assert.deepEqual(BAR.withMods(act('parentNull'), { shiftKey: true }).args, { at: 'first' });
   assert.deepEqual(BAR.withMods(act('parentNull'), { altKey: true }).args, { at: 'comp' });
 });

@@ -162,6 +162,9 @@ Permanent rules for anyone (human or AI) working in this repository.
 - Wiggle · Trim Paths · Delay are squares of the Mix that write only their tool's args (`motionBlocks.wiggleArgs` / `trimArgs` / `delayArgs`, tested against the schemas). A new Trim move goes into `animatePlan.trim` (the tool, the stage, the glyphs and the tiles all read it) and `TRIM_MODES`; a new wiggle variant is an `expressions/quick` preset whose sliders are exactly its nums.
 - Stages: Trim plays its plan, Delay plays `delay.simulate`; the Wiggle stage is a labelled stand-in of the feel (After Effects' noise is its own).
 
+## Key timing (v1.20, docs/features/KEY_TIMING.md — the owner chose all four)
+- Keys to Playhead · Space Keys Evenly · Offset Keys · Random Timing: the maths is `motion/keyPlan.js` (pure, tested). The key tools read every property (`keys.snapshot`), plan, refuse a collision / a key before 0 / an unselected key in a span BEFORE writing (never a silent merge), then write all in ONE `keys.rebuild` with their own undo `label`, and read back. Only times change, on frames. Random Timing moves start times like Stagger; per-layer offsets come from `keyPlan.hash01(seed, id)`, the earliest stays.
+
 ## Remove / Freeze Effector (v0.90, docs/features/EFFECTOR_REMOVE_FREEZE.md)
 - One verb per tool: Remove (unlink + delete the null, `recovery: 'undo'`), Freeze (keys off, the playhead's values stay, restorable), Bake (the items become keys — `rig.bake`, never a second copy). They act on the selected `MOE Effector N` null, never on the grid.
 - Read every value before the first write (Freeze reads all, then removes keys, then sets values).

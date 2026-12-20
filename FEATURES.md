@@ -16,6 +16,8 @@
 
 **Scene Check** (v0.80.0): one read of the comp — which Style Kit fits and why, a motion timeline of every layer, a quality check (short moves, off-frame keys, empty text, title safe, brand colours), and a storyboard page.
 
+**Key timing** (v1.20.0): Keys to Playhead, Space Keys Evenly, Offset Keys (Shift ×10, Alt earlier) and Random Timing — only the times change, on frames, one Ctrl+Z, a collision refused before writing (docs/features/KEY_TIMING.md).
+
 **Tune after you apply** (v0.79.0): the last result's numbers stay within reach (drag = replace, one Ctrl+Z), Variations with real previews, Stagger by drag, Retime Keys, Copy / Paste Motion.
 
 **Recipes everywhere** (v0.78.0): a recipe is checked before it starts and says what it needs; it can sit on the Quick Bar and the pie and is in Ctrl+K; your recipes export and import.

@@ -447,12 +447,14 @@
         }
     };
 
-    /* args: { compId, items: [{ address, snapshot }] } - rebuild keys exactly (restore). */
+    /* args: { compId, items: [{ address, snapshot }], label? } - rebuild keys exactly (restore; v1.20 also the key timing
+       tools, whose undo name is their own label so Edit > Undo says what it undoes). */
     ops['keys.rebuild'] = {
         mutates: true,
         run: function (args) {
             var comp = U.compById(args.compId);
-            return U.withUndo('MOE: Restore Keyframes', function () {
+            var label = (typeof args.label === 'string' && args.label.substr(0, 5) === 'MOE: ' && args.label.length < 80) ? args.label : 'MOE: Restore Keyframes';
+            return U.withUndo(label, function () {
                 var i, r;
                 for (i = 0; i < args.items.length; i++) {
                     r = U.resolveProperty(comp, args.items[i].address);

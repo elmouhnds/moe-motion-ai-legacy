@@ -31,6 +31,8 @@ const MAP = {
   unlink: 'unlink', followPos: 'footprints',
   // v1.19.2 the key row: Copy / Paste motion had Copy / Paste ease's icons — they read as one tool twice
   motionCopy: 'film', motionPaste: 'stamp', keyClone: 'diamond-plus',
+  // v1.20 key timing
+  keysToPlayhead: 'arrow-right-to-line', spaceKeys: 'align-horizontal-distribute-center', offsetKeys: 'move-horizontal', randomTiming: 'dices',
   scissors: 'scissors', square: 'square', camera: 'camera', pause: 'pause', fitFrame: 'scaling', lineBars: 'rows-3', spline: 'spline', highlighter: 'highlighter', kashida: 'unfold-horizontal', wholeWord: 'whole-word', split: 'split', snowflake: 'snowflake'
 };
 
