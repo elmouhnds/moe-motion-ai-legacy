@@ -1,0 +1,26 @@
+{
+  "name": "moe-demo-videos",
+  "version": "1.0.0",
+  "description": "Short product demo clips for MOE Motion tools (Remotion).",
+  "scripts": {
+    "studio": "remotion studio --no-open",
+    "render": "node render.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@remotion/bundler": "4.0.532",
+    "@remotion/cli": "4.0.532",
+    "@remotion/fonts": "4.0.532",
+    "@remotion/noise": "4.0.532",
+    "@remotion/paths": "4.0.532",
+    "@remotion/renderer": "4.0.532",
+    "@remotion/transitions": "4.0.532",
+    "@types/react": "19.3.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.532",
+    "typescript": "7.1.2"
+  },
+  "private": true
+}
