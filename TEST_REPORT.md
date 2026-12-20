@@ -1,5 +1,16 @@
 # Test Report
 
+## 1.19.1 (2026-12-20) — The selection after coming back to the panel
+
+- Mock + jsdom: `tests/comeback.test.js` (new) runs the real shell on the mock.
+  - One layer selected and read; then, away from the panel, the Type tool active and three layers selected.
+  - A quiet read keeps one layer: that is the owner's bug, reproduced.
+  - A press back in the panel reads three layers. This test fails on the 1.19.0 shell at exactly that step.
+  - A forced read is not swallowed by a quiet read already in flight.
+- After Effects: not run yet. To check in After Effects: select one layer, then select more in the timeline (also
+  with the Type tool active), click anywhere in the panel. The page should show the many-layer options at once.
+  Whether CEP sends the press and the window focus on that first click is what After Effects has to confirm.
+
 ## 1.19.0 (2026-12-20) — Kashida: where it stretches
 
 - Mock: `tests/texttools.test.js` has 2 new tests (10 in total) and a longer mock test.

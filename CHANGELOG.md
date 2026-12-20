@@ -2,6 +2,18 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.19.1] — 2026-12-20 — The selection updates when you come back to the panel
+- **Fixed** (the owner's report): after selecting more layers in After Effects, the page still acted on one layer — no
+  Order / Reverse / Random for many — until you opened another tab and came back. The same happened on every page.
+  - Cause: while After Effects has the focus the panel may not read (the focus gate), and the read when you came back
+    was a *quiet* one. With the Type tool still active in After Effects (usual after editing a text) a quiet read
+    answers "typing" and keeps the old selection. A first read still in flight also swallowed the next one.
+  - Now the first thing you do back in the panel (a click, a key, or the panel taking the focus) reads the selection
+    in full at once, like Refresh, and the page redraws with it. A full read no longer waits behind a quiet one and
+    stops there.
+  - A press whose release never arrived (the mouse let go over After Effects) can no longer hold the page's redraws
+    back: it ends after 20 s.
+
 ## [1.19.0] — 2026-12-20 — Kashida: choose where it stretches
 The owner asked to choose where the kashida goes: the right or the left of the word, or of the text
 (docs/features/TEXT_TOOLS.md).

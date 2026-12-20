@@ -404,10 +404,14 @@ function createApp(root, services, env = {}) {
   if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => share.release());
   let typingAt = 0, changedAt = Date.now();
   app.ctxShare = share;
+  let ctxInFlightForced = false;
   app.refreshContext = async (force) => {
-    if (ctxInFlight) return ctxInFlight;
+    // v1.19.1: a forced read never waits behind a quiet one and stops there — a quiet answer can be `typing` (the
+    // Type tool is still active in After Effects) and keep the old selection; the user's own read must really read.
+    if (ctxInFlight) return force && !ctxInFlightForced ? ctxInFlight.then(() => app.refreshContext(true)) : ctxInFlight;
     if (!force && Date.now() - lastCtxAt < 400) return null;
     if (services.executor.running) return null;
+    ctxInFlightForced = !!force;
     ctxInFlight = (async () => {
       try {
         const t0 = Date.now();
@@ -435,7 +439,7 @@ function createApp(root, services, env = {}) {
         if (e.code === 'AWAY') return; // v1.14.1: After Effects has the focus — the panel reads when you are back in it
         services.logger.warn('ui', 'context read failed', { code: e.code, message: e.message });
         if (app.state.get().hostError !== e.message) app.state.set({ hostError: e.message });
-      } finally { ctxInFlight = null; }
+      } finally { ctxInFlight = null; ctxInFlightForced = false; }
     })();
     return ctxInFlight;
   };
@@ -874,8 +878,23 @@ function createApp(root, services, env = {}) {
     e.preventDefault();
     app.openPie(e.clientX, e.clientY, { hold: 'mouse' });
   }, true);
-  document.addEventListener('pointerdown', () => { lastPointer = lastInput = Date.now(); }, true);
-  document.addEventListener('keydown', () => { lastInput = Date.now(); }, true);
+  /* v1.19.1 (the owner's report: select more layers in After Effects, come back to the panel, and the page still acts
+     on one layer — no order / reverse / random for many — until another tab is opened and closed). While After Effects
+     has the focus the panel may not read (the focus gate), so what it shows is from before. The FIRST thing the user
+     does back in the panel — a press, a key, or the window taking the focus — now reads the selection in full at once
+     (forced, like Refresh: After Effects is not editing text any more, the user is here), and the page re-renders
+     with it. Before, that read was quiet: with the Type tool still active in After Effects (usual after editing text)
+     it answered `typing` and kept the old selection, and a first read in flight swallowed the next one. */
+  let backReadDone = true;
+  const cameBack = () => {
+    if (backReadDone || !ownsFocus() || env.mode === 'quick') return;
+    backReadDone = true;
+    app.refreshContext(true);
+  };
+  window.addEventListener('blur', () => { backReadDone = false; });
+  document.addEventListener('pointerdown', () => { lastPointer = lastInput = Date.now(); cameBack(); }, true);
+  document.addEventListener('keydown', () => { lastInput = Date.now(); cameBack(); }, true);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) cameBack(); });
   // v0.28: hold Alt to see the Everyday numbers on the Quick Bar
   const altView = (on) => { try { document.documentElement.classList.toggle('alt-held', on); } catch (_) { /* no DOM */ } };
   document.addEventListener('keydown', (e) => { if (e.key === 'Alt') altView(true); }, true);
@@ -884,7 +903,8 @@ function createApp(root, services, env = {}) {
   let lastFocusRead = 0;
   window.addEventListener('focus', () => {
     if (app._reconnectOnFocus) { app._reconnectOnFocus = false; app.reconnect(true); return; }
-    if (Date.now() - lastFocusRead > 1500) { lastFocusRead = Date.now(); app.refreshContext(); }
+    if (!backReadDone) { lastFocusRead = Date.now(); cameBack(); } // v1.19.1: back from After Effects — a full read
+    else if (Date.now() - lastFocusRead > 1500) { lastFocusRead = Date.now(); app.refreshContext(); }
     app.scheduleRender(); // a page that waited while After Effects had the focus (grid, keys, counts) reads now
   });
   /* v1.14.1 (the owner's report: "having to focus on ourselves (76 :: 59)" — After Effects stopped on ANY text edit
@@ -915,6 +935,9 @@ function createApp(root, services, env = {}) {
      only ONE MOE panel reads for all of them when nobody is at a panel, and the reads slow down while the user types
      and when nothing changes. */
   const pollTick = () => {
+    // v1.19.1: a press whose release never arrived (the pointer let go over After Effects) must not hold renders and
+    // reads back for ever — 20 s with no release ends it
+    if (pressing && Date.now() - (app.lastPressAt || 0) > 20000) { pressing = false; if (pendingAfterPress) { pendingAfterPress = false; app.scheduleRender(); } }
     const focused = ownsFocus();
     // v1.14.1 (ctxShare.js): a read only while THIS panel has the focus — never while After Effects has it
     const t = require('./ctxShare').tick({ now: Date.now(), hidden: document.hidden, pressing, lastInput, focused, typingAt, changedAt, ctxMs: app.stats.ctxMs || 0 });

@@ -50,6 +50,19 @@ A CEP panel that does any of these while After Effects has one of its own text f
 - **Animation goes still while After Effects has the focus.** Every frame a CEP panel paints, After Effects composites.
 - **MOE Quick's window has no gate.** It exists only because the user pressed its shortcut.
 
+## Coming back to the panel (v1.19.1)
+
+The owner's report: select more layers in After Effects, come back, and the page still acts on one layer until
+another tab is opened. The read on coming back was quiet, so with the Type tool still active it answered `typing`
+and kept the old selection; and a read already in flight swallowed the next one.
+
+- The first press, key or window focus after the panel lost the focus (`window` `blur`) reads the selection in full
+  (`refreshContext(true)`, like Refresh), once (`shell.js cameBack`). That is a read the user's own input started,
+  with the panel focused, so After Effects is not in a text edit.
+- A forced read waits for a quiet read in flight and then reads; it is never answered by the quiet one.
+- A press with no release (let go over After Effects) ends after 20 s, so it cannot hold renders back.
+- `tests/comeback.test.js` runs the real shell on the mock and fails on the 1.19.0 shell.
+
 ## What it costs
 
 After you change the selection in After Effects, a panel shows the new selection when you click into it. Before, it
