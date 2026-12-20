@@ -1,6 +1,8 @@
 import React from 'react';
 import {Composition} from 'remotion';
 import {Kashida, KASHIDA_FRAMES} from './clips/Kashida';
+import {KashidaB} from './clips/KashidaB';
+import {KashidaC} from './clips/KashidaC';
 import {FPS} from './kit/theme';
 
 /** One composition per tool, square (1080²) and vertical (1080×1920). */
@@ -8,5 +10,9 @@ export const Root: React.FC = () => (
   <>
     <Composition id="Kashida-1x1" component={Kashida} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1080} defaultProps={{accent: 'purple' as const}} />
     <Composition id="Kashida-9x16" component={Kashida} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1920} defaultProps={{accent: 'purple' as const}} />
+    <Composition id="KashidaB-1x1" component={KashidaB} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1080} defaultProps={{accent: 'blue' as const}} />
+    <Composition id="KashidaB-9x16" component={KashidaB} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1920} defaultProps={{accent: 'blue' as const}} />
+    <Composition id="KashidaC-1x1" component={KashidaC} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1080} defaultProps={{accent: 'green' as const}} />
+    <Composition id="KashidaC-9x16" component={KashidaC} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1920} defaultProps={{accent: 'green' as const}} />
   </>
 );

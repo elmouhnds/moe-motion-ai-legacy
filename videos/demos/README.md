@@ -19,7 +19,18 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 
 | Clip | Compositions | Length | Captures | Notes |
 |---|---|---|---|---|
-| Kashida (MOE Animate › Text › Tools) | `Kashida-1x1`, `Kashida-9x16` | 9.5 s | `capture/kashida.js` → `public/panel/kashida/` | Stage word = `kashida.stretch()`; S1 grow · S2 Right / Middle / Left / Every join on the real panel · S3 Breathe + lockup |
+| Kashida (MOE Animate › Text › Tools) | `Kashida-*` (A), `KashidaB-*`, `KashidaC-*` — each `1x1` and `9x16` | 9.5 s | `capture/kashida.js` → `public/panel/kashida/` | Three style proposals on ONE timeline (`src/clips/kashida/shared.tsx`), waiting for the owner's pick |
+
+Style proposals (Kashida, `renders/kashida-{A,B,C}-*.mp4`, side by side in `renders/kashida-ABC-compare.mp4`):
+
+- **A — Calm bloom** (MOE purple): one centred stage, soft accent bloom, the real panel rising at an angle with a cursor
+  clicking its four options, lockup at the end.
+- **B — Glass & Dial** (electric blue): a 3D glass slab over a reflective perspective floor, a radial dial shot at an
+  angle with the active option lit, then the real panel as a floating product shot with a rack focus.
+- **C — Editorial stat** (acid green): black grid page with crop marks, a live timecode and the live `MOE Kashida`
+  value; the text's six joins as tiles lit by `kashida.joints()` per option, big counts (6 · 2 / 6 · 0 broken
+  letters), the real panel flat beside them, the Breathe curve with a bright dot riding it (the same function the word
+  breathes with).
 
 ## Rebuild
 
