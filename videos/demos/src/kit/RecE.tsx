@@ -74,7 +74,15 @@ export const RecE: React.FC<RecEProps> = ({accent = 'purple', rec, kicker, title
   const mk = markI >= 0 ? rec.marks[markI] : null;
   const keyDown = mk && mk.mod && lastClick >= mk.f - 2 ? Math.min(ramp(f, lastClick - 4, lastClick - 1), 1 - ramp(f, lastClick + 6, lastClick + 10)) : 0;
   const keyO = mk && mk.mod ? Math.min(ramp(f, mk.f - 2, mk.f + 4), 1 - ramp(f, mk.f + 26, mk.f + 32)) : 0;
-  const textX = tall ? M : CX + CW + 44, textW = tall ? width - 2 * M : width - M - textX, textY = tall ? CY + CH + 60 : CY + 20;
+  const textX = tall ? M : CX + CW + 44, textW = tall ? width - 2 * M : width - M - textX;
+  // picture-in-picture: when the camera has panned away from the panel's own preview, the preview floats beside the
+  // card, so the result of every click stays in sight (same recording, same frame — only cropped)
+  const winTop = camY / k, winBot = (camY + CH) / k;
+  const heroVis = Math.max(0, Math.min(winBot, rec.hero.y + rec.hero.h) - Math.max(winTop, rec.hero.y)) / rec.hero.h;
+  const pipO = Math.max(0, Math.min(1, (0.55 - heroVis) / 0.25)) * cardIn;
+  const pk = tall ? Math.min((CW * 0.56) / rec.hero.w, k) : Math.min(textW / rec.hero.w, k), PW = rec.hero.w * pk, PH = rec.hero.h * pk;
+  const PX = tall ? CX + CW - PW + 24 : textX, PY = tall ? CY - 44 : CY;
+  const textY = tall ? CY + CH + 60 : CY + 20 + Math.min(1, pipO * 2.5) * (PH + 36); // the caption makes room first, then the PiP fades in
 
   const mqX = -((f * 4.2) % 2600);
   return (
@@ -113,6 +121,10 @@ export const RecE: React.FC<RecEProps> = ({accent = 'purple', rec, kicker, title
               background: keyDown > 0.5 ? `linear-gradient(160deg, ${A.soft}, ${A.main})` : 'rgba(22,18,36,0.92)', border: `1.5px solid ${keyDown > 0.5 ? '#fff' : 'rgba(255,255,255,0.35)'}`,
               boxShadow: `0 ${8 - keyDown * 5}px 0 rgba(0,0,0,0.55), 0 0 ${keyDown * 40}px ${A.glow}`}}>{mk.mod}</div> : null}
           </div>
+          {pipO > 0.001 ? <div style={{position: 'absolute', left: PX, top: PY, opacity: pipO, translate: `0 ${(1 - pipO) * 30}px`, scale: String(0.94 + 0.06 * pipO),
+            filter: 'drop-shadow(0 24px 40px rgba(0,0,0,0.7))'}}>
+            <Glass accent={A} radius={18} lit={0.9} style={{width: PW, height: PH, overflow: 'hidden'}}><Rec rec={rec} k={pk} crop={rec.hero} /></Glass>
+          </div> : null}
           <div style={{position: 'absolute', left: textX, top: textY, width: textW, textAlign: tall ? 'center' : 'left'}}>
             {rec.marks.map((m, i) => {
               const q = i === markI ? ramp(f, m.f - 4, m.f + 8, EXPO_OUT) : 0;

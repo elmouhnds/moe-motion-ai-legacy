@@ -96,6 +96,8 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
 - `src/kit/RecE.tsx` plays it in Style E: scene 1 and 3 show the panel's own preview (cropped from the recording),
   scene 2 the recorded panel with a camera that follows the pointer. The pointer and its click ring are **drawn** on
   the recorded path (Playwright's pointer is invisible in a screenshot); every click is a real click on the panel.
+  When the camera has panned away from the preview (Ease, Titles, Entry), the same recording's preview floats beside
+  the card as a picture-in-picture, so the result of each click stays in sight.
 - Wiggle's stage is the panel's labelled stand-in of the feel (After Effects' noise is its own). Nothing here is an
   After Effects render and the videos do not say otherwise.
 - The ease recording starts after one warm-up run (the panel's result strip moves the layout once). On Position the
