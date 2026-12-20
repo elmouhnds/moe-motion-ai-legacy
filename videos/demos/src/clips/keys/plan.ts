@@ -1,0 +1,104 @@
+// The tools' own maths (extension/features/motion/keyPlan.js) — the same functions the panel runs before it writes.
+import KP0 from '../../../../../extension/features/motion/keyPlan.js';
+import SCENE from '../../../capture/keys-scene.json';
+import layout from '../../../public/panel/keys/layout.json';
+import {TRow} from '../../kit/Timeline';
+import {PanelShots} from '../../kit/ClipE';
+import {mix} from '../../kit/ease';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const KP: any = KP0; // plain JS: results are checked at run time (a refused plan throws)
+
+export const FPS_AE = SCENE.fps; // the preview comp (HERO_Title_v03) runs at 25 fps
+export const FD = 1 / FPS_AE;
+
+/** The real panel's key row (capture/keys.js): the idle shot, the lit shots, the toasts and the buttons' boxes. */
+const toastW: Record<string, number> = {};
+for (const [k, v] of Object.entries(layout.toasts)) if (k.endsWith(':size')) toastW['toast-' + k.replace(':size', '')] = (v as {w: number}).w;
+export const PANEL: PanelShots = {dir: 'panel/keys', w: layout.grid.w, h: layout.grid.h, buttons: layout.buttons, idle: 'grid', toastW};
+
+type Snap = {t: number}[];
+const snap = (times: number[]): Snap => times.map((t) => ({t}));
+const fmtF = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)} f`;
+const split = (ref: string) => {const [layer, prop] = ref.split('/'); return {layer, prop};};
+
+/** Keys to Playhead: every property's first key goes to the playhead (1.2 s); the spacing stays. */
+export const toPlayhead = (() => {
+  const sc = SCENE.toPlayhead;
+  const rows = Object.entries(sc.props).map(([ref, times]) => {
+    const r = KP.toPlayhead(snap(times as number[]), null, sc.time, FD);
+    if (!r.ok) throw new Error(`toPlayhead ${ref}: ${r.error}`);
+    return {ref, before: times as number[], after: r.snapshot.map((k: {t: number}) => k.t), frames: Math.round(r.shift / FD)};
+  });
+  return {
+    time: sc.time,
+    rows: (p: number): TRow[] => rows.map((r) => ({...split(r.ref), keys: r.before.map((t, i) => ({t: mix(p, t, r.after[i]), from: t, sel: true})),
+      chip: {text: fmtF(r.frames), o: Math.max(0, (p - 0.55) / 0.45)}})),
+  };
+})();
+
+/** Space Keys Evenly: Title › Position's five keys; the first and last stay, the three between land at equal steps. */
+export const spaceEvenly = (() => {
+  const sc = SCENE.spaceEvenly;
+  const [ref, times] = Object.entries(sc.props)[0] as [string, number[]];
+  const r = KP.spaceEvenly(snap(times), null, FD);
+  if (!r.ok) throw new Error('spaceEvenly: ' + r.error);
+  const after: number[] = r.snapshot.map((k: {t: number}) => k.t);
+  // the unselected properties, as the preview comp holds them (dev/preview-fixture.js), drawn dim: they do not move
+  const still: [string, number[]][] = [['Title/Scale', [0, 0.6]], ['Subtitle/Opacity', [0.2, 0.8]]];
+  return {
+    step: r.step as number, after,
+    rows: (p: number): TRow[] => [
+      {...split(ref), keys: times.map((t, i) => ({t: mix(p, t, after[i]), from: t, sel: true})), gaps: 1},
+      ...still.map(([s, ts]) => ({...split(s), keys: ts.map((t) => ({t, sel: false}))})),
+    ],
+  };
+})();
+
+/** Offset Keys: click +1 f, Shift +10 f, Alt −1 f — three runs, each from where the last one left the keys. */
+export const offset = (() => {
+  const sc = SCENE.offset;
+  const moves = [1, 10, -1];
+  const refs = Object.keys(sc.props);
+  const states: number[][][] = [refs.map((r) => (sc.props as Record<string, number[]>)[r])];
+  for (const m of moves) states.push(states[states.length - 1].map((times, j) => {
+    const r = KP.offset(snap(times), null, m, FD);
+    if (!r.ok) throw new Error(`offset ${refs[j]} ${m}: ${r.error}`);
+    return r.snapshot.map((k: {t: number}) => k.t);
+  }));
+  return {
+    moves, states,
+    rows: (p: number[]): TRow[] => refs.map((ref, j) => {
+      let s = 0; while (s < p.length - 1 && p[s] >= 1) s++; // the step in progress (or the last one)
+      const a = states[s][j], b = states[s + 1][j], q = p[s];
+      const done = p.filter((x) => x > 0).length;
+      return {...split(ref), keys: a.map((t, i) => ({t: mix(q, t, b[i]), from: t, sel: true})),
+        chip: done ? {text: fmtF(moves[done - 1]), o: Math.max(0, Math.min(1, (p[done - 1] - 0.3) / 0.4))} : undefined};
+    }),
+  };
+})();
+
+/** Random Timing: each selected layer starts a random number of frames later (Range 12 f, Seed 1); the earliest stays. */
+export const random = (() => {
+  const sc = SCENE.random;
+  const shot = layout.layers.random;
+  const pick = ['Title', 'Subtitle', 'Logo', 'Light Sweep']; // the preview comp's selected layers (BG is not selected)
+  const layers = shot.before.filter((l) => pick.includes(l.name));
+  const moves = KP.randomOffsets(layers.map((l) => ({id: l.id, name: l.name, startTime: l.startTime})), sc.range, sc.seed, FD);
+  // the mock's own run (capture/keys.js) must give the same start times as the maths — the clip refuses to build otherwise
+  for (const m of moves) {
+    const got = shot.after.find((l) => l.id === m.layerId);
+    if (!got || Math.abs(got.startTime - m.startTime) > 1e-6) throw new Error(`random: ${m.name} ${m.startTime} ≠ panel ${got && got.startTime}`);
+  }
+  // each layer's own keys (layer time), as the preview comp holds them: they travel with the layer
+  const own: Record<string, number[]> = {Title: [0, 0.6, 1.2], Subtitle: [0.2, 0.8], Logo: [], 'Light Sweep': []};
+  return {
+    moves, range: sc.range, seed: sc.seed,
+    rows: (p: number): TRow[] => moves.map((m: {name: string; from: number; startTime: number; frames: number}) => {
+      const st = mix(p, m.from, m.startTime);
+      return {layer: m.name, prop: own[m.name].length ? `${own[m.name].length} keys` : 'no keys', bar: {start: st, from: m.from},
+        keys: own[m.name].map((t) => ({t: st + t, from: m.from + t, sel: false})),
+        chip: {text: m.frames ? fmtF(m.frames) : 'stays', o: Math.max(0, (p - 0.55) / 0.45)}};
+    }),
+  };
+})();

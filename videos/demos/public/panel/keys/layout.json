@@ -1,0 +1,451 @@
+{
+  "grid": {
+    "w": 376,
+    "h": 324
+  },
+  "scale": 3,
+  "buttons": {
+    "Stagger": {
+      "x": 22,
+      "y": 22,
+      "w": 105.328125,
+      "h": 64
+    },
+    "Random timing": {
+      "x": 135.328125,
+      "y": 22,
+      "w": 105.328125,
+      "h": 64
+    },
+    "Offset": {
+      "x": 248.65625,
+      "y": 22,
+      "w": 105.34375,
+      "h": 64
+    },
+    "To playhead": {
+      "x": 22,
+      "y": 94,
+      "w": 105.328125,
+      "h": 64
+    },
+    "Space evenly": {
+      "x": 135.328125,
+      "y": 94,
+      "w": 105.328125,
+      "h": 64
+    },
+    "Reverse": {
+      "x": 248.65625,
+      "y": 94,
+      "w": 105.34375,
+      "h": 64
+    },
+    "Mirror": {
+      "x": 22,
+      "y": 166,
+      "w": 105.328125,
+      "h": 64
+    },
+    "Clone keys": {
+      "x": 135.328125,
+      "y": 166,
+      "w": 105.328125,
+      "h": 64
+    },
+    "Retime": {
+      "x": 248.65625,
+      "y": 166,
+      "w": 105.34375,
+      "h": 64
+    },
+    "Same property": {
+      "x": 22,
+      "y": 238,
+      "w": 105.328125,
+      "h": 64
+    },
+    "Copy motion": {
+      "x": 135.328125,
+      "y": 238,
+      "w": 105.328125,
+      "h": 64
+    },
+    "Paste motion": {
+      "x": 248.65625,
+      "y": 238,
+      "w": 105.34375,
+      "h": 64
+    }
+  },
+  "toasts": {
+    "toPlayhead": "Keys moved to the playhead on 3 properties",
+    "toPlayhead:size": {
+      "w": 210,
+      "h": 46.78125
+    },
+    "spaceEvenly": "Keys spaced evenly on 1 property",
+    "spaceEvenly:size": {
+      "w": 210,
+      "h": 46.78125
+    },
+    "offset": "Keys offset on 3 properties",
+    "offset:size": {
+      "w": 192.53125,
+      "h": 34
+    },
+    "offsetShift": "Keys offset on 3 properties",
+    "offsetShift:size": {
+      "w": 192.53125,
+      "h": 34
+    },
+    "offsetAlt": "Keys offset on 3 properties",
+    "offsetAlt:size": {
+      "w": 192.53125,
+      "h": 34
+    },
+    "random": "4 layers scattered in time",
+    "random:size": {
+      "w": 182.6875,
+      "h": 34
+    }
+  },
+  "layers": {
+    "toPlayhead": {
+      "before": [
+        {
+          "id": 101,
+          "name": "Title",
+          "startTime": 0
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "startTime": 0
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "startTime": 0
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "startTime": 0
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "startTime": 0
+        }
+      ],
+      "after": [
+        {
+          "id": 101,
+          "name": "Title",
+          "startTime": 0
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "startTime": 0
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "startTime": 0
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "startTime": 0
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "startTime": 0
+        }
+      ]
+    },
+    "spaceEvenly": {
+      "before": [
+        {
+          "id": 101,
+          "name": "Title",
+          "startTime": 0
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "startTime": 0
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "startTime": 0
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "startTime": 0
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "startTime": 0
+        }
+      ],
+      "after": [
+        {
+          "id": 101,
+          "name": "Title",
+          "startTime": 0
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "startTime": 0
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "startTime": 0
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "startTime": 0
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "startTime": 0
+        }
+      ]
+    },
+    "offset": {
+      "before": [
+        {
+          "id": 101,
+          "name": "Title",
+          "startTime": 0
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "startTime": 0
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "startTime": 0
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "startTime": 0
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "startTime": 0
+        }
+      ],
+      "after": [
+        {
+          "id": 101,
+          "name": "Title",
+          "startTime": 0
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "startTime": 0
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "startTime": 0
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "startTime": 0
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "startTime": 0
+        }
+      ]
+    },
+    "offsetShift": {
+      "before": [
+        {
+          "id": 101,
+          "name": "Title",
+          "startTime": 0
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "startTime": 0
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "startTime": 0
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "startTime": 0
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "startTime": 0
+        }
+      ],
+      "after": [
+        {
+          "id": 101,
+          "name": "Title",
+          "startTime": 0
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "startTime": 0
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "startTime": 0
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "startTime": 0
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "startTime": 0
+        }
+      ]
+    },
+    "offsetAlt": {
+      "before": [
+        {
+          "id": 101,
+          "name": "Title",
+          "startTime": 0
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "startTime": 0
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "startTime": 0
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "startTime": 0
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "startTime": 0
+        }
+      ],
+      "after": [
+        {
+          "id": 101,
+          "name": "Title",
+          "startTime": 0
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "startTime": 0
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "startTime": 0
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "startTime": 0
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "startTime": 0
+        }
+      ]
+    },
+    "random": {
+      "before": [
+        {
+          "id": 101,
+          "name": "Title",
+          "startTime": 0
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "startTime": 0
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "startTime": 0
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "startTime": 0
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "startTime": 0
+        }
+      ],
+      "after": [
+        {
+          "id": 101,
+          "name": "Title",
+          "startTime": 0.04
+        },
+        {
+          "id": 102,
+          "name": "Subtitle",
+          "startTime": 0.16
+        },
+        {
+          "id": 103,
+          "name": "Logo",
+          "startTime": 0
+        },
+        {
+          "id": 104,
+          "name": "Light Sweep",
+          "startTime": 0.28
+        },
+        {
+          "id": 105,
+          "name": "BG",
+          "startTime": 0
+        }
+      ]
+    }
+  }
+}

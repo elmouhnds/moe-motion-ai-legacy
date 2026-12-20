@@ -1,0 +1,8 @@
+{
+  "_": "The demo scene each key-timing clip shows. capture/keys.js sets it on the preview's MOCK comp (HERO_Title_v03, 25 fps) before clicking the real button; the clip's timeline runs the same keys through extension/features/motion/keyPlan.js.",
+  "fps": 25,
+  "toPlayhead": { "time": 1.2, "props": { "Title/Position": [0.12, 0.6, 1.08], "Title/Scale": [0, 0.48], "Subtitle/Opacity": [0.32, 0.8] } },
+  "spaceEvenly": { "time": 0, "props": { "Title/Position": [0, 0.12, 0.28, 0.92, 1.2] }, "unselect": ["Title/Scale", "Subtitle/Opacity"] },
+  "offset": { "time": 0, "props": { "Title/Position": [0.4, 1.0, 1.6], "Title/Scale": [0.4, 1.0], "Subtitle/Opacity": [0.6, 1.2] } },
+  "random": { "time": 0, "range": 12, "seed": 1 }
+}

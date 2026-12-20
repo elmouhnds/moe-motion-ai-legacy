@@ -3,6 +3,7 @@ import {AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig} from 're
 import {Glass} from '../kit/Glass';
 import {Grain} from '../kit/Grain';
 import {Mark} from '../kit/Logo';
+import {Slabs} from '../kit/Slabs';
 import {ACCENTS, AccentName, FONT, INK} from '../kit/theme';
 import {EXPO_IN_OUT, EXPO_OUT, mix, ramp} from '../kit/ease';
 import {loadMoeFonts} from '../kit/fonts';
@@ -14,16 +15,6 @@ loadMoeFonts();
  *  beats, the word arrives with a motion trail, the four options are a filmstrip of the real panel that pans left, and
  *  a giant outline marquee runs behind. MOE identity. */
 const T1 = 68, T2 = 208; // slab sweeps (content swaps at +18)
-const Slabs: React.FC<{f: number; t0: number; W: number; A: (typeof ACCENTS)[AccentName]}> = ({f, t0, W, A}) => (
-  <>
-    {[A.main, '#3B2585', '#0C0916'].map((c, k) => {
-      const p = ramp(f, t0 + k * 3, t0 + k * 3 + 26, EXPO_IN_OUT);
-      if (p <= 0 || p >= 1) return null;
-      return <div key={k} style={{position: 'absolute', top: 0, bottom: 0, left: mix(p, W, -W * 1.45), width: W * 1.45, background: c,
-        boxShadow: k === 0 ? `0 0 80px ${A.glow}` : undefined}} />;
-    })}
-  </>
-);
 
 export const KashidaE: React.FC<{accent?: AccentName}> = ({accent = 'purple'}) => {
   const f = useCurrentFrame();

@@ -7,6 +7,9 @@ import {KashidaD} from './clips/KashidaD';
 import {KashidaE} from './clips/KashidaE';
 import {KashidaF} from './clips/KashidaF';
 import {FPS} from './kit/theme';
+import {KeysToPlayhead, KEYS_PLAYHEAD_FRAMES, SpaceKeys, KEYS_SPACE_FRAMES, OffsetKeys, KEYS_OFFSET_FRAMES, RandomTiming, KEYS_RANDOM_FRAMES} from './clips/keys/KeyClips';
+
+const KEYS = [['KeysToPlayhead', KeysToPlayhead, KEYS_PLAYHEAD_FRAMES], ['SpaceKeys', SpaceKeys, KEYS_SPACE_FRAMES], ['OffsetKeys', OffsetKeys, KEYS_OFFSET_FRAMES], ['RandomTiming', RandomTiming, KEYS_RANDOM_FRAMES]] as const;
 
 /** One composition per tool, square (1080²) and vertical (1080×1920). */
 export const Root: React.FC = () => (
@@ -23,5 +26,12 @@ export const Root: React.FC = () => (
     <Composition id="KashidaE-9x16" component={KashidaE} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1920} defaultProps={{accent: 'purple' as const}} />
     <Composition id="KashidaF-1x1" component={KashidaF} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1080} defaultProps={{accent: 'purple' as const}} />
     <Composition id="KashidaF-9x16" component={KashidaF} durationInFrames={KASHIDA_FRAMES} fps={FPS} width={1080} height={1920} defaultProps={{accent: 'purple' as const}} />
+    {/* MOE Animate · batch 1, Key timing (Style E) */}
+    {KEYS.map(([id, C, n]) => (
+      <React.Fragment key={id}>
+        <Composition id={`${id}-1x1`} component={C} durationInFrames={n} fps={FPS} width={1080} height={1080} defaultProps={{accent: 'purple' as const}} />
+        <Composition id={`${id}-9x16`} component={C} durationInFrames={n} fps={FPS} width={1080} height={1920} defaultProps={{accent: 'purple' as const}} />
+      </React.Fragment>
+    ))}
   </>
 );
