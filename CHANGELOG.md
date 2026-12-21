@@ -3,6 +3,9 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
+- **Demo video — Animate › Presets** (`videos/demos`, batch 9): rest on a tile and it plays MOE's bundled preview
+  render; the organic reveals; Ink Bleed's Tool Card, then Reveal (mock host, not After Effects). The recorder gained a
+  dry mode (`MOE_DRY=1`) that lists the preview renders a clip's pages ask for — no earlier clip asked for one.
 - **Click-every-button audit (`tools/audit-ui.js`), dev only:** Home could never be audited: the audit waited for the
   context strip's live dot, and Control's Home hides that strip (v0.71) — it now waits until the panel has read the host
   without an error. The headless browser gets clipboard permission (254 "Copy #hex" clicks on Backgrounds were false page

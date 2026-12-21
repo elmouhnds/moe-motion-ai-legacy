@@ -29,6 +29,7 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 | Trim Paths (Animate › Motion block) | `TrimPaths-*` | 10.4 s | `capture/rec/trim.js` | 〃 |
 | Delay (Animate › Motion block) | `Delay-*` | 10.3 s | `capture/rec/delay.js` | 〃 |
 | Entry (Animate › Entry) | `Entry-*` | 11.3 s | `capture/rec/entry.js` | 〃 |
+| Presets (Animate › Presets) | `Presets-*` | 18.1 s | `capture/rec/presets.js` | 〃 |
 | Titles (Animate › Text › Animate) | `Titles-*` | 10.5 s | `capture/rec/titles.js` | 〃 |
 | Typewriter (Animate › Text › Tools) | `Typewriter-*` | 10 s | `capture/rec/typewriter.js` | 〃 |
 | Text tools (Lens, Highlight, Rotator, Karaoke, Outline, Echo) | `TextTools-*` | 11.1 s | `capture/rec/texttools.js` | 〃 |
@@ -214,6 +215,18 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
 - The pie window over After Effects (Ctrl+Shift+Space, no frame) cannot be shown in a browser: the clips use the pie
   *in the panel*. The Hold Q clip closes the **Tune After** strip before the end so the last frame shows the stage.
 
+### Batch 9 — Animate › Presets (what is real)
+
+- Same method (`?panel=animate`, the `layout` fixture, Logo selected), on the **mock** host. Each tile plays when the
+  pointer rests on it: what it plays is MOE's **bundled preview render** (`extension/assets/previews/*.webp`, made by
+  `npm run previews` from the preset's own plan) — not an After Effects render, and the end card says so.
+- Until this batch the browser preview could not load those renders (`tools/dev-server.js` served `assets/…` only
+  under `/extension/`); a dry run of every earlier recording (`MOE_DRY=1 node capture/record.js <id>`) showed that none
+  of them asked for one — only the Presets tab uses them — so no earlier clip changed.
+- Clicking Ink Bleed opens its settings with the Tool Card ("Will do"); Reveal runs `quick.reveal` through the executor
+  ("Ink Bleed on 1 layer", with its read-back). The run leaves its controller null `MOE FX 1 Controls` selected, so the
+  last frames honestly show the Reveal tiles as not ready for a null.
+
 ## Rebuild
 
 ```bash
@@ -230,6 +243,7 @@ node capture/record.js arrange clone effectors colours trails textclone carousel
 node capture/record.js backgrounds templates icons productui brand guides scenecheck deliver
 node capture/record.js lookstyles lookglass lookzoom lookcursor lookgrade
 node capture/record.js quickpie quickhold quicksearch quickopen
+node capture/record.js presets
 # 3. render (in the cloud container, point Remotion at the pre-installed headless shell)
 export MOE_CHROME=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
 npx remotion render src/index.ts Kashida-1x1 out/kashida-1x1.mp4 --crf=16

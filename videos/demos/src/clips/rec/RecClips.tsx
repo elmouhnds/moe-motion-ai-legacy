@@ -5,6 +5,7 @@ import wiggle from '../../../public/rec/wiggle.json';
 import trim from '../../../public/rec/trim.json';
 import delay from '../../../public/rec/delay.json';
 import entry from '../../../public/rec/entry.json';
+import presets from '../../../public/rec/presets.json';
 import titles from '../../../public/rec/titles.json';
 import typewriter from '../../../public/rec/typewriter.json';
 import texttools from '../../../public/rec/texttools.json';
@@ -50,6 +51,8 @@ export const REC_CLIPS: {id: string; rec: RecData; copy: Copy}[] = [
     end: ['One moves.', 'All follow.'], endSub: 'Even · Blend · Spring · one dial for the delay'}},
   {id: 'Entry', rec: entry as RecData, copy: {kicker: 'Entry', title: ['Entrances,', 'in one click'], sub: 'Slide, rise, pop, spin — in an order you pick.', marquee: 'ENTRY · دخول · ',
     end: ['Every layer', 'arrives on cue.'], endSub: 'Order by screen · spread · In, Out or both'}},
+  {id: 'Presets', rec: presets as RecData, copy: {kicker: 'Presets', title: ['See the move', 'before you use it'], sub: 'Rest on a tile and it plays — slides, wipes, organic reveals.', marquee: 'PRESETS · بريسيتس · ',
+    end: ['Rest. Watch.', 'Reveal.'], endSub: "Previews rendered by MOE from each preset's own plan"}},
   {id: 'Titles', rec: titles as RecData, copy: {kicker: 'Text', title: ['Titles,', 'in · hold · out'], sub: 'A whole title move in one click — words, not letters, in Arabic.', marquee: 'TITLES · عناوين · ',
     end: ['Text that', 'makes an entrance.'], endSub: 'Drag the timing bar · ease per side · accent sweep'}},
   {id: 'Typewriter', rec: typewriter as RecData, copy: {kicker: 'Text', title: ['Typewriter,', 'with a cursor'], sub: 'Types the text letter by letter — Arabic stays joined.', marquee: 'TYPEWRITER · كتابة · ',
