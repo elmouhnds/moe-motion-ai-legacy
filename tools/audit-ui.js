@@ -45,6 +45,15 @@ const VARIANTS = {
 };
 const split = (v) => { const [view, variant] = v.split('@'); return { view, variant: VARIANTS[variant] || {} }; };
 const url = (v, w = WIDTH) => { const { view, variant } = split(v); return `${BASE}?view=${view}&w=${w}&demoAI=1${FIXTURE[view] ? `&fixture=${FIXTURE[view]}` : ''}${variant.qs || ''}`; };
+// Ready = the panel read the host once without an error. Not the ctx strip's dot: Control's Home hides the strip
+// (v0.71, layoutControl hideCtx), so waiting for '.ctx .dot.live' timed out on Home in every run.
+const ready = (page, timeout = 30000) => page.waitForFunction(() => { const a = window.__app; if (!a || !a.state) return false; const s = a.state.get(); return !!s.ctx && !s.hostError; }, null, { timeout });
+// The headless browser refuses clipboard writes unless asked: without this every "Copy #hex" was a false page error.
+const PAGE_OPTS = { permissions: ['clipboard-read', 'clipboard-write'] };
+// AUDIT_SHARD=k/n audits only the k-th of n slices of a view's first-level controls (and what they reveal), so a
+// large view can run as n processes; each writes view-<view>.shard<k>of<n>.json and only shard 0 runs the layout pass.
+const SHARD = (/^(\d+)\/(\d+)$/.exec(process.env.AUDIT_SHARD || '') || []).slice(1).map(Number);
+const shardTag = SHARD.length ? `.shard${SHARD[0]}of${SHARD[1]}` : '';
 async function setupVariant(page, v) { const { variant } = split(v); if (variant.setup) { await page.evaluate(variant.setup); await page.waitForTimeout(300); } }
 
 /* ---------- in-page helpers (stringified into the page) ---------- */
@@ -117,7 +126,7 @@ async function open(page, view) {
   }
   // a cold page load is slower than a click (workers share the CPU); one reload before calling the page broken
   await page.goto(url(view), { timeout: 30000 });
-  try { await page.waitForSelector('.ctx .dot.live', { timeout: 30000 }); } catch (e) { await page.goto(url(view), { timeout: 30000 }); await page.waitForSelector('.ctx .dot.live', { timeout: 30000 }); }
+  try { await ready(page); } catch (e) { await page.goto(url(view), { timeout: 30000 }); await ready(page); }
   await page.waitForTimeout(250); // library tiles fill their Inspector on the next tick
   await setupVariant(page, view);
   await page.evaluate(PAGE_HELPERS);
@@ -205,7 +214,7 @@ async function clickOne(page, view, prefix, el, mode, log) {
 }
 
 async function auditView(browser, view) {
-  const page = await browser.newPage({ viewport: { width: WIDTH + 40, height: 900 } });
+  const page = await browser.newPage(Object.assign({ viewport: { width: WIDTH + 40, height: 900 } }, PAGE_OPTS));
   page.setDefaultTimeout(8000);
   const rows = [];
   await open(page, view);
@@ -213,7 +222,7 @@ async function auditView(browser, view) {
   const seen = new Set(initial.map((e) => `${e.path}|${e.label}`));
   const sigOf = (n) => `${n.region}|${n.tool}|${n.cls}|${n.label}`;
   const sig = new Set(initial.map(sigOf)); // a control that only moved (e.g. after "Hide banner") is not new
-  const queue = initial.filter((e) => !e.disabled).map((e) => ({ el: e, prefix: [], depth: 0 }));
+  const queue = initial.filter((e) => !e.disabled).filter((e, i) => !SHARD.length || i % SHARD[1] === SHARD[0]).map((e) => ({ el: e, prefix: [], depth: 0 }));
   // Global chrome (sidebar / header / ctx strip) is the same everywhere: test it only on Home.
   const chromeRegion = (e) => ['sidebar', 'hdr', 'header', 'ctx', 'sb', 'page'].includes(e.region) || /^(nav-btn|sb-|hdr|icon-btn hdr|ctx)/.test(e.cls);
   for (let qi = 0; qi < queue.length; qi++) {
@@ -222,7 +231,7 @@ async function auditView(browser, view) {
     const modes = ['click'].concat(el.dbl ? ['dbl'] : []);
     for (const mode of modes) {
       const r = await clickOne(page, view, prefix, el, mode, true);
-      if (rows.length % 50 === 0) fs.writeFileSync(path.join(OUT, `view-${view}.partial.json`), JSON.stringify({ rows, layout: [] }));
+      if (rows.length % 50 === 0) fs.writeFileSync(path.join(OUT, `view-${view}${shardTag}.partial.json`), JSON.stringify({ rows, layout: [] }));
       rows.push(Object.assign({ view, mode, depth, via: prefix.map((p) => p.label).join(' › '), label: el.label, region: el.region, tool: el.tool, cls: el.cls, active: el.active }, r, { appeared: undefined }));
       if (mode !== 'click' || depth >= 1 || !r.appeared) continue;
       // Queue new controls, one level down; same control in the same tool form only once.
@@ -248,9 +257,9 @@ async function auditView(browser, view) {
 async function layoutPass(browser, view) {
   const out = [];
   for (const w of [340, 420, 600, 900]) {
-    const page = await browser.newPage({ viewport: { width: w + 40, height: 800 } });
+    const page = await browser.newPage(Object.assign({ viewport: { width: w + 40, height: 800 } }, PAGE_OPTS));
     await page.goto(url(view, w), { timeout: 30000 });
-    await page.waitForSelector('.ctx .dot.live', { timeout: 30000 });
+    await ready(page);
     await setupVariant(page, view);
     await page.waitForTimeout(300);
     const r = await page.evaluate(() => {
@@ -279,9 +288,9 @@ async function layoutPass(browser, view) {
 
 /* ---------- keyboard shortcuts ---------- */
 async function keys(browser) {
-  const page = await browser.newPage({ viewport: { width: 940, height: 800 } });
+  const page = await browser.newPage(Object.assign({ viewport: { width: 940, height: 800 } }, PAGE_OPTS));
   const res = [];
-  const go = async () => { await page.goto(url('home'), { timeout: 30000 }); await page.waitForSelector('.ctx .dot.live'); await page.waitForTimeout(200); };
+  const go = async () => { await page.goto(url('home'), { timeout: 30000 }); await ready(page); await page.waitForTimeout(200); };
   const st = () => page.evaluate(() => { const s = window.__app.state.get(); return { view: s.view, modal: s.modal, pal: !!window.__app.paletteOpen, cp: s.copilot.open, bIx: s.bIx || null, toast: s.toast || '' }; });
   // v0.28 (Bento default): Ctrl+1…5 jump to a stage on Home; ` opens the assistant; Alt+1 runs Everyday slot 1
   const STAGE = ['st-animate', 'st-arrange', 'st-design', 'st-finish', 'st-deliver'];
@@ -313,16 +322,17 @@ async function keys(browser) {
       const v = views[next++];
       const r = await auditView(browser, v).catch((e) => [{ view: v, fatal: e.message }]);
       rows.push(...r);
-      const lp = await layoutPass(browser, v).catch((e) => [{ view: v, fatal: e.message }]);
+      const lp = SHARD[0] > 0 ? [] : await layoutPass(browser, v).catch((e) => [{ view: v, fatal: e.message }]);
       layout.push(...lp);
-      fs.writeFileSync(path.join(OUT, `view-${v}.json`), JSON.stringify({ rows: r, layout: lp }, null, 1));
+      fs.writeFileSync(path.join(OUT, `view-${v}${shardTag}.json`), JSON.stringify({ rows: r, layout: lp }, null, 1));
       process.stdout.write(`\n${v}: ${r.length} clicks\n`);
     }
   }));
-  const kb = await keys(browser);
+  // AUDIT_KEYS=0 skips the shortcut pass (run it in one process only when a run is split)
+  const kb = process.env.AUDIT_KEYS === '0' ? [] : await keys(browser);
   await browser.close();
   const report = { when: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), rows, layout, keys: kb };
-  fs.writeFileSync(path.join(OUT, 'audit.json'), JSON.stringify(report, null, 1));
+  fs.writeFileSync(path.join(OUT, `audit${shardTag}.json`), JSON.stringify(report, null, 1));
   const tested = rows.filter((r) => !r.skipped && !r.fatal);
   const dead = tested.filter((r) => !r.effect.length && !r.active && !r.clickErr && !r.errors.length);
   const broken = tested.filter((r) => r.errors.length || r.clickErr);

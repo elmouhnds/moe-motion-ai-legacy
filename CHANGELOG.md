@@ -3,6 +3,13 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
+- **Click-every-button audit (`tools/audit-ui.js`), dev only:** Home could never be audited: the audit waited for the
+  context strip's live dot, and Control's Home hides that strip (v0.71) — it now waits until the panel has read the host
+  without an error. The headless browser gets clipboard permission (254 "Copy #hex" clicks on Backgrounds were false page
+  errors). A large view can be split across processes with `AUDIT_SHARD=k/n` (each writes `view-<view>.shard<k>of<n>.json`;
+  `audit-summary.js` reads them all) and `AUDIT_KEYS=0` skips the shortcut pass, so no run hits a time limit.
+  `tools/dev-server.js` also serves `assets/…` from `extension/assets/…`, so the browser preview finds MOE's bundled
+  preview renders (every one was a 404 there; the panel in After Effects was not affected).
 - **No cut names, again:** "Notification" (with its NEW badge) lost its last letter on Product UI at 380 px, and
   "Wiggle Rotation Detail" was cut to "Wiggle Rotation…" in the Expressions list at 320 px. A tile name now keeps its
   longest word (the badge wraps below it), and a list row gives the name its whole line. `tools/audit-cut.js` missed
