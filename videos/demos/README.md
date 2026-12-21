@@ -185,6 +185,8 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
   height; Brand selects the nine cards (the brand colours the selection). `capture/rec/designpage.js` opens each page
   at the top (a page keeps the scroll of the tab its link was on).
 - The safe-zone captions say what the panel says: social safe zones are approximate published figures.
+- Product UI was recorded and rendered again after the panel's cut-name fix: the first take showed "Notificatior"
+  (the NEW badge took the room); the name is whole now (docs/features/NO_CUT_NAMES.md, v1.20.1).
 
 ### Batch 7 — MOE Look (what is real)
 
