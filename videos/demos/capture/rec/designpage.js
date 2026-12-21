@@ -1,6 +1,6 @@
-/** Shared by the MOE Design clips: open a page of the Design plugin (a tab, then a page it links to) at a given height. */
-async function open(b, R, { tab, page, height = 1000, select, keys = false }) {
-  const p = await R.openPanel(b, { panel: 'design', fixture: 'layout', height });
+/** Shared by the MOE Design and MOE Look clips: open a page of a plugin (a tab, then a page it links to) at a given height. */
+async function open(b, R, { tab, page, height = 1000, select, keys = false, panel = 'design' }) {
+  const p = await R.openPanel(b, { panel, fixture: 'layout', height });
   if (select) await R.select(p, select, { keys });
   if (tab) { await p.locator(`button.cc-tab[title="${tab}"] >> visible=true`).first().click(); await p.clock.runFor(900); }
   if (page) {

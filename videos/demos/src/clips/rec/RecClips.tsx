@@ -27,6 +27,11 @@ import ds_brand from '../../../public/rec/brand.json';
 import ds_guides from '../../../public/rec/guides.json';
 import ds_scenecheck from '../../../public/rec/scenecheck.json';
 import ds_deliver from '../../../public/rec/deliver.json';
+import lk_lookstyles from '../../../public/rec/lookstyles.json';
+import lk_lookglass from '../../../public/rec/lookglass.json';
+import lk_lookzoom from '../../../public/rec/lookzoom.json';
+import lk_lookcursor from '../../../public/rec/lookcursor.json';
+import lk_lookgrade from '../../../public/rec/lookgrade.json';
 
 /** Clips whose panel has its own live preview: the panel is recorded (capture/rec/<id>.js) and played by RecE. */
 type Copy = {kicker: string; title: [string, string]; sub: string; marquee: string; end: [string, string]; endSub: string; plugin?: string};
@@ -85,5 +90,15 @@ export const REC_CLIPS: {id: string; rec: RecData; copy: Copy}[] = [
     end: ['One read.', 'Nothing changed.'], endSub: 'Timeline · quality check · storyboard schematic'}},
   {id: 'DsDeliver', rec: ds_deliver as RecData, copy: {plugin: 'MOE Design', kicker: 'Deliver', title: ['Deliver,', 'every format'], sub: '9:16, 1:1, 4:5 — re-stacked from measured boxes.', marquee: 'DELIVER · كل المقاسات · ',
     end: ['One comp.', 'Every format.'], endSub: 'Originals untouched · each result measured and checked'}},
+  {id: 'LkStyles', rec: lk_lookstyles as RecData, copy: {plugin: 'MOE Look', kicker: 'Styles', title: ['Styles,', 'one effect'], sub: 'Shadow, glow and light sweep — tuned on a live card.', marquee: 'STYLES · ستايلات · ',
+    end: ['Pick a style.', 'Drag to tune.'], endSub: 'One native effect, named MOE Style'}},
+  {id: 'LkGlass', rec: lk_lookglass as RecData, copy: {plugin: 'MOE Look', kicker: 'Thick Glass', title: ['Thick Glass,', 'real depth'], sub: 'Chrome, Liquid Gold, Arctic Ice — tinted your way.', marquee: 'THICK GLASS · زجاج · ',
+    end: ['Glass with', 'real depth.'], endSub: 'Named MOE Glass layers and effects · restorable'}},
+  {id: 'LkZoom', rec: lk_lookzoom as RecData, copy: {plugin: 'MOE Look', kicker: 'Zoom', title: ['Zoom,', 'punch in'], sub: 'Punch-in, smooth zoom, detail, spotlight.', marquee: 'ZOOM · زووم · ',
+    end: ['Zoom where', 'it matters.'], endSub: 'Keys on one MOE Zoom rig · your layers untouched'}},
+  {id: 'LkCursor', rec: lk_lookcursor as RecData, copy: {plugin: 'MOE Look', kicker: 'Cursor', title: ['A cursor', 'that clicks'], sub: 'Clicks on your layers, in screen order.', marquee: 'CURSOR · كيرسر · ',
+    end: ['Point.', 'Click.'], endSub: "Each click at the layer's measured centre"}},
+  {id: 'LkGrade', rec: lk_lookgrade as RecData, copy: {plugin: 'MOE Look', kicker: 'Key & Colour', title: ['Read the shot,', 'then grade'], sub: 'Analyze a layer, then recolour it in one click.', marquee: 'GRADE · تلوين · ',
+    end: ['Read it.', 'Grade it.'], endSub: 'One MOE Grade effect · checked by read-back'}},
 ];
 export const makeRecClip = (rec: RecData, copy: Copy): React.FC<{accent?: AccentName}> => ({accent}) => <RecE accent={accent} rec={rec} {...copy} />;

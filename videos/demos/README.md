@@ -60,6 +60,11 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 | Design · Guides (safe zones, thirds, Tune after) | `DsGuides-*` | 17.9 s | `capture/rec/guides.js` | 〃 |
 | Design · Scene Check (read, measure, storyboard) | `DsSceneCheck-*` | 14.1 s | `capture/rec/scenecheck.js` | 〃 |
 | Design · Deliver (every format, Create) | `DsDeliver-*` | 14.2 s | `capture/rec/deliver.js` | 〃 |
+| Look · Styles (Deep Shadow, Glow, Light Sweep, Soft Shadow, drag, Add Style) | `LkStyles-*` | 17.9 s | `capture/rec/lookstyles.js` | Batch 7 — **MOE Look**, recorded panel (Style E) — `renders/look-<styles|glass|zoom|cursor|grade>-*.mp4` |
+| Look · Thick Glass (Chrome, Liquid Gold, Arctic Ice, tint, Make Thick Glass) | `LkGlass-*` | 18.2 s | `capture/rec/lookglass.js` | 〃 |
+| Look · Zoom (Punch-in, Smooth Zoom, Detail, Spotlight, ▶ Punch-in) | `LkZoom-*` | 15.3 s | `capture/rec/lookzoom.js` | 〃 |
+| Look · Cursor (Arrow, Hand, ▶ Clicks) | `LkCursor-*` | 13.7 s | `capture/rec/lookcursor.js` | 〃 |
+| Look · Key & Colour (▶ Analyze Shot, ▶ Grade) | `LkGrade-*` | 17 s | `capture/rec/lookgrade.js` | 〃 |
 
 ### Batch 1 — Key timing (what is real)
 
@@ -177,6 +182,19 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
   at the top (a page keeps the scroll of the tab its link was on).
 - The safe-zone captions say what the panel says: social safe zones are approximate published figures.
 
+### Batch 7 — MOE Look (what is real)
+
+- Same method as batch 6 (`?panel=look`, the `layout` fixture), on the **mock** host. The Styles and Looks stages and
+  the Zoom / Cursor / Grade tile drawings are the panel's own previews — not After Effects renders.
+- Every run ends with the panel's own toast: "Soft Shadow on 1 layer", "Arctic Ice thick glass on 1 layer",
+  "Zoom 150% · 1.00–3.55s", "MOE Cursor 1: 3 clicks", "Card 5: neutral · luminance 50%" (Analyze Shot — the mock's
+  pixels, not a real shot) and "Graded 1 layer — MOE Grade verified".
+- Off camera: Styles, Thick Glass, Zoom and Key & Colour select Card 5 first; Cursor selects Cards 2, 5 and 8 (one click
+  per selected layer). The Key & Colour clip closes the **Tune After** strip ("Done tuning — the result stays") before
+  the end so the last frame shows the tiles again.
+- Left out because they refuse on this fixture (honestly, before writing): Screen Key (no green / blue screen) and
+  Cursor · Arrow (needs Position keys).
+
 ## Rebuild
 
 ```bash
@@ -191,6 +209,7 @@ node capture/layer.js
 node capture/record.js ease wiggle trim delay entry titles typewriter texttools counter
 node capture/record.js arrange clone effectors colours trails textclone carousel proximity cells
 node capture/record.js backgrounds templates icons productui brand guides scenecheck deliver
+node capture/record.js lookstyles lookglass lookzoom lookcursor lookgrade
 # 3. render (in the cloud container, point Remotion at the pre-installed headless shell)
 export MOE_CHROME=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
 npx remotion render src/index.ts Kashida-1x1 out/kashida-1x1.mp4 --crf=16

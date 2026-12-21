@@ -9,7 +9,8 @@ All notable changes. Versioning: semver, independent of other MOE products.
   Wiggle, Trim Paths, Delay, Entry, Titles, Typewriter, Text tools, Counter) and batch 3 (Stagger, Reverse, Mirror,
   Clone keys), and batch 4, which finishes MOE Animate (Retime, Copy / Paste Motion, Loop, Anchor, Align, Parent to Null), and batch 5 for
   MOE MoGraph (Arrange, Clone, Effectors, Colours & Tracers, Trails, Text Cloner, Carousel, Proximity, Cells), and batch 6
-  for MOE Design (Backgrounds, Templates, Shapes & Icons, Product UI, Brand, Guides, Scene Check, Deliver). The panel
+  for MOE Design (Backgrounds, Templates, Shapes & Icons, Product UI, Brand, Guides, Scene Check, Deliver), and batch 7
+  for MOE Look (Styles, Thick Glass, Zoom, Cursor, Key & Colour). The panel
   recorder now pauses Playwright's clock: the first takes of batches 2 and 5 played the panel's previews about five
   times too fast; both were recorded and rendered again.
 
