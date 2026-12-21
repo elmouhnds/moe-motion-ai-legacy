@@ -606,23 +606,42 @@ const counter = {
     digits: { type: 'enum', label: 'Digits', default: 'latin', options: [{ value: 'latin', label: '123' }, { value: 'arabic', label: '\u0661\u0662\u0663' }] },
     currency: { type: 'enum', label: 'Symbol', default: 'none', options: CF.CURRENCIES.map(([value, , , , label]) => ({ value, label })) },
     currencyAt: { type: 'enum', label: 'Symbol at', default: 'auto', options: [{ value: 'auto', label: 'Auto' }, { value: 'before', label: 'Before' }, { value: 'after', label: 'After' }] },
-    settle: { type: 'boolean', label: 'Settle', default: false, description: 'Goes a little past the end number and settles back (on the same timing)' }
+    settle: { type: 'boolean', label: 'Settle', default: false, description: 'Goes a little past the end number and settles back (on the same timing)' },
+    // v1.21 MOE Sign (docs/features/SIGN_FONT.md): the riyal / dirham sign in its own font, the digits in the layer's
+    signFont: { type: 'enum', label: 'Sign font', default: 'moe', options: [{ value: 'moe', label: 'MOE Sign' }, { value: 'layer', label: "The layer's font" }], description: "MOE Sign: the sign always shows, whatever font the client uses; the digits keep the layer's font" },
+    signWeight: { type: 'enum', label: 'Sign weight', default: 'bold', options: CF.SIGN_WEIGHTS, description: 'Change it later in Effect Controls › MOE Sign' }
   },
   requires: { comp: true, minLayers: 1 }, permissions: ['modify.effects', 'modify.expressions', 'modify.keyframes'], recovery: 'undo+checkpoint', ai: { callable: true, hint: 'Animated number counter on a text layer.' },
-  uses: { hostOps: ['effects.ensure', 'keys.write', 'expressions.set'], network: false }, compatibility: { minAE: '25.0' }, ui: { primaryLabel: 'Count' },
+  uses: { hostOps: ['fonts.check', 'effects.ensure', 'keys.write', 'expressions.set'], network: false }, compatibility: { minAE: '25.0' }, ui: { primaryLabel: 'Count' },
   prepare(args, ctx) { const l = (ctx.layers || []).filter((x) => x.type === 'text'); return l.length ? { ok: true, layers: l, preview: { summary: `${CF.format(args.from, args)} → ${CF.format(args.to, args)} in ${args.duration}s`, items: l.map((x) => x.name) } } : { ok: false, error: 'Select text layers' }; },
   // v1.6: the card says before Apply when the symbol needs a new font (a missing glyph is a box in After Effects)
   explain(args) {
     const c = CF.currency(args.currency);
-    return { warnings: c[5] ? [`The new ${c[4].toLowerCase()} (Unicode ${args.currency === 'sar' ? '17' : '18'}) needs a font that has it — otherwise After Effects draws a box; the Arabic abbreviation works with any Arabic font`] : [] };
+    if (!c[5]) return { warnings: [] };
+    if (CF.usesSignFont(args)) {
+      const w = (CF.SIGN_WEIGHTS.find((x) => x.value === args.signWeight) || CF.SIGN_WEIGHTS[3]).label;
+      return { writes: ['MOE Counter (slider, keyed)', 'MOE Sign (menu: the sign\'s weight)', 'Source Text expression // MOE Counter'],
+        warnings: [`The ${c[4].toLowerCase()} sign uses MOE Sign ${w} (installed with MOE); the digits keep the layer's font. Change the sign's weight in Effect Controls › MOE Sign. Needs After Effects 25.0 or later`] };
+    }
+    return { warnings: [`The new ${c[4].toLowerCase()} (Unicode ${args.currency === 'sar' ? '17' : '18'}) needs a font that has it — otherwise After Effects draws an empty space or a box. Choose Sign font › MOE Sign to keep the client's font on the digits`] };
   },
   async execute({ args, ctx, prepared, host }) {
     // v0.99.5 (manual test, After Effects 26.5.3 - docs/features/ONE_UNDO.md): these three writes used to be three
     // host calls, so After Effects closed three undo groups and the Counter took THREE Ctrl+Z. One undo put the
     // text back but left a stray "MOE Counter" slider on the layer. One plan = one host call = one Ctrl+Z.
     const e = easePair(args.ease);
+    // v1.21 MOE Sign: read first (changes nothing), refuse before writing — never an empty space where the sign should be
+    const sign = CF.usesSignFont(args);
+    if (sign) {
+      const fc = await host.call('fonts.check', { names: CF.SIGN_FONTS });
+      if (!fc.perChar) throw Object.assign(new Error(`The sign in its own font needs After Effects 25.0 or later (this is ${fc.aeVersion}) — choose Sign font › The layer's font`), { code: 'AE_VERSION' });
+      const want = CF.SIGN_FONTS[CF.signIndex(args.signWeight) - 1];
+      if (fc.fontsApi && !fc.found[want]) throw Object.assign(new Error(`${want.replace('MOESign-', 'MOE Sign ')} is not installed on this computer — run the MOE installer again (it installs the MOE Sign fonts), restart After Effects, then Count again`), { code: 'FONT_MISSING' });
+    }
+    const items = [{ key: 'MOE Counter', matchName: 'ADBE Slider Control', before: [], params: [] }];
+    if (sign) items.push({ key: 'MOE Sign', matchName: 'ADBE Dropdown Control', before: [], menu: CF.SIGN_WEIGHTS.map((w) => w.label), params: [{ id: 'MOE Sign', value: CF.signIndex(args.signWeight), names: ['Menu'], suffix: 1, nth: { type: 'OneD', n: 1 } }] });
     const P = PLAN1(host, 'MOE: Counter');
-    const fxRef = P.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Counter', layers: prepared.layers.map((l) => ({ layer: { layerId: l.id }, items: [{ key: 'MOE Counter', matchName: 'ADBE Slider Control', before: [], params: [] }] })) });
+    const fxRef = P.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Counter', layers: prepared.layers.map((l) => ({ layer: { layerId: l.id }, items })) });
     const keysRef = P.add('keys.write', { compId: ctx.comp.id, label: 'MOE: Counter', items: prepared.layers.map((l) => ({ address: { layerId: l.id, matchNames: ['ADBE Effect Parade', 'name:MOE Counter', 'name:Slider'] }, keys: PLAN.keysFor(e, ctx.comp.time, args.duration, args.from, args.to, args.settle && args.to !== args.from ? args.to + (args.to - args.from) * 0.04 : undefined) })) });
     const setRef = P.add('expressions.set', { compId: ctx.comp.id, label: 'MOE: Counter', revertOnError: true, targets: prepared.layers.map((l) => ({ address: { layerId: l.id, matchNames: ['ADBE Text Properties', 'ADBE Text Document'] }, expression: counterExpression(args), enabled: true })) });
     await P.commit();

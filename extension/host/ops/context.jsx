@@ -16,6 +16,30 @@
         } catch (e) { return false; }
     };
 
+    /* v1.21 MOE Sign (docs/features/SIGN_FONT.md) - read-only: is this After Effects new enough for a per-character
+       font from an expression (TextStyle.setFont with startIndex - After Effects 25.0, expression reference), and are
+       these fonts installed? app.fonts.getFontsByPostScriptName (After Effects 24.0, scripting guide FontsObject) answers
+       an empty array for a font that is not there; a substitute (FontObject.isSubstitute) does not count.
+       args: { names: [postScriptName] } -> { aeVersion, perChar, fontsApi, found: { name: bool } } */
+    ops['fonts.check'] = {
+        mutates: false,
+        run: function (args) {
+            var v = parseFloat(String(app.version)) || 0, out = { aeVersion: String(app.version), perChar: v >= 25, fontsApi: false, found: {} }, i, list, f;
+            var names = (args && args.names) || [];
+            try {
+                if (app.fonts && typeof app.fonts.getFontsByPostScriptName === 'function') {
+                    out.fontsApi = true;
+                    for (i = 0; i < names.length; i++) {
+                        list = app.fonts.getFontsByPostScriptName(String(names[i]));
+                        f = list && list.length ? list[0] : null;
+                        out.found[names[i]] = !!(f && !f.isSubstitute);
+                    }
+                }
+            } catch (e) { out.fontsApi = false; }
+            return out;
+        }
+    };
+
     ops['host.ping'] = {
         mutates: false,
         run: function () {

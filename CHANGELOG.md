@@ -2,6 +2,22 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.21.0] — 2026-12-21 — MOE Sign: the riyal sign shows in any client font
+The owner's recording: with a client's font, the Counter's riyal sign was an empty space (that font has no U+20C1).
+- **MOE Sign**, a new font family in five weights (Light · Regular · Medium · Bold · Black) with the Saudi riyal sign
+  and the UAE dirham sign. Both signs share one height and, in each weight, one stroke width. Built from the open
+  sign fonts (OFL / MIT) by `tools/build-sign-fonts.py`.
+- **The Counter puts only the sign in MOE Sign; the digits keep the client's font** (After Effects 25.0 per-character
+  font from the expression).
+  - The Character panel changes the digits only.
+  - The sign's weight is a **MOE Sign** menu in Effect Controls, also chosen on the Counter page (Sign font · Sign
+    weight).
+- Before writing, the Counter checks that After Effects is 25.0 or later and that MOE Sign is installed. If not, it
+  writes nothing and says what to do.
+- The installer installs the MOE Sign fonts for the current user (no admin). They stay on uninstall, so projects keep
+  their sign.
+- The panel's preview draws the sign in the weight After Effects will use.
+
 ## [1.20.0] — 2026-12-20 — Four key timing tools
 The owner chose all four (docs/features/KEY_TIMING.md):
 - **Keys to Playhead:** the selected keys move together so the first one sits on the playhead; their spacing stays.

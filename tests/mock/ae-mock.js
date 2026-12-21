@@ -250,7 +250,9 @@ const DEFAULT_TRANSFORM = [
 const DEFAULT_FONTS = [
   [{ postScriptName: 'ArialMT', familyName: 'Arial', styleName: 'Regular', writingScripts: [0] }],
   [{ postScriptName: 'Montserrat-Bold', familyName: 'Montserrat', styleName: 'Bold', writingScripts: [0] }, { postScriptName: 'Montserrat-Regular', familyName: 'Montserrat', styleName: 'Regular', writingScripts: [0] }],
-  [{ postScriptName: 'Cairo-Bold', familyName: 'Cairo', styleName: 'Bold', writingScripts: [0, 4] }]
+  [{ postScriptName: 'Cairo-Bold', familyName: 'Cairo', styleName: 'Bold', writingScripts: [0, 4] }],
+  // v1.21: the MOE installer installs the MOE Sign family (docs/features/SIGN_FONT.md)
+  ['Light', 'Regular', 'Medium', 'Bold', 'Black'].map((w) => ({ postScriptName: `MOESign-${w}`, familyName: 'MOE Sign', styleName: w, writingScripts: [0] }))
 ];
 
 function dimsFor(valueType) {
@@ -1219,7 +1221,7 @@ function installAE(target, fixture, { readFile, evalCode }) {
     CameraLayer: MockCameraLayer, LightLayer: function LightLayer() {},
     SolidSource, Shape, MaskMode, BlendingMode, TrackMatteType, AutoOrientType,
     app: {
-      version: '25.0.0x00 (mock)', buildNumber: 0, buildName: 'mock', isoLanguage: 'en_US',
+      version: (fixture && fixture.aeVersion) || '25.0.0x00 (mock)', buildNumber: 0, buildName: 'mock', isoLanguage: 'en_US',
       project,
       fonts: {
         allFonts: (fixture && fixture.fonts ? fixture.fonts : DEFAULT_FONTS).map((g) => g.map((f) => Object.assign({}, f))),

@@ -165,6 +165,9 @@ Permanent rules for anyone (human or AI) working in this repository.
 ## Key timing (v1.20, docs/features/KEY_TIMING.md — the owner chose all four)
 - Keys to Playhead · Space Keys Evenly · Offset Keys · Random Timing: the maths is `motion/keyPlan.js` (pure, tested). The key tools read every property (`keys.snapshot`), plan, refuse a collision / a key before 0 / an unselected key in a span BEFORE writing (never a silent merge), then write all in ONE `keys.rebuild` with their own undo `label`, and read back. Only times change, on frames. Random Timing moves start times like Stagger; per-layer offsets come from `keyPlan.hash01(seed, id)`, the earliest stays.
 
+## MOE Sign (v1.21, docs/features/SIGN_FONT.md — the owner)
+- The Counter's riyal / dirham sign is written in MOE Sign (`assets/fonts/moe-sign`, built ONLY by `tools/build-sign-fonts.py` — never hand-edit the TTFs; the panel's CSS uses the same files) by the expression's per-character `setFont(f, k, 1)` (After Effects 25.0), the weight from the `MOE Sign` menu; the digits keep the layer's font. Read `fonts.check` first and refuse before writing when After Effects < 25 or the font is missing — never an empty space where the sign should be. The installer installs the fonts per-user and keeps them on uninstall.
+
 ## Remove / Freeze Effector (v0.90, docs/features/EFFECTOR_REMOVE_FREEZE.md)
 - One verb per tool: Remove (unlink + delete the null, `recovery: 'undo'`), Freeze (keys off, the playhead's values stay, restorable), Bake (the items become keys — `rig.bake`, never a second copy). They act on the selected `MOE Effector N` null, never on the grid.
 - Read every value before the first write (Freeze reads all, then removes keys, then sets values).

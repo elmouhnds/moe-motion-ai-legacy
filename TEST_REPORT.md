@@ -1,5 +1,28 @@
 # Test Report
 
+## 1.21.0 (2026-12-21) — MOE Sign
+
+- Mock: `tests/counter.test.js` has 2 new tests (9 in total). 842 pass.
+  - The expression, run with a TextStyle stand-in, gives the preview's exact text, with MOE Sign on the sign
+    character only.
+  - The menu sets the weight (clamped); without a menu, the weight chosen at Apply is used.
+  - $ and "The layer's font" keep the plain expression.
+  - On the mock: the menu is written with five items and the chosen value; Restore is complete; a missing font and
+    After Effects 24.6 are refused before writing.
+- The fonts: built by `tools/build-sign-fonts.py`. The five weights were checked by eye next to Liberation Sans
+  digits, then up close:
+  - the stroke widths are equal for both signs;
+  - no gap closes;
+  - small curls at the dirham's bar ends come from its source design.
+- Audits: cut 0, size 0, repeat 0.
+- After Effects: not run yet. To check in After Effects (docs/features/SIGN_FONT.md):
+  - the fonts appear after the install;
+  - the sign shows in MOE Sign while the digits stay in the client's font;
+  - the Character panel changes the digits only, and the MOE Sign menu changes the sign only;
+  - a render.
+
+  The open question is the order `setText` then `setFont(..., k, 1)`.
+
 ## 1.20.0 (2026-12-20) — Key timing tools
 
 - Mock: `tests/keytiming.test.js` (6, new). 840 pass.

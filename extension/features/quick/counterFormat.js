@@ -89,11 +89,37 @@ const format = (v, a) => moeCountFmt(Number(v) || 0, optionsOf(a || {}));
 
 /** A string literal with every non-ASCII character escaped (\uXXXX). */
 const lit = (s) => `"${String(s).replace(/[\\"]/g, (c) => `\\${c}`).replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`)}"`;
+/*
+ * v1.21 MOE Sign (docs/features/SIGN_FONT.md — the owner: the client's font stays on the digits; the riyal / dirham sign
+ * has its own font, whose weight is changed somewhere else). After Effects 25.0 sets the font of PART of a text from an
+ * expression: TextStyle.setFont(value, startIndex, numOfCharacters) (expression reference, Text Style). So the text is
+ * set first (setText), then only the sign character gets MOE Sign in the weight the MOE Sign menu picks; the digits
+ * keep the layer's own font — changing the font in the Character panel changes the digits only.
+ */
+const SIGN_WEIGHTS = [{ value: 'light', label: 'Light' }, { value: 'regular', label: 'Regular' }, { value: 'medium', label: 'Medium' }, { value: 'bold', label: 'Bold' }, { value: 'black', label: 'Black' }];
+const SIGN_FONTS = SIGN_WEIGHTS.map((w) => `MOESign-${w.label}`);
+/** Does this counter put its sign in MOE Sign? (the riyal or the dirham, unless the user keeps the layer's font) */
+const usesSignFont = (a) => !!a && CURRENCIES.some((c) => c[0] === a.currency && c[5]) && a.signFont !== 'layer';
+/** 1-based menu item of a weight (the MOE Sign dropdown) */
+const signIndex = (w) => { const i = SIGN_WEIGHTS.findIndex((x) => x.value === w); return i >= 0 ? i + 1 : 4; };
+/** The CSS weight of a sign weight (the panel's preview draws MOE Sign at it) */
+const signWeightCss = (w) => [300, 400, 500, 700, 900][signIndex(w) - 1];
+
 /** The Source Text expression (ASCII only): SRC + this counter's options + the MOE Counter slider. */
 function expression(a) {
   const o = optionsOf(a || {});
   const fields = Object.keys(o).map((k) => `${k}: ${typeof o[k] === 'string' ? lit(o[k]) : JSON.stringify(o[k])}`);
-  return ['// MOE Counter', SRC, `var o = { ${fields.join(', ')} };`, 'moeCountFmt(effect("MOE Counter")(1).value, o);'].join('\n');
+  const head = ['// MOE Counter', SRC, `var o = { ${fields.join(', ')} };`];
+  if (!usesSignFont(a)) return head.concat('moeCountFmt(effect("MOE Counter")(1).value, o);').join('\n');
+  return head.concat([
+    'var s = moeCountFmt(effect("MOE Counter")(1).value, o);',
+    '// MOE Sign: the sign in its own font, the digits in the layer\'s (After Effects 25.0 per-character style)',
+    `var w = ${signIndex(a.signWeight)}; try { w = Math.round(effect("MOE Sign")(1).value); } catch (e) {}`,
+    `var f = ${JSON.stringify(SIGN_FONTS)}[Math.max(1, Math.min(${SIGN_FONTS.length}, w)) - 1];`,
+    'var k = s.indexOf("\\u20C1"); if (k < 0) { k = s.indexOf("\\u20C3"); }',
+    'var st = text.sourceText.style.setText(s);',
+    'k < 0 ? st : st.setFont(f, k, 1);'
+  ]).join('\n');
 }
 
-module.exports = { SRC, format, expression, optionsOf, CURRENCIES, STYLES, GROUPS, MARKS, currency };
+module.exports = { SRC, format, expression, optionsOf, CURRENCIES, STYLES, GROUPS, MARKS, currency, SIGN_WEIGHTS, SIGN_FONTS, usesSignFont, signIndex, signWeightCss };

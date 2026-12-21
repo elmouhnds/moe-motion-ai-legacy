@@ -24,6 +24,7 @@ Target amd64-unicode
 !include "FileFunc.nsh"
 !include "WordFunc.nsh"
 !include "StrFunc.nsh"
+!include "WinMessages.nsh"
 ${StrStr}
 
 Var Legacy
@@ -353,6 +354,13 @@ Function .onInit
   skip_ae:
 FunctionEnd
 
+; v1.21 MOE Sign: one font file - copied to the per-user font folder, registered for this user, loaded now
+!macro MOE_SIGN_FONT W
+  CopyFiles /SILENT "$INSTDIR\assets\fonts\moe-sign\MOESign-${W}.ttf" "$LOCALAPPDATA\Microsoft\Windows\Fonts"
+  WriteRegStr HKCU "Software\Microsoft\Windows NT\CurrentVersion\Fonts" "MOE Sign ${W} (TrueType)" "$LOCALAPPDATA\Microsoft\Windows\Fonts\MOESign-${W}.ttf"
+  System::Call 'gdi32::AddFontResource(t "$LOCALAPPDATA\Microsoft\Windows\Fonts\MOESign-${W}.ttf") i .r0'
+!macroend
+
 Section "MOE Motion AI" SecMain
   SectionIn RO
   SetShellVarContext current
@@ -386,6 +394,21 @@ Section "MOE Motion AI" SecMain
   ${OrIfNot} ${FileExists} "$INSTDIR\index.html"
     MessageBox MB_OK|MB_ICONSTOP "$(VerifyFail)" /SD IDOK
     Abort
+  ${EndIf}
+
+  ; v1.21 MOE Sign (docs/features/SIGN_FONT.md): the Counter writes the riyal / dirham sign in MOE Sign, so it shows
+  ; whatever font the client uses. Installed for this user only (no admin): Windows 10 1809+ reads per-user fonts from
+  ; %LOCALAPPDATA%\Microsoft\Windows\Fonts with a value under HKCU ...\Fonts. Kept on uninstall: a project that uses
+  ; the sign keeps opening with it. After Effects reads its font list when it starts (it is closed while this runs).
+  ${If} ${FileExists} "$INSTDIR\assets\fonts\moe-sign\MOESign-Regular.ttf"
+    DetailPrint "Installing the MOE Sign fonts"
+    CreateDirectory "$LOCALAPPDATA\Microsoft\Windows\Fonts"
+    !insertmacro MOE_SIGN_FONT "Light"
+    !insertmacro MOE_SIGN_FONT "Regular"
+    !insertmacro MOE_SIGN_FONT "Medium"
+    !insertmacro MOE_SIGN_FONT "Bold"
+    !insertmacro MOE_SIGN_FONT "Black"
+    SendMessage ${HWND_BROADCAST} ${WM_FONTCHANGE} 0 0 /TIMEOUT=2000
   ${EndIf}
 
   ; Install record read by the panel (Settings › Updates).
@@ -437,6 +460,7 @@ Section "Uninstall"
   RMDir /r "$APPDATA\MOE Motion AI"
   keep_data:
   ; PlayerDebugMode is left as is: other unsigned panels may rely on it.
+  ; The MOE Sign fonts stay installed: projects that use the riyal / dirham sign keep opening with it.
   Delete "${TOOLDIR}\moe.ico"
   Delete "${TOOLDIR}\Uninstall MOE Motion AI.exe"
   RMDir "${TOOLDIR}"

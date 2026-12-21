@@ -8,8 +8,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const CF = require('../extension/features/quick/counterFormat');
 
-/** Run the expression the way After Effects would: `effect("MOE Counter")(1).value` = v. */
-const runExpr = (expr, v) => new Function('effect', `${expr.replace(/\n(moeCountFmt\(effect[^\n]*)$/, '\nreturn $1')}`)(() => () => ({ value: v })); // eslint-disable-line no-new-func
+/**
+ * Run the expression the way After Effects would: `effect("MOE Counter")(1).value` = v, `effect("MOE Sign")(1)` = the
+ * menu (when given), and a TextStyle stand-in that records setText / setFont(value, startIndex, numOfCharacters) — the
+ * After Effects 25.0 per-character call (expression reference, Text Style). Returns the text (and the styled runs).
+ */
+function runStyled(expr, v, menu) {
+  const style = (text, fonts) => ({ text, fonts, setText: (t) => style(String(t), []), setFont: (f, k, n) => style(text, fonts.concat([{ f, k, n }])) });
+  const effect = (name) => (name === 'MOE Sign' && menu === undefined ? () => { throw new Error('no such effect'); } : () => ({ value: name === 'MOE Sign' ? menu : v }));
+  const src = expr.replace(/\n([^\n]+;)$/, '\nreturn $1');
+  const out = new Function('effect', 'text', src)(effect, { sourceText: { style: style('', []) } }); // eslint-disable-line no-new-func
+  return typeof out === 'string' ? { text: out, fonts: [] } : out;
+}
+const runExpr = (expr, v) => runStyled(expr, v).text;
 
 const CASES = [
   {}, { decimals: 2 }, { style: 'compact', decimals: 1 }, { style: 'mmss' }, { style: 'hms', decimals: 1 }, { group: 'dot', decimals: 2 },
@@ -26,6 +37,26 @@ test('the preview and After Effects run ONE code: the expression gives exactly f
     assert.match(expr, /^\/\/ MOE Counter/);
     for (const v of VALUES) assert.equal(runExpr(expr, v), CF.format(v, a), `${JSON.stringify(a)} @ ${v}`);
   }
+});
+
+test('v1.21 MOE Sign: the riyal / dirham sign alone gets MOE Sign in the menu\'s weight; the digits keep the layer\'s font; the same text as the preview', () => {
+  for (const a of [{ currency: 'sar' }, { currency: 'aed', digits: 'arabic', style: 'compact', decimals: 1 }, { currency: 'sar', sign: 'both', prefix: '~' }]) {
+    const expr = CF.expression(Object.assign({ signWeight: 'medium' }, a));
+    assert.ok(!/[^\x00-\x7f]/.test(expr), 'ASCII only');
+    for (const v of [0, 7, -12.5, 48200, 1e6]) {
+      const r = runStyled(expr, v);
+      assert.equal(r.text, CF.format(v, a), 'the text is exactly the preview\'s');
+      const at = r.text.search(/[\u20C1\u20C3]/);
+      assert.deepEqual(r.fonts, [{ f: 'MOESign-Medium', k: at, n: 1 }], 'one character — the sign — and nothing else');
+    }
+  }
+  const e = CF.expression({ currency: 'sar', signWeight: 'light' });
+  assert.equal(runStyled(e, 5, 5).fonts[0].f, 'MOESign-Black', 'the MOE Sign menu in Effect Controls picks the weight');
+  assert.equal(runStyled(e, 5, 9).fonts[0].f, 'MOESign-Black', 'clamped to the five weights');
+  assert.equal(runStyled(e, 5).fonts[0].f, 'MOESign-Light', 'no menu: the weight chosen when it was applied');
+  assert.equal(CF.expression({ currency: 'sar', signFont: 'layer' }), CF.expression({ currency: 'sar', signFont: 'layer', signWeight: 'black' }), "the layer's font: the plain v1.6 expression");
+  assert.ok(!/setFont/.test(CF.expression({ currency: 'usd' })) && !/setFont/.test(CF.expression({ currency: 'sar', signFont: 'layer' })), 'no MOE Sign for $ or when the layer keeps its font');
+  assert.deepEqual(CF.SIGN_FONTS, ['MOESign-Light', 'MOESign-Regular', 'MOESign-Medium', 'MOESign-Bold', 'MOESign-Black']);
 });
 
 test('the formats read right: grouping, marks, short numbers, time, zeros, sign, Arabic digits', () => {
@@ -91,6 +122,42 @@ test('Quick Counter in the mock: the new symbol is written as the real character
   assert.ok((await services.executor.restore(r.checkpointId)).ok);
 });
 
+test('v1.21 MOE Sign on the mock: the MOE Sign menu (five weights, set before its value), the font checked first, refused before writing when it cannot show', async () => {
+  const { createTestServices } = require('./helpers/harness');
+  const { TA } = require('./fixtures/layout');
+  const { studioComp } = require('./fixtures/studio');
+  const mk = (extra) => createTestServices(Object.assign(studioComp([{ name: 'Price', text: '0', selected: true, transform: TA({ pos: [960, 540] }) }], { comp: { time: 0 } }), extra || {}));
+  const args = { from: 0, to: 3.45, duration: 1, decimals: 2, currency: 'sar', signWeight: 'black' };
+  const { services, comp } = await mk();
+  const r = await services.executor.run('quick.counter', args);
+  assert.equal(r.status, 'success', JSON.stringify(r.errors || r.verification));
+  const L = comp._layers.find((l) => l.name === 'Price');
+  const fx = L.property('ADBE Effect Parade');
+  const menu = fx.property('MOE Sign');
+  assert.ok(menu, 'a MOE Sign menu on the layer');
+  assert.equal(menu.property(1).value, 5, 'Black = the fifth item');
+  assert.match(L.property('ADBE Text Properties').property('ADBE Text Document').expression, /setFont\(f, k, 1\)/);
+  assert.ok((await services.executor.restore(r.checkpointId)).ok);
+  assert.equal(fx.numProperties, 0, 'Restore removes both MOE effects');
+
+  const missing = await mk({ fonts: [[{ postScriptName: 'Tajawal-Black', familyName: 'Tajawal', styleName: 'Black', writingScripts: [0, 4] }]] });
+  const m = await missing.services.executor.run('quick.counter', args);
+  assert.notEqual(m.status, 'success');
+  assert.match(JSON.stringify(m.errors || m), /MOE Sign Black is not installed/);
+  const ML = missing.comp._layers.find((l) => l.name === 'Price');
+  assert.equal(ML.property('ADBE Effect Parade').numProperties, 0, 'nothing written');
+  assert.equal(ML.property('ADBE Text Properties').property('ADBE Text Document').expression, '');
+
+  const old = await mk({ aeVersion: '24.6.0x12' });
+  const o = await old.services.executor.run('quick.counter', args);
+  assert.match(JSON.stringify(o.errors || o), /needs After Effects 25\.0 or later/);
+
+  const own = await mk({ fonts: [] });
+  const w = await own.services.executor.run('quick.counter', Object.assign({}, args, { signFont: 'layer' }));
+  assert.equal(w.status, 'success', "the layer's own font: no check, no menu");
+  assert.ok(!own.comp._layers.find((l) => l.name === 'Price').property('ADBE Effect Parade').property('MOE Sign'));
+});
+
 test('the composer: every setting is a valid Quick Counter arg; the riyal shows as its sign, always left, no Place; one big button on the Text page', async () => {
   const { JSDOM } = require('jsdom');
   const dom = new JSDOM('<!doctype html><html><body></body></html>');
@@ -140,5 +207,7 @@ test('the composer: every setting is a valid Quick Counter arg; the riyal shows 
   assert.equal(require('../extension/app/ui/panels').TAB_OF.counter, 'cc-text');
   assert.ok(!require('../extension/app/ui/panels').PANELS.animate.tabs.some(([id]) => id === 'counter'), 'no Counter tab (the owner: one place)');
   const css = require('fs').readFileSync(require('path').join(__dirname, '../extension/css/tokens.css'), 'utf8');
-  assert.match(css, /saudi-riyal-sign\.woff2[\s\S]*unicode-range: U\+20C1/); assert.match(css, /uae-dirham-sign\.woff2[\s\S]*unicode-range: U\+20C3/);
+  // v1.21: the panel draws the signs from MOE Sign, the same five fonts After Effects uses (every weight has both)
+  for (const w of ['Light', 'Regular', 'Medium', 'Bold', 'Black']) assert.match(css, new RegExp(`moe-sign/MOESign-${w}\\.ttf[\\s\\S]*?unicode-range: U\\+20C1,U\\+20C3`));
+  assert.ok(require('fs').existsSync(require('path').join(__dirname, '../extension/assets/fonts/moe-sign/MOESign-Black.ttf')));
 });

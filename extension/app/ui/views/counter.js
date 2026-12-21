@@ -16,7 +16,7 @@ const S = require('../../../core/schema');
 const KEY = 'counter';
 const TOOL = 'quick.counter';
 const DEFAULTS = { from: 0, to: 50000, duration: 2, decimals: 0, prefix: '', suffix: '', ease: 'smooth', settle: false,
-  style: 'number', group: 'comma', mark: 'dot', sign: 'minus', pad: 0, digits: 'latin', currency: 'none', currencyAt: 'auto' };
+  style: 'number', group: 'comma', mark: 'dot', sign: 'minus', pad: 0, digits: 'latin', currency: 'none', currencyAt: 'auto', signFont: 'moe', signWeight: 'bold' };
 const FEELS = [['linear', 'Linear'], ['smooth', 'Smooth'], ['gentle', 'Gentle'], ['snappy', 'Snappy'], ['expo', 'Expo']];
 /** v1.8: the riyal and dirham signs are drawn by the bundled sign fonts (css/tokens.css, MOE Display) — no stand-in. */
 const shown = (txt) => txt;
@@ -61,8 +61,21 @@ function stage(app, a) {
     let size = Math.min(Hd * 0.36, 60);
     c.font = `800 ${size}px ${css('--display', 'sans-serif')}`;
     while (c.measureText(txt).width > Wd - room && size > 12) { size -= 2; c.font = `800 ${size}px ${css('--display', 'sans-serif')}`; }
-    c.fillStyle = css('--text', '#fff'); c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(txt, Wd / 2, Hd * 0.44);
+    c.fillStyle = css('--text', '#fff'); c.textBaseline = 'middle';
+    const at = CF.usesSignFont(a) ? txt.search(/[\u20C1\u20C3]/) : -1;
+    if (at < 0) { c.textAlign = 'center'; c.fillText(txt, Wd / 2, Hd * 0.44); }
+    else {
+      // v1.21 MOE Sign: the sign in its own weight (the font the Counter writes it in), the digits in the display font
+      const clean = (x) => x.replace(/[\u202A\u202C]/g, '');
+      const pre = clean(txt.slice(0, at)), post = clean(txt.slice(at + 1));
+      const digitFont = c.font, signFont = `${CF.signWeightCss(a.signWeight)} ${size}px "MOE Sign", ${css('--display', 'sans-serif')}`;
+      const wPre = c.measureText(pre).width; c.font = signFont; const wSign = c.measureText(txt[at]).width; c.font = digitFont;
+      const wPost = c.measureText(post).width;
+      let x = (Wd - (wPre + wSign + wPost)) / 2; c.textAlign = 'left';
+      c.fillText(pre, x, Hd * 0.44); x += wPre;
+      c.font = signFont; c.fillText(txt[at], x, Hd * 0.44); x += wSign;
+      c.font = digitFont; c.fillText(post, x, Hd * 0.44);
+    }
     // the count's progress (the same keys, so a settle shows past the end)
     const p = (PLAN.valueAt(keys, t) - a.from) / ((a.to - a.from) || 1);
     c.fillStyle = css('--line', 'rgba(255,255,255,.1)'); c.fillRect(Wd * 0.2, Hd * 0.7, Wd * 0.6, 3);
@@ -111,7 +124,14 @@ function render(app, o = {}) {
     h('div', { class: 'en-feel-pic', title: e ? `Ease out ${e.out}% · in ${e.in}%` : 'Linear' }, EC.feelPic(a.ease), h('span', { class: 'en-feel-v' }, e ? `${e.out}% · ${e.in}%` : 'linear')),
     X.strip('cn-feel', FEELS.map(([id, label]) => [id, label, null]), a.ease, (v) => set(app, { ease: v }), { label: 'Feel', cls: 'en-feel-names' }));
 
+  // v1.21 MOE Sign (docs/features/SIGN_FONT.md): only for the riyal and the dirham — the sign's own font and weight
+  const signGroup = cur[5] ? h('div', { class: 'en-casc-g cn-signfont', 'data-key': 'cn-signfont' },
+    h('span', { class: 'en-casc-k' }, 'Sign font'),
+    X.strip('cn-sf', [['moe', 'MOE Sign', null], ['layer', "Layer's font", null]], a.signFont || 'moe', (v) => set(app, { signFont: v }), { label: 'Sign font', titleOf: (id) => (id === 'moe' ? "The sign in MOE Sign (installed with MOE): it always shows, whatever the client's font; the digits keep the layer's font. Needs After Effects 25.0+" : "The sign in the layer's font: it shows only if that font has the new sign") }),
+    CF.usesSignFont(a) ? X.strip('cn-sw', CF.SIGN_WEIGHTS.map((w) => [w.value, w.label, h('span', { class: 'cn-glyph cn-sw-g', dir: 'ltr', style: { fontFamily: '"MOE Sign", sans-serif', fontWeight: String(CF.signWeightCss(w.value)) } }, cur[1])]), a.signWeight || 'bold', (v) => set(app, { signWeight: v }), { label: 'Sign weight', titleOf: (id, name) => `${name} — change it later in Effect Controls › MOE Sign` }) : null) : null;
+
   const format = h('div', { class: 'en-casc cn-format', 'data-key': 'cn-format', role: 'group', 'aria-label': 'Format' },
+    signGroup,
     h('div', { class: 'en-casc-g' }, h('span', { class: 'en-casc-k' }, 'Grouping'),
       X.strip('cn-group', ['comma', 'dot', 'space', 'none'].map((id) => [id, { comma: 'Comma', dot: 'Dot', space: 'Space', none: 'None' }[id], sample(1234567, { group: id, style: 'number', decimals: 0 })]), a.group, (v) => set(app, { group: v, separator: v !== 'none' }), { label: 'Grouping' })),
     h('div', { class: 'cn-pair' },
