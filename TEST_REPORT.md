@@ -1,5 +1,24 @@
 # Test Report
 
+## Unreleased (2026-12-21) — Click-every-button audit
+
+- Browser preview + **mock** host (`tools/audit-ui.js`), not After Effects. 23 views, 5,581 clicks. Two views ran as
+  parts after the dev server stopped at its time limit: Shapes 1,550 clicks, Animate 615 (one half whole, one 400).
+- Fixed from it:
+  - Apply brand / Brand whole comp failed in silence;
+  - Repeat (F4) said only "failed";
+  - Layout › Spacing's Straight was a dead click.
+  - Tests: `tests/runresult.test.js` (3, new) and a spacing test in `tests/mograph.composer.test.js`. Each fails on
+    the old code. 847 pass.
+- Re-audit after the fix: Layout 124 clicks, 0 dead (was 11); Brand 58 clicks, every failure names its reason.
+- The other failed runs are refusals with their reason, because the test comps lack what the tool needs: no screen, no
+  keys, no sound, no MOE rig, no pre-comp, no file on disk. The audit itself was fixed: Home, clipboard, a chosen
+  radio counted as dead, a record's `error` not read.
+- Not looked into yet: the shortcut pass expects Bento's stages for Ctrl+1…5 (Control is the default since v1.4).
+- Audits: cut 0 (246 screens), size 0 (200 screens).
+- After Effects: not run. The fonts the example client Nile Roast uses (Georgia-Bold, Tahoma-Bold) are missing only
+  in the mock.
+
 ## 1.20.0 (2026-12-20) — Key timing tools
 
 - Mock: `tests/keytiming.test.js` (6, new). 840 pass.
