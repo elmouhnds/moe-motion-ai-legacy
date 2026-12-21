@@ -43,15 +43,23 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 | Anchor (Motion Control rail, click · Alt) | `AnchorPoint-*` | 10.9 s | `capture/layer.js` → `public/panel/layer/` | 〃 |
 | Align · Space evenly (Motion Control rail) | `AlignLayers-*` | 10.9 s | 〃 | 〃 |
 | Parent to Null (Motion Control rail) | `SmartNull-*` | 8.7 s | 〃 | 〃 |
-| MoGraph · Arrange (layouts, Alt morph, Build Grid) | `MgArrange-*` | ~15.5 s | `capture/rec/arrange.js` → `public/rec/arrange.*` | Batch 5 — **MOE MoGraph**, recorded panel (Style E) — `renders/mograph-<id>-*.mp4` |
-| MoGraph · Clone (count, spacing, Clone) | `MgClone-*` | ~13 s | `capture/rec/clone.js` | 〃 |
-| MoGraph · Effectors (falloff, behaviours, Spring) | `MgEffectors-*` | ~16 s | `capture/rec/effectors.js` | 〃 |
-| MoGraph · Colours & Tracers | `MgColours-*` | ~17 s | `capture/rec/colours.js` | 〃 |
-| MoGraph · Trails | `MgTrails-*` | ~12 s | `capture/rec/trails.js` | 〃 |
-| MoGraph · Text Cloner | `MgTextCloner-*` | ~12 s | `capture/rec/textclone.js` | 〃 |
-| MoGraph · Carousel | `MgCarousel-*` | ~12.5 s | `capture/rec/carousel.js` | 〃 |
-| MoGraph · Proximity | `MgProximity-*` | ~12 s | `capture/rec/proximity.js` | 〃 |
-| MoGraph · Cells | `MgCells-*` | ~13 s | `capture/rec/cells.js` | 〃 |
+| MoGraph · Arrange (layouts, Alt morph, Build Grid) | `MgArrange-*` | 14.5 s | `capture/rec/arrange.js` → `public/rec/arrange.*` | Batch 5 — **MOE MoGraph**, recorded panel (Style E) — `renders/mograph-<id>-*.mp4` |
+| MoGraph · Clone (count, spacing, Clone) | `MgClone-*` | 12.1 s | `capture/rec/clone.js` | 〃 |
+| MoGraph · Effectors (falloff, behaviours, Spring) | `MgEffectors-*` | 15.2 s | `capture/rec/effectors.js` | 〃 |
+| MoGraph · Colours & Tracers | `MgColours-*` | 16.1 s | `capture/rec/colours.js` | 〃 |
+| MoGraph · Trails | `MgTrails-*` | 11.3 s | `capture/rec/trails.js` | 〃 |
+| MoGraph · Text Cloner | `MgTextCloner-*` | 11.0 s | `capture/rec/textclone.js` | 〃 |
+| MoGraph · Carousel | `MgCarousel-*` | 11.9 s | `capture/rec/carousel.js` | 〃 |
+| MoGraph · Proximity | `MgProximity-*` | 11.0 s | `capture/rec/proximity.js` | 〃 |
+| MoGraph · Cells | `MgCells-*` | 12.3 s | `capture/rec/cells.js` | 〃 |
+| Design · Backgrounds (stage, styles, palettes, Add Background) | `DsBackgrounds-*` | 19.9 s | `capture/rec/backgrounds.js` | Batch 6 — **MOE Design**, recorded panel (Style E) — `renders/design-<id>-*.mp4` |
+| Design · Templates (Lower Third, Arabic, Apply) | `DsTemplates-*` | 14.8 s | `capture/rec/templates.js` | 〃 |
+| Design · Shapes & Icons (double-click insert) | `DsIcons-*` | 14 s | `capture/rec/icons.js` | 〃 |
+| Design · Product UI | `DsProductUI-*` | 15 s | `capture/rec/productui.js` | 〃 |
+| Design · Brand (clients, Apply brand) | `DsBrand-*` | 13.3 s | `capture/rec/brand.js` | 〃 |
+| Design · Guides (safe zones, thirds, Tune after) | `DsGuides-*` | 17.9 s | `capture/rec/guides.js` | 〃 |
+| Design · Scene Check (read, measure, storyboard) | `DsSceneCheck-*` | 14.1 s | `capture/rec/scenecheck.js` | 〃 |
+| Design · Deliver (every format, Create) | `DsDeliver-*` | 14.2 s | `capture/rec/deliver.js` | 〃 |
 
 ### Batch 1 — Key timing (what is real)
 
@@ -105,7 +113,8 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
 - These tools have their own live preview in the panel (a stage that plays the tool's maths: Trim plays
   `animatePlan.trim`, Delay plays `delay.simulate`, Titles plays `titles.frameAt`, the ease graph draws the keys' own
   curve). So the clip plays a **recording of the real panel** on the preview's mock host: `capture/recorder.js` drives
-  the page with Playwright on a fake clock, one screenshot per frame at 30 fps, while the pointer moves and clicks the
+  the page with Playwright on a **paused** fake clock (each frame is exactly 1/30 s of the panel's time — see the
+  clock note below), one screenshot per frame at 30 fps, while the pointer moves and clicks the
   real buttons (`capture/rec/<id>.js`, run with `node capture/record.js <id…>`); ffmpeg makes `public/rec/<id>.mp4`,
   and `<id>.json` holds the pointer's path, the captions and the preview's rectangle.
 - `src/kit/RecE.tsx` plays it in Style E: scene 1 and 3 show the panel's own preview (cropped from the recording),
@@ -118,6 +127,10 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
 - The ease recording starts after one warm-up run (the panel's result strip moves the layout once). On Position the
   drag on the curve cannot overshoot — the panel clamps the speed and says so, as the tool does.
 - Titles fit their frame: `src/kit/fit.ts` measures each line with the real font before the first frame.
+- **Clock note (fixed during batch 6):** the first takes of batches 2 and 5 used `clock.install()` alone, which lets
+  the page's time also run in real time — each screenshot (~150 ms) aged the panel's previews, timers and toasts by
+  far more than a frame, so the previews played about five times too fast and toasts vanished early. The recorder
+  now pauses the clock (`clock.pauseAt`); batches 2 and 5 were recorded and rendered again.
 
 ### Batch 4 — Retime · Copy / Paste Motion · Loop · Anchor · Align · Null (what is real)
 
@@ -149,6 +162,21 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
   where it was; Colours selects the grid again after the tracer (a new layer takes the selection, as in After Effects)
   and uses the panel's own Refresh. `capture/rec/libtiles.js` refuses to finish when a tile does not come back.
 
+### Batch 6 — MOE Design (what is real)
+
+- Same method as batches 2 and 5 (`?panel=design`, the `layout` fixture), on the **mock** host. The Backgrounds stage,
+  the palette cards, the template / Product UI tiles and the guide drawings are the panel's own previews — not After
+  Effects renders. Deliver's board and Scene Check's storyboard are the panel's labelled schematics from measured
+  boxes ("schematic, not a render" is on screen).
+- Every run ends with the panel's own answer: a toast ("MOE Background added", "Lower Third "سارة أحمد" — 4 layers in
+  its own comp MOE Template 1", "MOE Icon • Rocket inserted and animated", "Brand applied to 9 layers", "8 guides
+  added", "3 of 3 comps created — originals untouched"). Guides and Deliver show the panel's **Tune After** strip
+  appear at the top after the run; the crop includes it, so the page moves down for a visible reason.
+- Off camera: Templates, Guides, Scene Check and Deliver select one layer (Logo) first so the context strip keeps its
+  height; Brand selects the nine cards (the brand colours the selection). `capture/rec/designpage.js` opens each page
+  at the top (a page keeps the scroll of the tab its link was on).
+- The safe-zone captions say what the panel says: social safe zones are approximate published figures.
+
 ## Rebuild
 
 ```bash
@@ -162,6 +190,7 @@ node capture/loop.js
 node capture/layer.js
 node capture/record.js ease wiggle trim delay entry titles typewriter texttools counter
 node capture/record.js arrange clone effectors colours trails textclone carousel proximity cells
+node capture/record.js backgrounds templates icons productui brand guides scenecheck deliver
 # 3. render (in the cloud container, point Remotion at the pre-installed headless shell)
 export MOE_CHROME=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
 npx remotion render src/index.ts Kashida-1x1 out/kashida-1x1.mp4 --crf=16

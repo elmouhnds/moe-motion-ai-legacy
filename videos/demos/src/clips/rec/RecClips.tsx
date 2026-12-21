@@ -19,6 +19,14 @@ import mg_textclone from '../../../public/rec/textclone.json';
 import mg_carousel from '../../../public/rec/carousel.json';
 import mg_proximity from '../../../public/rec/proximity.json';
 import mg_cells from '../../../public/rec/cells.json';
+import ds_backgrounds from '../../../public/rec/backgrounds.json';
+import ds_templates from '../../../public/rec/templates.json';
+import ds_icons from '../../../public/rec/icons.json';
+import ds_productui from '../../../public/rec/productui.json';
+import ds_brand from '../../../public/rec/brand.json';
+import ds_guides from '../../../public/rec/guides.json';
+import ds_scenecheck from '../../../public/rec/scenecheck.json';
+import ds_deliver from '../../../public/rec/deliver.json';
 
 /** Clips whose panel has its own live preview: the panel is recorded (capture/rec/<id>.js) and played by RecE. */
 type Copy = {kicker: string; title: [string, string]; sub: string; marquee: string; end: [string, string]; endSub: string; plugin?: string};
@@ -43,9 +51,9 @@ export const REC_CLIPS: {id: string; rec: RecData; copy: Copy}[] = [
     end: ['Numbers', 'that count.'], endSub: 'Currency sign · Arabic digits · short, minutes, hours'}},
   // MOE MoGraph (batch 5): the MoGraph Instrument and its library, recorded on the mock host
   {id: 'MgArrange', rec: mg_arrange as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Arrange', title: ['Arrange,', 'any shape'], sub: 'Grid, spiral, sunflower, globe — your layers, one click.', marquee: 'ARRANGE · ترتيب · ',
-    end: ['Any layout.', 'Morph between two.'], endSub: 'One null drives the grid · Alt-click morphs · one Ctrl+Z'}},
+    end: ['Any layout.', 'Morph between two.'], endSub: 'One null drives the grid · Alt-click morphs between two'}},
   {id: 'MgClone', rec: mg_clone as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Clone', title: ['Clone,', 'one becomes many'], sub: 'Drag the count — honeycomb, brick or straight.', marquee: 'CLONE · استنساخ · ',
-    end: ['One layer.', 'A whole grid.'], endSub: 'Up to 20 × 12 · seven layouts · one Ctrl+Z'}},
+    end: ['One layer.', 'A whole grid.'], endSub: 'Up to 20 × 12 · seven layouts · one null drives it'}},
   {id: 'MgEffectors', rec: mg_effectors as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Effect', title: ['Effectors,', 'fields that move'], sub: 'Grow, move, turn or tint the items near a null.', marquee: 'EFFECTORS · مؤثرات · ',
     end: ['Move the null.', 'The grid reacts.'], endSub: 'Sphere · box · linear · noise · spring'}},
   {id: 'MgColours', rec: mg_colours as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Library', title: ['Colours', '& tracers'], sub: 'Colour every clone, draw lines between them.', marquee: 'COLOURS · ألوان · ',
@@ -60,5 +68,22 @@ export const REC_CLIPS: {id: string; rec: RecData; copy: Copy}[] = [
     end: ['Bring it near.', 'Watch them react.'], endSub: 'Grow · repel · one null you move'}},
   {id: 'MgCells', rec: mg_cells as RecData, copy: {plugin: 'MOE MoGraph', kicker: 'Library', title: ['Cells,', 'split the screen'], sub: 'Halves, quarters, tiles — one layer per cell.', marquee: 'CELLS · تقسيم الشاشة · ',
     end: ['Split the frame.', 'Fill every cell.'], endSub: '2 × 2 · 3 × 2 · split · each layer fitted'}},
+  // MOE Design (batch 6): the Design plugin's pages, recorded on the mock host
+  {id: 'DsBackgrounds', rec: ds_backgrounds as RecData, copy: {plugin: 'MOE Design', kicker: 'Backgrounds', title: ['Backgrounds', 'that loop'], sub: 'Gradient, mesh, motion and grain — live on the stage.', marquee: 'BACKGROUNDS · خلفيات · ',
+    end: ['Pick a look.', 'It loops.'], endSub: 'Linear · radial · mesh · 52 palettes · one layer'}},
+  {id: 'DsTemplates', rec: ds_templates as RecData, copy: {plugin: 'MOE Design', kicker: 'Templates', title: ['Templates,', 'native layers'], sub: 'Lower thirds, titles, callouts — Arabic mirrored.', marquee: 'TEMPLATES · قوالب · ',
+    end: ['Real layers.', 'Ready to edit.'], endSub: 'Text measured by After Effects · its own comp · Arabic right to left'}},
+  {id: 'DsIcons', rec: ds_icons as RecData, copy: {plugin: 'MOE Design', kicker: 'Shapes & Icons', title: ['Icons', '& shapes'], sub: '1,899 icons and native shapes — double-click.', marquee: 'ICONS · أيقونات · ',
+    end: ['Double-click.', 'It animates in.'], endSub: 'Lucide icons · native shape layers · they stay editable'}},
+  {id: 'DsProductUI', rec: ds_productui as RecData, copy: {plugin: 'MOE Design', kicker: 'Product UI', title: ['Product UI,', 'that moves'], sub: 'Buttons, toggles, notifications — built as layers.', marquee: 'PRODUCT UI · واجهات · ',
+    end: ['UI pieces.', 'Already animated.'], endSub: 'Button click · toggle · notification · stat card'}},
+  {id: 'DsBrand', rec: ds_brand as RecData, copy: {plugin: 'MOE Design', kicker: 'Brand', title: ['Brand,', 'by role'], sub: "Each client's colours, type and motion — on your layers.", marquee: 'BRAND · هوية · ',
+    end: ['Pick the client.', 'On brand.'], endSub: 'Colours by role · contrast-checked · type and ease too'}},
+  {id: 'DsGuides', rec: ds_guides as RecData, copy: {plugin: 'MOE Design', kicker: 'Deliver', title: ['Guides,', 'one click'], sub: 'Safe zones, thirds, golden ratio — real guides.', marquee: 'GUIDES · خطوط إرشاد · ',
+    end: ['Safe zones.', 'Real guides.'], endSub: 'Social safe zones are approximate published figures'}},
+  {id: 'DsSceneCheck', rec: ds_scenecheck as RecData, copy: {plugin: 'MOE Design', kicker: 'Scene Check', title: ['Scene Check,', 'read the comp'], sub: 'What fits, a motion timeline, a quality check.', marquee: 'SCENE CHECK · فحص المشهد · ',
+    end: ['One read.', 'Nothing changed.'], endSub: 'Timeline · quality check · storyboard schematic'}},
+  {id: 'DsDeliver', rec: ds_deliver as RecData, copy: {plugin: 'MOE Design', kicker: 'Deliver', title: ['Deliver,', 'every format'], sub: '9:16, 1:1, 4:5 — re-stacked from measured boxes.', marquee: 'DELIVER · كل المقاسات · ',
+    end: ['One comp.', 'Every format.'], endSub: 'Originals untouched · each result measured and checked'}},
 ];
 export const makeRecClip = (rec: RecData, copy: Copy): React.FC<{accent?: AccentName}> => ({accent}) => <RecE accent={accent} rec={rec} {...copy} />;

@@ -21,7 +21,7 @@ module.exports = async (b, R, id) => {
   const chip = (t) => p.locator(`button[title="${t}"] >> visible=true`).first();
   await r.move(chip('Honeycomb'), 14); r.mark('Honeycomb', 'Every other row shifts half a step'); await r.click(); await r.idle(24);
   await r.move(chip('Brick'), 10); r.mark('Brick', 'Rows offset like a wall'); await r.click(); await r.idle(24);
-  await r.move(run, 16); r.mark('Clone', 'One layer becomes a grid — one null, one Ctrl+Z'); await r.click(); await r.idle(40);
+  await r.move(run, 16); r.mark('Clone', 'One layer becomes a grid, driven by one null'); await r.click(); await r.idle(40);
   await r.finish(330, stage);
   await r.save({ hero: r.rel(await stage.boundingBox()) });
 };

@@ -26,7 +26,7 @@ module.exports = async (b, R, id) => {
   const at = (u) => ({ x: mb.x + mb.width * u, y: mb.y + mb.height / 2 });
   await r.move(at(0.5), 12); r.mark('Drag the morph', 'Live on the stage — one write when you let go'); await r.drag(at(0.95), 26); await r.idle(8);
   await r.drag(at(0.06), 30); await r.idle(16);
-  await r.move(build, 14); r.mark('Build Grid', 'One null drives every item — one Ctrl+Z'); await r.click(); await r.idle(40);
+  await r.move(build, 14); r.mark('Build Grid', 'One null drives every item'); await r.click(); await r.idle(40);
   await r.finish(330, stage);
   const t = p.locator('.toast >> visible=true').first();
   await r.save({ hero: r.rel(await stage.boundingBox()), toast: (await t.count()) ? (await t.textContent()).trim() : null });

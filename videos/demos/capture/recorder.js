@@ -22,6 +22,9 @@ async function openPanel(b, { fixture, height = 3000, panel = 'animate' } = {}) 
   await p.goto(`${BASE}/?layout=control&mode=panel&panel=${panel}&w=380${fixture ? '&fixture=' + fixture : ''}`);
   await p.addStyleTag({ content: '.assistant,.as-fab,.dev-banner{display:none!important}' });
   await p.clock.runFor(2500);
+  // install() alone lets time flow in real time too: a screenshot (~150 ms) would then age the page's animations,
+  // timers and toasts by far more than a frame. Paused, each recorded frame is exactly 1/30 s of the panel's time.
+  await p.clock.pauseAt(await p.evaluate(() => Date.now() + 50));
   return p;
 }
 
@@ -82,6 +85,13 @@ class Rec {
     this.press = 1; await this.p.mouse.down(); await this.frame(); await this.frame();
     await this.p.mouse.up(); this.press = 0.5; await this.frame(); this.press = 0; await this.frame();
     for (const m of mods) await this.p.keyboard.up(m);
+  }
+  /** A double-click where the pointer is (Playwright sends click count 2, so the page sees a real dblclick). */
+  async dbl() {
+    await this.idle(2);
+    this.press = 1; await this.frame();
+    await this.p.mouse.dblclick(this.x, this.y); await this.frame();
+    this.press = 0.5; await this.frame(); this.press = 0; await this.frame();
   }
   async drag(target, n = 20) {
     const to = await this.center(target);
