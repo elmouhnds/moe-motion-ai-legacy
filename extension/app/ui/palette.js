@@ -40,7 +40,7 @@ function presetItemsAll(app) {
           open();
           const tool = app.services.registry.get('text.animate');
           const r = await app.runTool('text.animate', Object.assign(defaults(tool.params || {}), { presetId: p.id, duration: p.duration || 1 }), { label: `Text · ${p.name}` });
-          if (r) app.toast(r.status === 'success' ? (r.summary || p.name) : `${p.name}: ${(r.errors || r.reasons || [r.status]).join(' · ')}`, 3500, r.status === 'success' ? 'ok' : 'warn');
+          if (r) app.toast(r.status === 'success' ? (r.summary || p.name) : `${p.name}: ${require('./runResult').why(r)}`, 3500, r.status === 'success' ? 'ok' : 'warn');
         } });
     }
   }

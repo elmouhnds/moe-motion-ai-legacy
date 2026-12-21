@@ -1114,9 +1114,10 @@
 [data-key="mg-wave-cv"] { height: 84px; cursor: ew-resize; }
 [data-key="mg-cols-cv"] { cursor: ew-resize; }
 .mg-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.mg-chips > .mg-chips { display: contents; }
 .mg-chip { display: inline-flex; align-items: center; gap: 5px; height: var(--h-s); padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; color: var(--text-2); font: 500 11px var(--ui, inherit); cursor: pointer; white-space: nowrap; }
 .mg-chip:hover { color: var(--text); }
-.mg-chip[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.mg-chip[aria-checked="true"], .mg-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
 .mg-seed { align-self: flex-start; }
 .mg-hint { font-size: 10px; color: var(--text-3); line-height: 1.4; }
 .mg-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

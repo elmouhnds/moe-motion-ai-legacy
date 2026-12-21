@@ -166,7 +166,7 @@ async function apply(app, page) {
   if (s.running) return null;
   const r = argsFor(page, page === 'styles' ? styleSt(app) : lookSt(app));
   const res = await app.runTool(r.tool, fullArgs(app, r), { label: r.label });
-  if (res) app.toast(res.status === 'success' || res.status === 'partial' ? (res.summary || r.label) : `${r.label}: ${(res.errors || res.reasons || [res.status]).join(' · ')}`, 3000, res.status === 'success' ? 'ok' : 'err');
+  if (res) app.toast(res.status === 'success' || res.status === 'partial' ? (res.summary || r.label) : `${r.label}: ${require('./runResult').why(res)}`, 3000, res.status === 'success' ? 'ok' : 'err');
   return res;
 }
 const render = (app, s, page) => (page === 'styles' ? renderStyles(app, s) : renderLooks(app, s));

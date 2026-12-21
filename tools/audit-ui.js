@@ -77,7 +77,7 @@ const PAGE_HELPERS = () => {
     path: cssPath(el), label: label(el), region: region(el),
     tool: (el.closest('[data-tool]') || {}).dataset ? el.closest('[data-tool]').dataset.tool : null,
     cls: typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 2).join('.') : '',
-    active: el.getAttribute('aria-pressed') === 'true' || el.getAttribute('aria-selected') === 'true',
+    active: el.getAttribute('aria-pressed') === 'true' || el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-checked') === 'true', // a chosen radio does nothing on a click
     disabled: !!el.disabled || el.getAttribute('aria-disabled') === 'true',
     dbl: !!el.__ondblclick, ctxmenu: !!el.__oncontextmenu, tag: el.tagName.toLowerCase()
   });
@@ -206,7 +206,7 @@ async function clickOne(page, view, prefix, el, mode, log) {
   const effect = diff(before, after, el);
   const mutated = after.calls.slice(before.calls.length).some((c) => !READ_OPS.test(c));
   if (mutated || after.svc !== before.svc || errs.length || prefix.length || mode !== 'click') pageState.get(page).dirty = true;
-  const ranBad = after.hist > before.hist && !['success', 'partial'].includes(after.last.status) ? `${after.last.toolId}: ${after.last.status} ${(after.last.errors || after.last.reasons || []).join(' · ').slice(0, 140)}` : null;
+  const ranBad = after.hist > before.hist && !['success', 'partial'].includes(after.last.status) ? `${after.last.toolId}: ${after.last.status} ${(after.last.errors || after.last.reasons || (after.last.error ? [after.last.error] : [])).join(' · ').slice(0, 140)}` : null;
   const errToast = after.toast && after.toast !== before.toast && after.toastKind === 'err' ? String(after.toast).slice(0, 160) : null;
   const res = { effect, errors: errs, clickErr, ranBad, errToast, ms, appeared: after.view === before.view ? appeared : null };
   if (log) process.stdout.write(effect.length || errs.length || clickErr ? '.' : 'o');

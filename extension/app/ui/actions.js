@@ -87,7 +87,7 @@ function brandAction(ref, rest) {
     const label = comp ? 'Brand whole comp' : 'Apply brand';
     const args = (bb) => Object.assign(require('../../core/schema').defaults(require('../../features/brand/applyAll').applyAll.params), { brandId: bb.id, scope: comp ? 'comp' : 'selection' });
     return { id: ref, label, icon: 'brand', where: b ? `Brand · ${b.name}` : 'Brand',
-      run: (app) => { const bb = brandSource(); if (bb) app.runTool('brand.applyAll', args(bb), { label: `${label}: ${bb.name}` }); },
+      run: (app) => { const bb = brandSource(); if (!bb) return null; const l = `${label}: ${bb.name}`; return app.runTool('brand.applyAll', args(bb), { label: l }).then((r) => require('./runResult').say(app, r, l)); }, // v1.20.1: never a silent failure ("Font not installed: …")
       ready: (app) => { const bb = brandSource(); return bb ? require('./studio/library').readiness(app, { id: ref, label, tool: 'brand.applyAll', args: args(bb) }) : { ok: false, kind: 'input', hint: 'Choose a client in Brand first (or add one from their website / PDF)' }; } };
   }
   if (rest === 'ease') {
@@ -96,7 +96,7 @@ function brandAction(ref, rest) {
     if (own) {
       const args = Object.assign(require('../../core/schema').defaults(require('../../features/motion/smartEase').params), { influenceOut: own.out, influenceIn: own.in, sides: 'both' });
       return { id: ref, label: 'Brand ease', icon: 'easeCurve', where: `Brand · ${b.name} · out ${own.out}% · in ${own.in}%`, tool: 'motion.smartEase', args,
-        run: (app) => app.runTool('motion.smartEase', args, { label: `Brand ease: ${b.name}` }),
+        run: (app) => app.runTool('motion.smartEase', args, { label: `Brand ease: ${b.name}` }).then((r) => require('./runResult').say(app, r, `Brand ease: ${b.name}`)),
         ready: (app) => require('./studio/library').readiness(app, { id: ref, label: 'Brand ease', tool: 'motion.smartEase', args }) };
     }
     const er = K.brandEaseRef(b);

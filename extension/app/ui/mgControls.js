@@ -123,8 +123,11 @@ function spacing(o) {
   later(draw);
   const ro = d.ro;
   return h('div', { class: 'mg-ctl', 'data-key': 'mg-spacing' }, head('Spacing', d.sx ? `${d.sx} × ${d.sy} px` : 'Auto', `Row offset ${ro}%${Math.abs(ro) === 50 ? ' · honeycomb' : ''}`), box,
-    chips('mg-sp', [['auto', 'Auto spacing', 'From the layers’ sizes'], [50, 'Honeycomb'], [25, 'Brick'], [0, 'Straight']], !d.sx && ro === 0 ? 'auto' : ro === 50 || ro === 25 ? ro : ro === 0 ? 0 : null,
-      (v) => o.commit(v === 'auto' ? { spacingX: 0, spacingY: 0, rowOffset: d.ro } : { spacingX: d.sx, spacingY: d.sy, rowOffset: v })),
+    // v1.20.1: spacing and the row style are two settings — Auto spacing is a switch, the rows one choice — so the
+    // default (auto + straight rows) shows both; one radio group could show only one and made Straight a dead click
+    h('div', { class: 'mg-chips' },
+      h('button', { class: 'mg-chip', 'aria-pressed': String(!d.sx), 'data-key': 'mg-sp-auto', title: d.sx ? 'From the layers’ sizes (now set by hand)' : 'From the layers’ sizes — drag the ringed item to set it by hand', onclick: () => { if (d.sx) o.commit({ spacingX: 0, spacingY: 0, rowOffset: d.ro }); } }, 'Auto spacing'),
+      chips('mg-sp', [[0, 'Straight'], [25, 'Brick'], [50, 'Honeycomb']], ro, (v) => o.commit({ spacingX: d.sx, spacingY: d.sy, rowOffset: v }))),
     h('div', { class: 'mg-hint' }, 'Drag the ringed item = spacing (Shift: X = Y) · the middle row ◂▸ = row offset · double-click: auto'));
 }
 

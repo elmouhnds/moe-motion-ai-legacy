@@ -22,7 +22,7 @@ const dataOf = (s) => {
 
 async function readNow(app) {
   const r = await app.runTool('scene.read', {}, { resultKey: KEY, label: 'Read This Comp' });
-  if (r && r.status !== 'success') app.toast(`Read This Comp: ${(r.errors || r.reasons || [r.status]).join(' · ')}`, 5000, 'warn');
+  if (r && r.status !== 'success') app.toast(`Read This Comp: ${require('../runResult').why(r)}`, 5000, 'warn');
   app.clearResult(MKEY); // a new read: the old measurement belongs to the old state
   return r;
 }
@@ -30,7 +30,7 @@ async function measureNow(app, scan) {
   const sc = P.scenes(scan);
   const r = await app.runTool('scene.measure', { times: JSON.stringify(sc.list.map((x) => x.t)) }, { resultKey: MKEY, label: 'Measure Scenes' });
   if (r && r.status === 'success') app.state.set((s) => ({ results: Object.assign({}, s.results, { [MKEY]: Object.assign({}, s.results[MKEY], { forComp: scan.comp.id, sceneTimes: sc.list.map((x) => x.t) }) }) }));
-  else if (r) app.toast(`Measure Scenes: ${(r.errors || r.reasons || [r.status]).join(' · ')}`, 5000, 'warn');
+  else if (r) app.toast(`Measure Scenes: ${require('../runResult').why(r)}`, 5000, 'warn');
   return r;
 }
 

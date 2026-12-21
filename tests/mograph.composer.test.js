@@ -172,3 +172,18 @@ test('what the page writes runs on the real host code (mock): a clone grid with 
   await r0.services.executor.restore(rb.checkpointId);
   assert.ok(!r0.comp._layers.some((l) => l.name === 'MOE Grid 1'), 'grid restored away');
 });
+
+test('spacing: Auto spacing is a switch and the rows one choice — the default shows both, so no chip is a dead click (v1.20.1)', () => {
+  const MG = require('../extension/app/ui/mgControls');
+  const got = [];
+  const on = (el) => [...el.querySelectorAll('.mg-chip')].filter((c) => c.getAttribute('aria-checked') === 'true' || c.getAttribute('aria-pressed') === 'true').map((c) => c.textContent);
+  const el = MG.spacing({ sx: 0, sy: 0, rowOffset: 0, n: 9, cols: 3, commit: (v) => got.push(v) });
+  assert.deepEqual(on(el), ['Auto spacing', 'Straight'], 'auto + straight rows is the default: both lit');
+  const chip = (l) => [...el.querySelectorAll('.mg-chip')].find((c) => c.textContent === l);
+  chip('Brick').click(); chip('Auto spacing').click();
+  assert.deepEqual(got, [{ spacingX: 0, spacingY: 0, rowOffset: 25 }], 'Brick keeps auto spacing; Auto spacing when already auto writes nothing');
+  const hand = MG.spacing({ sx: 120, sy: 80, rowOffset: 50, n: 9, cols: 3, commit: (v) => got.push(v) });
+  assert.deepEqual(on(hand), ['Honeycomb']);
+  [...hand.querySelectorAll('.mg-chip')].find((c) => c.textContent === 'Auto spacing').click();
+  assert.deepEqual(got.pop(), { spacingX: 0, spacingY: 0, rowOffset: 50 }, 'back to auto keeps the row style');
+});

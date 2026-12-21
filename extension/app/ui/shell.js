@@ -531,7 +531,7 @@ function createApp(root, services, env = {}) {
     const r = await app.runTool(last.toolId, last.args, { label: last.label });
     if (r) {
       const ok = r.status === 'success' || r.status === 'partial';
-      app.toast(ok ? `${last.label} — ${r.summary || 'done'}` : `${last.label}: ${(r.errors || r.reasons || [r.status]).join(' · ')}`, ok ? 2600 : 5000, ok ? 'ok' : (r.status === 'blocked' ? 'warn' : 'err'));
+      app.toast(ok ? `${last.label} — ${r.summary || 'done'}` : `${last.label}: ${require('./runResult').why(r)}`, ok ? 2600 : 5000, ok ? 'ok' : (r.status === 'blocked' ? 'warn' : 'err'));
     }
     return r;
   };

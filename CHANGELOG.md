@@ -3,6 +3,17 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
+- **A run never ends in silence or in a bare "failed"** (found by the click-every-button audit, mock host):
+  - *Apply brand* / *Brand whole comp* showed nothing when they failed (e.g. "Font not installed: Georgia-Bold"): they now
+    say their result like every other one-click action.
+  - *Repeat* (F4 / ↻) said only "Keys to Playhead: failed" when every key was already at the playhead: it now gives the
+    reason from the read-back checks ("Title › Position — already at the playhead").
+  - The rule (errors, else reasons, else the failed checks — the Quick Bar's since v0.44) lives in one module,
+    `app/ui/runResult.js`, and all 14 toasts that built their own message read it (`tests/runresult.test.js`).
+- **Layout › Spacing:** *Auto spacing* is a switch and *Straight / Brick / Honeycomb* one choice. One radio group could
+  light only one of them, so the default (auto spacing, straight rows) showed Straight off and clicking it did nothing.
+- **Audit:** a chosen radio (`aria-checked`) counts as already active, and a failed run's reason is read from the
+  record's `error` too — 10 of Layout's 11 "dead" clicks were options already chosen.
 - **Demo video — Animate › Presets** (`videos/demos`, batch 9): rest on a tile and it plays MOE's bundled preview
   render; the organic reveals; Ink Bleed's Tool Card, then Reveal (mock host, not After Effects). The recorder gained a
   dry mode (`MOE_DRY=1`) that lists the preview renders a clip's pages ask for — no earlier clip asked for one.

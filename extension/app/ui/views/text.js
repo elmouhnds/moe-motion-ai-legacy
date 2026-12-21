@@ -27,7 +27,7 @@ function render(app) {
     if (!texts.length) { setTL({ selected: p.id }); app.toast(`${p.name}: select one or more text layers first`, 4000, 'warn'); return; }
     const runArgs = Object.assign({}, args, { presetId: p.id }, tl.selected === p.id ? {} : { duration: p.duration || args.duration });
     const r = await app.runTool('text.animate', runArgs, { label: `Text · ${p.name}` });
-    if (r) app.toast(r.status === 'success' || r.status === 'partial' ? (r.summary || p.name) : `${p.name}: ${(r.errors || r.reasons || [r.status]).join(' · ')}`, 3000, r.status === 'success' ? 'ok' : r.status === 'partial' ? 'warn' : 'err');
+    if (r) app.toast(r.status === 'success' || r.status === 'partial' ? (r.summary || p.name) : `${p.name}: ${require('../runResult').why(r)}`, 3000, r.status === 'success' ? 'ok' : r.status === 'partial' ? 'warn' : 'err');
   };
   const fileInput = h('input', { type: 'file', accept: '.ffx', multiple: true, style: { display: 'none' } });
   fileInput.addEventListener('change', async () => {

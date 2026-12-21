@@ -73,13 +73,8 @@ async function run(app, a, e) {
   if (r.status === 'success' || r.status === 'partial') app.toast(r.summary || m.label, 2600, r.status === 'partial' ? 'warn' : 'ok');
   else app.toast(`${m.label}: ${whyFailed(r).join(' · ')}`, 5000, r.status === 'blocked' ? 'warn' : 'err');
 }
-/** v0.44: a failure always says why — its errors, else the checks that failed (e.g. "Cam — skipped: camera"), never just "failed". */
-function whyFailed(r) {
-  if (r.errors && r.errors.length) return r.errors;
-  if (r.reasons && r.reasons.length) return r.reasons;
-  const bad = ((r.verification && r.verification.checks) || []).filter((c) => !c.ok).slice(0, 2).map((c) => (c.detail ? `${c.label} — ${c.detail}` : c.label));
-  return bad.length ? bad : [r.status];
-}
+/** v0.44: a failure always says why — never just "failed" (since v1.20.1 the rule lives in runResult.js, for every run). */
+const whyFailed = require('./runResult').whyFailed;
 
 function openOptions(app, a) {
   if (a.kit) return openKit(app, a);

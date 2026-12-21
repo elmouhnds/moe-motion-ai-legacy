@@ -44,7 +44,7 @@ async function retune(app, patch, name) {
     if (!back.ok) { app.toast(`${t.label}: cannot go back to before it (${(back.errors || []).join(' · ')}) — nothing was changed`, 5000, 'warn'); app.state.set({ tune: null }); return null; }
     await app.refreshContext(true);
     const r = await app.runTool(t.toolId, args, { label: t.label });
-    if (!okOf(r)) app.toast(`${t.label}: ${r ? (r.errors || r.reasons || [r.status]).join(' · ') : 'not run'} — the first version was removed; Ctrl+Z brings it back`, 6000, 'err');
+    if (!okOf(r)) app.toast(`${t.label}: ${r ? require('./runResult').why(r) : 'not run'} — the first version was removed; Ctrl+Z brings it back`, 6000, 'err');
     return r;
   };
   const r = ex.batch ? await ex.batch(`MOE: Tune ${t.label}`, go) : await go();

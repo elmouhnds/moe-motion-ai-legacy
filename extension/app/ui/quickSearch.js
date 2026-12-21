@@ -46,7 +46,7 @@ async function runAe(app, it, mods) {
   else r = await app.runTool('quick.runCommand', { command: it.command }, { label: it.name });
   if (r) {
     const ok = r.status === 'success' || r.status === 'partial';
-    app.toast(ok ? (r.summary || it.name) : `${it.name}: ${(r.errors || r.reasons || [r.status]).join(' · ')}`, ok ? 2600 : 5000, ok ? 'ok' : 'warn');
+    app.toast(ok ? (r.summary || it.name) : `${it.name}: ${require('./runResult').why(r)}`, ok ? 2600 : 5000, ok ? 'ok' : 'warn');
   }
   return r;
 }

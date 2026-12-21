@@ -294,7 +294,7 @@ async function apply(app) {
     for (const r of rs) {
       const res = await app.runTool(r.tool, fullArgs(app, r), { label: r.label });
       const ok = res && (res.status === 'success' || res.status === 'partial');
-      if (!ok) { app.toast(`${r.label}: ${res ? (res.errors || res.reasons || [res.status]).join(' · ') : 'not run'}${done.length ? ` — done before it: ${done.join(', ')} (Ctrl+Z undoes it)` : ''}`, 6000, 'err'); return false; }
+      if (!ok) { app.toast(`${r.label}: ${res ? require('./runResult').why(res) : 'not run'}${done.length ? ` — done before it: ${done.join(', ')} (Ctrl+Z undoes it)` : ''}`, 6000, 'err'); return false; }
       done.push(r.label);
     }
     return true;

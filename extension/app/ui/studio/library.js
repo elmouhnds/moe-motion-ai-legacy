@@ -108,7 +108,7 @@ async function applyNow(app, tile, section, args) {
   if (!r) return r;
   try { const n = app.services.store.get(HINT_KEY, 0) || 0; if (n < HINT_UNTIL) app.services.store.set(HINT_KEY, n + 1); } catch (_) { /* store optional in tests */ }
   const ok = r.status === 'success' || r.status === 'partial';
-  app.toast(ok ? (r.summary || tile.label) : `${tile.label}: ${(r.errors || r.reasons || [r.status]).join(' · ')}`, ok ? 2600 : 5000, ok ? (r.status === 'partial' ? 'warn' : 'ok') : 'err');
+  app.toast(ok ? (r.summary || tile.label) : `${tile.label}: ${require('../runResult').why(r)}`, ok ? 2600 : 5000, ok ? (r.status === 'partial' ? 'warn' : 'ok') : 'err');
   return r;
 }
 

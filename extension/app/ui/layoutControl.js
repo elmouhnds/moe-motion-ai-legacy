@@ -169,7 +169,7 @@ async function applyMix(app) {
       if (!rd.ok) { app.toast(`${run.label}: ${rd.hint}${done.length ? ` — done before it: ${done.join(', ')} (Ctrl+Z undoes them)` : ''}`, 5000, 'warn'); return { done, stopped: run.id }; }
       const r = await app.runTool(run.tool, fullArgs(app, run), { label: run.label });
       const ok = r && (r.status === 'success' || r.status === 'partial');
-      if (!ok) { app.toast(`${run.label}: ${r ? (r.errors || r.reasons || [r.status]).join(' · ') : 'not run'}${done.length ? ` — done before it: ${done.join(', ')} (Ctrl+Z undoes them)` : ''}`, 6000, 'err'); return { done, stopped: run.id }; }
+      if (!ok) { app.toast(`${run.label}: ${r ? require('./runResult').why(r) : 'not run'}${done.length ? ` — done before it: ${done.join(', ')} (Ctrl+Z undoes them)` : ''}`, 6000, 'err'); return { done, stopped: run.id }; }
       done.push(run.label);
     }
     return null;
@@ -187,7 +187,7 @@ async function runOne(app, run) {
   const rd = readyOf(app, run);
   if (!rd.ok) { app.toast(`${run.label}: ${rd.hint}`, 4500, 'warn'); return null; }
   const r = await app.runTool(run.tool, fullArgs(app, run), { label: run.label });
-  if (r) app.toast(r.status === 'success' || r.status === 'partial' ? (r.summary || run.label) : `${run.label}: ${(r.errors || r.reasons || [r.status]).join(' · ')}`, 3000, r.status === 'success' ? 'ok' : r.status === 'partial' ? 'warn' : 'err');
+  if (r) app.toast(r.status === 'success' || r.status === 'partial' ? (r.summary || run.label) : `${run.label}: ${require('./runResult').why(r)}`, 3000, r.status === 'success' ? 'ok' : r.status === 'partial' ? 'warn' : 'err');
   return r;
 }
 /** The single run a square would make if it were the only one on (for double-click). */
