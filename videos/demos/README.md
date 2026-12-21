@@ -52,7 +52,7 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 | MoGraph · Carousel | `MgCarousel-*` | 11.9 s | `capture/rec/carousel.js` | 〃 |
 | MoGraph · Proximity | `MgProximity-*` | 11.0 s | `capture/rec/proximity.js` | 〃 |
 | MoGraph · Cells | `MgCells-*` | 12.3 s | `capture/rec/cells.js` | 〃 |
-| Design · Backgrounds (stage, styles, palettes, Add Background) | `DsBackgrounds-*` | 19.9 s | `capture/rec/backgrounds.js` | Batch 6 — **MOE Design**, recorded panel (Style E) — `renders/design-<id>-*.mp4` |
+| Design · Backgrounds (stage, styles, palettes, Add Background) | `DsBackgrounds-*` | 19.9 s | `capture/rec/backgrounds.js` | Batch 6 — **MOE Design**, recorded panel (Style E) — `renders/design-<backgrounds|templates|shapes-icons|product-ui|brand|guides|scene-check|deliver>-*.mp4` |
 | Design · Templates (Lower Third, Arabic, Apply) | `DsTemplates-*` | 14.8 s | `capture/rec/templates.js` | 〃 |
 | Design · Shapes & Icons (double-click insert) | `DsIcons-*` | 14 s | `capture/rec/icons.js` | 〃 |
 | Design · Product UI | `DsProductUI-*` | 15 s | `capture/rec/productui.js` | 〃 |
