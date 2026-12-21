@@ -32,6 +32,10 @@ import lk_lookglass from '../../../public/rec/lookglass.json';
 import lk_lookzoom from '../../../public/rec/lookzoom.json';
 import lk_lookcursor from '../../../public/rec/lookcursor.json';
 import lk_lookgrade from '../../../public/rec/lookgrade.json';
+import qk_quickpie from '../../../public/rec/quickpie.json';
+import qk_quickhold from '../../../public/rec/quickhold.json';
+import qk_quicksearch from '../../../public/rec/quicksearch.json';
+import qk_quickopen from '../../../public/rec/quickopen.json';
 
 /** Clips whose panel has its own live preview: the panel is recorded (capture/rec/<id>.js) and played by RecE. */
 type Copy = {kicker: string; title: [string, string]; sub: string; marquee: string; end: [string, string]; endSub: string; plugin?: string};
@@ -100,5 +104,13 @@ export const REC_CLIPS: {id: string; rec: RecData; copy: Copy}[] = [
     end: ['Point.', 'Click.'], endSub: "Each click at the layer's measured centre"}},
   {id: 'LkGrade', rec: lk_lookgrade as RecData, copy: {plugin: 'MOE Look', kicker: 'Key & Colour', title: ['Read the shot,', 'then grade'], sub: 'Analyze a layer, then recolour it in one click.', marquee: 'GRADE · تلوين · ',
     end: ['Read it.', 'Grade it.'], endSub: 'One MOE Grade effect · checked by read-back'}},
+  {id: 'QkPie', rec: qk_quickpie as RecData, copy: {plugin: 'MOE Quick', kicker: 'Quick pie', title: ['After Effects,', 'in a pie'], sub: 'Its own commands for what you selected — with their shortcuts.', marquee: 'QUICK PIE · كويك · ',
+    end: ['The right eight,', 'every time.'], endSub: "Shortcuts shown are After Effects' published defaults"}},
+  {id: 'QkHold', rec: qk_quickhold as RecData, copy: {plugin: 'MOE Quick', kicker: 'Hold Q', title: ['Hold Q,', 'let go'], sub: "MOE's one-click tools for your selection, where you point.", marquee: 'HOLD Q · اضغط واسحب · ',
+    end: ['Hold. Point.', 'Release.'], endSub: 'Let go off a slice and it stays open — never forced'}},
+  {id: 'QkSearch', rec: qk_quicksearch as RecData, copy: {plugin: 'MOE Quick', kicker: 'Search', title: ['Type it,', "don't hunt"], sub: 'The middle of the pie is a search — tools and presets.', marquee: 'SEARCH · ابحث · ',
+    end: ['Type.', 'Run.'], endSub: 'Then its page opens, ready to tune'}},
+  {id: 'QkOpen', rec: qk_quickopen as RecData, copy: {plugin: 'MOE Quick', kicker: 'Anywhere', title: ['Open it', 'anywhere'], sub: 'Your shortcut over the timeline — or right in the panel.', marquee: 'ANYWHERE · في أي مكان · ',
+    end: ['Your key.', 'Your pie.'], endSub: 'Global shortcut on Windows · After Effects in front'}},
 ];
 export const makeRecClip = (rec: RecData, copy: Copy): React.FC<{accent?: AccentName}> => ({accent}) => <RecE accent={accent} rec={rec} {...copy} />;

@@ -10,7 +10,8 @@ All notable changes. Versioning: semver, independent of other MOE products.
   Clone keys), and batch 4, which finishes MOE Animate (Retime, Copy / Paste Motion, Loop, Anchor, Align, Parent to Null), and batch 5 for
   MOE MoGraph (Arrange, Clone, Effectors, Colours & Tracers, Trails, Text Cloner, Carousel, Proximity, Cells), and batch 6
   for MOE Design (Backgrounds, Templates, Shapes & Icons, Product UI, Brand, Guides, Scene Check, Deliver), and batch 7
-  for MOE Look (Styles, Thick Glass, Zoom, Cursor, Key & Colour). The panel
+  for MOE Look (Styles, Thick Glass, Zoom, Cursor, Key & Colour), and batch 8 for MOE Quick (the pie,
+  Hold Q, search, open it anywhere). `pack-renders.sh` packs every render into one zip, a folder per plugin. The panel
   recorder now pauses Playwright's clock: the first takes of batches 2 and 5 played the panel's previews about five
   times too fast; both were recorded and rendered again.
 

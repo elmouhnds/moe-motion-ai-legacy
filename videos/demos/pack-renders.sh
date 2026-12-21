@@ -10,6 +10,7 @@ for f in renders/*; do
     mograph-*) d="MOE MoGraph" ;;
     design-*)  d="MOE Design" ;;
     look-*)    d="MOE Look" ;;
+    quick-*)   d="MOE Quick" ;;
     kashida-*) d="MOE Animate/Kashida - styles A-F" ;;
     *)         d="MOE Animate" ;;
   esac

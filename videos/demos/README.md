@@ -65,6 +65,10 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 | Look · Zoom (Punch-in, Smooth Zoom, Detail, Spotlight, ▶ Punch-in) | `LkZoom-*` | 15.3 s | `capture/rec/lookzoom.js` | 〃 |
 | Look · Cursor (Arrow, Hand, ▶ Clicks) | `LkCursor-*` | 13.7 s | `capture/rec/lookcursor.js` | 〃 |
 | Look · Key & Colour (▶ Analyze Shot, ▶ Grade) | `LkGrade-*` | 17 s | `capture/rec/lookgrade.js` | 〃 |
+| Quick · the pie of After Effects commands, by selection | `QkPie-*` | 19.3 s | `capture/rec/quickpie.js` | Batch 8 — **MOE Quick**, recorded panel (Style E) — `renders/quick-<pie|hold|search|open>-*.mp4` |
+| Quick · Hold Q in the panel, release on Cascade In | `QkHold-*` | 16.5 s | `capture/rec/quickhold.js` | 〃 |
+| Quick · tap Q, search "wiggle", run | `QkSearch-*` | 13.2 s | `capture/rec/quicksearch.js` | 〃 |
+| Quick · shortcut, where it opens, the Tap dial | `QkOpen-*` | 13.7 s | `capture/rec/quickopen.js` | 〃 |
 
 ### Batch 1 — Key timing (what is real)
 
@@ -195,6 +199,19 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
 - Left out because they refuse on this fixture (honestly, before writing): Screen Key (no green / blue screen) and
   Cursor · Arrow (needs Position keys).
 
+### Batch 8 — MOE Quick (what is real)
+
+- Same method (`?panel=quick`, the `layout` fixture), on the **mock** host: MOE Quick Home, with nine layers selected.
+- The pie of After Effects commands shows each command's shortcut as the panel does — After Effects' published
+  defaults. **No After Effects command runs in these clips**: the mock does not answer After Effects' menu commands
+  ("After Effects has no menu command …"), so the clip only shows the slices and a slice's detail.
+- What runs is MOE's own tools: Hold Q in the panel and release on Cascade In ("Animated 9 properties"), and the
+  pie's search ("wiggle" → Wiggle, "Wiggle on 9 properties"; its page opens to tune it). The preview's search lists
+  MOE's tools and presets only — After Effects' effects and presets come from After Effects itself, so they are not
+  shown here and the captions do not claim them.
+- The pie window over After Effects (Ctrl+Shift+Space, no frame) cannot be shown in a browser: the clips use the pie
+  *in the panel*. The Hold Q clip closes the **Tune After** strip before the end so the last frame shows the stage.
+
 ## Rebuild
 
 ```bash
@@ -210,6 +227,7 @@ node capture/record.js ease wiggle trim delay entry titles typewriter texttools 
 node capture/record.js arrange clone effectors colours trails textclone carousel proximity cells
 node capture/record.js backgrounds templates icons productui brand guides scenecheck deliver
 node capture/record.js lookstyles lookglass lookzoom lookcursor lookgrade
+node capture/record.js quickpie quickhold quicksearch quickopen
 # 3. render (in the cloud container, point Remotion at the pre-installed headless shell)
 export MOE_CHROME=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
 npx remotion render src/index.ts Kashida-1x1 out/kashida-1x1.mp4 --crf=16
