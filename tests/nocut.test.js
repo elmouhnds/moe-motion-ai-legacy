@@ -54,6 +54,20 @@ test('names wrap to two lines instead of "…" (sidebar, tiles, power cards, Qui
   assert.ok(fs.existsSync(path.join(__dirname, '../tools/audit-cut.js')));
 });
 
+test('a tile name keeps its longest word: a badge wraps below it, a list row gives the name its whole line', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../extension/css/app.css'), 'utf8');
+  const rule = (sel) => { const i = css.indexOf(`${sel} {`); assert.ok(i >= 0, sel); return css.slice(i, css.indexOf('}', i)); };
+  // "Notification" + NEW lost its last letter on Product UI at 380 px: the name shrank under its own word
+  assert.match(rule('.st-name'), /min-width: min-content/, 'a name never shrinks below its longest word');
+  assert.match(rule('.st-meta'), /flex-wrap: wrap/, 'the badge takes a second line instead');
+  // "Wiggle Rotation…" at 320 px: a list row's name has its own line, the side-by-side 45 % cap does not apply
+  assert.match(rule('.st-grid.list .st-cell.row .st-name'), /max-width: 100%/);
+  // the audit no longer excuses a tile name by its tile's tooltip, and opens every view of every plugin panel
+  const audit = fs.readFileSync(path.join(__dirname, '../tools/audit-cut.js'), 'utf8');
+  assert.match(audit, /isName = e\.matches\('\.st-name, \.tp-name'\)/);
+  assert.match(audit, /SC\.VIEWS\[pid\]/);
+});
+
 test('v0.55 hidden slider: each Keyframe Velocity number scrubs sideways (Shift ×10, Ctrl fine), clamps, and a click still types', () => {
   const src = fs.readFileSync(path.join(__dirname, '../extension/app/ui/views/kit.js'), 'utf8');
   assert.match(src, /require\('\.\.\/scrub'\)\.attach\(input/, 'v0.56: the velocity row uses the shared hidden slider');

@@ -3,6 +3,11 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
+- **No cut names, again:** "Notification" (with its NEW badge) lost its last letter on Product UI at 380 px, and
+  "Wiggle Rotation Detail" was cut to "Wiggle Rotation…" in the Expressions list at 320 px. A tile name now keeps its
+  longest word (the badge wraps below it), and a list row gives the name its whole line. `tools/audit-cut.js` missed
+  both — it excused a name by its tile's tooltip and checked plugin panels on their tabs only; it now checks every
+  view of every plugin at 320 and 380 px and never excuses a name (docs/features/NO_CUT_NAMES.md).
 - **Result lines read properly:** "Reversed 3 propert(ies)" / "3 key(s) pasted" are now "Reversed 3 properties" /
   "3 keys pasted" — the executor passes every result through the same `toolcard.tidy` the tool cards already used.
 - Demo clips (`videos/demos`, not part of the extension): batch 2 (the panel recorded with its own previews — Ease,

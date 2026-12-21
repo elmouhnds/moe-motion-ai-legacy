@@ -44,4 +44,15 @@ It covers every page (21) in the three styles at 420 and 740 px, with the MOE si
   - every name rule wraps to two lines;
   - segmented controls and the action bar wrap.
 - `node tools/audit-cut.js`: 126 screens, 0 cut names.
+
+## v1.20.1 — two names the audit could not see
+- **"Notification" + NEW** on Design's Product UI page (380 px, seen in a demo video): the badge took the room and the
+  name shrank below its own word (`min-width: 0` + `overflow: hidden`), so the last letter was clipped. Now the name
+  keeps at least its longest word (`min-width: min-content`) and the badge wraps to its own line (`.st-meta` wraps).
+- **"Wiggle Rotation Detail"** in the Expressions list at 320 px: a list row puts the name on its own line, but the
+  45 % cap of a side-by-side row still applied — two lines were not enough. The name now has its whole line.
+- Why the audit missed both: a tile's `title` holds its name, so the cut name counted as "shortened with a tooltip"
+  (allowed for descriptions only), and plugin panels were checked on their tabs only, never on pages like Product UI.
+  The audit now never excuses `.st-name` / `.tp-name`, and opens every view of every plugin at 320 and 380 px
+  (246 screens). It fails on the old CSS (3 cut names) and passes on the new (0).
 - `audit-arrange` 72 screens all 0, `audit-repeat` 0, stress stable.

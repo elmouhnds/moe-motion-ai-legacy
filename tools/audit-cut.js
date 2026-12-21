@@ -23,7 +23,10 @@ const FIND = () => [...document.querySelectorAll('body *')].filter((e) => {
         let t = e, tip = '';
         for (let k = 0; k < 4 && t; k++, t = t.parentElement) if (t.title) { tip = t.title; break; }
         const key = (e.closest('[data-key]') || { dataset: {} }).dataset.key || '';
-        return { id: `${key} | ${e.className || e.tagName.toLowerCase()} | ${text.slice(0, 50)}`, tipped: tip.indexOf(text.slice(0, 40)) >= 0 };
+        // a tile's NAME is never excused by a tooltip (only a description may be shortened): the tile's title holds the
+        // name, which hid "Notification" + NEW losing its last letter
+        const isName = e.matches('.st-name, .tp-name');
+        return { id: `${key} | ${e.className || e.tagName.toLowerCase()} | ${text.slice(0, 50)}`, tipped: !isName && tip.indexOf(text.slice(0, 40)) >= 0 };
       });
 const WIDTHS = [420, 740];
 (async () => {
@@ -42,18 +45,21 @@ const WIDTHS = [420, 740];
     }
     await p.close();
   }
-  // v1.2 MOE plugins: every plugin tab at a narrow docked width (Control style, no style choice)
+  // v1.2 MOE plugins at narrow docked widths (Control style, no style choice). Every view the plugin holds, not only
+  // its tabs: "Notification" + NEW was cut on Design's Product UI page at 380 px, a page no tab opens directly.
   const PN = require('../extension/app/ui/panels.js');
+  const SC = require('../extension/app/ui/scope.js');
   let panelScreens = 0;
-  for (const [pid, P] of Object.entries(PN.PANELS)) {
-    const p = await b.newPage({ viewport: { width: 340, height: 900 } });
-    p.on('pageerror', (e) => errs.push(`panel ${pid}: ${e.message}`));
-    await p.goto(`http://localhost:5173/?w=320&mode=panel&panel=${pid}`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(500);
-    for (const [v] of P.tabs) {
+  for (const [pid, P] of Object.entries(PN.PANELS)) for (const w of [320, 380]) {
+    const p = await b.newPage({ viewport: { width: w + 20, height: 900 } });
+    p.on('pageerror', (e) => errs.push(`panel ${pid}@${w}: ${e.message}`));
+    await p.goto(`http://localhost:5173/?w=${w}&mode=panel&panel=${pid}`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(500);
+    const views = [...new Set(P.tabs.map((t) => t[0]).concat(SC.VIEWS[pid] || []))];
+    for (const v of views) {
       panelScreens++;
       await p.evaluate((v) => window.__app.go(v), v); await p.waitForTimeout(450);
       const found = await p.evaluate(FIND);
-      found.forEach((f) => { const m = f.tipped ? ok : bad; (m[f.id] = m[f.id] || []).push(`panel ${pid}@320/${v}`); });
+      found.forEach((f) => { const m = f.tipped ? ok : bad; (m[f.id] = m[f.id] || []).push(`panel ${pid}@${w}/${v}`); });
     }
     await p.close();
   }
