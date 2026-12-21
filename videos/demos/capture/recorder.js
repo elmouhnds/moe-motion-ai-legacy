@@ -13,11 +13,16 @@ const path = require('path');
 const BASE = process.env.MOE_PREVIEW || 'http://localhost:5173';
 const OUT = path.join(__dirname, '..', 'public', 'rec');
 const DSF = 3;
+// MOE_DRY=1: run a recording's script without shooting or saving — only lists which bundled preview renders
+// (assets/previews/*.webp) its pages asked for, and which of them failed. Used to find the clips a preview fix changes.
+const DRY = process.env.MOE_DRY === '1';
+const PREVIEWS = { asked: new Set(), failed: new Set() };
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 async function openPanel(b, { fixture, height = 3000, panel = 'animate' } = {}) {
   const p = await b.newPage({ viewport: { width: 420, height }, deviceScaleFactor: DSF });
   p.on('pageerror', (e) => console.log('page error:', e.message));
+  p.on('response', (r) => { const m = /assets\/previews\/([^?]+\.webp)/.exec(r.url()); if (m) { PREVIEWS.asked.add(m[1]); if (r.status() >= 400) PREVIEWS.failed.add(m[1]); } });
   await p.clock.install();
   await p.goto(`${BASE}/?layout=control&mode=panel&panel=${panel}&w=380${fixture ? '&fixture=' + fixture : ''}`);
   await p.addStyleTag({ content: '.assistant,.as-fab,.dev-banner{display:none!important}' });
@@ -53,11 +58,11 @@ class Rec {
     this.p = p; this.id = id; this.region = region; this.f = 0; this.track = []; this.marks = [];
     this.x = region.x + region.width * 0.9; this.y = region.y + region.height * 1.05; this.vis = 0; this.press = 0;
     this.dir = path.join(OUT, '.frames-' + id);
-    fs.rmSync(this.dir, { recursive: true, force: true }); fs.mkdirSync(this.dir, { recursive: true });
+    if (!DRY) { fs.rmSync(this.dir, { recursive: true, force: true }); fs.mkdirSync(this.dir, { recursive: true }); }
   }
   async frame() {
     await this.p.clock.runFor(1000 / 30);
-    await this.p.screenshot({ path: path.join(this.dir, `f${String(this.f).padStart(4, '0')}.jpg`), clip: this.region, type: 'jpeg', quality: 93 });
+    if (!DRY) await this.p.screenshot({ path: path.join(this.dir, `f${String(this.f).padStart(4, '0')}.jpg`), clip: this.region, type: 'jpeg', quality: 93 });
     this.track.push([+(this.x - this.region.x).toFixed(1), +(this.y - this.region.y).toFixed(1), +this.press.toFixed(2), this.vis]);
     this.f++;
   }
@@ -113,6 +118,7 @@ class Rec {
   mark(label, hint, mod) { this.marks.push({ f: this.f, label, hint, mod: mod || null }); }
   rel(bb) { return { x: bb.x - this.region.x, y: bb.y - this.region.y, w: bb.width, h: bb.height }; }
   async save(extra) {
+    if (DRY) { console.log(`${this.id}: dry, ${this.f} frames · previews asked ${PREVIEWS.asked.size} · failed ${PREVIEWS.failed.size}${PREVIEWS.asked.size ? ' · ' + [...PREVIEWS.asked].slice(0, 6).join(' ') : ''}`); PREVIEWS.asked.clear(); PREVIEWS.failed.clear(); return; }
     fs.mkdirSync(OUT, { recursive: true });
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', '30', '-i', path.join(this.dir, 'f%04d.jpg'), '-c:v', 'libx264', '-crf', '14', '-preset', 'slow', '-pix_fmt', 'yuv420p', path.join(OUT, this.id + '.mp4')]);
     fs.writeFileSync(path.join(OUT, this.id + '.json'), JSON.stringify(Object.assign({ id: this.id, fps: 30, frames: this.f, dsf: DSF, w: this.region.width, h: this.region.height, marks: this.marks, track: this.track }, extra)));
@@ -141,4 +147,4 @@ async function union(locs, pad = 8) {
   return { x: x0 - pad, y: y0 - pad, width: x1 - x0 + pad * 2, height: y1 - y0 + pad * 2 };
 }
 
-module.exports = { openPanel, select, refresh, Rec, block, go, union, OUT };
+module.exports = { PREVIEWS, openPanel, select, refresh, Rec, block, go, union, OUT };
