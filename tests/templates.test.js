@@ -134,7 +134,7 @@ test('numbering, restore, refusals and the user\'s own layers', async () => {
   assert.deepEqual(comp._layers.map((l) => l.name), ['My Logo'], 'a refusal changes nothing');
 });
 
-test('the tile previews draw the same plan; the library is on the Design tab and stage', () => {
+test('the tile previews draw the same plan; the library is on the Templates page', () => {
   const th = fs.readFileSync(path.join(__dirname, '../extension/app/ui/studio/thumbs.js'), 'utf8');
   assert.match(th, /TPL\.layout\(id, opts, FRAME, measured\)/);
   assert.match(th, /PLAN\.valueAt\(kk\.keys, lt\)/);
@@ -147,13 +147,8 @@ test('the tile previews draw the same plan; the library is on the Design tab and
   const shell = fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8');
   assert.match(shell, /thumbs'\)\.setFrame\(ctx && ctx\.comp\)/, 'and does, on every context read');
   const S = require('../extension/app/ui/studio/sections');
-  const AE = require('../extension/app/ui/layoutAE');
-  const W = require('../extension/app/ui/workflow');
   const sec = S.byId('templates');
   assert.ok(sec && sec.tiles.length >= 6 && sec.tiles.every((t) => t.tool === 'design.template' && TPL.byId(t.args.template)));
-  // v0.65: Product UI (Click on Layer first) leads the Design tab, Templates next
-  assert.deepEqual(AE.TABS.find((t) => t.id === 'ae-design').groups.slice(0, 2).map((g) => g.id), ['productui', 'templates']);
-  assert.deepEqual(W.STAGES.find((s) => s.id === 'st-design').groups[1], ['ae-design', 'templates', 'core']);
   // every template's plan keys are real Quick Animate keys (two or three, AE influence)
   for (const T of TPL.TEMPLATES.filter((t) => !t.kit)) {
     const p = TPL.layout(T.id, {}, { width: 1920, height: 1080 }, { title: [400, 60], subtitle: [300, 30] });

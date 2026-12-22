@@ -1,5 +1,7 @@
 # Features (v0.26.0)
 
+**One style** (next release): Control everywhere, *On This Layer* as its own page, Ctrl+1…9 in the plugins (docs/features/ONE_STYLE.md).
+
 **Unify** (next release): one Text tab, Reveals, one Templates page, one header, one word Apply, Look numbers as sliders that reach After Effects (docs/features/UNIFY.md).
 
 **Tool Check** (next release): Diagnostics runs the 21 tools made since v1.14 in a test comp, reads the results back from After Effects, presses Ctrl+Z and reports each in plain words (docs/features/TOOL_CHECK.md).

@@ -58,15 +58,14 @@ test('pressed twice adds nothing new; Clear removes all; Restore brings the clea
   assert.equal(comp.guides.length, 8, 'Restore brings them back');
 });
 
-test('the Guides sidebar menu: lines, safe, social; each button also on the Comp tab', () => {
+test('the Guides sidebar menu: lines, safe, social', () => {
   const L = require('../extension/app/ui/layouts');
   const m = L.MENUS.find((x) => x.id === 'Guides');
-  assert.ok(m && m.tab === 'ae-comp');
+  assert.ok(m);
   assert.deepEqual(m.rows.map((r) => r[0]), ['Lines', 'Safe', 'Social']);
   assert.deepEqual(m.rows[2][2], ['TikTok', 'Reels', 'Shorts', 'Stories']);
-  const AE = require('../extension/app/ui/layoutAE');
-  const g = AE.TABS.find((t) => t.id === 'ae-comp').groups.find((x) => x.id === 'guides');
-  for (const ref of m.refs) assert.ok(g.ids.includes(ref.split('/')[1]), ref);
+  const S = require('../extension/app/ui/studio/sections').byId('layout');
+  for (const ref of m.refs) assert.ok(S.tiles.some((t) => `tile:layout/${t.id}` === ref), ref);
 });
 
 test('every icon the UI names exists (Parent & Link had an empty icon)', () => {

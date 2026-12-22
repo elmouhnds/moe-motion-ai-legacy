@@ -86,11 +86,8 @@ test('every button that runs an action passes its click on (so the keys reach wi
   assert.match(src('actions.js'), /run: \(app, e\) => q\.run\(app, a, e\)/);
   assert.match(src('quickbar.js'), /async function run\(app, a, e\)/);
   assert.match(src('quickbar.js'), /withMods\(a, e\)/);
-  // Home buttons, labelled rows (the Select rows), Bento tiles, the MOE menu and the sidebar
-  assert.match(src('layoutAE.js'), /onclick: \(e\) => \{ if \(!rd\.ok && !a\.nav\)[^\n]*a\.run\(app, e\)/);
-  assert.match(src('layoutAE.js'), /onclick: \(e\) => \(rd\.ok \? \(remember\(app, t, r\), a\.run\(app, e\)\)/);
-  assert.match(src('layoutBento.js'), /a\.run\(app, e\); \} \},/);
-  assert.match(src('layouts.js'), /else a\.run\(app, e\); \}/);
+  // labelled rows, the sidebar's menus and the sidebar itself
+  assert.match(src('layoutParts.js'), /a\.run\(app, e\)/);
   // Alt-click opens options on the Quick Bar / sidebar except where Alt is a variant (right-click always does)
   assert.match(src('layouts.js'), /e\.altKey && !a\.mods \? qb\.openOptions\(app, a\) : qb\.run\(app, a, e\)/);
   assert.match(src('quickbar.js'), /e\.altKey && !a\.mods \? openOptions\(app, a\) : run\(app, a, e\)/);
@@ -98,6 +95,5 @@ test('every button that runs an action passes its click on (so the keys reach wi
   const r = A.resolve('quick:selText');
   assert.equal(r.hint, 'Shift-click: add · Alt-click: remove');
   assert.equal(A.resolve('quick:flipH').hint, '');
-  assert.match(src('layoutAE.js'), /keys: true,/);
   assert.match(src('layouts.js'), /lay-drop-keys/);
 });

@@ -68,7 +68,7 @@ test('focus is never taken by a render, a timer or an answer: only through focus
   assert.match(sh, /if \(kept && ownsFocus\(\)\)/, 'a render gives a field its focus back only while the panel has it');
   assert.match(read('app/ui/assistant.js'), /require\('\.\/dom'\)\.focusOwn\(input\)/, 'an Assistant answer never takes the focus');
   // nothing else in the panel's code calls .focus() outside a handler the user triggered in the panel
-  const allowed = /pie\.js|palette\.js|scrub\.js|layoutAE\.js|shell\.js|assistant\.js|dom\.js|views\/kit\.js|views\/brand\.js/;
+  const allowed = /pie\.js|palette\.js|scrub\.js|layoutParts\.js|shell\.js|assistant\.js|dom\.js|views\/kit\.js|views\/brand\.js/;
   const files = [];
   (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (/\.js$/.test(f)) files.push(p); } })(path.join(ROOT, 'app'));
   for (const f of files) {

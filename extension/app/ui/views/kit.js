@@ -27,8 +27,6 @@ const BAR_CHIPS = ['easyEase', 'outExpo', 'outCubic', 'inOutCubic', 'outBack', '
 /** v0.65: unfold the ease editor in the current scope (the Motion Bar's Graph button). */
 // sc = the Motion Control's scope captured when the bar was drawn (K.scope is restored before a click arrives)
 function openEase(app, sc) {
-  // v0.65: in MOE the full graph is the Timing tab — go there; Bento / Glass open it in place (remembered)
-  if ((app.services.settings.get().ui || {}).layout === 'moe' && sc && /^__bar-/.test(sc.ctx || '')) { app.state.set({ aeQ: '' }); app.go('ae-keys'); return; }
   const pr = prefs(app);
   if (sc) setPref(app, { ctxOpen: Object.assign({}, pr.ctxOpen || {}, { [sc.ctx]: Object.assign({}, (pr.ctxOpen || {})[sc.ctx] || {}, { ease: true }) }) });
   else setPref(app, { fold: Object.assign({}, pr.fold || {}, { ease: false }) });

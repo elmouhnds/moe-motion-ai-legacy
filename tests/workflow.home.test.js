@@ -6,7 +6,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const W = require('../extension/app/ui/workflow');
-const AE = require('../extension/app/ui/layoutAE');
 const A = require('../extension/app/ui/actions');
 const qb = require('../extension/app/ui/quickbar');
 const BAR = require('../extension/features/quick/bar');
@@ -16,33 +15,6 @@ const { createTestServices } = require('./helpers/harness');
 const fx = require('./fixtures/comps');
 
 const memStore = (data = {}) => ({ data, get: (k, f) => (k in data ? JSON.parse(JSON.stringify(data[k])) : f), set: (k, v) => { data[k] = v; }, update: (k, f, fn) => { data[k] = fn(k in data ? data[k] : f); } });
-
-test('stages: Animate · Layer · Design · Look · Deliver (v0.81: MOE\'s words); every group of the shared organisation exactly once; core before more', () => {
-  assert.deepEqual(W.STAGES.map((s) => s.label), ['Animate', 'Layer', 'Design', 'Look', 'Deliver']);
-  const placed = [];
-  for (const st of W.STAGES) {
-    const gs = W.stageGroups(st);
-    assert.equal(gs.length, st.groups.length, `${st.id}: every group resolves`);
-    assert.ok(gs.every((g) => ['core', 'more'].includes(g.tier)));
-    // everyday groups come first, the rare ones after "More in …"
-    const firstMore = gs.findIndex((g) => g.tier === 'more');
-    if (firstMore >= 0) assert.ok(gs.slice(firstMore).every((g) => g.tier === 'more'), `${st.id}: no core group after a more group`);
-    assert.ok(gs.some((g) => g.tier === 'core'), `${st.id} has open groups`);
-    gs.forEach((g) => placed.push(`${g.tab.id}/${g.group.id}`));
-    assert.ok(!studio.byId(st.id) && !AE.TAB_IDS.includes(st.id), `${st.id} is not a page or tab id`);
-  }
-  assert.deepEqual([...placed].sort(), AE.TABS.flatMap((t) => t.groups.map((g) => `${t.id}/${g.id}`)).sort());
-  // the most-used stage comes first; ease / anchor / align live in the Motion Control at the top (v0.30)
-  // v0.31: in the order of the job — make the move (Animate In / Out / Draw On), then refine its keys and loops
-  assert.deepEqual(W.STAGES[0].groups.slice(0, 2).map((g) => g.slice(0, 2).join('/')), ['ae-animate/in', 'ae-keys/assist']);
-  assert.equal(W.stageOfView('tools').id, 'st-deliver', 'a page of a tab gets the stage where that tab is core');
-  // every page has a stage for its crumb
-  for (const t of AE.TABS) for (const page of t.owns) assert.ok(W.stageOfView(page), `stage of ${page}`);
-  assert.equal(W.stageOfView('looks').id, 'st-finish'); // v0.65: looks + styles are the Look tab (Finish)
-  assert.equal(W.stageOfView('deliver').id, 'st-deliver');
-  // a stage fits every kind of selection somewhere
-  for (const k of ['keys', 'layer', 'layers', 'text', 'shapes', 'shapesMany', 'none']) assert.ok(W.STAGES.some((s) => s.fits.includes(k)), k);
-});
 
 test('Everyday: the default Quick Bar starts with the ten everyday tools (Alt+1…0); housekeeping left the default bar', () => {
   assert.deepEqual(BAR.DEFAULT_BAR.slice(0, 10), W.EVERYDAY);
@@ -59,27 +31,15 @@ test('Everyday: the default Quick Bar starts with the ten everyday tools (Alt+1�
   assert.equal(qb.runSlot(app, 5), false);
 });
 
-test('Power tools: every card opens a real page and its one-click start exists; cards learn and shrink', () => {
+test('Power tools (what Ctrl+K and the Assistant explain): every one opens a real page and its one-click start exists', () => {
   assert.ok(W.POWER.length >= 6);
   for (const p of W.POWER) {
     const open = A.resolve(p.open);
     assert.ok(open && open.nav, `${p.id}: opens ${p.open}`);
     if (p.try) assert.ok(A.resolve(p.try), `${p.id}: try ${p.try}`);
     assert.ok(p.what && p.when && p.needs && p.steps.length === 3, `${p.id}: explains itself`);
-    p.fits.forEach((k) => assert.ok(['keys', 'layer', 'layers', 'text', 'shapes', 'shapesMany', 'none'].includes(k)));
   }
   assert.equal(new Set(W.POWER.map((p) => p.id)).size, W.POWER.length);
-  const st = memStore();
-  assert.equal(W.isLearned(st, 'grid'), false);
-  for (let i = 1; i < W.LEARNED_AT; i++) W.learn(st, 'grid');
-  assert.equal(W.isLearned(st, 'grid'), false);
-  W.learn(st, 'grid');
-  assert.equal(W.isLearned(st, 'grid'), true, `small after ${W.LEARNED_AT} uses`);
-  W.gotIt(st, 'ease');
-  W.learn(st, 'ease');
-  assert.equal(st.data[W.LEARN_KEY].ease, 'got', '"Got it" stays');
-  W.explainAgain(st);
-  assert.equal(W.isLearned(st, 'grid'), false);
 });
 
 test('formats: shape, ratio, size and where it goes, from the comp (pixel aspect included)', () => {
@@ -215,7 +175,7 @@ test('assistant without a key: the request never leaves the panel and the error 
   await assert.rejects(services.assistant.ask('make it snappy', {}, [], null), (e) => e.code === 'AI_NO_KEY');
 });
 
-test('UI sources: one floating assistant in every style, Alt slots, stage jumps, project sync wired in the shell', () => {
+test('UI sources: one floating assistant in the one style, Alt slots, project sync wired in the shell', () => {
   const fs = require('fs');
   const path = require('path');
   const shell = fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8');
@@ -224,7 +184,6 @@ test('UI sources: one floating assistant in every style, Alt slots, stage jumps,
   assert.match(shell, /quickbar\.runSlot\(app, n\)/);
   assert.match(shell, /e\.code === 'Backquote'/);
   assert.match(shell, /syncProject\(services\.store, ctx, services\.brands, lastProject\)/);
-  assert.match(shell, /layoutBento'\)\.jumpTo\(app/);
   const css = fs.readFileSync(path.join(__dirname, '../extension/css/app.css'), 'utf8');
   // no hover style may move or resize the button (UI rule v0.6.2)
   const hover = css.match(/\.as-fab:hover \{[^}]*\}/)[0];

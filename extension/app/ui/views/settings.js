@@ -18,16 +18,13 @@ function render(app) {
   const s = app.state.get();
   const key = s.keyStatus || {};
   const upd = (patch) => { app.services.settings.update(patch); app.render(); };
-  const keyInput = h('input', { class: 'txt', type: 'password', placeholder: key.stored ? '•••••••• saved' : 'sk-ant-…', autocomplete: 'off', spellcheck: 'false' });
+  const keyInput = h('input', { class: 'txt', type: 'password', 'aria-label': 'Claude API key', placeholder: key.stored ? '•••••••• saved' : 'sk-ant-…', autocomplete: 'off', spellcheck: 'false' });
 
   const updUi = (patch) => { app.services.settings.update({ ui: patch }); app.applyAppearance(); app.render(); };
-  const hiddenBanners = app.services.store.get('banners-hidden', []);
-  const seenBanners = app.services.store.get('banners-seen', []);
   const hiddenSections = st.ui.hiddenSections || [];
   const studio = require('../studio/sections');
   const presets = app.services.presets.list();
 
-  const oneLook = !!(app.env && (app.env.mode === 'panel' || app.env.mode === 'kit'));
   // v1.12 (app/ui/scope.js — the owner: "each plugin's settings: what belongs there, what is extra"): a MOE plugin
   // shows only what it uses — its updates, its look, its presets, a Claude key only where it has a Claude feature
   const SC = require('../scope'), P = SC.pluginOf(app);
@@ -36,20 +33,13 @@ function render(app) {
     updatesSection(app, st),
     h('div', { class: 'section-h' }, 'Appearance'),
     h('div', { class: 'set-group' },
-      // v1.1.2 MOE Panels: one look for every panel — the style choice is only in the full panel
-      oneLook ? null : h('div', { class: 'field', title: 'Control (default since v1.4): every MOE plugin\'s page as a tab — Entry, Text, Motion, MoGraph, Backgrounds, Design, Look, Deliver · Bento: one page, tile size = importance · Glass: four spaces by stage of work · MOE: AE-named tabs with every shortcut in a sidebar' }, h('label', {}, 'Panel style'),
-        seg([['control', 'Control'], ['bento', 'Bento'], ['glass', 'Glass'], ['moe', 'MOE']], require('../layouts').layoutOf(app), (v) => { app.services.settings.update({ ui: { layout: v } }); app.state.set({ layMenu: null, view: 'home' }); app.render(); })),
-      !oneLook && require('../layouts').layoutOf(app) === 'glass' ? h('div', { class: 'field', title: 'The frosted blur behind the Glass bar, Now card and menus. Turn it off if After Effects feels slower.' }, h('label', {}, 'Glass blur'),
-        seg([['on', 'On'], ['off', 'Off']], st.ui.glassBlur === false ? 'off' : 'on', (v) => updUi({ glassBlur: v === 'on' }))) : null,
       h('div', { class: 'field' }, h('label', {}, 'Theme'), seg(theme.THEMES, st.ui.theme || 'auto', (v) => updUi({ theme: v }))),
       h('div', { class: 'field' }, h('label', {}, 'Accent'), h('div', { class: 'accent-row', role: 'radiogroup', 'aria-label': 'Accent colour' },
         theme.ACCENTS.map(([id, label, hex]) => h('button', { class: `accent-sw ${(st.ui.accent || 'moe') === id ? 'on' : ''}`, role: 'radio', 'aria-checked': String((st.ui.accent || 'moe') === id), title: label, 'aria-label': label, style: { background: hex }, onclick: () => updUi({ accent: id }) })))),
       h('div', { class: 'field' }, h('label', {}, 'Motion'), seg([['calm', 'Calm'], ['full', 'Full'], ['reduced', 'Off']], st.ui.motion || 'calm', (v) => updUi({ motion: v }))),
       h('div', { class: 'field' }, h('label', {}, 'Headings'), seg([['display', 'Alexandria'], ['system', 'System']], st.ui.headings || 'display', (v) => updUi({ headings: v }))),
-      h('div', { class: 'field' }, h('label', {}, 'Section banners'), h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(st.ui.banners !== false), onclick: () => updUi({ banners: st.ui.banners === false }) }),
-        hiddenBanners.length || seenBanners.length ? h('button', { class: 'btn ghost', title: 'Show every section intro in full again', onclick: () => { app.services.store.set('banners-hidden', []); app.services.store.set('banners-seen', []); app.toast('Section intros will show in full again', 2200, 'ok'); app.render(); } }, 'Show intros again') : null),
       h('div', { class: 'field' }, h('label', {}, 'Tiles'), seg([['auto', 'Auto'], ['comfortable', 'Large'], ['compact', 'Compact']], st.ui.tiles || 'auto', (v) => { app.services.settings.update({ ui: { tiles: v } }); app.applyDensity(); app.render(); })),
-      h('div', { class: 'field' }, h('label', {}, 'Splash on start'), h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(st.ui.splash !== false), onclick: () => updUi({ splash: st.ui.splash === false }) }))),
+      h('div', { class: 'field' }, h('label', {}, 'Splash on start'), h('button', { class: 'toggle', role: 'switch', 'aria-label': 'Splash on start', 'aria-checked': String(st.ui.splash !== false), onclick: () => updUi({ splash: st.ui.splash === false }) }))),
 
     pieSection(app, st),
 
@@ -62,7 +52,7 @@ function render(app) {
 
     h('div', { class: 'section-h' }, 'Claude API'),
     h('div', { class: 'set-group' },
-      h('div', { class: 'field' }, h('label', {}, 'AI features'), h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(st.ai.enabled), onclick: () => upd({ ai: { enabled: !st.ai.enabled } }) })),
+      h('div', { class: 'field' }, h('label', {}, 'AI features'), h('button', { class: 'toggle', role: 'switch', 'aria-label': 'AI features', 'aria-checked': String(st.ai.enabled), onclick: () => upd({ ai: { enabled: !st.ai.enabled } }) })),
       h('div', { class: 'field' }, h('label', {}, 'API key'), keyInput),
       h('div', { class: 'field' }, h('label', {}, ''), h('div', { class: 'actions', style: { marginTop: 0 } },
         h('button', { class: 'btn', onclick: () => app.saveKey(keyInput.value) }, 'Save key'),
@@ -72,7 +62,7 @@ function render(app) {
         Object.entries(PRICES).map(([id, p]) => h('option', { value: id, selected: id === st.ai.model }, `${p.label} · $${p.input}/$${p.output} per MTok`)))),
       h('div', { class: 'field' }, h('label', {}, 'Effort'), seg([['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], st.ai.effort, (v) => upd({ ai: { effort: v } }))),
       h('div', { class: 'field' }, h('label', {}, 'Monthly budget'), h('div', { class: 'slider-row' },
-        h('input', { class: 'num', type: 'number', min: 0, step: 1, value: st.ai.monthlyBudgetUSD, onchange: (e) => upd({ ai: { monthlyBudgetUSD: Math.max(0, Number(e.target.value) || 0) } }) }),
+        h('input', { class: 'num', type: 'number', 'aria-label': 'Monthly budget in US dollars', min: 0, step: 1, value: st.ai.monthlyBudgetUSD, onchange: (e) => upd({ ai: { monthlyBudgetUSD: Math.max(0, Number(e.target.value) || 0) } }) }),
         h('span', { class: 'why' }, `USD · 0 = no limit · used this month $${app.services.cost.month().usd.toFixed(3)}`)))),
 
     h('div', { class: 'section-h' }, 'Permissions'),
@@ -83,7 +73,7 @@ function render(app) {
 
     h('div', { class: 'section-h' }, 'Performance'),
     h('div', { class: 'set-group' },
-      h('div', { class: 'field' }, h('label', {}, 'Max layers read'), h('input', { class: 'num', type: 'number', min: 10, max: 2000, value: st.limits.maxLayers, onchange: (e) => upd({ limits: { maxLayers: Math.min(2000, Math.max(10, Number(e.target.value) || 200)) } }) })),
+      h('div', { class: 'field' }, h('label', {}, 'Max layers read'), h('input', { class: 'num', type: 'number', 'aria-label': 'Max layers read', min: 10, max: 2000, value: st.limits.maxLayers, onchange: (e) => upd({ limits: { maxLayers: Math.min(2000, Math.max(10, Number(e.target.value) || 200)) } }) })),
       h('div', { class: 'field' }, h('label', {}, 'Layout'), seg([['auto', 'Auto'], ['compact', 'Compact'], ['expanded', 'Expanded']], st.ui.density, (v) => { upd({ ui: { density: v } }); app.applyDensity(); }))),
 
     h('div', { class: 'section-h' }, 'Data'),
@@ -124,14 +114,14 @@ function pluginSettings(app, st, P, SC, keyInput, key) {
       h('div', { class: 'section-h' }, 'Claude'),
       h('div', { class: 'set-group' },
         h('div', { class: 'why', style: { marginBottom: '6px' } }, `Used here by: ${SC.AI[P].map((id) => (app.services.registry.get(id) || { name: id }).name).join(' · ')}. Everything else works with no key.`),
-        h('div', { class: 'field' }, h('label', {}, 'AI features'), h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(st.ai.enabled), onclick: () => upd({ ai: { enabled: !st.ai.enabled } }) })),
+        h('div', { class: 'field' }, h('label', {}, 'AI features'), h('button', { class: 'toggle', role: 'switch', 'aria-label': 'AI features', 'aria-checked': String(st.ai.enabled), onclick: () => upd({ ai: { enabled: !st.ai.enabled } }) })),
         h('div', { class: 'field' }, h('label', {}, 'API key'), keyInput),
         h('div', { class: 'field' }, h('label', {}, ''), h('div', { class: 'actions', style: { marginTop: 0 } },
           h('button', { class: 'btn', onclick: () => app.saveKey(keyInput.value) }, 'Save key'),
           key.stored ? h('button', { class: 'btn ghost danger', onclick: () => app.clearKey() }, 'Remove') : null,
           h('span', { class: 'why' }, key.stored ? (key.protection === 'dpapi' ? 'Encrypted with Windows DPAPI' : `Stored (${key.protection}) — not encrypted`) : 'Not set'))),
         h('div', { class: 'field' }, h('label', {}, 'Monthly budget'), h('div', { class: 'slider-row' },
-          h('input', { class: 'num', type: 'number', min: 0, step: 1, value: st.ai.monthlyBudgetUSD, onchange: (e) => upd({ ai: { monthlyBudgetUSD: Math.max(0, Number(e.target.value) || 0) } }) }),
+          h('input', { class: 'num', type: 'number', 'aria-label': 'Monthly budget in US dollars', min: 0, step: 1, value: st.ai.monthlyBudgetUSD, onchange: (e) => upd({ ai: { monthlyBudgetUSD: Math.max(0, Number(e.target.value) || 0) } }) }),
           h('span', { class: 'why' }, `USD · 0 = no limit · used this month $${app.services.cost.month().usd.toFixed(3)}`))))] : null,
     h('div', { class: 'section-h' }, 'Data'),
     h('dl', { class: 'kv' }, h('dt', {}, 'Folder'), h('dd', {}, app.services.store.dataDir)),

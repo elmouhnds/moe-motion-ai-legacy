@@ -1,14 +1,14 @@
 'use strict';
 /**
- * v0.54 No cut names (docs/features/NO_CUT_NAMES.md): every page × the three styles × two widths. A text cut with
+ * v0.54 No cut names (docs/features/NO_CUT_NAMES.md): every page × two widths, then every plugin tab (all at the same time). A text cut with
  * "…" (text-overflow or a line clamp) fails unless it is a description whose full text is in a tooltip (title on it
  * or a parent). Names must wrap instead. Needs the dev server (node tools/dev-server.js).
  *
  *   node tools/audit-cut.js            → exit 1 on any cut name
  */
 const { chromium } = require('playwright');
-const VIEWS = ['home', 'counter', 'scene', 'kits', 'kit', 'animate', 'text', 'layout', 'looks', 'zoom', 'expressions', 'shapes', 'backgrounds', 'compositing', 'deliver', 'quick', 'select', 'brand', 'tools', 'favorites', 'history', 'settings', 'diagnostics', 'templates', 'productui'];
-const STYLES = ['bento', 'glass', 'moe', 'control'];
+const VIEWS = ['home', 'cc-move', 'entry', 'cc-text', 'cc-design', 'cc-styles', 'cc-looks', 'cc-deliver', 'counter', 'scene', 'reader', 'kits', 'kit', 'animate', 'text', 'layout', 'looks', 'zoom', 'expressions', 'shapes', 'backgrounds', 'compositing', 'deliver', 'quick', 'select', 'brand', 'tools', 'favorites', 'history', 'settings', 'diagnostics', 'templates', 'productui'];
+const BASE = process.env.MOE_URL || 'http://localhost:5173/';
 // the cut-name finder (runs in the page)
 const FIND = () => [...document.querySelectorAll('body *')].filter((e) => {
         if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return false;
@@ -29,26 +29,24 @@ const WIDTHS = [420, 740];
 (async () => {
   const b = await chromium.launch();
   const bad = {}, ok = {}, errs = [];
-  for (const style of STYLES) for (const w of WIDTHS) {
+  const wide = WIDTHS.map(async (w) => {
     const p = await b.newPage({ viewport: { width: w + 20, height: 900 } });
-    p.on('pageerror', (e) => errs.push(`${style}@${w}: ${e.message}`));
-    await p.goto(`http://localhost:5173/?w=${w}`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(500);
-    // the MOE sidebar open wide is the tightest case: the page gets the least room
-    await p.evaluate((s) => { const a = window.__app; a.services.settings.update({ ui: { layout: s } }); a.services.store.set('moe-rail-wide', true); a.services.store.set('bento-fold', Object.fromEntries(require('/extension/app/ui/workflow.js').STAGES.map((x) => [x.id, false]))); /* v0.82: stages are folded by default — open them so their names are checked */ const qb = require('/extension/app/ui/quickbar.js'); a.services.store.set('quick-bar', qb.ACTIONS.map((x) => x.id)); a.render(); }, style);
+    p.on('pageerror', (e) => errs.push(`control@${w}: ${e.message}`));
+    await p.goto(`${BASE}?w=${w}`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(500);
     for (const v of VIEWS) {
       await p.evaluate((v) => window.__app.go(v), v); await p.waitForTimeout(450);
       const found = await p.evaluate(FIND);
-      found.forEach((f) => { const m = f.tipped ? ok : bad; (m[f.id] = m[f.id] || []).push(`${style}@${w}/${v}`); });
+      found.forEach((f) => { const m = f.tipped ? ok : bad; (m[f.id] = m[f.id] || []).push(`control@${w}/${v}`); });
     }
     await p.close();
-  }
-  // v1.2 MOE plugins: every plugin tab at a narrow docked width (Control style, no style choice)
+  });
+  // v1.2 MOE plugins: every plugin tab at a narrow docked width
   const PN = require('../extension/app/ui/panels.js');
   let panelScreens = 0;
-  for (const [pid, P] of Object.entries(PN.PANELS)) {
+  const plugins = Object.entries(PN.PANELS).map(async ([pid, P]) => {
     const p = await b.newPage({ viewport: { width: 340, height: 900 } });
     p.on('pageerror', (e) => errs.push(`panel ${pid}: ${e.message}`));
-    await p.goto(`http://localhost:5173/?w=320&mode=panel&panel=${pid}`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(500);
+    await p.goto(`${BASE}?w=320&mode=panel&panel=${pid}`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(500);
     for (const [v] of P.tabs) {
       panelScreens++;
       await p.evaluate((v) => window.__app.go(v), v); await p.waitForTimeout(450);
@@ -56,9 +54,10 @@ const WIDTHS = [420, 740];
       found.forEach((f) => { const m = f.tipped ? ok : bad; (m[f.id] = m[f.id] || []).push(`panel ${pid}@320/${v}`); });
     }
     await p.close();
-  }
+  });
+  await Promise.all([...wide, ...plugins]);
   await b.close();
-  console.log(`${STYLES.length * WIDTHS.length * VIEWS.length + panelScreens} screens · cut names ${Object.keys(bad).length} · shortened with full tooltip ${Object.keys(ok).length} · JS errors ${errs.length}`);
+  console.log(`${WIDTHS.length * VIEWS.length + panelScreens} screens · cut names ${Object.keys(bad).length} · shortened with full tooltip ${Object.keys(ok).length} · JS errors ${errs.length}`);
   Object.keys(bad).forEach((k) => console.log(` ✗ ${k}  ←  ${bad[k].slice(0, 3).join(', ')}${bad[k].length > 3 ? ` +${bad[k].length - 3}` : ''}`));
   errs.slice(0, 10).forEach((e) => console.log(` ✗ ${e}`));
   process.exitCode = Object.keys(bad).length || errs.length ? 1 : 0;

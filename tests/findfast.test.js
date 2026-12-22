@@ -9,7 +9,6 @@ const assert = require('node:assert/strict');
 const { createTestServices } = require('./helpers/harness');
 const { studioComp } = require('./fixtures/studio');
 const { TA } = require('./fixtures/layout');
-const AE = require('../extension/app/ui/layoutAE');
 const W = require('../extension/app/ui/workflow');
 const L = require('../extension/app/ui/layouts');
 const A = require('../extension/app/ui/actions');
@@ -71,53 +70,6 @@ test('Select "same as" without a selected layer is refused before anything runs;
   assert.match(JSON.stringify(r.errors), /Select one layer first/);
   const b = await runRef(services, 'selBack');
   assert.match(JSON.stringify(b.errors), /No earlier selection/);
-});
-
-test('Select is out front: first group of the Layer tab and of the Arrange stage, its own MOE menu; the link left Transform', () => {
-  const layer = AE.TABS.find((t) => t.id === 'ae-layer');
-  const g = layer.groups[0];
-  assert.equal(g.id, 'select');
-  assert.equal(g.rows.length, 3);
-  assert.deepEqual(g.rows.map((r) => r[0]), ['Type', 'Same', 'Comp']);
-  g.rows.forEach(([, refs, short]) => { assert.equal(refs.length, short.length); refs.forEach((r) => assert.ok(g.refs.includes(r) && A.resolve(r), r)); });
-  assert.deepEqual(g.links, [['select', 'Search · labels · other comps · project']]);
-  assert.ok(!(layer.groups.find((x) => x.id === 'transform').links || []).length, 'no buried link in Transform any more');
-  const st = W.STAGES.find((x) => x.id === 'st-arrange');
-  assert.deepEqual(st.groups[0], ['ae-layer', 'select', 'core']);
-  assert.equal(L.MENUS[0].id, 'Select');
-  assert.ok(L.MENUS[0].refs.length >= 12 && L.MENUS[0].refs.every((r) => A.resolve(r)));
-  // v0.45 (NO_REPEATS) removed the menus that were whole tabs; v0.46 (SIDEBAR_MENUS) adds one-job menus after Select
-  assert.deepEqual(L.MENUS.map((m) => m.id), ['Select', 'Parent & Link', 'In / Out', 'Loop', 'Guides']); // v0.53: Guides (owner)
-});
-
-test('Text animators are one click: In / Out rows of Arabic-safe presets (+ Remove), all real presets', () => {
-  const g = AE.TABS.find((t) => t.id === 'ae-animate').groups.find((x) => x.id === 'text');
-  // v0.65: + Fx (Decode / Assemble / Explode) — by character, so text.animate switches Arabic text to Words
-  assert.deepEqual(g.rows.map((r) => r[0]), ['In', 'Out', 'Fx']);
-  const fx = g.rows.pop();
-  assert.deepEqual(fx[1].map((r) => BAR.ACTIONS.find((x) => `quick:${x.id}` === r).args.presetId), ['decode', 'assemble', 'explode']);
-  assert.match(require('fs').readFileSync(require('path').join(__dirname, '../extension/features/text/tools.js'), 'utf8'), /Arabic text: switched to Words/);
-  const lib = require('../extension/features/text/presets');
-  const list = lib.PRESETS || Object.values(lib).find(Array.isArray);
-  g.rows.forEach(([, refs]) => refs.forEach((r) => {
-    const a = BAR.ACTIONS.find((x) => `quick:${x.id}` === r);
-    const p = list.find((x) => x.id === a.args.presetId);
-    assert.ok(p && p.arabicSafe, `${r} → ${a.args.presetId} is Arabic-safe`);
-    assert.equal(p.kind, g.rows[0][1].includes(r) ? 'in' : 'out');
-  }));
-  assert.deepEqual(g.minor, ['quick:t_remove']);
-});
-
-test('nothing important is buried: every page has buttons on Home or a group of its own; key tools have a Home button', () => {
-  // pages people open for one quick job must not be only a text link
-  const groupFor = (sec) => AE.TABS.some((t) => t.groups.some((g) => g.section === sec || (g.kind === 'acts' && (g.links || []).some(([id]) => id === sec) && (g.refs || []).length > 2)));
-  for (const sec of ['select', 'text', 'animate', 'expressions', 'backgrounds', 'looks', 'layout', 'zoom', 'compositing']) assert.ok(groupFor(sec), `${sec} has buttons on Home`);
-  // tools a motion designer reaches for daily: each must run from a Home button
-  const onHome = new Set();
-  AE.TABS.forEach((t) => t.groups.forEach((g) => [...(g.refs || []), ...(g.minor || []), ...(g.rows || []).flatMap((r) => r[1])].forEach((r) => {
-    const id = r.replace(/^quick:/, ''); const a = BAR.ACTIONS.find((x) => x.id === id); if (a) onHome.add(a.tool);
-  })));
-  for (const tool of ['select.layers', 'select.step', 'text.animate', 'text.removeAnimation', 'quick.selectSame', 'rig.bake', 'kit.trash']) assert.ok(onHome.has(tool), `${tool} has a Home button`);
 });
 
 test('no two different tools share a name (words compared, centre = center, colour = color)', () => {

@@ -57,8 +57,7 @@ test('Control\'s home draws the remembered tab with the plugins\' tabs; Ctrl+1â€
   assert.ok(r3.querySelector('[data-key="op-tab-foreign"]') && r3.querySelector('[data-key="cc-head"]'), 'v1.24: a page that is not a tab has the same head, and its own lit tab with a way back');
   assert.ok(p.hideCtx, 'no second comp line');
   const shell = fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8');
-  assert.match(shell, /\^Digit\[1-9\]\$\/\.test\(e\.code\) && require\('\.\/layouts'\)\.layoutOf\(app\) === 'control'/);
-  assert.match(shell, /app\.go\(PN\.FULL\.tabs\[Number\(e\.code\.slice\(5\)\) - 1\]\[0\]\)/);
+  assert.match(shell, /\(\(env\.mode === 'panel' && PN\.PANELS\[env\.panel\]\) \|\| PN\.FULL\)\.tabs\[Number\(e\.code\.slice\(5\)\) - 1\]/, 'a plugin opens its own tabs');
   assert.match(shell, /require\('\.\/entryComposer'\)\.apply\(app\)/, 'Enter applies the Entry composer');
 });
 

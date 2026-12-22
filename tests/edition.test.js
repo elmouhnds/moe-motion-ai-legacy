@@ -123,10 +123,9 @@ test('only one panel holds the global shortcut; another takes over when the hold
   b.release(); assert.equal(data[QL.CLAIM_KEY], null);
 });
 
-test('v1.2: the plugins have one look (Control) — Settings offers the style choice only in the full panel', () => {
+test('v1.2: the plugins have one look (Control) — and so has the full panel (v1.24)', () => {
   const src = fs.readFileSync(path.join(__dirname, '../extension/app/ui/views/settings.js'), 'utf8');
-  assert.match(src, /const oneLook = !!\(app\.env && \(app\.env\.mode === 'panel' \|\| app\.env\.mode === 'kit'\)\)/);
-  assert.match(src, /oneLook \? null : h\('div', \{ class: 'field', title: 'Control \(default since v1\.4\)/);
+  assert.ok(!/ui: \{ layout|\{ layout:|glassBlur|banners/.test(src), 'no style, glass or banner choice in Settings');
   const shell = fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8');
   assert.match(shell, /class: `app one-panel layout-control /, 'v1.2: a plugin is drawn in the Control style (the owner)');
 });

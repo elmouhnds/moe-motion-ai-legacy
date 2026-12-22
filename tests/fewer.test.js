@@ -63,26 +63,18 @@ test('tile buttons on the bar run the tile itself (its tool, numbers, label, ico
   B.DEFAULT_BAR.forEach((id) => assert.ok(qb.byId(id), id));
 });
 
-test('Motion Kit rigs keep only what only they do; Keying shows Key Setup, Generate on Green stays in its library', () => {
+test('Motion Kit rigs keep only what only they do', () => {
   const rigs = B.KIT_GROUPS.find(([n]) => n === 'Motion rigs')[1];
   assert.deepEqual(rigs, ['k_excite', 'k_delay', 'k_jump', 'k_stare', 'k_repeat']);
   B.KIT_TOOLS.forEach((id) => assert.ok(qb.byId(id), id));
-  const AE = require('../extension/app/ui/layoutAE');
-  // v0.31: Keying + Color Correction are one "Key & Color" group, Key Setup first (the job's order)
-  const keying = AE.TABS.find((t) => t.id === 'ae-effect').groups.find((g) => g.id === 'keycolor');
-  assert.equal(keying.ids[0], 'c-compositing.keySetup');
-  assert.ok(!keying.ids.some((id) => /generate/.test(id)));
-  assert.ok(studio.byId('compositing').tiles.some((t) => /generate/.test(t.id)), 'still one search / "All" away');
 });
 
-test('three styles, one render path; the retired styles and Smart Home are gone from the code', () => {
+test('one render path; the retired styles and Smart Home are gone from the code', () => {
   const fs = require('fs');
   const path = require('path');
-  const L = require('../extension/app/ui/layouts');
-  assert.deepEqual(L.LAYOUTS.map((x) => x.id), ['bento', 'glass', 'moe', 'control']);
   const shell = fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8');
   assert.ok(!/class: 'sidebar'/.test(shell), 'the Sidebar layout render is gone');
-  assert.match(shell, /RETIRED\.includes\(services\.settings\.get\(\)\.ui\.layout\)/, 'a retired style is moved to Bento at start-up');
+  assert.match(shell, /RETIRED\.includes\(services\.settings\.get\(\)\.ui\.layout\)/, 'a retired style opens in Control');
   const layouts = fs.readFileSync(path.join(__dirname, '../extension/app/ui/layouts.js'), 'utf8');
   assert.ok(!/function (hub|bar|workspace)\(/.test(layouts));
   assert.ok(!fs.existsSync(path.join(__dirname, '../extension/app/ui/layoutApple.js')));
@@ -91,6 +83,4 @@ test('three styles, one render path; the retired styles and Smart Home are gone 
   assert.equal(copilot.render, undefined, 'the old Copilot bar is gone (the Assistant shows the steps)');
   const expr = fs.readFileSync(path.join(__dirname, '../extension/app/ui/views/expressions.js'), 'utf8');
   assert.ok(!/'One-click'/.test(expr), 'the Expressions page no longer repeats its own tiles');
-  const bento = fs.readFileSync(path.join(__dirname, '../extension/app/ui/layoutBento.js'), 'utf8');
-  assert.match(bento, /AE\.controlTop\(app, kind\)/, 'NOW leads with the Motion Control (v0.30)');
 });

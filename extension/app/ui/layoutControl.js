@@ -15,7 +15,7 @@
  */
 const { h, icon } = require('./dom');
 const A = require('./actions');
-const AE = require('./layoutAE');
+const AE = require('./layoutParts');
 const PN = require('./panels');
 const studio = require('./studio/sections');
 
@@ -430,7 +430,7 @@ function build(app, s, body) {
   const q = (s.aeQ || '').trim();
   let content, title, page = 'move', built = null;
   if (q) { content = h('div', { class: 'view ae-page cc-page' }, AE.searchResults(app, q)); title = 'Search'; }
-  else if (s.view === 'home' || AE.TAB_IDS.includes(s.view) || require('./workflow').STAGE_IDS.includes(s.view) || PN.FULL.tabs.some(([id]) => id === s.view) || PN.TAB_OF[s.view]) {
+  else if (s.view === 'home' || PN.FULL.tabs.some(([id]) => id === s.view) || PN.TAB_OF[s.view]) {
     // v1.4 (the owner): Control's home is every MOE plugin at once — the same tabs and pages (panels.FULL), drawn by
     // layoutPanel from Control's own parts. A tab you pick is remembered; Home opens on it.
     title = 'Control';
@@ -451,7 +451,7 @@ function build(app, s, body) {
   const home = !q && !!built;
   // v0.71: on the home the search is an icon in the header (Ctrl+K) and the comp line lives in the head — the squares start higher
   const search = h('button', { class: 'icon-btn cc-search', 'data-key': 'cc-search', title: 'Search tools & presets (Ctrl+K)', 'aria-label': 'Search tools and presets', onclick: () => require('./palette').open(app) }, icon('search', 'sm'));
-  return { top: home ? [require('./quickbar').strip(app)] : [require('./quickbar').strip(app), AE.searchBox(app, s)], title, titleExtra: home ? search : null, hideCtx: home && built.hideCtx && !s.hostError,
+  return { top: home ? [] : [AE.searchBox(app, s)], title, titleExtra: home ? search : null, hideCtx: home && built.hideCtx && !s.hostError,
     content, bottom: home ? built.bottom : null, overlay: s.aeMenu ? AE.panelMenu(app, s) : null, menuBtn: AE.menuButton(app, s) };
 }
 

@@ -130,7 +130,7 @@ test('Effectors made before v0.35 (no Spring controls) and Spring 0 behave exact
   });
 });
 
-test('Library: Spring Grow, Jelly, Inertia and Bounce Up are in Effectors (full rows) and carry real spring settings', () => {
+test('Library: Spring Grow, Jelly, Inertia and Bounce Up are in Effectors and carry real spring settings', () => {
   const S = require('../extension/app/ui/studio/sections');
   const lay = S.byId('layout');
   const ids = ['efSpring', 'efJelly', 'efInertia', 'efBounce'];
@@ -144,9 +144,4 @@ test('Library: Spring Grow, Jelly, Inertia and Bounce Up are in Effectors (full 
     const a = lay.tiles.find((x) => x.id === id).args;
     for (const k of ['spring', 'frequency', 'decay']) assert.ok(a[k] >= tool.params[k].min && a[k] <= tool.params[k].max, `${id}.${k} in range`);
   }
-  const AE = require('../extension/app/ui/layoutAE');
-  const arr = AE.TABS.find((t) => t.id === 'ae-layer').groups.find((g) => g.id === 'arrange');
-  const eff = arr.modes.find(([m]) => m === 'effect')[2];
-  assert.equal(eff.length % 4, 0);
-  ids.forEach((id) => assert.ok(eff.includes(id) && arr.ids.includes(id), id));
 });

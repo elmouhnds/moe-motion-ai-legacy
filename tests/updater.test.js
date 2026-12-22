@@ -300,7 +300,7 @@ test('Who needs a release: the tool\'s plugin, MOE Quick (it runs every tool) an
   assert.deepEqual(of('extension/features/glass/thick.js', 'docs/a.md', 'tests/b.test.js'), ['full', 'look', 'quick']);
   assert.deepEqual(of('extension/host/ops/glass.jsx'), ['full', 'look', 'quick'], 'a host file reaches the tools that use its ops');
   assert.deepEqual(of('extension/app/ui/lookComposer.js'), ['full', 'look'], 'a page is one plugin\'s own');
-  assert.deepEqual(of('extension/app/ui/layoutBento.js'), ['full']);
+  assert.deepEqual(of('extension/app/ui/views/reader.js'), ['full']);
   for (const f of ['extension/app/ui/shell.js', 'extension/css/styles.css', 'extension/core/updater.js', 'installer/moe-motion-ai.nsi']) assert.deepEqual(of(f), R.IDS, f);
   assert.deepEqual(of('CHANGELOG.md', 'tools/x.js', 'extension/features/selftest/runner.js'), []);
   for (const list of Object.values(R.PAGES)) for (const p of list) assert.ok(fs.existsSync(path.join(__dirname, '../extension/app/ui', `${p}.js`)), p);

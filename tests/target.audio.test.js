@@ -134,18 +134,13 @@ test('Audio with no sound in the comp is refused with what to do, and leaves not
   assert.equal(comp._layers.length, n0, 'no effector, no amplitude layer');
 });
 
-test('Library: Aim, Look Near, Beat Pulse, Beat Wave are in Effectors (full rows)', () => {
+test('Library: Aim, Look Near, Beat Pulse, Beat Wave are in Effectors', () => {
   const S = require('../extension/app/ui/studio/sections');
   const lay = S.byId('layout');
   for (const [id, type] of [['efAim', 'target'], ['efLook', 'target'], ['efBeat', 'audio'], ['efBeatWave', 'audio']]) {
     const t = lay.tiles.find((x) => x.id === id);
     assert.ok(t && t.tool === 'grid.effector' && t.args.type === type && t.tags.includes('Effectors'), id);
   }
-  const AE = require('../extension/app/ui/layoutAE');
-  const arr = AE.TABS.find((t) => t.id === 'ae-layer').groups.find((g) => g.id === 'arrange');
-  const eff = arr.modes.find(([m]) => m === 'effect')[2];
-  assert.equal(eff.length % 4, 0);
-  ['efAim', 'efLook', 'efBeat', 'efBeatWave'].forEach((id) => assert.ok(eff.includes(id) && arr.ids.includes(id), id));
   // Target needs no Move / Scale / Fade (turning is what it does) — the first test runs it with none
   assert.ok(!lay.tiles.find((x) => x.id === 'efAim').args.scale);
 });

@@ -1,5 +1,16 @@
 # Test Report
 
+## Unreleased - One style
+
+- Mock: 856 pass, ES3 and contrast clean. Fewer tests than before because those of Bento, Glass and MOE went with them; what
+  they guaranteed for everyone (every button resolves, families stay together, every page reachable) is tested on Control.
+- Chromium on the mock: 38 screens before / after are the same apart from the banners, the sidebar and the removed Settings
+  rows; 80 screens with 0 cut names, 66 with 0 text under 10 px and 0 small targets, 18 floating surfaces with 0 see-through,
+  0 repeated jobs; stress 20/20 clicks on 7 pages; `audit-undo` 0 mismatches.
+- `audit-ui` (clicks every button) was found to have stopped working on Control and was fixed. Six pages clicked through since
+  (On This Layer, Settings, Text, Deliver, Templates, Select), one level deep: no JS error and no failed tool. The rest not yet.
+- **Not run in After Effects.** Nothing in the host changed.
+
 ## Unreleased - Unify
 
 - Mock: 885 pass (`tests/unify.test.js`, and two in `tests/look.instruments.test.js`: a number set on a slider is read back

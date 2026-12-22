@@ -50,22 +50,9 @@ test('Appearance: auto follows AE brightness; explicit themes win', () => {
   assert.equal(theme.resolveTheme({ theme: 'black' }, null), 'black');
 });
 
-test('Artwork: logo + an illustration for every sidebar section; banners have copy', () => {
+test('Artwork: the logo and the empty states', () => {
   assert.match(art.logo(), /^<svg class="moe-logo"/);
-  for (const sec of [...S.SECTIONS, ...S.SECONDARY]) {
-    const svg = art.art(sec.id);
-    assert.match(svg, /^<svg class="moe-art/, sec.id);
-    assert.ok(!/undefined|NaN/.test(svg), `${sec.id} art has undefined/NaN`);
-  }
   for (const k of Object.keys(art.EMPTY)) assert.match(art.empty(k), /<svg/);
-  const fakeApp = { services: { registry: reg } };
-  const n = chrome.counts(fakeApp);
-  assert.ok(n.icons >= 1800 && n.expressions === Object.keys(E.PRESETS).length && n.palettes === 52);
-  for (const [id, f] of Object.entries(chrome.COPY)) {
-    const c = f(n);
-    assert.ok(c.kicker && c.title && c.pitch, id);
-    for (const [v] of c.stats || []) assert.ok(v !== undefined && !Number.isNaN(v), `${id} stat`);
-  }
 });
 
 test('Shapes library: every primitive and a sample of icons are valid insertShape args', () => {

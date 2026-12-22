@@ -48,16 +48,10 @@ function slotsFor(ctx, pieSettings, plugin) {
 }
 
 /*
- * v0.45 (docs/features/NO_REPEATS.md): a button is shown once per screen. The NOW card (Bento, Glass) shows the
- * selection's eight minus what is already one click on that screen:
- *   ON_SCREEN — always there: the search box (Ctrl+K) and the floating Assistant button;
- *   IN_CONTROL — the Motion Control that leads NOW for any selection: the same job, the same click
- *                (Easy / Linear / Hold, the Out Expo / Out Back curve chips, the anchor dots, the align row).
- * The pie keeps all eight: it opens at the cursor, where none of these are.
+ * What the Motion Control already does (docs/features/NO_REPEATS.md), so no other button on its screen repeats it:
+ * ref → [the part that shows it, that button's data-key]. 'rail' = the anchor dots + align row, 'ease' = Easy / Linear /
+ * Hold + the curve chips. Read by tests/norepeat.test.js and tools/audit-repeat.js.
  */
-const ON_SCREEN = { 'cmd:search': 'the search box (Ctrl+K)', 'cmd:copilot': 'the Assistant button' };
-// ref → [the part of the Motion Control that shows it, that button's data-key]. 'rail' (anchor dots + align row) is
-// always shown, 'ease' (Easy / Linear / Hold + curve chips) only while the control is open.
 const IN_CONTROL = {
   'quick:k_easy': ['ease', 'ci-easy'], 'quick:k_linear': ['ease', 'ci-linear'], 'quick:k_hold': ['ease', 'ci-hold'],
   'quick:curveExpo': ['ease', 'chip-outExpo'], 'quick:curveBack': ['ease', 'chip-outBack'],
@@ -65,12 +59,6 @@ const IN_CONTROL = {
   'quick:alignLeft': ['rail', 'al-left'], 'quick:alignH': ['rail', 'al-hcenter'], 'quick:alignV': ['rail', 'al-vcenter'],
   'quick:distH': ['rail', 'al-distH'], 'quick:distV': ['rail', 'al-distV']
 };
-/** NOW's actions for this kind of selection: the smart set without what the screen already shows.
- *  shown: which parts of the Motion Control are on screen — { rail, ease } (null = no control). */
-function nowSet(kind, shown) {
-  return (SETS[kind] || []).filter((r) => !ON_SCREEN[r] && !(shown && IN_CONTROL[r] && shown[IN_CONTROL[r][0]]));
-}
-
 const TILE_ICON = { fadeIn: 'fadeIn', fadeOut: 'fadeOut', popIn: 'scaleUp', gentlePop: 'scaleUp', scaleOut: 'scaleDown', popOut: 'scaleDown', spinIn: 'spin', spinOut: 'spin', riseIn: 'moveBT', dropIn: 'moveTB', cascadeIn: 'stagger', cascadeFade: 'stagger', stagger: 'stagger', reverse: 'reverse', mirror: 'mirror', grid: 'grid', honey: 'grid', ring: 'target', fan: 'target', spiral: 'target', g12: 'gCols', thirds: 'gThirds', safe: 'gMargin', gpCenter: 'target', gpGolden: 'gGolden', gpTv: 'gTv', gpClear: 'gClear', gpTiktok: 'gTiktok', gpReels: 'gReels', gpShorts: 'gShorts', gpStories: 'gStories', punch: 'zoom', smooth: 'zoom', spot: 'zoom', inRL: 'moveRL', inLR: 'moveLR', inTB: 'moveTB', inBT: 'moveBT' };
 
 /** Shorter names for slices and chips (the full name stays in the tooltip / Quick Bar). */
@@ -171,4 +159,4 @@ function catalog() {
   return out;
 }
 
-module.exports = { SETS, ON_SCREEN, IN_CONTROL, nowSet, CONTEXT_LABEL, profile, slotsFor, resolve, catalog, setBrandSource };
+module.exports = { SETS, IN_CONTROL, CONTEXT_LABEL, profile, slotsFor, resolve, catalog, setBrandSource };

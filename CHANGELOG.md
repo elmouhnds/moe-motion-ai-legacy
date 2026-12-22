@@ -12,6 +12,13 @@ All notable changes. Versioning: semver, independent of other MOE products.
 - **Diagnostics > Check the 21 new tools**: MOE runs every tool made since 1.14 in its own test comp, reads the result back
   from After Effects, presses Ctrl+Z, and says passed or failed in plain words. *Copy the result* copies the report.
   Details: docs/features/TOOL_CHECK.md.
+- **One style**: the full panel is Control only, like the separate plugins. A panel in Bento, Glass or MOE opens in Control.
+  *On this layer* (what MOE did to a layer), which only the old styles had, is its own page. Ctrl+1…9 opens the tabs, in the
+  plugins too. Gone with the old styles: pins, group order, Recent, the *Next* suggestions, sidebar names and page banners.
+  Details: docs/features/ONE_STYLE.md.
+- Fixed: the colour dots on Backgrounds answer a click over their full 24 px; a preset's shortened description has its full
+  text in the tooltip; Settings fits a 340 px panel; the switches and numbers of Settings and Select have names for screen
+  readers.
 
 ## [1.23.1] — 2026-12-22 — Choose the plugins of every release
 The owner: how do we update each plugin on its own, and the full one?

@@ -78,16 +78,11 @@ test('refused before anything is made: two layers, a null, a name used twice', a
   assert.equal(dup.comp._layers.length, 2, 'nothing added');
 });
 
-test('Library: Echo, Ghost and Spin Trail are in Clone mode (full rows)', () => {
+test('Library: Echo, Ghost and Spin Trail are in Clone mode', () => {
   const S = require('../extension/app/ui/studio/sections');
   const lay = S.byId('layout');
   for (const id of ['trailEcho', 'trailGhost', 'trailSpin']) {
     const t = lay.tiles.find((x) => x.id === id);
     assert.ok(t && t.tool === 'grid.trail' && t.tags.includes('Clone'), id);
   }
-  const AE = require('../extension/app/ui/layoutAE');
-  const arr = AE.TABS.find((t) => t.id === 'ae-layer').groups.find((g) => g.id === 'arrange');
-  const clone = arr.modes.find(([m]) => m === 'clone')[2];
-  assert.equal(clone.length % 3, 0);
-  ['trailEcho', 'trailGhost', 'trailSpin'].forEach((id) => assert.ok(clone.includes(id) && arr.ids.includes(id), id));
 });

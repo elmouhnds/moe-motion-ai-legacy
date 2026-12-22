@@ -240,8 +240,8 @@ function render(app, section) {
   RENDERED.sync(app.services);
   // v0.68 (LOOK_AND_FEEL.md): a section can be one instrument instead of tiles + Inspector
   if (section.composer === 'background') return require('./bgComposer').render(app, section);
-  // v1.10 (docs/features/MOGRAPH_INSTRUMENT.md): Control's MoGraph page is an instrument; More keeps the rest of the tiles
-  if (section.id === 'layout' && !section.moreOf && (require('../layouts').layoutOf(app) === 'control' || (app.env && app.env.mode === 'panel'))) return require('./mographComposer').render(app, section);
+  // v1.10 (docs/features/MOGRAPH_INSTRUMENT.md): the MoGraph page is an instrument; More keeps the rest of the tiles
+  if (section.id === 'layout' && !section.moreOf) return require('./mographComposer').render(app, section);
   section = scoped(app, section);
   const s = app.state.get();
   const st = stateOf(app, section);
@@ -303,7 +303,7 @@ function render(app, section) {
       return thumb || null;
     })(),
     inline ? null : h('div', { class: 'st-ins-title' }, tile.label),
-    section.extras === 'palette' ? paletteExtras(app, tile) : h('div', { class: 'why st-ins-desc', title: tool.description }, tile.hint || cardInfo.purpose),
+    section.extras === 'palette' ? paletteExtras(app, tile) : h('div', { class: 'why st-ins-desc', title: tile.hint ? `${tile.hint}\n${tool.description}` : tool.description }, tile.hint || cardInfo.purpose),
     cardBlock(app, cardInfo, tile),
     h('div', { class: 'st-ins-tool' }, renderTool(app, tool, { openByDefault: true, bare: true, fixed: Object.keys(tile.args || {}) })));
 

@@ -18,8 +18,8 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright');
 
-const BASE = 'http://localhost:5173/';
-const VIEWS = ['home', 'kit', 'animate', 'text', 'layout', 'looks', 'zoom', 'expressions', 'shapes', 'backgrounds', 'compositing', 'deliver', 'quick', 'select', 'brand', 'tools', 'favorites', 'history', 'settings', 'diagnostics'];
+const BASE = process.env.MOE_URL || 'http://localhost:5173/';
+const VIEWS = ['home', 'cc-text', 'cc-design', 'cc-styles', 'cc-looks', 'cc-deliver', 'entry', 'reader', 'scene', 'kits', 'templates', 'productui', 'counter', 'kit', 'animate', 'text', 'layout', 'looks', 'zoom', 'expressions', 'shapes', 'backgrounds', 'compositing', 'deliver', 'quick', 'select', 'brand', 'tools', 'favorites', 'history', 'settings', 'diagnostics'];
 const FIXTURE = { layout: 'layout', deliver: 'layout', zoom: 'layout', looks: 'layout', quick: 'layout', text: 'studio', brand: 'studio', select: 'studio' };
 const WIDTH = 900;
 const WORKERS = Number(process.env.AUDIT_WORKERS) || 5; // fewer on a slow machine (each page connects in 5–6 s alone)
@@ -33,14 +33,8 @@ const VARIANTS = {
   runs: { setup: async () => { const a = window.__app; const d = (id) => require('/extension/core/schema.js').defaults(a.services.registry.get(id).params || {}); await a.runTool('motion.smartEase', d('motion.smartEase')); await a.runTool('expressions.quick', Object.assign(d('expressions.quick'), { preset: 'wiggle' })); } },
   // v0.19: a built MOE Grid with its null selected — audits the "Your grid" panel
   gridsel: { setup: async () => { const a = window.__app; const d = require('/extension/core/schema.js').defaults(a.services.registry.get('grid.build').params); await a.services.executor.run('grid.build', Object.assign(d, { mode: 'rect', columns: 3, morphTo: 'radial' })); const c = window.app.project.activeItem; for (let i = 1; i <= c.numLayers; i++) c.layer(i).selected = /^MOE Grid/.test(c.layer(i).name); await a.refreshContext(true); a.render(); } },
-  moe: { setup: () => { const a = window.__app; a.services.settings.update({ ui: { layout: 'moe' } }); a.render(); } },
-  // the three styles (v0.29): Glass (Now + a space), Bento (one page), MOE (AE tabs + sidebar)
-  glass: { setup: () => { const a = window.__app; a.services.settings.update({ ui: { layout: 'glass' } }); a.render(); } },
-  glook: { setup: () => { const a = window.__app; a.services.settings.update({ ui: { layout: 'glass' } }); a.go('gl-design'); } },
-  // v0.28: the floating assistant open (suggestions, prompts, offline + demo answers), and the Power cards learned (chips)
+  // v0.28: the floating assistant open (suggestions, prompts, offline + demo answers)
   assist: { setup: () => { window.__app.openCopilot(); } },
-  learned: { setup: () => { const a = window.__app; const W = require('/extension/app/ui/workflow.js'); W.POWER.forEach((p) => W.gotIt(a.services.store, p.id)); a.render(); } },
-  bento: { setup: () => { const a = window.__app; a.services.settings.update({ ui: { layout: 'bento' } }); a.render(); } },
   pins: { setup: async () => { const f = window.__app.services.favorites; ['motion.smartEase', 'quick.animate', 'grid.build'].forEach((id) => f.toggle(id)); window.__app.render(); } }
 };
 const split = (v) => { const [view, variant] = v.split('@'); return { view, variant: VARIANTS[variant] || {} }; };
@@ -106,6 +100,9 @@ const PAGE_HELPERS = () => {
 
 const READ_OPS = /^(context\.get|host\.ping|keyframes\.read|layers\.read|.*\.(read|inspect|measure|list|get|bounds|probe))/;
 
+// the comp is read (not the context strip: Control's pages say the comp in their own head)
+const connected = (page) => page.waitForFunction(() => { const s = window.__app && window.__app.state.get(); return !!(s && s.ctx && s.ctx.comp); }, null, { timeout: 30000 });
+
 const pageState = new WeakMap(); // page → { view, dirty }
 async function open(page, view) {
   const ps = pageState.get(page);
@@ -117,7 +114,7 @@ async function open(page, view) {
   }
   // a cold page load is slower than a click (workers share the CPU); one reload before calling the page broken
   await page.goto(url(view), { timeout: 30000 });
-  try { await page.waitForSelector('.ctx .dot.live', { timeout: 30000 }); } catch (e) { await page.goto(url(view), { timeout: 30000 }); await page.waitForSelector('.ctx .dot.live', { timeout: 30000 }); }
+  try { await connected(page); } catch (e) { await page.goto(url(view), { timeout: 30000 }); await connected(page); }
   await page.waitForTimeout(250); // library tiles fill their Inspector on the next tick
   await setupVariant(page, view);
   await page.evaluate(PAGE_HELPERS);
@@ -250,7 +247,7 @@ async function layoutPass(browser, view) {
   for (const w of [340, 420, 600, 900]) {
     const page = await browser.newPage({ viewport: { width: w + 40, height: 800 } });
     await page.goto(url(view, w), { timeout: 30000 });
-    await page.waitForSelector('.ctx .dot.live', { timeout: 30000 });
+    await connected(page);
     await setupVariant(page, view);
     await page.waitForTimeout(300);
     const r = await page.evaluate(() => {
@@ -281,11 +278,11 @@ async function layoutPass(browser, view) {
 async function keys(browser) {
   const page = await browser.newPage({ viewport: { width: 940, height: 800 } });
   const res = [];
-  const go = async () => { await page.goto(url('home'), { timeout: 30000 }); await page.waitForSelector('.ctx .dot.live'); await page.waitForTimeout(200); };
-  const st = () => page.evaluate(() => { const s = window.__app.state.get(); return { view: s.view, modal: s.modal, pal: !!window.__app.paletteOpen, cp: s.copilot.open, bIx: s.bIx || null, toast: s.toast || '' }; });
-  // v0.28 (Bento default): Ctrl+1…5 jump to a stage on Home; ` opens the assistant; Alt+1 runs Everyday slot 1
-  const STAGE = ['st-animate', 'st-arrange', 'st-design', 'st-finish', 'st-deliver'];
-  for (const [k, expect] of [['Control+k', (s) => s.pal], ['/', (s) => s.pal], ['Control+Space', (s) => s.cp], ['Backquote', (s) => s.cp], ['Alt+Digit1', (s) => /Easy Ease|ease|keyframe/i.test(s.toast)], ['?', (s) => s.modal === 'shortcuts']].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`Control+Digit${n}`, (s) => (n <= 5 ? s.view === 'home' && s.bIx === STAGE[n - 1] : s.view !== 'home')]))) {
+  const go = async () => { await page.goto(url('home'), { timeout: 30000 }); await connected(page); await page.waitForTimeout(200); };
+  const st = () => page.evaluate(() => { const s = window.__app.state.get(); return { view: s.view, modal: s.modal, pal: !!window.__app.paletteOpen, cp: s.copilot.open, toast: s.toast || '' }; });
+  // Ctrl+1…9 open the tabs (the order of panels.FULL); ` opens the assistant; Alt+1 runs Everyday slot 1
+  const TABS = require('../extension/app/ui/panels').FULL.tabs.map((t) => t[0]);
+  for (const [k, expect] of [['Control+k', (s) => s.pal], ['/', (s) => s.pal], ['Control+Space', (s) => s.cp], ['Backquote', (s) => s.cp], ['Alt+Digit1', (s) => /Easy Ease|ease|keyframe/i.test(s.toast)], ['?', (s) => s.modal === 'shortcuts']].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`Control+Digit${n}`, (s) => s.view === TABS[n - 1]]))) {
     await go();
     await page.keyboard.press(k);
     await page.waitForTimeout(250);
@@ -322,7 +319,7 @@ async function keys(browser) {
   const kb = await keys(browser);
   await browser.close();
   const report = { when: new Date().toISOString(), seconds: Math.round((Date.now() - t0) / 1000), rows, layout, keys: kb };
-  fs.writeFileSync(path.join(OUT, 'audit.json'), JSON.stringify(report, null, 1));
+  fs.writeFileSync(path.join(OUT, `${process.env.AUDIT_NAME || 'audit'}.json`), JSON.stringify(report, null, 1));
   const tested = rows.filter((r) => !r.skipped && !r.fatal);
   const dead = tested.filter((r) => !r.effect.length && !r.active && !r.clickErr && !r.errors.length);
   const broken = tested.filter((r) => r.errors.length || r.clickErr);

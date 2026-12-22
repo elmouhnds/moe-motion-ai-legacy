@@ -83,32 +83,17 @@ test('Paste Ease is a Motion Kit tool, not offered to the AI planner, refuses wi
   assert.notEqual(r.status, 'success');
 });
 
-test('Motion Control: one block for keys + anchor + align, at the top of every style; no separate groups', () => {
+test('Motion Control: one block for keys + anchor + align, at the top of Control', () => {
   const fs = require('fs');
   const path = require('path');
-  const AE = require('../extension/app/ui/layoutAE');
-  assert.ok(!AE.TABS.some((t) => t.groups.some((g) => ['ease', 'align', 'anchor'].includes(g.id))));
   const src = (f) => fs.readFileSync(path.join(__dirname, '../extension/app/ui', f), 'utf8');
-  assert.match(src('layoutBento.js'), /AE\.controlTop\(app, kind\)/);
-  assert.match(src('layoutGlass.js'), /AE\.controlTop\(app, kind, \['bar', 'rail'\]\)/, 'v0.81: Glass always shows every part (unchanged)');
-  assert.match(src('layoutAE.js'), /tabControl\(app, tab, kind\), nextStrip\(app, s\)/);
+  assert.match(src('layoutControl.js'), /AE\.controlTop\(app, kind/);
   const kit = src('views/kit.js');
   assert.match(kit, /h\('div', \{ class: 'kit-graph-row' \}, h\('div', \{ class: 'kit-graph-wrap' \}, graph\(app\)\), rail\(app\)\)/, 'anchor + align sit beside the graph');
   assert.match(kit, /function render\(app\) \{\n  return h\('div', \{ class: 'view kit' \},\n    easeBlock\(app, \{ rail: true \}\)/, 'the docked Motion Kit uses the same control');
   const K = require('../extension/app/ui/views/kit');
   assert.deepEqual(K.clipOf({ clip: { x1: 0.1, y1: 0, x2: 0.9, y2: 1 } }).curves, [{ x1: 0.1, y1: 0, x2: 0.9, y2: 1 }], 'a v0.29 single-curve clip still pastes');
   assert.equal(K.clipOf({ clip: null }), null);
-});
-
-test('Next: the steps that follow a run resolve, are few and never repeat the tool itself', () => {
-  for (const [tool, refs] of Object.entries(W.NEXT)) {
-    assert.ok(refs.length >= 2 && refs.length <= 4, tool);
-    assert.equal(new Set(refs).size, refs.length, `${tool}: no duplicates`);
-    refs.forEach((r) => { const a = A.resolve(r); assert.ok(a, `${tool}: ${r}`); });
-  }
-  assert.deepEqual(W.nextAfter(null), []);
-  assert.deepEqual(W.nextAfter({ toolId: 'nope' }), []);
-  assert.deepEqual(W.nextAfter({ toolId: 'quick.animate', label: 'Slide In' }).slice(0, 2), ['quick:curveExpo', 'quick:k_stagger'], 'animate in → shape the ease → offset the layers');
 });
 
 test('v0.30.1: Ease Copy has named buttons with the clipboard status; the rail fills its space at every width', () => {

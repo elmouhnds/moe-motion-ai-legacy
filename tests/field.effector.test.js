@@ -99,17 +99,12 @@ test('Image field with no layer to read is refused with what to do', async () =>
   assert.equal(comp._layers.length, n0);
 });
 
-test('Library: Noise Grow, Noise Flicker, Image Grow and Image Reveal are in Effectors (full rows)', () => {
+test('Library: Noise Grow, Noise Flicker, Image Grow and Image Reveal are in Effectors', () => {
   const S = require('../extension/app/ui/studio/sections');
   const lay = S.byId('layout');
   for (const [id, fo] of [['efField', 'noise'], ['efFlicker', 'noise'], ['efImage', 'image'], ['efImageReveal', 'image']]) {
     const t = lay.tiles.find((x) => x.id === id);
     assert.ok(t && t.tool === 'grid.effector' && t.args.falloff === fo && t.tags.includes('Effectors'), id);
   }
-  const AE = require('../extension/app/ui/layoutAE');
-  const arr = AE.TABS.find((t) => t.id === 'ae-layer').groups.find((g) => g.id === 'arrange');
-  const eff = arr.modes.find(([m]) => m === 'effect')[2];
-  assert.equal(eff.length % 4, 0);
-  ['efField', 'efFlicker', 'efImage', 'efImageReveal'].forEach((id) => assert.ok(eff.includes(id) && arr.ids.includes(id), id));
   assert.deepEqual(EF.FALLOFFS.map((f) => f.menu).slice(4), ['Noise Field', 'Image']);
 });

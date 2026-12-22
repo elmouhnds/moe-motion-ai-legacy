@@ -18,31 +18,9 @@ const { createTestServices } = require('./helpers/harness');
 const { createState } = require('../extension/app/ui/state');
 const fixture = require('../dev/preview-fixture.js');
 
-async function rail(navWide, want, railPeek) {
-  const { services } = await createTestServices(fixture);
-  const ctx = await services.executor.readContext();
-  const app = { services, state: createState({ ctx, studio: {}, args: {}, running: null, view: 'home', navWide, railPeek }), toast: () => {}, go: () => {}, render: () => {}, scheduleRender: () => {} };
-  services.store.set('moe-rail-wide', want);
-  return require('../extension/app/ui/layouts').moeRail(app, app.state.get());
-}
-
-test('the MOE sidebar shows names only with room (≥ 600 px); a narrow dock keeps icons, the choice is remembered', async () => {
-  const roomy = await rail(true, true);
-  assert.ok(roomy.classList.contains('wide'), 'names when the panel is wide');
-  const narrow = await rail(false, true);
-  assert.ok(!narrow.classList.contains('wide'), 'icons on a narrow dock');
-  const t = narrow.querySelector('[data-key="rail-toggle"]');
-    assert.ok(!(await rail(true, false)).classList.contains('wide'), 'off stays off');
-  // owner comment: the toggle must always open — on a narrow dock the names open over the page
-  const peek = await rail(false, false, true);
-  assert.ok(peek.classList.contains('wide') && peek.classList.contains('float'), 'opens over the page');
-  assert.equal(peek.querySelector('[data-key="rail-toggle"]').getAttribute('aria-pressed'), 'true');
-  assert.ok(!(await rail(true, false, true)).classList.contains('float'), 'with room it never floats');
-});
-
-test('names wrap to two lines instead of "…" (sidebar, tiles, power cards, Quick Bar rows, action bar, segmented)', () => {
+test('names wrap to two lines instead of "…" (tiles, Quick Bar rows, action bar, segmented)', () => {
   const css = ['app.css', 'styles.css'].map((f) => fs.readFileSync(path.join(__dirname, '../extension/css', f), 'utf8')).join('\n');
-  for (const sel of ['.moe-rail.wide .rail-l', '.st-name, .tp-name', '.qt-grid.rows .qt-tile span', '.st-act-name', '.pw-t']) {
+  for (const sel of ['.st-name, .tp-name', '.qt-grid.rows .qt-tile span', '.st-act-name']) {
     const i = css.lastIndexOf(`${sel} {`);
     assert.ok(i > 0, sel);
     const rule = css.slice(i, css.indexOf('}', i));

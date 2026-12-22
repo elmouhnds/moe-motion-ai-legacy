@@ -140,17 +140,12 @@ test('Letters Rise + an Effector on the words: the build animates, effectors rea
   assert.equal(c2._layers.length, 1, 'nothing added');
 });
 
-test('Library: Clone on Points, Text Cloner and Letters Rise are in Clone mode (full rows); Layout menus list Points and In Place', () => {
+test('Library: Clone on Points, Text Cloner and Letters Rise are in Clone mode; Layout menus list Points and In Place', () => {
   const S = require('../extension/app/ui/studio/sections');
   const lay = S.byId('layout');
   for (const [id, mode] of [['clonePoints', 'points'], ['textWords', 'keep'], ['textLetters', 'keep']]) {
     const t = lay.tiles.find((x) => x.id === id);
     assert.ok(t && t.tool === 'grid.build' && t.args.mode === mode && t.tags.includes('Clone'), id);
   }
-  const AE = require('../extension/app/ui/layoutAE');
-  const arr = AE.TABS.find((t) => t.id === 'ae-layer').groups.find((g) => g.id === 'arrange');
-  const clone = arr.modes.find(([m]) => m === 'clone')[2];
-  assert.equal(clone.length % 3, 0);
-  ['clonePoints', 'textWords', 'textLetters'].forEach((id) => assert.ok(clone.includes(id) && arr.ids.includes(id), id));
   assert.deepEqual(X.MODE_MENU.slice(6), ['Points', 'In Place']);
 });

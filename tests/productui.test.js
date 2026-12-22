@@ -81,7 +81,7 @@ test('Light / Dark and the brand: card colours by look; an active client replace
   assert.ok(near(fillOf(byName(comp, 'MOE Template 2 · Button')), [1, 0, 0xaa / 255], 0.002), 'a colour you chose is kept');
 });
 
-test('the Product UI page: 12 tiles (light + dark), on the Design tab and stage, settings only where they apply', () => {
+test('the Product UI page: 12 tiles (light + dark), settings only where they apply', () => {
   const S = require('../extension/app/ui/studio/sections');
   const sec = S.byId('productui');
   // v0.60: + 5 Interact tiles (Click on Layer, Tap, UI Reveal ×3) in front of the 12 pieces
@@ -90,10 +90,7 @@ test('the Product UI page: 12 tiles (light + dark), on the Design tab and stage,
   // v0.98: + 4 Click VFX tiles (Interact)
   assert.equal(sec.tiles.length, 21);
   assert.ok(pieces.every((t) => t.tool === 'design.template' && TPL.isUi(t.args.template)));
-  const AE = require('../extension/app/ui/layoutAE');
-  assert.ok(AE.TABS.find((t) => t.id === 'ae-design').groups.some((g) => g.id === 'productui'));
-  const W = require('../extension/app/ui/workflow');
-  assert.ok(W.STAGES.find((s) => s.id === 'st-design').groups.some((g) => g[1] === 'productui'));
+  assert.ok(S.NAV.includes('productui'), 'its page is in the Libraries row');
   const tool = require('../extension/features/design/templateTool').template;
   assert.ok(tool.params.theme.showIf({ template: 'uiStat' }) && !tool.params.theme.showIf({ template: 'lowerThird' }));
   assert.ok(!tool.params.textColor.showIf({ template: 'uiStat' }) && tool.params.subtitle.showIf({ template: 'uiNotify' }) && !tool.params.subtitle.showIf({ template: 'uiButton' }));

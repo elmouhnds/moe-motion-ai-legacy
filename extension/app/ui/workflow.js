@@ -1,70 +1,11 @@
 'use strict';
 /**
- * Workflow organisation (v0.28, docs/features/WORKFLOW_HOME.md).
- *
- * The owner's brief: tools were listed "like a bot that memorised a menu". This module arranges
- * the SAME tools the way a motion designer with years in After Effects reaches for them:
- *
- *   distance = how often you use it
- *     0 clicks   keyboard: Alt+1…0 (Everyday), F4 repeat, Q pie, Ctrl+K search, ` assistant
- *     always     Everyday bar (the Quick Bar's first ten) + the floating assistant
- *     top        NOW: what you selected → the big tool for it + its best actions
- *     next       Power tools: the deep features, as big cards that explain themselves until you
- *                have used them (then they shrink to a chip — you no longer need the lesson)
- *     page       Stages, ordered by how often a motion designer is in them:
- *                Animate · Arrange · Design · Finish · Deliver. In each stage the everyday groups
- *                are open; rare groups wait behind "More in <stage>".
- *     search     everything else (Ctrl+K)
- *
- *   the comp decides too: its shape and size (9:16 Reels, 1:1 feed, 16:9 YouTube, 4K…) and the
- *   project you are in (each AE project remembers its client) — designers juggle many jobs.
- *
- * Stages reuse the groups of layoutAE.TABS (one source of tools: same buttons, tiers, Recent memory).
+ * What the interface knows about the work (v0.28, docs/features/WORKFLOW_HOME.md): the Everyday ten (Alt+1…0), the deep
+ * tools with their short explanation, the comp's shape and size, the Assistant's suggestions and prompts, the words the
+ * offline Assistant understands, and the client each After Effects project remembers.
+ * (v1.24: the stages, the "next" list and the learned cards went with the Bento style that showed them.)
  * Everything here is pure or store-only, so it is testable without a DOM.
  */
-
-/* ---------- stages: [tab id, group id, 'core' | 'more'] ---------- */
-const STAGES = [
-  // v0.31: the groups were merged by job (Animate In / Out / Draw On is one block, Keyframes & Loops, Key & Color,
-  // Deliver & Project); ease, anchor and align are in the Motion Control on top of every stage.
-  { id: 'st-animate', label: 'Animate', icon: 'motion', fits: ['keys', 'layer', 'text', 'shapes'],
-    title: 'Animate in / out, draw on, keyframes and loops, text — where most of the day goes',
-    groups: [['ae-animate', 'in', 'core'], ['ae-keys', 'assist', 'core'], ['ae-animate', 'text', 'core'], ['ae-animate', 'expr', 'more']] },
-  { id: 'st-arrange', label: 'Layer', icon: 'alignCenter', fits: ['layers', 'shapesMany'],
-    title: 'Select, transform, parent and link, grids — putting layers where they belong (anchor and align: Motion Control)',
-    groups: [['ae-layer', 'select', 'core'], ['ae-layer', 'reader', 'core'], ['ae-layer', 'transform', 'core'], ['ae-layer', 'parent', 'core'], ['ae-layer', 'arrange', 'core'], ['ae-comp', 'guides', 'more']] },
-  { id: 'st-design', label: 'Design', icon: 'palette', fits: ['none'],
-    title: 'Product UI, templates, shapes and icons, backgrounds, the client brand',
-    groups: [['ae-design', 'productui', 'core'], ['ae-design', 'templates', 'core'], ['ae-design', 'shapes', 'core'], ['ae-design', 'bg', 'core'], ['ae-design', 'brand', 'core'], ['ae-design', 'kits', 'core']] },
-  { id: 'st-finish', label: 'Look', icon: 'sparkles', fits: [],
-    title: 'Styles, glass, key and colour, camera and zoom — the polish pass (MOE: the Look tab)',
-    groups: [['ae-effect', 'styles', 'core'], ['ae-effect', 'looks', 'core'], ['ae-effect', 'keycolor', 'core'], ['ae-effect', 'zoom', 'core']] },
-  { id: 'st-deliver', label: 'Deliver', icon: 'download', fits: [],
-    title: 'Every format at once, project housekeeping',
-    groups: [['ae-comp', 'project', 'core']] }
-];
-const STAGE_IDS = STAGES.map((s) => s.id);
-
-/** The stage's groups as { tab, group, tier } (unknown ids are skipped). */
-function stageGroups(stage) {
-  const AE = require('./layoutAE');
-  return stage.groups.map(([tabId, gid, tier]) => {
-    const tab = AE.TABS.find((t) => t.id === tabId);
-    const group = tab && tab.groups.find((g) => g.id === gid);
-    return group ? { tab, group, tier } : null;
-  }).filter(Boolean);
-}
-/** The stage a page (library / view) belongs to — for the crumb. */
-function stageOfView(view) {
-  const AE = require('./layoutAE');
-  const tab = AE.ownerOf(view);
-  if (!tab) return null;
-  // the stage holding the group that opens this page (its "All …" link, a link, or its library), else the tab's first stage
-  const opens = (g) => !!g && (g.more === view || g.section === view || (g.links || []).concat(g.lead || []).some(([id]) => id === view));
-  return STAGES.find((st) => st.groups.some(([t, gid]) => t === tab.id && opens(tab.groups.find((g) => g.id === gid))))
-    || STAGES.find((st) => st.groups.some(([t, , tier]) => t === tab.id && tier === 'core'))
-    || STAGES.find((st) => st.groups.some(([t]) => t === tab.id)) || null;
-}
 
 /* ---------- Everyday: the ten things a motion designer does all day (Quick Bar slots 1–10, Alt+1…0) ---------- */
 // Ordered by how often, not by menu: ease, curve, anchor, parent, pre-compose, sequence, loop, wiggle, reverse, duplicate.
@@ -115,17 +56,6 @@ const POWER = [
     needs: 'Select the footage layer',
     steps: ['Select the footage', 'Key Setup or Match Colour', 'Fine-tune in Effect Controls'] }
 ];
-const LEARN_KEY = 'wf-learned';
-const LEARNED_AT = 3; // after three uses the card no longer needs its lesson
-function learnedMap(store) { return store.get(LEARN_KEY, {}) || {}; }
-const isLearned = (store, id) => { const v = learnedMap(store)[id]; return v === 'got' || (typeof v === 'number' && v >= LEARNED_AT); };
-function learn(store, id) {
-  const all = Object.assign({}, learnedMap(store));
-  if (all[id] !== 'got') all[id] = (typeof all[id] === 'number' ? all[id] : 0) + 1;
-  store.set(LEARN_KEY, all);
-}
-const gotIt = (store, id) => store.set(LEARN_KEY, Object.assign({}, learnedMap(store), { [id]: 'got' }));
-const explainAgain = (store) => store.set(LEARN_KEY, {});
 
 /* ---------- the comp's shape and size (multi-format work) ---------- */
 /** Classify a comp: shape (vertical / portrait / square / landscape / wide), size label, where it usually goes. Pure. */
@@ -274,38 +204,5 @@ const ASK = {
 /** The Assistant's opening line for what is selected. */
 const HEAD = { keys: 'Shape these keyframes', text: 'Bring this text to life', layer: 'What should this layer do?', layers: 'Move these layers together', shapes: 'Animate this shape', shapesMany: 'Arrange and animate these shapes', none: 'Where do we start?' };
 
-/* ---------- v0.30: what usually comes next (tools ordered by the job, not by name) ---------- */
-/**
- * After a tool runs, NOW offers the steps that usually follow it in a motion designer's job — the
- * sequence of the work: animate in → shape the ease → offset the layers → animate out; draw on → ease →
- * stagger; anchor → scale / rotate moves; align → distribute → animate them in one after another.
- * Keyed by the tool id of the last run (state.last.toolId). Fixed lists (memory), at most four.
- */
-const NEXT = {
-  'quick.animate': ['quick:curveExpo', 'quick:k_stagger', 'tile:animate/fadeOut', 'quick:precompose'],
-  'quick.trimPaths': ['quick:curveExpo', 'quick:k_stagger', 'tile:animate/trimErase', 'tile:expressions/x-wiggle'],
-  'motion.smartEase': ['quick:k_stagger', 'tile:expressions/x-loopCycle', 'quick:mirror', 'quick:reverse'],
-  'motion.easeCurve': ['quick:k_stagger', 'tile:expressions/x-loopCycle', 'quick:mirror', 'quick:reverse'],
-  'motion.pasteEase': ['quick:k_stagger', 'tile:expressions/x-loopCycle', 'quick:mirror', 'quick:reverse'],
-  'motion.stagger': ['tile:animate/fadeOut', 'quick:precompose', 'quick:parentNull', 'quick:k_delay'],
-  'transform.anchor': ['tile:animate/popIn', 'tile:animate/spinIn', 'tile:expressions/x-pendulum', 'tile:expressions/x-pulse'],
-  'proximity.centerAnchor': ['tile:animate/popIn', 'tile:animate/spinIn', 'tile:expressions/x-pendulum', 'tile:expressions/x-pulse'],
-  'transform.align': ['quick:distH', 'quick:parentNull', 'tile:animate/cascadeIn', 'tile:layout/grid'],
-  'grid.build': ['tile:layout/efReveal', 'tile:layout/efWave', 'tile:layout/efCascade', 'quick:precompose'],
-  'grid.effector': ['tile:layout/efScatter', 'tile:layout/colGradient', 'quick:precompose', 'tile:zoom/punch'],
-  'grid.colour': ['tile:layout/efTint', 'tile:layout/efWave', 'quick:precompose', 'tile:zoom/punch'],
-  'quick.parentToNull': ['tile:expressions/x-float', 'quick:k_delay', 'tile:animate/popIn', 'quick:precompose'],
-  'quick.precompose': ['tile:animate/fadeIn', 'tile:zoom/punch', 'quick:dupComp', 'quick:revealProject'],
-  'quick.typewriter': ['tile:animate/fadeOut', 'brand:apply', 'quick:counter', 'quick:k_stagger'],
-  'quick.reverseKeys': ['quick:curveExpo', 'quick:mirror', 'quick:k_stagger', 'tile:expressions/x-loopPingPong'],
-  'transform.clone': ['tile:expressions/x-timeRotate', 'quick:k_stagger', 'quick:parentNull', 'tile:animate/popIn']
-};
-/** The next steps after the last run (refs that resolve), or [] (pure apart from actions.resolve). */
-function nextAfter(last) {
-  if (!last || !NEXT[last.toolId]) return [];
-  const A = require('./actions');
-  return NEXT[last.toolId].filter((r) => A.resolve(r)).slice(0, 4);
-}
-
-module.exports = { NEXT, nextAfter, AR_WORDS, keywordsOf, powerFor, PROMPTS, ASK, HEAD, STAGES, STAGE_IDS, stageGroups, stageOfView, EVERYDAY, SLOT_KEYS, POWER, LEARN_KEY, LEARNED_AT, isLearned, learn, gotIt, explainAgain,
+module.exports = { AR_WORDS, keywordsOf, powerFor, PROMPTS, ASK, HEAD, EVERYDAY, SLOT_KEYS, POWER,
   formatOf, safeArgs, tips, dismissedTips, dismissTip, TIP_KEY, syncProject, PROJ_KEY };

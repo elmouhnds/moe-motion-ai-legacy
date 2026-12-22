@@ -27,6 +27,7 @@ const views = {
   brand: require('./views/brand'),
   kits: require('./views/kits'),
   scene: require('./views/scene'),
+  reader: require('./views/reader'),
   select: require('./views/select'),
   quick: { render: (app) => quickbar.view(app) },
   deliver: require('./views/deliver'),
@@ -50,9 +51,9 @@ function createApp(root, services, env = {}) {
     services.settings.update({ ui: { motion: !m || m === 'full' ? 'calm' : m, motionV: 2 } });
     theme.apply(services.settings.get().ui);
   }
-  // v0.29: the retired styles are gone — a panel that still had one opens in the default style (v1.4: Control; told once, below)
+  // v0.29 / v1.24: the older styles are gone — a panel that still had one opens in Control (told once, below)
   const retiredStyle = require('./layouts').RETIRED.includes(services.settings.get().ui.layout) ? services.settings.get().ui.layout : null;
-  if (retiredStyle) services.settings.update({ ui: { layout: 'bento' } });
+  if (services.settings.get().ui.layout !== 'control') services.settings.update({ ui: { layout: 'control' } });
   const ui = services.settings.get().ui;
   const app = {
     services,
@@ -86,8 +87,7 @@ function createApp(root, services, env = {}) {
     if (env.mode === 'kit') return renderKitPanel(s);
     if (env.mode === 'quick') return renderQuickPanel(s);
     if (env.mode === 'panel') return renderOnePanel(s);
-    // v0.29: three styles only (Bento, Glass, MOE) — the Sidebar layout and the other retired ones are gone
-    return renderLayout(s, require('./layouts').layoutOf(app), kept);
+    return renderLayout(s, kept);
   };
 
   /** One line for the strip: which file/line or what kind of failure. */
@@ -203,9 +203,6 @@ function createApp(root, services, env = {}) {
         return;
       }
     }
-    // Section banners show in full on the first visit only; afterwards a one-line title (v0.7).
-    const prev = app.state.get().view;
-    if (prev && prev !== view) chrome.markBannerSeen(app, prev);
     app.state.set({ view });
     if (studio.NAV.includes(view)) services.settings.update({ ui: { workspace: view } });
     const w = studio.workspaceOf(view);
@@ -276,13 +273,13 @@ function createApp(root, services, env = {}) {
     if (on.offsetLeft < nav.scrollLeft || on.offsetLeft + on.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
   };
 
-  /* v0.16: the three proposal layouts (app/ui/layouts.js) — same views, other organisation. */
-  function renderLayout(s, layout, kept) {
+  /* The full panel (app/ui/layouts.js): Control around the views. */
+  function renderLayout(s, kept) {
     const L = require('./layouts');
-    const body = (id) => [chrome.banner(app, id), views[id] ? views[id].render(app) : h('div', { class: 'empty' }, 'This page moved — open it from Home or search (Ctrl+K)')];
-    const p = L.build(app, s, layout, body);
-    const dock = layout === 'control' && !!p.bottom;
-    const appEl = h('div', { class: `app layout-${layout} ${s.kitBand || ''} ${s.compact ? 'compact' : ''} ${s.wide ? 'wide' : ''} ${s.studioWide ? 'roomy' : ''} ${s.tilesCompact ? 'tiles-compact' : ''} ${(studio.byId(s.view) || {}).kind === 'library' || s.view === 'text' ? 'has-actbar' : ''} fab-${app.services.store.get('assistant-side', 'right') === 'left' ? 'left' : 'right'}` },
+    const body = (id) => [views[id] ? views[id].render(app) : h('div', { class: 'empty' }, 'This page moved — open it from Home or search (Ctrl+K)')];
+    const p = L.build(app, s, body);
+    const dock = !!p.bottom;
+    const appEl = h('div', { class: `app layout-${L.STYLE} ${s.kitBand || ''} ${s.compact ? 'compact' : ''} ${s.wide ? 'wide' : ''} ${s.studioWide ? 'roomy' : ''} ${s.tilesCompact ? 'tiles-compact' : ''} ${(studio.byId(s.view) || {}).kind === 'library' || s.view === 'text' ? 'has-actbar' : ''} fab-${app.services.store.get('assistant-side', 'right') === 'left' ? 'left' : 'right'}` },
       p.side || null, // v0.25: a layout's own sidebar (MOE)
       h('div', { class: 'main' },
         p.header,
@@ -344,7 +341,7 @@ function createApp(root, services, env = {}) {
   function renderOnePanel(s) {
     const PN = require('./panels'), P = PN.PANELS[env.panel] || PN.PANELS.animate;
     const view = s.view && (views[s.view] || PN.isOwn(s.view)) ? s.view : PN.startPage(env.panel);
-    const body = (id) => [chrome.banner(app, id), views[id] ? views[id].render(app) : h('div', { class: 'empty' }, 'Open it from search (Ctrl+K)')];
+    const body = (id) => [views[id] ? views[id].render(app) : h('div', { class: 'empty' }, 'Open it from search (Ctrl+K)')];
     const p = require('./layoutPanel').build(app, s, env.panel, view, body);
     const dock = !!p.bottom;
     const appEl = h('div', { class: `app one-panel layout-control panel-${env.panel} ${s.kitBand || ''} ${s.compact ? 'compact' : ''} ${s.studioWide ? 'roomy' : ''} ${(studio.byId(view) || {}).kind === 'library' || view === 'text' ? 'has-actbar' : ''}` },
@@ -828,7 +825,6 @@ function createApp(root, services, env = {}) {
     const compact = d === 'compact' || (d === 'auto' && w < 340);
     const wide = d === 'expanded' || (d === 'auto' && w >= 500);
     // Studio: labelled sidebar and the inspector beside the library from 600 px.
-    const navWide = w >= 600;
     const studioWide = w >= 600; // v0.32: Inspector beside the tiles from 600 px (was 760)
     // Tiles (Settings › Appearance): compact = 3–4 columns of smaller tiles; auto = compact under 520 px.
     const tiles = services.settings.get().ui.tiles || 'auto';
@@ -839,7 +835,7 @@ function createApp(root, services, env = {}) {
     const qb = root.querySelector('.qbar');
     const qbarW = qb ? Math.round(qb.clientWidth) : 0;
     const st = app.state.get();
-    if (compact !== st.compact || wide !== st.wide || navWide !== st.navWide || studioWide !== st.studioWide || tilesCompact !== st.tilesCompact || kitBand !== st.kitBand || (qbarW && qbarW !== st.qbarW)) app.state.set({ compact, wide, navWide, studioWide, tilesCompact, kitBand, qbarW: qbarW || st.qbarW });
+    if (compact !== st.compact || wide !== st.wide || studioWide !== st.studioWide || tilesCompact !== st.tilesCompact || kitBand !== st.kitBand || (qbarW && qbarW !== st.qbarW)) app.state.set({ compact, wide, studioWide, tilesCompact, kitBand, qbarW: qbarW || st.qbarW });
   };
 
   /* v0.67 (SMART_LAYER.md): the Tool Card on a resting pointer, for every one-click button */
@@ -862,27 +858,18 @@ function createApp(root, services, env = {}) {
     }
     else if (e.key === 'Escape' && app.state.get().modal) { e.preventDefault(); app.state.set({ modal: null }); }
     else if (e.key === 'Escape' && app.state.get().layMenu) { e.preventDefault(); app.state.set({ layMenu: null }); }
-    else if (e.key === 'Escape' && (app.state.get().aeMenu || app.state.get().aeTabMenu)) { e.preventDefault(); app.state.set({ aeMenu: false, aeTabMenu: null }); }
+    else if (e.key === 'Escape' && app.state.get().aeMenu) { e.preventDefault(); app.state.set({ aeMenu: false }); }
     else if (e.key === '?' && !typing) { e.preventDefault(); app.state.set({ modal: 'shortcuts' }); }
-    else if ((e.ctrlKey || e.metaKey) && /^Digit[1-5]$/.test(e.code) && require('./layouts').layoutOf(app) === 'glass') {
-      // Glass: Ctrl+1…5 = the stages Animate · Arrange · Design · Finish · Deliver
-      e.preventDefault(); app.state.set({ aeQ: '' }); app.go(require('./layoutGlass').SPACE_IDS[Number(e.code.slice(5)) - 1]);
-    }
-    else if ((e.ctrlKey || e.metaKey) && /^Digit[1-5]$/.test(e.code) && require('./layouts').layoutOf(app) === 'bento') {
-      // Bento: Ctrl+1…5 jumps to a stage on the page
-      e.preventDefault(); require('./layoutBento').jumpTo(app, require('./workflow').STAGE_IDS[Number(e.code.slice(5)) - 1]);
-    }
-    else if ((e.ctrlKey || e.metaKey) && /^Digit[1-6]$/.test(e.code) && require('./layouts').layoutOf(app) === 'moe') {
-      // Classic: Ctrl+1…6 = the six tabs (Keys · Animate · Layer · Design · Effect · Comp)
-      e.preventDefault(); app.state.set({ aeQ: '', aeTabMenu: null }); app.go(require('./layoutAE').TAB_IDS[Number(e.code.slice(5)) - 1]);
-    } else if ((e.ctrlKey || e.metaKey) && /^Digit[1-9]$/.test(e.code) && require('./layouts').layoutOf(app) === 'control') {
+    else if ((e.ctrlKey || e.metaKey) && /^Digit[1-9]$/.test(e.code) && env.mode !== 'kit' && env.mode !== 'quick') {
       // Control (v0.72): Ctrl+1…5 were its pages; v1.4 its tabs; v1.17 Ctrl+1…9 = Motion · Entry · Text · MoGraph · Backgrounds · Design · Styles · Looks · Deliver
-      e.preventDefault(); const PN = require('./panels'); app.state.set({ aeQ: '' }); app.go(PN.FULL.tabs[Number(e.code.slice(5)) - 1][0]);
-    } else if (!typing && e.key === 'Enter' && !e.ctrlKey && !e.altKey && !app.state.get().modal && !app.paletteOpen && (env.mode === 'panel' || require('./layouts').layoutOf(app) === 'control') &&
+      // (v1.24: in a MOE plugin, that plugin's own tabs)
+      const PN = require('./panels'), t = ((env.mode === 'panel' && PN.PANELS[env.panel]) || PN.FULL).tabs[Number(e.code.slice(5)) - 1];
+      if (t) { e.preventDefault(); app.state.set({ aeQ: '' }); app.go(t[0]); }
+    } else if (!typing && e.key === 'Enter' && !e.ctrlKey && !e.altKey && !app.state.get().modal && !app.paletteOpen &&
       (app.state.get().view === 'entry' || (app.state.get().view === 'home' && require('./panels').fullTab(app) === 'entry'))) {
       // v1.3 Entry composer: Enter applies it (MOE Animate, and Control's Entry tab)
       e.preventDefault(); require('./entryComposer').apply(app);
-    } else if (!typing && (e.key === 'Enter' || e.key === 'Escape') && !e.ctrlKey && !e.altKey && require('./layouts').layoutOf(app) === 'control' && ['home', 'cc-move'].includes(app.state.get().view) && !app.state.get().modal && !app.paletteOpen) {
+    } else if (!typing && (e.key === 'Enter' || e.key === 'Escape') && !e.ctrlKey && !e.altKey && ['home', 'cc-move'].includes(app.state.get().view) && !app.state.get().modal && !app.paletteOpen) {
       // Control (v0.74): Enter applies the Mix, Esc switches it off — only when something is in it
       const C = require('./layoutControl'); const st = app.state.get(); const cc = C.ccOf(st);
       if (Object.keys(cc).some((k) => cc[k].on)) { e.preventDefault(); if (e.key === 'Enter') C.applyMix(app); else app.state.set({ cc: Object.assign({}, cc, ...Object.keys(cc).map((k) => ({ [k]: Object.assign({}, cc[k], { on: false }) }))) }); }
@@ -995,7 +982,7 @@ function createApp(root, services, env = {}) {
   poll = setTimeout(pollTick, 2500);
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => app.applyDensity()).observe(root);
 
-  if (retiredStyle) setTimeout(() => app.toast('Your panel style was retired — now Control (Settings › Appearance: Bento, Glass or MOE)', 6000, 'info'), 1200);
+  if (retiredStyle) setTimeout(() => app.toast('MOE has one style now: Control. Every tool is still here — Ctrl+K finds it', 6000, 'info'), 1200);
   return app;
 }
 

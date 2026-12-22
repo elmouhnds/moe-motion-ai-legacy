@@ -1,87 +1,11 @@
 'use strict';
 /**
- * Studio "chrome": section hero banners, splash, and the About / What's New / Shortcuts sheets.
+ * Studio "chrome": the splash and the About / What's New / Shortcuts sheets.
  * Content only — every action still goes through app.* (tools run via the executor).
  */
 const { h, icon } = require('./dom');
 const art = require('./art');
 const theme = require('./theme');
-
-/* ---------- section banners ---------- */
-function counts(app) {
-  const studio = require('./studio/sections');
-  const by = (id) => (studio.byId(id) || { tiles: [] }).tiles.length;
-  const lib = require('../../features/design/shapesLib');
-  const { PRESETS } = require('../../features/text/presets');
-  const anim = (studio.byId('animate') || { tiles: [] }).tiles;
-  return {
-    tools: app.services.registry.list().filter((t) => !(t.ui && t.ui.hidden)).length,
-    animate: anim.filter((t) => !t.tags.includes('Ease')).length, ease: anim.filter((t) => t.tags.includes('Ease')).length,
-    layout: by('layout'), looks: by('looks'), zoom: by('zoom'), expressions: by('expressions'),
-    icons: lib.count(), shapes: lib.PRIMITIVES.length, palettes: by('backgrounds'), text: PRESETS.length
-  };
-}
-
-const COPY = {
-  animate: (n) => ({ kicker: 'REVEALS', title: 'Ink, shapes, wipes and lines', pitch: 'Organic mattes, shapes, wipes, draw-ons, depth and shakes — real layers and keys from the playhead, always restorable.', stats: [[n.animate, 'animations'], [n.ease, 'ease curves']], tip: 'Press ▶ on a tile to apply it straight away.' }),
-  text: (n) => ({ kicker: 'TEXT', title: 'Type that moves well', pitch: 'Signature text animators with Arabic-safe defaults (words / lines, RTL).', stats: [[n.text, 'text presets']] }),
-  layout: (n) => ({ kicker: 'LAYOUT & GRID', title: 'Live grids & layouts', pitch: 'Grid, radial, spiral, path and 3D arrangements driven by one null — plus guides and cells.', stats: [[n.layout, 'layouts']] }),
-  looks: (n) => ({ kicker: 'LOOKS & GLASS', title: 'Thick, liquid & frosted glass', pitch: 'Editable glass from native effects: thick refraction with bevel, dispersion, chrome and caustics — or flat UI glass with lens, frost, tint and rim. Plus Styles: soft shadows, glow and a light sweep.', stats: [[n.looks - 4, 'glass looks'], [4, 'styles']] }),
-  zoom: (n) => ({ kicker: 'ZOOM & FOCUS', title: 'Screen-recording zooms', pitch: 'Punch-ins, follows, spotlights and animated cursors without touching your layers.', stats: [[n.zoom, 'zoom presets']] }),
-  expressions: (n) => ({ kicker: 'EXPRESSIONS', title: 'Smart expressions, no typing', pitch: 'Wiggles, loops, bounces, orbits and auto-animations — with live slider controls.', stats: [[n.expressions, 'expressions']] }),
-  shapes: (n) => ({ kicker: 'SHAPES & ICONS', title: 'Vector icons, ready to animate', pitch: 'Every icon lands as editable shape paths; native shapes stay parametric in AE.', stats: [[n.icons.toLocaleString('en-US'), 'icons'], [n.shapes, 'native shapes']] }),
-  backgrounds: (n) => ({ kicker: 'BACKGROUNDS', title: 'Backgrounds & colour', pitch: 'Gradient, radial and mesh backgrounds from curated palettes — still or moving: the colour points travel and the colours change, in a seamless loop.', stats: [[n.palettes, 'palettes'], [6, 'motions'], [4, 'colour moves']] }),
-  compositing: () => ({ kicker: 'COMPOSITING', title: 'Key, match & grade', pitch: 'Analyse a shot, pull a key, match colour and grade — measured, not guessed. Green-screen prompts and import & key live here too.' }),
-  deliver: () => ({ kicker: 'DELIVER', title: 'Every format from one master', pitch: 'Plan all aspect ratios at once and adapt the animation — keyframes kept.' }),
-  quick: () => ({ kicker: 'QUICK BAR', title: 'Edit your Quick Bar', pitch: 'Every everyday button in one place. Star a button to put it on the bar under the selection line; right-click any button for its options.' }),
-  select: () => ({ kicker: 'SELECT', title: 'Find layers fast', pitch: 'Select by type, name, label, effect or property across the comp.' }),
-  brand: () => ({ kicker: 'BRAND', title: 'Client kits', pitch: 'Colours and fonts per client, applied everywhere in one click.' }),
-  tools: (n) => ({ kicker: 'TOOLS', title: 'Your toolbox', pitch: 'Your saved tools, and the Tool Factory to build new one-click tools from existing ones. Every tool is one search away (Ctrl K).', stats: [[n.tools, 'tools available']] })
-};
-
-/**
- * Section banner. The full banner shows on the first visit to a section; after that the section
- * opens with a one-line title (more room for tiles — the banner took ~17 % of a docked panel).
- * The ⓘ on the line brings the full banner back for this session.
- */
-function banner(app, sectionId) {
-  const ui = app.services.settings.get().ui;
-  if (ui.banners === false || !COPY[sectionId]) return null;
-  // v0.68: MOE is the Classic style — no banners or marketing copy there (CLAUDE.md), the tools start at the top
-  if (ui.layout === 'moe' || ui.layout === 'control') return null; // v0.73: Control too — its pages start with the tools
-  // a composer page explains itself with its live stage (Backgrounds)
-  if ((require('./studio/sections').byId(sectionId) || {}).composer) return null;
-  const hidden = app.services.store.get('banners-hidden', []);
-  if (hidden.includes(sectionId)) return null;
-  const c = COPY[sectionId](counts(app));
-  // v0.81 (LAYOUT_PLAN.md): in Bento a library starts with its tiles — the one-line title; ⓘ still opens the banner
-  const seen = ui.layout === 'bento' || !ui.layout || app.services.store.get('banners-seen', []).includes(sectionId);
-  const open = (app.state.get().bannerOpen || {})[sectionId];
-  const setOpen = (v) => app.state.set((st) => ({ bannerOpen: Object.assign({}, st.bannerOpen, { [sectionId]: v }) }));
-  if (seen && !open) {
-    return h('div', { class: 'hero-line', 'data-key': `hero-${sectionId}` },
-      h('span', { class: 'hero-kicker' }, c.kicker), h('span', { class: 'hero-line-t', title: c.title }, c.title),
-      h('span', { class: 'spacer' }),
-      h('button', { class: 'icon-btn', title: 'About this section', 'aria-label': 'Show section intro', onclick: () => setOpen(true) }, icon('info', 'sm')));
-  }
-  const el = h('section', { class: `hero hero-${sectionId}`, 'aria-label': c.title, 'data-key': `hero-${sectionId}` },
-    h('div', { class: 'hero-text' },
-      h('div', { class: 'hero-kicker' }, c.kicker),
-      h('div', { class: 'hero-title' }, c.title),
-      h('div', { class: 'hero-pitch' }, c.pitch),
-      c.stats ? h('div', { class: 'hero-stats' }, c.stats.map(([v, l]) => h('span', { class: 'hero-stat' }, h('b', {}, v), ` ${l}`))) : null),
-    h('div', { class: 'hero-art', html: art.art(sectionId) }),
-    seen ? h('button', { class: 'icon-btn hero-x on', title: 'Back to the one-line title', 'aria-label': 'Collapse banner', onclick: () => setOpen(false) }, icon('chev', 'sm'))
-      : h('button', { class: 'icon-btn hero-x', title: 'Hide this banner (Settings › Appearance brings it back)', 'aria-label': 'Hide banner', onclick: () => { app.services.store.set('banners-hidden', hidden.concat(sectionId)); app.render(); } }, icon('x', 'sm')));
-  return el;
-}
-
-/** Called when the user leaves a section: from now on its banner is a one-line title. */
-function markBannerSeen(app, sectionId) {
-  if (!COPY[sectionId]) return;
-  const seen = app.services.store.get('banners-seen', []);
-  if (!seen.includes(sectionId)) app.services.store.set('banners-seen', seen.concat(sectionId));
-}
 
 /* ---------- sheets (modal) ---------- */
 /* v1.12: each MOE plugin tells only its own news (app/ui/scope.js) */
@@ -252,10 +176,7 @@ const SHORTCUTS = [
   [['Q', 'hold'], 'Pie menu: point and release (tap Q to keep it open, 1–8 to choose)'],
   [['`'], 'Assistant: ask a question or describe a change (also Ctrl+Space; Esc closes)'],
   [['Ctrl', 'K'], 'Search every tool'],
-  [['Ctrl', '1…5'], 'Bento and Glass: jump to a stage — Animate · Arrange · Design · Finish · Deliver (MOE style: 1…6 = its AE-menu tabs)'],
-  [['↑', '↓'], 'On a group header: previous / next group (Home / End: first / last)'],
-  [['←', '→'], 'On a group header: fold / open it'],
-  [['Alt', '↑ ↓'], 'On a group header: move the group (or drag its header) — saved per tab'],
+  [['Ctrl', '1…9'], 'Open a tab: Motion, Entry, Text, MoGraph, Backgrounds, Templates, Styles, Looks, Deliver'],
   [['Right button', 'hold'], 'Pie menu with the mouse'],
   [['?'], 'Show this sheet'],
   [['Esc'], 'Close sheets and dialogs'],
@@ -317,4 +238,4 @@ function splash(onDone) {
   return el;
 }
 
-module.exports = { banner, markBannerSeen, sheet, splash, counts, COPY, WHATS_NEW, SHORTCUTS };
+module.exports = { sheet, splash, WHATS_NEW, SHORTCUTS };

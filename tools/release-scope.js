@@ -20,14 +20,14 @@ const SC = require('../extension/app/ui/scope');
 const IDS = ['full', 'animate', 'mograph', 'design', 'look', 'quick'];
 const PLUGINS = IDS.slice(1);
 
-/** Interface files only one plugin shows (full = only the full panel: its other styles). */
+/** Interface files only one plugin shows (full = only the full panel). */
 const PAGES = {
   animate: ['entryComposer', 'textPreview', 'textTitles', 'textToolsUi', 'motionBlocks', 'views/text', 'views/counter', 'views/expressions', 'views/kit', 'views/kitGraph'],
   mograph: ['mgControls', 'clonerPreview', 'gridPanel', 'studio/mographComposer'],
   design: ['bgDraw', 'paletteCard', 'studio/bgComposer', 'views/brand', 'views/shapes', 'views/scene', 'views/deliver'],
   look: ['lookComposer'],
   quick: ['quickPie', 'views/quickHome'],
-  full: ['layoutBento', 'layoutGlass', 'views/kits', 'views/favorites']
+  full: ['layouts', 'views/kits', 'views/favorites', 'views/reader']
 };
 /** Files no user of the plugins meets. */
 const SILENT = /^(tests|docs|dev|tools|server|release-notes|\.github)\/|^[^/]+\.(md|json)$|^\.[a-z]|^extension\/features\/selftest\/|^extension\/core\/testbridge/;

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Size audit (v0.82, docs/features/LAYOUT_PLAN.md): every page × the four styles × two widths.
+ * Size audit (v0.82, docs/features/LAYOUT_PLAN.md): every page × two widths.
  *   text:    a visible text smaller than 10 px                              → fails
  *   target:  a visible control that does not answer a click 12 px from its centre in each direction — probed
  *            with document.elementFromPoint, so a widened hit area counts only if it really works      → fails
@@ -9,24 +9,21 @@
  * Needs the dev server (node tools/dev-server.js).   node tools/audit-size.js   → exit 1 on any finding
  */
 const { chromium } = require('playwright');
-const VIEWS = ['home', 'counter', 'scene', 'kits', 'kit', 'animate', 'text', 'layout', 'looks', 'zoom', 'expressions', 'shapes', 'backgrounds', 'compositing', 'deliver', 'quick', 'select', 'brand', 'tools', 'favorites', 'history', 'settings', 'diagnostics', 'templates', 'productui'];
-const STYLES = process.argv.slice(2).length ? process.argv.slice(2) : ['bento', 'glass', 'moe', 'control'];
+const VIEWS = ['home', 'cc-move', 'entry', 'cc-text', 'cc-design', 'cc-styles', 'cc-looks', 'cc-deliver', 'counter', 'scene', 'reader', 'kits', 'kit', 'animate', 'text', 'layout', 'looks', 'zoom', 'expressions', 'shapes', 'backgrounds', 'compositing', 'deliver', 'quick', 'select', 'brand', 'tools', 'favorites', 'history', 'settings', 'diagnostics', 'templates', 'productui'];
+const BASE = process.env.MOE_URL || 'http://localhost:5173/';
 const WIDTHS = [420, 740];
 /** class prefix → why it may be smaller than 24 px */
-/** Findings that are a style's own look, waiting for the owner (reported, not failed): style → class prefixes */
-const WAITING = {}; // v0.84: nothing waits — Glass has the same sizes as the other styles
 const ALLOW = {
   'qb-sep': 'a separator, not a control',
   'kit-grip': 'the graph\'s resize edge: full width, 6 px tall by design (a grip, like After Effects\' own)'
 };
 (async () => {
   const b = await chromium.launch();
-  const text = {}, target = {}, errs = [], waiting = {};
-  for (const style of STYLES) for (const w of WIDTHS) {
+  const text = {}, target = {}, errs = [];
+  await Promise.all(WIDTHS.map(async (w) => {
     const p = await b.newPage({ viewport: { width: w + 20, height: 900 } });
-    p.on('pageerror', (e) => errs.push(`${style}@${w}: ${e.message}`));
-    await p.goto(`http://localhost:5173/?w=${w}`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(500);
-    await p.evaluate((s) => { const a = window.__app; a.services.settings.update({ ui: { layout: s } }); a.services.store.set('bento-fold', Object.fromEntries(require('/extension/app/ui/workflow.js').STAGES.map((x) => [x.id, false]))); a.render(); }, style);
+    p.on('pageerror', (e) => errs.push(`control@${w}: ${e.message}`));
+    await p.goto(`${BASE}?w=${w}`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(500);
     for (const v of VIEWS) {
       await p.evaluate((v) => window.__app.go(v), v); await p.waitForTimeout(400);
       const found = await p.evaluate((allow) => {
@@ -55,19 +52,15 @@ const ALLOW = {
         });
         return { small, tiny };
       }, ALLOW);
-      const waits = (n) => (WAITING[style] || []).some((k) => n.indexOf(k) === 0);
-      found.small = found.small.filter((x) => { if (waits(x)) { waiting[`${style}: ${x.split(' “')[0]}`] = 1; return false; } return true; });
-      found.tiny = found.tiny.filter((x) => { if (waits(x)) { waiting[`${style}: ${x.split('|')[0]} ${x.split('|').slice(1).join('×')}`] = 1; return false; } return true; });
-      found.small.forEach((x) => { (text[x] = text[x] || []).push(`${style}@${w}/${v}`); });
-      found.tiny.forEach((x) => { const [n, tw, th] = x.split('|'); const t = (target[n] = target[n] || { w: 999, h: 999, at: [] }); t.w = Math.min(t.w, +tw); t.h = Math.min(t.h, +th); t.at.push(`${style}@${w}/${v}`); });
+      found.small.forEach((x) => { (text[x] = text[x] || []).push(`control@${w}/${v}`); });
+      found.tiny.forEach((x) => { const [n, tw, th] = x.split('|'); const t = (target[n] = target[n] || { w: 999, h: 999, at: [] }); t.w = Math.min(t.w, +tw); t.h = Math.min(t.h, +th); t.at.push(`control@${w}/${v}`); });
     }
     await p.close();
-  }
+  }));
   await b.close();
-  console.log(`${STYLES.length * WIDTHS.length * VIEWS.length} screens · text under 10 px ${Object.keys(text).length} · kinds of target under 24 px ${Object.keys(target).length} · JS errors ${errs.length}`);
+  console.log(`${WIDTHS.length * VIEWS.length} screens · text under 10 px ${Object.keys(text).length} · kinds of target under 24 px ${Object.keys(target).length} · JS errors ${errs.length}`);
   Object.keys(text).sort((a, c) => text[c].length - text[a].length).slice(0, 30).forEach((k) => console.log(` ✗ text ${k}  ←  ${text[k].length}×: ${[...new Set(text[k])].slice(0, 2).join(', ')}`));
   Object.keys(target).sort((a, c) => target[c].at.length - target[a].at.length).slice(0, 60).forEach((k) => console.log(` ✗ target ${k} (smallest ${target[k].w}×${target[k].h})  ←  ${target[k].at.length}×: ${[...new Set(target[k].at)].slice(0, 3).join(', ')}`));
   errs.slice(0, 8).forEach((e) => console.log(` ✗ ${e}`));
-  if (Object.keys(waiting).length) console.log(` … waiting for the owner (not failed): ${Object.keys(waiting).join(' · ')}`);
   process.exitCode = Object.keys(text).length || Object.keys(target).length || errs.length ? 1 : 0;
 })();

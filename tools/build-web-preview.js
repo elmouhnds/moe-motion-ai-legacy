@@ -83,9 +83,7 @@ body { margin: 0; background: var(--pv-bg); color: var(--pv-text); font: 13px/1.
 .pv-guide kbd { padding: 1px 5px; border: 1px solid var(--pv-line); border-bottom-width: 2px; border-radius: 4px; background: var(--pv-surface); font: 11px ui-monospace, Consolas, monospace; }
 .pv-note { padding: 10px 12px; border: 1px solid var(--pv-line); border-radius: 8px; background: var(--pv-surface); color: var(--pv-dim); font-size: 12px; }
 .pv-note b { color: var(--pv-text); }
-.pv-lguide[hidden] { display: none; }
 .pv-lguide { display: flex; flex-direction: column; gap: 10px; }
-.pv-layout .pv-seg button[aria-pressed="true"] { color: var(--pv-accent); }
 .pv-err { padding: 12px; color: #ff8b7a; font: 12px ui-monospace, monospace; white-space: pre-wrap; }
 @media (max-width: 520px) { .pv-frame { height: 640px; } }
 </style>
@@ -96,9 +94,7 @@ body { margin: 0; background: var(--pv-bg); color: var(--pv-text); font: 13px/1.
     <div class="pv-ctl"><label for="pv-w">Panel</label><div class="pv-seg" id="pv-w" role="group" aria-label="Panel width">
       <button data-w="280" data-mode="kit" title="The Motion Kit as its own slim panel (Window › Extensions › MOE Motion Kit)">Kit panel</button><button data-w="340">Narrow</button><button data-w="420">Docked</button><button data-w="640">Wide</button><button data-w="920">Full</button></div></div>
     <div class="pv-ctl"><label for="pv-plug">Plugin</label><div class="pv-seg" id="pv-plug" role="group" aria-label="Which plugin">
-      <button data-plug="" title="MOE Motion AI — the main plugin (every tool; Control is its default style)">Main</button><button data-plug="animate" title="MOE Animate — Entry · Text · Counter · Motion · Presets · Expressions">Animate</button><button data-plug="mograph" title="MOE MoGraph — Layout &amp; Grid">MoGraph</button><button data-plug="design" title="MOE Design — animated Backgrounds · Design · Deliver">Design</button><button data-plug="look" title="MOE Look — Styles · Looks · Zoom · Key &amp; Colour">Look</button><button data-plug="quick" title="MOE Quick — its own home: the pie with After Effects’ commands and shortcuts, its settings">Quick</button></div></div>
-    <div class="pv-ctl pv-layout"><label for="pv-layout">Layout</label><div class="pv-seg" id="pv-layout" role="group" aria-label="Panel style">
-      <button data-layout="bento" title="Default — one page by how often you use things: NOW, Power tools, stages">Bento</button><button data-layout="glass" title="Frosted glass, the five stages as spaces, Now card, floating bottom bar">Glass</button><button data-layout="moe" title="AE-named tabs and twirl-down groups, with every shortcut in a sidebar">MOE</button><button data-layout="control" title="New in 0.70 — a Control Center for motion: squares that are the tools, the Mix, one Apply">Control</button></div></div>
+      <button data-plug="" title="MOE Motion AI — the main plugin (every tool)">Main</button><button data-plug="animate" title="MOE Animate — Entry · Text · Counter · Motion · Presets · Expressions">Animate</button><button data-plug="mograph" title="MOE MoGraph — Layout &amp; Grid">MoGraph</button><button data-plug="design" title="MOE Design — animated Backgrounds · Design · Deliver">Design</button><button data-plug="look" title="MOE Look — Styles · Looks · Zoom · Key &amp; Colour">Look</button><button data-plug="quick" title="MOE Quick — its own home: the pie with After Effects’ commands and shortcuts, its settings">Quick</button></div></div>
     <div class="pv-ctl"><label for="pv-scene">Comp</label><div class="pv-seg" id="pv-scene" role="group" aria-label="Sample composition">
       <button data-scene="title">Title</button><button data-scene="layout">9 cards</button><button data-scene="studio">Text</button></div></div>
     <div class="pv-ctl"><label for="pv-theme">Theme</label><div class="pv-seg" id="pv-theme" role="group" aria-label="Panel theme">
@@ -108,19 +104,7 @@ body { margin: 0; background: var(--pv-bg); color: var(--pv-text); font: 13px/1.
   <div class="pv-body">
     <div class="pv-frame" id="pv-frame"><div id="app"></div></div>
     <aside class="pv-guide" aria-label="What to try">
-      <div class="pv-lguide" data-for="glass"><h2>Glass</h2><ol>
-        <li>Five spaces, the <b>stages of work</b> — Animate · Arrange · Design · Finish · Deliver — in the floating bar; <kbd>Ctrl</kbd> <kbd>1</kbd>–<kbd>5</kbd> switch them.</li>
-        <li>The <b>Now</b> card: what you selected and its best actions; the ⌄ folds it to one line.</li>
-        <li>The colour field follows the accent (try Electric in Settings); <b>Settings › Glass blur</b> turns the blur off.</li></ol></div>
-      <div class="pv-lguide" data-for="bento"><h2>Bento — the default</h2><ol>
-        <li><b>By how often you use things</b>: the Quick Bar's first ten are your everyday tools (<kbd>Alt</kbd> <kbd>1</kbd>–<kbd>0</kbd>, hold Alt to see them); <b>NOW</b> is the big tool for your selection — switch the <i>Comp</i> above.</li>
-        <li><b>Power tools</b>: big cards that explain themselves (✓ makes one small); then the stages <b>Animate · Arrange · Design · Finish · Deliver</b> (<kbd>Ctrl</kbd> <kbd>1</kbd>–<kbd>5</kbd>), rare groups behind <i>More in…</i>.</li>
-        <li>The round <b>Assistant</b> bottom-right (<kbd>\`</kbd>): ask in Arabic or English, or describe a change (demo answers in this preview).</li></ol></div>
-      <div class="pv-lguide" data-for="moe"><h2>MOE — every shortcut in a sidebar</h2><ol>
-        <li>The <b>sidebar</b> holds <b>Select</b> (every filter, one click — it opens beside it) and <b>your whole Quick Bar</b>. Each tab's <b>▾</b> is its quick menu; the round button is the Assistant.</li>
-        <li><b>⇔</b> at its top shows the names; right-click a shortcut for its options; <i>Customize</i> edits them.</li>
-        <li>Above the tools only the AE tabs (<kbd>Ctrl</kbd> <kbd>1</kbd>–<kbd>6</kbd>) and search remain — two rows freed for the graphs.</li></ol></div>
-      <div class="pv-lguide" data-for="control"><h2>Control — the default (v${VERSION})</h2><ol>
+      <div class="pv-lguide"><h2>What to try (v${VERSION})</h2><ol>
         <li>Its tabs are every MOE plugin: <b>Entry · Text · Motion · MoGraph · Backgrounds · Design · Styles · Looks · Deliver</b> (<kbd>Ctrl</kbd> <kbd>1</kbd>–<kbd>9</kbd>).</li>
         <li><b>Entry</b> is an instrument: <b>In / Out / In + Out</b> sit in the stage's corner; pick <b>Slide</b> and click the <b>arrow on the edge</b> it comes from; <b>+ Fade</b> and <b>Overshoot</b> are the lights under the stage. Turn the <b>dials</b> (drag up / down, double-click resets); hover a move to see it; click <b>Random</b> again to reshuffle. Widen the panel (<i>Wide</i>) for two columns.</li>
         <li><b>Text</b> starts with one big <b>Number Counter</b> button. Its stage counts live: pick a sign in the column beside it (the new <b>riyal</b> and <b>dirham</b> stay left, with a space), click the edge arrow to move a dollar or percent, switch <b>123 · ١٢٣</b> in the corner, type <b>From → To</b> under it; try <b>Short</b> with Arabic digits (ألف).</li>
@@ -167,16 +151,13 @@ window.__PREVIEW_IMG = ${previewImgs};
 
   /* ---------- options (kept for this tab only) ---------- */
   var KEY = 'moe-preview-options';
-  var opts = { w: 420, scene: 'layout', theme: 'dark', mode: 'main', layout: 'control', plug: '' }; // 1.4: Control is the default style; 1.2+: plugins
-  var HASH = { moe: 'moe', glass: 'glass', bento: 'bento', control: 'control' };
+  var opts = { w: 420, scene: 'layout', theme: 'dark', mode: 'main', plug: '' }; // plug: one plugin on its own (1.2+)
   try { var saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (saved) for (var k in saved) opts[k] = saved[k]; } catch (e) { /* storage blocked: defaults */ }
   function save() { try { sessionStorage.setItem(KEY, JSON.stringify(opts)); } catch (e) { /* ignore */ } }
   var h0 = (location.hash || '').slice(1);
-  if (HASH[h0]) opts.layout = HASH[h0];
   // v1.12: #p-animate · #p-mograph · #p-design · #p-look · #p-quick open one plugin on its own (#p-main: the full panel)
   var PLUGS = { 'p-main': '', 'p-animate': 'animate', 'p-mograph': 'mograph', 'p-design': 'design', 'p-look': 'look', 'p-quick': 'quick' };
   if (Object.prototype.hasOwnProperty.call(PLUGS, h0)) { opts.plug = PLUGS[h0]; opts.mode = 'main'; save(); }
-  if (['bento', 'glass', 'moe', 'control'].indexOf(opts.layout) < 0) opts.layout = 'bento';
   if (window.innerWidth < 560) opts.w = Math.min(opts.w, 420);
   var frame = document.getElementById('pv-frame');
   function mark() {
@@ -184,10 +165,7 @@ window.__PREVIEW_IMG = ${previewImgs};
     [].forEach.call(document.querySelectorAll('#pv-w button'), function (b) { b.setAttribute('aria-pressed', String((b.dataset.mode || 'main') === (opts.mode || 'main') && Number(b.dataset.w) === opts.w)); });
     [].forEach.call(document.querySelectorAll('#pv-scene button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.scene === opts.scene)); });
     [].forEach.call(document.querySelectorAll('#pv-theme button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.themeV === opts.theme)); });
-    [].forEach.call(document.querySelectorAll('#pv-layout button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.layout === opts.layout)); });
-    [].forEach.call(document.querySelectorAll('.pv-lguide'), function (g) { g.hidden = g.dataset.for !== (opts.plug ? 'control' : opts.layout); });
     [].forEach.call(document.querySelectorAll('#pv-plug button'), function (b) { b.setAttribute('aria-pressed', String((b.dataset.plug || '') === (opts.plug || ''))); });
-    var lay = document.querySelector('.pv-layout'); if (lay) lay.hidden = !!opts.plug; // a plugin has one look (Control)
   }
   mark();
   // Search, dialogs and popovers are attached to <body> by the panel; here they belong inside the
@@ -228,16 +206,16 @@ window.__PREVIEW_IMG = ${previewImgs};
     };
     var mem = require('/dev/platform-mem.js');
     var platform = mem.createMemPlatform({ apiKey: 'sk-ant-preview-demo', http: require('/dev/demo-ai.js') });
-    require('/extension/app/main.js').start({ cs: cs, root: '/extension', platform: platform, mode: opts.plug ? 'panel' : opts.mode === 'kit' ? 'kit' : undefined, panel: opts.plug || undefined, ui: { layout: opts.layout, theme: opts.theme, accent: 'moe', splash: false, banners: true, motion: 'calm', motionV: 2, /* v0.75: like the panel — previews play under the mouse */ seenVersion: '${VERSION}' /* the page opens on the panel itself, not on What's new */ } }).then(function (app) {
+    require('/extension/app/main.js').start({ cs: cs, root: '/extension', platform: platform, mode: opts.plug ? 'panel' : opts.mode === 'kit' ? 'kit' : undefined, panel: opts.plug || undefined, ui: { theme: opts.theme, accent: 'moe', splash: false, banners: true, motion: 'calm', motionV: 2, /* v0.75: like the panel — previews play under the mouse */ seenVersion: '${VERSION}' /* the page opens on the panel itself, not on What's new */ } }).then(function (app) {
       window.__app = app;
       opts.seen = true; save();
       var start = (location.hash || '').slice(1);
       var studio = require('/extension/app/ui/studio/sections.js');
       if (start && studio.byId(start)) app.go(start);
       // #backgrounds, #animate, … open that section (any section id of the panel)
-      var openSection = function () { var v = (location.hash || '').slice(1); if (v && !HASH[v] && require('/extension/app/ui/studio/sections.js').byId(v)) app.go(v); };
+      var openSection = function () { var v = (location.hash || '').slice(1); if (v && require('/extension/app/ui/studio/sections.js').byId(v)) app.go(v); };
       openSection();
-      window.addEventListener('hashchange', function () { var hp = (location.hash || '').slice(1); if (Object.prototype.hasOwnProperty.call(PLUGS, hp)) { if (PLUGS[hp] !== opts.plug) { opts.plug = PLUGS[hp]; save(); location.reload(); } return; } var l = HASH[(location.hash || '').slice(1)]; if (l && l !== opts.layout) setLayout(l); else openSection(); });
+      window.addEventListener('hashchange', function () { var hp = (location.hash || '').slice(1); if (Object.prototype.hasOwnProperty.call(PLUGS, hp)) { if (PLUGS[hp] !== opts.plug) { opts.plug = PLUGS[hp]; save(); location.reload(); } return; } openSection(); });
     });
   } catch (e) {
     document.getElementById('app').innerHTML = '<div class="pv-err"></div>';
@@ -256,15 +234,6 @@ window.__PREVIEW_IMG = ${previewImgs};
     opts.theme = b.dataset.themeV; save(); mark();
     window.__app.services.settings.update({ ui: { theme: opts.theme } }); window.__app.applyAppearance(); window.__app.render();
   });
-  function setLayout(l) {
-    opts.layout = l; save(); mark();
-    if (!window.__app) return;
-    window.__app.services.settings.update({ ui: { layout: l } });
-    window.__app.state.set({ layMenu: null });
-    window.__app.go('home'); window.__app.render();
-    try { history.replaceState(null, '', '#' + ({ ae: 'classic', hub: 'p1', bar: 'p2', workspace: 'p3', moe: 'moe', studio: 'sidebar', glass: 'glass', apple: 'apple', bento: 'bento' })[l]); } catch (e) { /* sandboxed */ }
-  }
-  document.getElementById('pv-layout').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setLayout(b.dataset.layout); });
   document.getElementById('pv-scene').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; opts.scene = b.dataset.scene; save(); location.reload(); });
   document.getElementById('pv-plug').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; opts.plug = b.dataset.plug || ''; if (opts.plug) opts.mode = 'main'; save(); location.reload(); });
   document.getElementById('pv-reset').addEventListener('click', function () { location.reload(); });

@@ -8,17 +8,9 @@ const { createTestServices } = require('./helpers/harness');
 const { TA } = require('./fixtures/layout');
 const { studioComp } = require('./fixtures/studio');
 const C = require('../extension/app/ui/layoutControl');
-const L = require('../extension/app/ui/layouts');
 
 const box = (name, x, extra) => Object.assign({ name, selected: true, transform: TA({ pos: [x, 300] }), rect: { left: -20, top: -20, width: 40, height: 40 } }, extra || {});
 const on = (cc) => C.ccOf({ cc });
-
-test('Control is a fourth style; v1.4 (the owner): the default', () => {
-  assert.deepEqual(L.LAYOUTS.map((x) => x.id), ['bento', 'glass', 'moe', 'control']);
-  const app = (layout) => ({ services: { settings: { get: () => ({ ui: { layout } }) } } });
-  assert.equal(L.layoutOf(app('control')), 'control');
-  assert.equal(L.layoutOf(app(undefined)), 'control');
-});
 
 test('the squares follow the selection: keys get the Motion Control + Loop, text a Typewriter, layers Motion + Beats', () => {
   assert.deepEqual(C.modulesFor('none'), []);
@@ -111,7 +103,7 @@ test('v0.71 layout: the comp line moves into the head, search is a header icon, 
   assert.match(src, /group\('move', 'Move', sq\.move\), group\('time', 'Timing', sq\.time \|\| \[\]\), group\('add', 'Add', sq\.add\)/);
   assert.match(src, /'cc-control-open'/, 'the Motion Control folds for layers (remembered)');
   const lay = fs.readFileSync(path.join(__dirname, '../extension/app/ui/layouts.js'), 'utf8');
-  assert.match(lay, /moeRail\(app, s, \{ iconsOnly: layout === 'control' \}\)/);
+  assert.ok(!/rail-l'/.test(lay), 'the rail has no name labels');
   const css = fs.readFileSync(path.join(__dirname, '../extension/css/styles.css'), 'utf8');
   assert.match(css, /\.cc-lib-row \{ display: flex;[^}]*overflow-x: auto/, 'Libraries scroll sideways in one row');
 });
@@ -150,7 +142,7 @@ test('v0.72 pages: Move · Text · Design · Look · Deliver — every square is
   assert.match(fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8'), /Control \(v0\.72\): Ctrl\+1…5/);
 });
 
-test('v0.73: palette cards draw the real background (your look, or the tile\'s own); three example clients; no banners in Control', () => {
+test('v0.73: palette cards draw the real background (your look, or the tile\'s own); three example clients', () => {
   const PC = require('../extension/app/ui/paletteCard');
   const tile = { args: { palette: 'ocean', style: 'mesh', motion: 'orbit' } };
   const mine = PC.cardArgs(tile, { style: 'radial', angle: 45, grain: 6 }, false);
@@ -177,7 +169,6 @@ test('v0.73: palette cards draw the real background (your look, or the tile\'s o
   const mem2 = new Map(); const store2 = { get: (k, d) => (mem2.has(k) ? mem2.get(k) : d), set: (k, v) => mem2.set(k, v), update: (k, d, fn) => mem2.set(k, fn(mem2.has(k) ? mem2.get(k) : d)) };
   const own = B.createBrandStore(store2); own.save({ name: 'My client', colors: [{ name: 'A', hex: '#112233' }] });
   assert.equal(EX.seedOnce(store2, own), 0, 'never over your own clients');
-  assert.match(fs.readFileSync(path.join(__dirname, '../extension/app/ui/chrome.js'), 'utf8'), /ui\.layout === 'moe' \|\| ui\.layout === 'control'/);
 });
 
 test('v0.74: Wiggle moves Position / Rotation / Scale (the library\'s own presets); numbers are kept, switches are not; My mixes', () => {
@@ -433,36 +424,19 @@ test('v0.78: a recipe is checked before anything is written; it is a one-click r
   R.bind(null);
 });
 
-test('v0.81 layout plan: Bento stages start folded and remember; with keys the Motion Control waits for "Place" in Bento / Control only; Control has the key jobs', () => {
-  const B = require('../extension/app/ui/layoutBento');
-  const AE = require('../extension/app/ui/layoutAE');
-  const fs = require('fs'); const path = require('path');
-  const src = (f) => fs.readFileSync(path.join(__dirname, '../extension/app/ui', f), 'utf8');
-  // folded by default, an explicit choice (old or new) wins
-  const bento = src('layoutBento.js');
-  assert.match(bento, /FOLDED_BY_DEFAULT = \(id\) => \/\^st-\/\.test\(id\)/);
-  assert.match(bento, /hasOwnProperty\.call\(all, id\) \? !!all\[id\] : FOLDED_BY_DEFAULT\(id\)/);
-  // Place: hidden for keys in Bento and Control until asked; never in MOE / Glass; never for layers
-  const mk = (layout, open) => { const mem = { 'mc-place-keys': open }; return { services: { settings: { get: () => ({ ui: { layout } }) }, store: { get: (k, d) => (k in mem && mem[k] !== undefined ? mem[k] : d), set: (k, v) => { mem[k] = v; } } }, render: () => {} }; };
-  assert.equal(AE.placeHidden(mk('bento'), 'keys'), true); assert.equal(AE.placeHidden(mk('control'), 'keys'), true);
-  assert.equal(AE.placeHidden(mk('bento', true), 'keys'), false, 'opened: remembered');
-  assert.equal(AE.placeHidden(mk('glass'), 'keys'), false); assert.equal(AE.placeHidden(mk('moe'), 'keys'), false);
-  assert.equal(AE.placeHidden(mk('bento'), 'layers'), false);
-  assert.equal(AE.placeToggle(mk('glass'), 'keys'), null); assert.equal(AE.placeToggle(mk('bento'), 'layer'), null);
-  // Control's key jobs are registered Quick actions already in Timing › Keyframes & Loops (one tool, two styles)
-  const ctl = src('layoutControl.js');
+test('v0.81 layout plan: with keys the anchor + align wait for "Place" (remembered); never for layers; Control has the key jobs', () => {
+  const AE = require('../extension/app/ui/layoutParts');
+  const mk = (open) => { const mem = { 'mc-place-keys': open }; return { render() {}, services: { settings: { get: () => ({ ui: {} }) }, store: { get: (k, d) => (mem[k] !== undefined ? mem[k] : d), set: (k, v) => { mem[k] = v; } } } }; };
+  assert.equal(AE.placeHidden(mk(), 'keys'), true);
+  assert.equal(AE.placeHidden(mk(true), 'keys'), false, 'opened: remembered');
+  assert.equal(AE.placeHidden(mk(), 'layers'), false);
+  assert.equal(AE.placeToggle(mk(), 'layer'), null);
+  const ctl = fs.readFileSync(path.join(__dirname, '../extension/app/ui/layoutControl.js'), 'utf8');
   const refs = [...ctl.match(/const KEY_REFS = \[([\s\S]*?)\n\];\n/)[1].matchAll(/\['(quick:[a-zA-Z_]+)'/g)].map((m) => m[1]);
   const A = require('../extension/app/ui/actions');
-  const assist = AE.TABS.find((t) => t.id === 'ae-keys').groups.find((g) => g.id === 'assist');
   assert.equal(refs.length, 12, 'v1.19.2: + Clone keys and Same property · v1.20: + the four key timing tools');
   assert.deepEqual(refs.slice(-2), ['quick:k_copyMotion', 'quick:k_pasteMotion']);
-  refs.forEach((r) => { assert.ok(A.resolve(r), r); assert.ok(assist.refs.includes(r), `${r} is in Keyframes & Loops`); });
-  // one word for one place across the styles
-  const P = require('../extension/app/ui/layoutControlPages');
-  assert.equal(P.PAGES.find((p) => p.id === 'move').label, 'Animate');
-  const W = require('../extension/app/ui/workflow');
-  const tabs = AE.TABS.map((t) => t.label);
-  W.STAGES.forEach((st) => assert.ok(tabs.includes(st.label), `${st.label} is one of MOE's tab names`));
+  refs.forEach((r) => assert.ok(A.resolve(r), r));
 });
 
 test('v0.81 (idea 23): the Quick Bar is your own Home — it takes whole kits and recipes, and its page lists them', () => {

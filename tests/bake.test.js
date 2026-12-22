@@ -200,15 +200,12 @@ test('refused before anything changes: nothing to bake, too many values, an expr
   assert.ok(tp(B, 'ADBE Opacity').expression.includes('Nope'), 'left as it was');
 });
 
-test('UI: Bake is one click in the Motion Kit (Clean up, Alt = one key per frame) and in the Keys tab; Arabic words find it', () => {
+test('UI: Bake is one click in the Motion Kit (Clean up, Alt = one key per frame); Arabic words find it', () => {
   const BAR = require('../extension/features/quick/bar');
   const a = BAR.ACTIONS.find((x) => x.id === 'k_bake');
   assert.ok(a && a.tool === 'rig.bake' && a.icon === 'bake');
   assert.deepEqual(BAR.KIT_GROUPS.find(([g]) => g === 'Clean up')[1], ['k_bake', 'k_trash']);
   assert.deepEqual(BAR.KIT_ALT.k_bake, { keys: 'every' });
-  const AE = require('../extension/app/ui/layoutAE');
-  const keys = AE.TABS.find((t) => t.id === 'ae-keys').groups.find((g) => g.id === 'assist');
-  assert.ok(keys.refs.includes('quick:k_bake') && keys.minor.includes('quick:k_bake'));
   const W = require('../extension/app/ui/workflow');
   assert.deepEqual(W.keywordsOf('اعمل بيك للجريد').sort(), ['bake', 'grid']);
   assert.deepEqual(W.keywordsOf('حول الاكسبريشن لكي فريمز'), ['bake']);
