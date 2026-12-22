@@ -291,13 +291,14 @@ async function keys(browser) {
   const page = await browser.newPage(Object.assign({ viewport: { width: 940, height: 800 } }, PAGE_OPTS));
   const res = [];
   const go = async () => { await page.goto(url('home'), { timeout: 30000 }); await ready(page); await page.waitForTimeout(200); };
-  const st = () => page.evaluate(() => { const s = window.__app.state.get(); return { view: s.view, modal: s.modal, pal: !!window.__app.paletteOpen, cp: s.copilot.open, bIx: s.bIx || null, toast: s.toast || '' }; });
-  // v0.28 (Bento default): Ctrl+1…5 jump to a stage on Home; ` opens the assistant; Alt+1 runs Everyday slot 1
-  const STAGE = ['st-animate', 'st-arrange', 'st-design', 'st-finish', 'st-deliver'];
-  for (const [k, expect] of [['Control+k', (s) => s.pal], ['/', (s) => s.pal], ['Control+Space', (s) => s.cp], ['Backquote', (s) => s.cp], ['Alt+Digit1', (s) => /Easy Ease|ease|keyframe/i.test(s.toast)], ['?', (s) => s.modal === 'shortcuts']].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`Control+Digit${n}`, (s) => (n <= 5 ? s.view === 'home' && s.bIx === STAGE[n - 1] : s.view !== 'home')]))) {
+  const st = () => page.evaluate(() => { const s = window.__app.state.get(); return { view: s.view, modal: s.modal, pal: !!window.__app.paletteOpen, cp: s.copilot.open, toast: s.toast || '' }; });
+  // Control is the default style since v1.4: Ctrl+1…9 open its tabs in order (panels.FULL.tabs, shell.js);
+  // ` / Ctrl+Space open the assistant; Alt+1 runs Everyday slot 1 (Easy Ease on the mock's keys)
+  const TABS = require('../extension/app/ui/panels').FULL.tabs.map((t) => t[0]);
+  for (const [k, expect] of [['Control+k', (s) => s.pal], ['/', (s) => s.pal], ['Control+Space', (s) => s.cp], ['Backquote', (s) => s.cp], ['Alt+Digit1', (s) => /eased|easy ease/i.test(s.toast)], ['?', (s) => s.modal === 'shortcuts']].concat(TABS.map((id, i) => [`Control+Digit${i + 1}`, (s) => s.view === id]))) {
     await go();
     await page.keyboard.press(k);
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(400);
     const s = await st();
     res.push({ key: k, ok: !!expect(s), state: s });
   }

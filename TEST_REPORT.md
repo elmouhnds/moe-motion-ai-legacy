@@ -14,7 +14,7 @@
 - The other failed runs are refusals with their reason, because the test comps lack what the tool needs: no screen, no
   keys, no sound, no MOE rig, no pre-comp, no file on disk. The audit itself was fixed: Home, clipboard, a chosen
   radio counted as dead, a record's `error` not read.
-- Not looked into yet: the shortcut pass expects Bento's stages for Ctrl+1…5 (Control is the default since v1.4).
+- Shortcut pass (mock, preview): it expected Bento's stages for Ctrl+1…5, a stale test — Control is the default since v1.4. It now expects Control's tabs (`panels.FULL.tabs`): **16 / 16 pass** (Ctrl+K, /, Ctrl+Space, `, Alt+1 = Easy Ease "Eased 7 keyframes — verified", ?, Ctrl+1…9, Esc). Not run in After Effects.
 - Audits: cut 0 (246 screens), size 0 (200 screens).
 - After Effects: not run. The fonts the example client Nile Roast uses (Georgia-Bold, Tahoma-Bold) are missing only
   in the mock.

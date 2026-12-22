@@ -24,6 +24,8 @@ All notable changes. Versioning: semver, independent of other MOE products.
   `audit-summary.js` reads them all) and `AUDIT_KEYS=0` skips the shortcut pass, so no run hits a time limit.
   `tools/dev-server.js` also serves `assets/…` from `extension/assets/…`, so the browser preview finds MOE's bundled
   preview renders (every one was a 404 there; the panel in After Effects was not affected).
+  The shortcut pass still expected Bento's stages for Ctrl+1…5; it now expects Control's tabs in order (Ctrl+1…9 →
+  `panels.FULL.tabs`, the same list `shell.js` uses) and `audit-summary.js` lists the shortcuts it ran.
 - **No cut names, again:** "Notification" (with its NEW badge) lost its last letter on Product UI at 380 px, and
   "Wiggle Rotation Detail" was cut to "Wiggle Rotation…" in the Expressions list at 320 px. A tile name now keeps its
   longest word (the badge wraps below it), and a list row gives the name its whole line. `tools/audit-cut.js` missed

@@ -33,5 +33,10 @@ out.push('', '## Layout', '', '| View | Width | Content overflow px | Unnamed co
 for (const l of layout.filter((x) => !x.fatal)) out.push(`| ${l.view} | ${l.w} | ${l.hOverflow} | ${l.unnamedCount} | ${l.smallCount} | ${l.clippedCount} | ${l.controls} | ${l.aboveFold} |`);
 const uniq = (key) => [...new Set(layout.filter((x) => !x.fatal).flatMap((x) => x[key]))];
 out.push('', `Unnamed controls: ${uniq('unnamed').join(', ') || 'none'}`, '', `Small targets (sample): ${uniq('small').slice(0, 30).join(' · ')}`, '', `Clipped text without a tooltip (sample): ${uniq('clipped').slice(0, 30).join(' · ')}`);
+// Shortcut pass: audit.json (or shard 0) carries it unless the run had AUDIT_KEYS=0
+const keyRuns = all.filter((f) => /^audit(\.shard\d+of\d+)?\.json$/.test(f)).map((f) => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')).keys || []).filter((k) => k.length);
+const kb = keyRuns[0] || [];
+out.push('', `## Shortcuts (${kb.filter((k) => k.ok).length} / ${kb.length} pass)`, '');
+for (const k of kb) out.push(`- ${k.ok ? 'pass' : '**FAIL**'} \`${k.key}\`${k.ok ? '' : ` — ${JSON.stringify(k.state)}`}`);
 fs.writeFileSync(path.join(DIR, 'audit.md'), out.join('\n'));
 console.log(out.slice(0, 30).join('\n'));
