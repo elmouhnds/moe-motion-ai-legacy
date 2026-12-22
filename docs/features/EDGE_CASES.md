@@ -57,6 +57,7 @@ Loop and Wiggle. At 400 × 870 Copy ease is on the first screen (729 px down, it
 - Time-stretched and reversed layers ran without an error, but the mock hardly models stretch: only After Effects can say.
 - Roving keys become ordinary keys when a key tool rewrites them.
 
-## To check in After Effects
+## In After Effects
+The owner ran the Self-Test on 1.22.0 and reported that every check passed (TEST_REPORT.md says what is still by hand).
 Diagnostics › Self-Test has three new checks: a looped Mask Path read back point by point, *On top* on a live
 expression, and Slide In under a turned null measured by After Effects.

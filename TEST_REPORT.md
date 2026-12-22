@@ -8,8 +8,11 @@
 - Changed on purpose: three older tests expected the whole run to be refused because of one layer with an expression.
 - Panel: cut names 0, sizes 0, repeats 0, arrange 0, see-through overlays 0; `npm run stress` stable. 299 tiles: no write without an undo group.
 - Self-Test has three new checks (Mask Path loop, On top, Slide In under a null). They pass on the mock.
-- After Effects: not run yet. Run Diagnostics › Self-Test, then by hand: a wiggle on top of your own expression, and
-  Offset Keys on a mask with Mask Feather points.
+- **After Effects: the owner ran Diagnostics › Self-Test and reported that every check passed** (told in chat; the
+  report itself, with its numbers and the After Effects version, was not sent). That covers a looped Mask Path, *On top*
+  with Drift, and Slide In under a turned null.
+- Still to check by hand in After Effects: *On top* with a real wiggle, Offset Keys on a mask with Mask Feather points,
+  Paste Ease on a Mask Path (1.21.1), and MOE Sign in a client's font (1.21.0). The Self-Test does not cover these.
 
 ## 1.21.1 (2026-12-22) — Paste Ease on a Mask Path
 
