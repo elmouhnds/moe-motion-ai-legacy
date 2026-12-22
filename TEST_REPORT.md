@@ -5,7 +5,10 @@
 - Mock: 870 pass. New: who a changed file reaches; a release leaves the other plugins' file, SHA-256, words and date
   untouched; the panel offers only the product that was released.
 - 1.23.1 published for MOE Animate and MOE Motion only; the live feeds read back with the right version and SHA-256, MOE
-  Look's answers 404. Not yet run on Windows with After Effects.
+  Look's answers 404.
+- **On Windows with After Effects (the owner, 2026-12-22):** the 1.23.1 update arrived in MOE Animate and installed. Reported
+  by the owner in chat; not confirmed separately: that MOE Look stayed at 1.23.0, two products updating together, and
+  *Later*. This says nothing about the tools: the features of 1.14-1.23 still wait for their After Effects tests.
 
 ## 1.23.0 (2026-12-22) — Updates reach everyone
 

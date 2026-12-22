@@ -56,7 +56,8 @@ All six products are built from one source, so releases are made in **one place*
 ## Where it stands
 - 2026-12-22: **1.23.1 is published** for MOE Animate + MOE Motion, on the owner's word (commit `e570e9e7`, production
   deployment `dpl_Ebq3pxtXA2gySP4gPKHDUzujxevv`). Both feeds were read back from updates.moemotion.com; MOE Look's feed
-  answers 404, as meant. Not yet seen arriving inside After Effects.
+  answers 404, as meant. The owner reports it arrived in
+  MOE Animate and updated (Windows, After Effects) — the first full round of the system.
 - Vercel makes the FIRST deployment of a new project production by itself, whatever the call asks. It was replaced by the
   empty page before the domain was connected. Check `target` in the answer of every deployment: a release must say `null`.
 
