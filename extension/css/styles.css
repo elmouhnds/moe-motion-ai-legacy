@@ -831,6 +831,12 @@
 .mg-chip:hover { color: var(--text); }
 .mg-chip[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
 .mg-seed { align-self: flex-start; }
+/* the page has the same margins as the others */
+.mg > .en { padding: 2px 12px 0; }
+.mg .en-leds { flex-wrap: wrap; }
+.mg .en-stage-cap span { white-space: normal; }
+@media (max-width: 380px) { .en-stage .mg-modes .en-life-b { padding: 0 4px; } }
+.mg-more-top { padding: 2px 12px 0; }
 .mg-hint { font-size: 10px; color: var(--text-3); line-height: 1.4; }
 .mg-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .mg-num { display: inline-flex; align-items: center; height: var(--h-s); padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-sunken); font: 600 11px var(--ui, inherit); color: var(--text); cursor: ew-resize; touch-action: none; }
@@ -852,7 +858,7 @@
 .mg-bub { position: absolute; z-index: 3; pointer-events: none; transform: translate(-50%, -140%); padding: 2px 7px; border-radius: 6px; background: var(--text); color: var(--bg); font: 600 11px var(--ui, inherit); white-space: nowrap; opacity: 0; transition: opacity var(--t); }
 .mg-bub.on { opacity: 1; }
 .mg-more-top { display: flex; justify-content: flex-end; margin-bottom: 8px; }
-.mg-more-top .mg-modes { position: static; }
+.mg-more-top .mg-modes { position: static; flex: none; }
 
 /* ---------- v1.11 Looks + Styles Instruments (Control) — docs/features/LOOK_INSTRUMENTS.md ---------- */
 .lk .en-top { grid-template-columns: minmax(0, 1fr) 104px; }

@@ -19,6 +19,8 @@ All notable changes. Versioning: semver, independent of other MOE products.
 - Fixed: the colour dots on Backgrounds answer a click over their full 24 px; a preset's shortened description has its full
   text in the tooltip; Settings fits a 340 px panel; the switches and numbers of Settings and Select have names for screen
   readers.
+- Fixed: the MoGraph page has the same margins as the others and its Apply stays at the bottom of the panel; the lights and
+  captions of its stage wrap instead of being cut in a narrow panel.
 
 ## [1.23.1] — 2026-12-22 — Choose the plugins of every release
 The owner: how do we update each plugin on its own, and the full one?

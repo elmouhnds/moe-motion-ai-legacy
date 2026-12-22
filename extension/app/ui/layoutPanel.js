@@ -89,7 +89,7 @@ function build(app, s, panel, view, body) {
       content: h('div', { class: 'view cc-page p-textlib', 'data-key': 'cc-page-textlib' }, C.selectionHead(app, s, kind), nav, textSwitch(app, 'text'), body(view)) };
   }
   // v1.24 (the owner: one header everywhere): a library page has the same head as every other page, not the thin strip
-  return { hideCtx: !s.hostError, top: null, bottom: null, content: [h('div', { class: 'op-cc-head', 'data-key': 'cc-lib-head' }, C.selectionHead(app, s, kind), nav), body(view)] };
+  return { hideCtx: !s.hostError, top: null, bottom: view === 'layout' ? require('./studio/mographComposer').bottomBar(app, s) : null, content: [h('div', { class: 'op-cc-head', 'data-key': 'cc-lib-head' }, C.selectionHead(app, s, kind), nav), body(view)] };
 }
 
 module.exports = { build, tabs, textSwitch };

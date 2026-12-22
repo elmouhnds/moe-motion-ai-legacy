@@ -77,7 +77,13 @@ test('the page shows only what the choice uses — lights on the caption, contro
   const set = (st) => services.store.set(MGC.KEY, Object.assign({}, MGC.DEFAULTS, { seen: 'grid' }, st));
   set({ mode: 'arrange', layout: 'grid' });
   let k = keys(MGC.render(app, sec));
-  for (const want of ['mg-stage', 'mg-modes', 'mg-mode-effect', 'ccx-strip-mg-layout', 'ccx-mg-layout-ring', 'mg-cols', 'mg-spacing', 'mg-led-build', 'mg-bar', 'mg-apply']) assert.ok(k.includes(want), want);
+  for (const want of ['mg-stage', 'mg-modes', 'mg-mode-effect', 'ccx-strip-mg-layout', 'ccx-mg-layout-ring', 'mg-cols', 'mg-spacing', 'mg-led-build']) assert.ok(k.includes(want), want);
+  // v1.24: Apply is the panel's bottom bar, like every other page; More keeps its library's own
+  assert.ok(!k.includes('mg-bar'), 'not inside the page');
+  const foot = MGC.bottomBar(app, app.state.get());
+  assert.equal(foot.getAttribute('data-key'), 'mg-bar');
+  const barKeys = keys(foot);
+  for (const want of ['mg-apply']) assert.ok(barKeys.includes(want), want);
   for (const gone of ['mg-clones', 'mg-ring', 'mg-build', 'mg-falloff']) assert.ok(!k.includes(gone), `arrange grid: no ${gone}`);
   set({ mode: 'clone', layout: 'grid', build: true });
   k = keys(MGC.render(app, sec));

@@ -315,8 +315,7 @@ function render(app, sec) {
   return h('div', { class: 'view studio-sec mg', 'data-key': 'mg' },
     h('div', { class: 'en en19', 'data-key': 'mg-en' },
       h('div', { class: 'en-l', 'data-key': 'mg-l' }, h('div', { class: 'en-top', 'data-key': 'mg-top' }, stage, col)),
-      h('div', { class: 'en-r', 'data-key': 'mg-r' }, under)),
-    bar(app, s, st, r));
+      h('div', { class: 'en-r', 'data-key': 'mg-r' }, under)));
 }
 
 /** More: the section's other tiles (Guides, Cells, Colours, Trails, Tracers, Text, Points, Sliders) — the library as it was. */
@@ -352,6 +351,8 @@ function bar(app, s, st, r) {
       h('span', { class: 'cc-mix-t', title: line || '' }, h('b', {}, r.label), line ? ` · ${line}` : ''),
       h('button', { class: 'btn primary cc-apply', 'data-key': 'mg-apply', disabled: !!(!rd.ok || s.running), title: rd.ok ? `${verb} — one Ctrl+Z` : rd.hint, onclick: () => apply(app) }, icon('play', 'sm'), verb)));
 }
+/** The page's Apply bar, under the page like every other one (v1.24) — More has its library's own. */
+function bottomBar(app, s) { const st = stateOf(app); return st.mode === 'more' ? null : bar(app, s, st, argsFor(st)); }
 async function apply(app) {
   const s = app.state.get();
   if (s.running) return null;
@@ -380,4 +381,4 @@ function falloffGlyph(id) {
 /** For tests: forget the shared simulation. */
 function resetShared() { shared = null; }
 
-module.exports = { render, argsFor, adopt, stateOf, moreSection, apply, resetShared, KEY, MODES, LAYOUTS, INTENTS, FALLOFFS, COVERED, DEFAULTS };
+module.exports = { render, bottomBar, argsFor, adopt, stateOf, moreSection, apply, resetShared, KEY, MODES, LAYOUTS, INTENTS, FALLOFFS, COVERED, DEFAULTS };
