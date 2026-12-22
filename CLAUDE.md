@@ -289,6 +289,9 @@ Permanent rules for anyone (human or AI) working in this repository.
 - The global shortcut is a fixed script in `core/platform/hotkeyWin.js`, opt-out in Settings, acting only when After
   Effects is in front. Never build its script from data.
 
+## Tool Check (v1.24, docs/features/TOOL_CHECK.md)
+- A new tool gets an entry in `features/selftest/toolChecks.js CHECKS` (what After Effects must read back, compared with the tool's own plan) and a fault for it in `tests/toolcheck.test.js`: a check that never fails proves nothing. Undo is pressed before anything is measured (a measurement opens its own undo group).
+
 ## Testing rules
 - `npm run check` must pass before every commit (ES3 lint, contrast check, tests).
 - Tests run the **real host .jsx** against `tests/mock/ae-mock.js`. That proves logic, not host behaviour. Never describe mock results as After Effects results.

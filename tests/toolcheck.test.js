@@ -1,0 +1,134 @@
+'use strict';
+/**
+ * v1.24 Tool Check (docs/features/TOOL_CHECK.md): the check of the 21 tools made since v1.14. Here "After Effects" is
+ * tests/mock, so this proves the CHECK: every tool passes when it does its job, and EVERY check fails when its tool
+ * does something else (a fault for each of the 21). Mock results, not After Effects.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createTestServices } = require('./helpers/harness');
+const { studioComp } = require('./fixtures/studio');
+const { TA } = require('./fixtures/layout');
+const TC = require('../extension/features/selftest/toolChecks');
+const SC = require('../extension/app/ui/scope');
+
+async function setup(o = {}) {
+  const s = await createTestServices(studioComp([{ name: 'My Logo', transform: TA({ pos: [400, 300] }) }], { comp: { name: 'My Comp' } }));
+  Object.assign(s.env.undo, { menu: true, deep: true }, o);
+  return s;
+}
+
+test('all 21 tools pass, each with one Ctrl+Z, in comps that are removed; the user\'s comp is open again', async () => {
+  const { services, env } = await setup();
+  const mine = env.project.activeItem, seen = [];
+  const r = await TC.runToolChecks(services, { onProgress: (i, n, c) => seen.push(`${i}/${n} ${c.tool}`) });
+  assert.deepEqual(r.rows.filter((x) => x.status !== 'pass').map((x) => `${x.id}: ${x.detail}`), []);
+  assert.equal(r.rows.length, 21);
+  assert.deepEqual(r.totals, { pass: 21, fail: 0, undoUnmeasured: 0 });
+  assert.ok(r.rows.every((x) => x.undo.presses === 1 && x.undo.back && x.what && x.detail));
+  assert.equal(seen.length, 21);
+  assert.equal(env.undo.mismatch || 0, 0, 'no undo group inside another');
+  assert.deepEqual(env.project._items.map((i) => i.name), ['My Comp'], 'nothing left in the project');
+  assert.equal(env.project.activeItem, mine);
+  assert.doesNotThrow(() => JSON.parse(JSON.stringify(r)));
+});
+
+/* A fault per tool: other settings than the check asked for, another tool, or a layer nudged after the run. */
+const FAULTS = {
+  'text.title': { exit: 1.4 }, 'text.splitLayers': { by: 'letters' }, 'text.kashida': { amount: 1 }, 'text.onPath': { kind: 'line', bend: 90 },
+  'text.highlight': { word: 1 }, 'text.rotator': { hold: 2 }, 'text.captionBox': { pad: 40 }, 'text.karaoke': { mode: 'one' },
+  'text.gradient': { from: '#FF5A3C', to: '#8052FF' }, 'text.outlineDraw': { duration: 2.6 }, 'text.fitFrame': { width: 70 }, 'text.echo': { delay: 0.4 },
+  'text.lineBars': { pad: 30 }, 'text.caseClean': { mode: 'title' }, 'text.lens': { scale: 100, lift: 0 }, 'quick.releaseNull': 'nudge', 'quick.followPosition': { amount: 50 },
+  'motion.keysToPlayhead': ['motion.offsetKeys', { frames: 3 }], 'motion.spaceKeys': ['motion.offsetKeys', { frames: 3 }], 'motion.offsetKeys': { frames: 4 }, 'motion.randomTiming': { range: 60 }
+};
+
+test('every check fails when its tool does something else, and says what is wrong', async () => {
+  assert.deepEqual(Object.keys(FAULTS).sort(), TC.CHECKS.map((c) => c.tool).sort(), 'a fault for each of the 21');
+  const { services, env } = await setup();
+  const real = services.executor.run;
+  services.executor.run = async (id, args, o) => {
+    const f = FAULTS[id];
+    if (Array.isArray(f)) return real(f[0], Object.assign({}, args, f[1]), o);
+    if (f !== 'nudge') return real(id, Object.assign({}, args, f), o);
+    const r = await real(id, args, o), L = env.project.activeItem._layers.find((l) => l.name === 'ST Card 1');
+    const p = L.property('ADBE Transform Group').property('ADBE Position');
+    p.setValue([p.value[0] + 5, p.value[1]]);
+    return r;
+  };
+  let r;
+  try { r = await TC.runToolChecks(services); } finally { services.executor.run = real; }
+  assert.deepEqual(r.rows.filter((x) => x.status !== 'fail').map((x) => x.id), [], 'every fault is caught');
+  assert.ok(r.rows.every((x) => x.detail && !/^the check stopped/.test(x.detail)), r.rows.map((x) => `${x.id}: ${x.detail}`).join('\n'));
+  assert.deepEqual(env.project._items.map((i) => i.name), ['My Comp']);
+});
+
+test('Undo: a press After Effects ignores is "not measured", a tool that needs two presses fails', async () => {
+  const pick = (id) => ({ checks: TC.CHECKS.filter((c) => c.tool === id) });
+  const no = await setup({ refuse: true });
+  const a = await TC.runToolChecks(no.services, pick('text.caseClean'));
+  assert.equal(a.rows[0].status, 'pass', a.rows[0].detail);
+  assert.equal(a.rows[0].undo.measured, false);
+  assert.equal(a.totals.undoUnmeasured, 1);
+  assert.deepEqual(no.env.project._items.map((i) => i.name), ['My Comp']);
+
+  const two = await setup(), real = two.services.executor.run;
+  // a value-only tool that writes in two undo groups: the layer census could not see it, the fingerprint does
+  two.services.executor.run = async (id, args, o) => { const r = await real(id, args, o); const L = two.env.project.activeItem._layers[0]; await two.services.host.call('props.setValues', { compId: two.env.project.activeItem.id, label: 'MOE: Extra', items: [{ address: { layerId: L.id, matchNames: ['ADBE Transform Group', 'ADBE Opacity'] }, value: 50 }] }); return r; };
+  let b;
+  try { b = await TC.runToolChecks(two.services, pick('text.caseClean')); } finally { two.services.executor.run = real; }
+  assert.equal(b.rows[0].status, 'fail');
+  assert.match(b.rows[0].detail, /needs 2 Ctrl\+Z/);
+});
+
+test('a tool that fails says so, the others still run; Stop works between tools', async () => {
+  const { services, env } = await setup();
+  const real = services.executor.run;
+  services.executor.run = async (id, ...a) => (id === 'text.kashida' ? { status: 'failed', errors: ['simulated'] } : real(id, ...a));
+  let r;
+  try { r = await TC.runToolChecks(services, { checks: TC.CHECKS.slice(1, 4) }); } finally { services.executor.run = real; }
+  assert.deepEqual(r.rows.map((x) => x.status), ['pass', 'fail', 'pass']);
+  assert.match(r.rows[1].detail, /did not run: simulated/);
+  let n = 0;
+  const s = await TC.runToolChecks(services, { shouldStop: () => n++ >= 2 });
+  assert.equal(s.rows.length, 2); assert.equal(s.stopped, true);
+  assert.deepEqual(env.project._items.map((i) => i.name), ['My Comp']);
+});
+
+test('each plugin checks only its own tools: all 21 are MOE Animate\'s; the full panel has them all', () => {
+  const of = (p) => TC.checksFor((id) => (SC.TOOLS[p] || []).includes(id)).length;
+  assert.equal(of('animate'), 21);
+  for (const p of ['mograph', 'design', 'look', 'quick']) assert.equal(of(p), 0, p);
+  assert.equal(TC.checksFor(null).length, 21);
+});
+
+test('the two new reads work only on a self-test comp', async () => {
+  const { services, comp } = await setup();
+  for (const op of ['selftest.fingerprint', 'selftest.readText']) await assert.rejects(services.host.call(op, { compId: comp.id, layerId: comp._layers[0].id }), /self-test comp/);
+});
+
+test('the card: before, while it runs and after; a plugin without these tools has no card', () => {
+  const { JSDOM } = require('jsdom');
+  const dom = new JSDOM('<!doctype html><body></body>');
+  const keep = { document: global.document, window: global.window, Node: global.Node, HTMLElement: global.HTMLElement };
+  Object.assign(global, { document: dom.window.document, window: dom.window, Node: dom.window.Node, HTMLElement: dom.window.HTMLElement });
+  try {
+    const C = require('../extension/app/ui/views/toolCheckCard');
+    let copied = '';
+    const app = (env) => ({ env, state: { get: () => ({ hostInfo: {} }) }, copy: (t) => { copied = t; }, scheduleRender() {}, services: { store: { get: (k, d) => d, set() {} }, host: {} } });
+    assert.equal(C.toolCheckCard(app({ mode: 'panel', panel: 'look' })), null);
+    assert.equal(C.toolCheckCard(app({ mode: 'quick' })), null);
+    const el = C.toolCheckCard(app({ mode: 'panel', panel: 'animate' }));
+    assert.equal(el.querySelectorAll('.tc-row').length, 21);
+    assert.match(el.textContent, /Check the 21 new tools/);
+    assert.ok(!/Copy the result/.test(el.textContent), 'nothing to copy yet');
+    C.st.step = 'done';
+    C.st.report = { moe: '1', ae: { appVersion: '26.5' }, startedAt: '2026-12-22T10:00:00Z', totals: { pass: 1, fail: 1, undoUnmeasured: 1 }, rows: [{ id: 'text.title', status: 'pass', undo: { measured: false } }, { id: 'text.echo', status: 'fail', detail: 'copy 3 is 0 px from the text' }] };
+    const done = C.toolCheckCard(app({}));
+    assert.match(done.textContent, /1 passed · 1 failed/);
+    assert.match(done.querySelector('.tc-row.fail').textContent, /copy 3 is 0 px from the text/);
+    assert.match(done.textContent, /Undo was not measured on 1/);
+    [...done.querySelectorAll('button')].find((b) => /Copy the result/.test(b.textContent)).click();
+    assert.equal(JSON.parse(copied).rows.length, 2);
+    Object.assign(C.st, { step: 'idle', report: null });
+  } finally { Object.assign(global, keep); }
+});

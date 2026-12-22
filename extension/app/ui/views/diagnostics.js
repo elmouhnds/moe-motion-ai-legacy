@@ -214,6 +214,7 @@ function render(app) {
     s.hostError ? h('div', { class: 'notice err' }, s.hostError) : null,
     kv([['Version', hi.appVersion], ['Build', hi.buildName || hi.buildNumber], ['Language', hi.language], ['OS', hi.os], ['ExtendScript', hi.engineVersion], ['Host module', hi.hostModuleVersion], ['Expression engine', s.ctx && s.ctx.expressionEngine]]),
     h('div', { class: 'actions pad' }, h('button', { class: 'btn', onclick: () => app.reconnect() }, icon('refresh', 'sm'), 'Reconnect'), h('button', { class: 'btn ghost', onclick: () => app.copy(report(app)) }, icon('copy', 'sm'), 'Copy report')),
+    require('./toolCheckCard').toolCheckCard(app),
     P ? null : h('div', { class: 'section-h' }, 'Claude Test Bridge'),
     P ? null : bridgeCard(app),
     h('div', { class: 'section-h' }, 'Test every tile in After Effects'),

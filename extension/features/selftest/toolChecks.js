@@ -1,0 +1,378 @@
+'use strict';
+/**
+ * v1.24 Tool Check (docs/features/TOOL_CHECK.md — the owner approved it on 2026-12-22): the 21 tools made since v1.14,
+ * proven INSIDE After Effects. The Self-Test and the Tile Test do not cover them; until this report comes back from a
+ * real After Effects, nothing may say they work there.
+ *
+ * One tool = its own temporary comp ("MOE Self-Test Tools", 1920 × 1080, 25 fps, playhead at 1 s), in two passes:
+ *   1. Undo      fingerprint → run through the executor (as a click does) → press After Effects' own Edit > Undo and
+ *                compare the fingerprint after each press. The fingerprint has values and keys, so a tool that only
+ *                changes a value is measured too. One press must bring everything back.
+ *   2. Result    run it again, then read what After Effects computed — texts after expressions, boxes from
+ *                sourceRectAtTime, keys, and the colours on screen through sampleImage — and compare it with what the
+ *                tool promises (`what`, the line the card shows).
+ * A press After Effects ignores is "Undo not measured", never a pass on Undo and never the tool's failure (v0.99.6).
+ * The comp is removed whatever happened, and the user's comp is opened again.
+ */
+const SCENE = { width: 1920, height: 1080, fps: 25, duration: 8, time: 1 };
+const FD = 1 / SCENE.fps, T0 = SCENE.time, CX = SCENE.width / 2, CY = SCENE.height / 2;
+const COMP = 'MOE Self-Test Tools', MAX_UNDO = 4;
+
+const TF = (id, mn) => ({ layerId: id, matchNames: ['ADBE Transform Group', mn] });
+const POS = 'ADBE Position', OP = 'ADBE Opacity';
+const r1 = (x) => Math.round(x * 10) / 10;
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+const hex = (h) => { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const ok = (detail, numbers) => ({ ok: true, detail, numbers });
+const bad = (detail, numbers) => ({ ok: false, detail, numbers });
+/** The first complaint, or the good news. */
+const judge = (problems, good, numbers) => { const p = problems.filter(Boolean); return p.length ? bad(p[0], numbers) : ok(good, numbers); };
+
+/* ---------- what a check can ask After Effects ---------- */
+function helper(services, compId) {
+  const host = services.host;
+  const T = {
+    host, compId,
+    async text(text, o = {}) {
+      const r = await host.call('selftest.addText', Object.assign({ compId, text, name: 'ST Text', fontSize: 120, justification: 'center', color: [1, 1, 1], position: [CX, CY] }, o));
+      return r.layerId;
+    },
+    async card(name, pos) {
+      const r = await host.call('shapes.insert', { compId, name, label: 11, groupName: 'Card', primitive: { type: 'rect', size: [200, 200], roundness: 24 }, fill: { color: [1, 0.416, 0.239] }, stroke: null, position: pos });
+      return r.layerId;
+    },
+    async select(ids, prop) {
+      await host.call('layers.setSelection', { items: [{ compId, layerIds: ids, mode: 'set' }] });
+      if (prop) await host.call('selftest.selectProp', { compId, layerId: ids[0], matchNames: ['ADBE Transform Group', prop] });
+    },
+    async keys(id, mn, list) { await host.call('keys.write', { compId, label: 'MOE: Tool Check Keys', items: [{ address: TF(id, mn), keys: list.map(([t, v]) => ({ t, v })) }] }); },
+    /** [{ address, time }] → the values After Effects computes there (after expressions). */
+    async values(items) { const r = await host.call('props.values', { compId, items }); return r.items.map((x) => { if (x.error) throw new Error(x.error); return x.value; }); },
+    async at(address, times) { return T.values(times.map((time) => ({ address, time }))); },
+    async read(layerId, times, points) { return (await host.call('selftest.readText', { compId, layerId, times, points: points || [] })).samples; },
+    async box(layerId, time) { const r = await host.call('layers.bounds', { compId, layerIds: [].concat(layerId), times: [time === undefined ? T0 : time] }); return r.layers.map((l) => { if (l.error) throw new Error(`${l.name}: ${l.error}`); return l.boxes[0]; }); },
+    async layers() { return (await host.call('layers.describe', { compId })).layers; },
+    async snapshot(id, mn) { return (await host.call('keys.snapshot', { compId, items: [{ address: TF(id, mn) }] })).items[0].snapshot; }
+  };
+  return T;
+}
+
+/* Words and letters of one width (all H), so where each one is follows from the measured box: no font metric is guessed. */
+const WORDS = 'HHHH HHHH HHHH', LETTERS = 'HHHHHHHHH';
+/** A small box in the middle of part k of n of a text's box. */
+const part = (rect, n, k) => [rect[0] + (rect[2] * (k + 0.5)) / n, rect[1] + rect[3] / 2, rect[2] * 0.05, rect[3] * 0.35];
+const one = (setup) => async (T) => { const id = await setup(T); await T.select([id]); return { id, select: () => T.select([id]) }; };
+const words = one((T) => T.text(WORDS));
+
+const cardKeys = async (T, times) => {
+  const id = await T.card('ST Card', [CX, CY]);
+  const list = times.map((t, i) => [t, [CX - 300 + i * 200, CY]]);
+  await T.keys(id, POS, list);
+  await T.select([id], POS);
+  return { id, before: await T.snapshot(id, POS), select: () => T.select([id], POS) };
+};
+/** The keys kept their values (only their times may change). */
+const sameValues = (a, b) => (a.length !== b.length ? `${b.length} keys instead of ${a.length}` : a.some((k, i) => k.v.some((v, d) => !near(v, b[i].v[d], 0.01))) ? 'a key changed its value' : '');
+
+/* ---------- the 21 ---------- */
+const CHECKS = [
+  {
+    tool: 'text.title', label: 'Text Title', what: 'The title comes in, holds and leaves on the right frames',
+    args: { titleId: 'glide', reveal: 1.2, hold: 1, exit: 0.8 }, setup: words,
+    async check(T, s, run, a) {
+      const inT = T0 + a.reveal, out = inT + a.hold, end = out + a.exit;
+      const rect = (await T.read(s.id, [inT + a.hold / 2]))[0].rect, pts = [0, 1, 2].map((k) => part(rect, 3, k));
+      const alpha = (await T.read(s.id, [T0, inT + a.hold / 2, end], pts)).map((x) => x.cells.map((c) => c[3]));
+      const it = run.result.items.map((i) => i.got);
+      const first = Math.min(...it.map((g) => g.firstKey)), last = Math.max(...it.map((g) => g.lastKey));
+      return judge([
+        !near(first, T0, FD * 0.6) && `it starts at ${first.toFixed(2)} s instead of ${T0.toFixed(2)} s`,
+        !near(last, end, FD * 0.6) && `it ends at ${last.toFixed(2)} s instead of ${end.toFixed(2)} s`,
+        Math.max(...alpha[0]) > 0.05 && 'it is already visible on its first frame',
+        Math.min(...alpha[1]) < 0.1 && 'part of it is missing while it holds',
+        Math.max(...alpha[2]) > 0.05 && 'it is still visible after it left'
+      ], `in ${T0} → ${inT} s, out ${out} → ${end} s`, { alpha, first, last });
+    }
+  },
+  {
+    tool: 'text.splitLayers', label: 'Split Text', what: 'The pieces sit exactly where the text was', args: { by: 'words' },
+    setup: async (T) => { const id = await T.text('Make it move'); const before = (await T.box(id))[0]; await T.select([id]); return { id, before, select: () => T.select([id]) }; },
+    async check(T, s, run) {
+      const ids = run.result.splits[0].out.pieces.map((p) => p.layerId), b = await T.box(ids);
+      const u = [Math.min(...b.map((x) => x[0])), Math.min(...b.map((x) => x[1])), Math.max(...b.map((x) => x[2])), Math.max(...b.map((x) => x[3]))];
+      const off = Math.max(...u.map((v, i) => Math.abs(v - s.before[i]))), order = b.every((x, i) => !i || x[0] > b[i - 1][0]);
+      const src = (await T.layers()).find((l) => l.id === s.id);
+      return judge([ids.length !== 3 && `${ids.length} pieces instead of 3`, off > 1.5 && `the pieces are ${r1(off)} px off the original text`, !order && 'the words are not in reading order', src && src.enabled && 'the original text is still visible'], `3 words, at most ${r1(off)} px off`, { off });
+    }
+  },
+  {
+    tool: 'text.kashida', label: 'Kashida Stretch', what: 'The word stretches to the length you chose',
+    args: { amount: 4, place: 'word', words: 'all', style: 'stretch', duration: 1.2 }, setup: one((T) => T.text('حركة جميلة', { rtl: true })),
+    async check(T, s, run, a) {
+      const KA = require('../text/kashida'), src = 'حركة جميلة';
+      const [p, q] = await T.read(s.id, [T0, T0 + a.duration]), want = KA.stretch(src, a.amount, a.place, a.words);
+      return judge([p.text !== src && 'the text already changed on the first frame', q.text !== want && `it reads “${q.text}”, not “${want}”`, !(q.rect[2] > p.rect[2] * 1.05) && `it did not get wider (${r1(p.rect[2])} → ${r1(q.rect[2])} px)`], `${r1(p.rect[2])} → ${r1(q.rect[2])} px wide`, { from: p.rect[2], to: q.rect[2] });
+    }
+  },
+  {
+    tool: 'text.onPath', label: 'Text on Path', what: 'The text sits on the curve', args: { kind: 'arc', bend: 50, motion: 'none' },
+    setup: async (T) => { const id = await T.text('HHHHHHHHHHHH', { fontSize: 90 }); await T.select([id]); const rect = (await T.read(id, [T0]))[0].rect; return { id, rect, select: () => T.select([id]) }; },
+    async check(T, s, run, a) {
+      const TP = require('../text/textPath'), [x, y, w, h] = s.rect;
+      const sh = TP.shape(a.kind, { left: x, top: y, width: w, height: h }, { bend: a.bend, cycles: a.cycles }), S = TP.samples(sh), L = S[S.length - 1].d;
+      const pts = [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => { const p = TP.pointAt(sh, (L - w) / 2 + w * f, S); return [p.x + Math.sin(p.angle) * h * 0.5, p.y - Math.cos(p.angle) * h * 0.5, h * 0.35, h * 0.35]; });
+      const alpha = (await T.read(s.id, [T0], pts))[0].cells.map((c) => c[3]), on = alpha.filter((v) => v > 0.1).length;
+      return judge([!(run.result.items[0].made.path > 0) && 'After Effects did not take the path', on < 5 && `the letters are on the curve at ${on} of 5 places`], 'on the curve at 5 of 5 places', { alpha });
+    }
+  },
+  {
+    tool: 'text.highlight', label: 'Highlight Word', what: 'Only the chosen word changes colour', args: { word: 2, count: 1, color: '#00C2FF', pop: 112, duration: 0.5 }, setup: words,
+    async check(T, s, run, a) {
+      const rect = (await T.read(s.id, [T0]))[0].rect, c = (await T.read(s.id, [T0 + a.duration], [0, 1, 2].map((k) => part(rect, 3, k))))[0].cells;
+      const on = c.map((x) => dist(x, hex(a.color)) < dist(x, [1, 1, 1]) && x[3] > 0.05);
+      return judge([!on[1] && 'the chosen word kept its colour', (on[0] || on[2]) && 'another word changed colour too', dist(c[1], hex(a.color)) > 0.2 && 'the word is not the colour you chose'], 'word 2 changed, words 1 and 3 did not', { colours: c });
+    }
+  },
+  {
+    tool: 'text.rotator', label: 'Word Rotator', what: 'Each word shows for its own time', args: { words: 'one, two, three', hold: 1, trans: 0.4, style: 'slide' }, setup: one((T) => T.text('one')),
+    async check(T, s, run, a) {
+      const P = a.hold + a.trans, times = [0, 1, 2, 3].map((k) => T0 + P * (k + 0.5)), got = (await T.read(s.id, times)).map((x) => x.text), want = ['one', 'two', 'three', 'one'];
+      const k = got.findIndex((x, i) => x !== want[i]);
+      return judge([k >= 0 && `at ${times[k].toFixed(2)} s it reads “${got[k]}”, not “${want[k]}”`], `${got.join(' → ')}, ${P.toFixed(1)} s each`, { got });
+    }
+  },
+  {
+    tool: 'text.captionBox', label: 'Caption Box', what: 'The box stays around the text when it changes', args: { pad: 24, round: 40, pop: true, duration: 0.4 },
+    setup: one((T) => T.text('Hello', { keys: [{ t: 0, text: 'Hello' }, { t: 3, text: 'Hello from MOE' }] })),
+    async check(T, s, run, a) {
+      const id = run.result.boxes[0].layerId, g = ['ADBE Root Vectors Group', 'name:Box'], times = [2, 4], out = [];
+      const size = await T.at({ layerId: id, matchNames: g.concat(['ADBE Vectors Group', 'ADBE Vector Shape - Rect', 'ADBE Vector Rect Size']) }, times);
+      const pos = await T.at({ layerId: id, matchNames: g.concat(['ADBE Vector Transform Group', 'ADBE Vector Position']) }, times);
+      (await T.read(s.id, times)).forEach(({ rect: r }, i) => out.push(Math.max(Math.abs(size[i][0] - r[2] - 2 * a.pad), Math.abs(size[i][1] - r[3] - 2 * a.pad), Math.abs(pos[i][0] - r[0] - r[2] / 2), Math.abs(pos[i][1] - r[1] - r[3] / 2))));
+      const off = Math.max(...out);
+      return judge([off > 1 && `the box is ${r1(off)} px off the text`, near(size[0][0], size[1][0], 1) && 'the box did not grow with the longer text'], `${r1(size[0][0])} → ${r1(size[1][0])} px wide with the text`, { off, size });
+    }
+  },
+  {
+    tool: 'text.karaoke', label: 'Karaoke Words', what: 'The words light up in reading order', args: { mode: 'fill', color: '#FFB547', duration: 3 }, setup: words,
+    async check(T, s, run, a) {
+      const rect = (await T.read(s.id, [T0]))[0].rect, times = [T0 + 1.04, T0 + 2.04, T0 + 3.04];
+      const lit = (await T.read(s.id, times, [0, 1, 2].map((k) => part(rect, 3, k)))).map((x) => x.cells.map((c) => (dist(c, hex(a.color)) < dist(c, [1, 1, 1]) ? 1 : 0)).join(''));
+      const want = ['100', '110', '111'], k = lit.findIndex((x, i) => x !== want[i]), n = (x) => x.split('').map((v, i) => (v === '1' ? i + 1 : 0)).filter(Boolean).join(', ') || 'no word';
+      return judge([k >= 0 && `after ${k + 1} s the lit words are ${n(lit[k])}, not ${n(want[k])}`], 'one word each second, first to last', { lit });
+    }
+  },
+  {
+    tool: 'text.gradient', label: 'Gradient Text', what: 'Both colours are on the text, first to last letter', args: { from: '#8052FF', to: '#FF5A3C', motion: 'still' }, setup: one((T) => T.text(LETTERS)),
+    async check(T, s, run, a) {
+      const rect = (await T.read(s.id, [T0]))[0].rect, box = (k) => { const p = part(rect, 9, k); return [p[0], p[1], rect[2] * 0.035, p[3]]; };
+      const [f, m, l] = (await T.read(s.id, [T0], [box(0), box(4), box(8)]))[0].cells, A = hex(a.from), B = hex(a.to);
+      return judge([dist(f, A) > 0.3 && 'the first letter is not the first colour', dist(l, B) > 0.3 && 'the last letter is not the second colour', !(dist(m, A) > 0.1 && dist(m, B) > 0.1) && 'the middle does not mix the two colours'], 'first, middle and last letters read back', { colours: [f, m, l] });
+    }
+  },
+  {
+    tool: 'text.outlineDraw', label: 'Outline Draw', what: 'The outline draws from 0 to 100%, over the text', args: { width: 2, duration: 1.6, fill: 0.5 }, setup: one((T) => T.text('Move')),
+    async check(T, s, run, a) {
+      const id = run.result.outlines[0].layerId, end = T0 + a.duration;
+      const trim = await T.at({ layerId: id, matchNames: ['ADBE Root Vectors Group', 'name:MOE Draw', 'ADBE Vector Trim End'] }, [T0, end]);
+      const op = await T.at(TF(s.id, OP), [T0, end, end + a.fill + FD]), [o, t] = await T.box([id, s.id], end + a.fill + FD);
+      const off = Math.max(...o.map((v, i) => Math.abs(v - t[i])));
+      return judge([!(near(trim[0], 0, 0.5) && near(trim[1], 100, 0.5)) && `it draws from ${r1(trim[0])}% to ${r1(trim[1])}%`, !(op[0] < 1 && op[1] < 1 && op[2] > 99) && 'the text does not fill in after the outline', off > a.width * 2 + 6 && `the outline is ${r1(off)} px off the text`], `0 → 100% in ${a.duration} s, ${r1(off)} px off the text`, { trim, op, off });
+    }
+  },
+  {
+    tool: 'text.fitFrame', label: 'Fit to Frame', what: 'The text ends inside the frame, at the width you chose', args: { width: 90, mode: 'width', center: true }, setup: one((T) => T.text('Make it move', { position: [500, 300] })),
+    async check(T, s) {
+      const [l, t, r, b] = (await T.box(s.id))[0], w = r - l, want = SCENE.width * 0.9, cx = (l + r) / 2, cy = (t + b) / 2;
+      return judge([!near(w, want, 3) && `it is ${r1(w)} px wide instead of ${want}`, (l < 0 || r > SCENE.width) && 'it leaves the frame', !(near(cx, CX, 2) && near(cy, CY, 2)) && `its centre is ${r1(Math.hypot(cx - CX, cy - CY))} px from the frame's`], `${r1(w)} of ${SCENE.width} px, centred`, { box: [l, t, r, b] });
+    }
+  },
+  {
+    tool: 'text.echo', label: 'Echo Stack', what: 'Every copy follows the text, later and lighter', args: { count: 3, delay: 0.2, fade: 60, dx: 0, dy: 24 }, setup: one((T) => T.text('Echo')),
+    async check(T, s, run, a) {
+      const ids = run.result.echoes[0].copies.map((c) => c.layerId), L = await T.layers(), start = (id) => L.find((l) => l.id === id).startTime;
+      const v = await T.values([s.id].concat(ids).flatMap((id) => [{ address: TF(id, POS) }, { address: TF(id, OP) }])), p = [];
+      ids.forEach((id, i) => {
+        const n = i + 1, dy = v[n * 2][1] - v[0][1], late = start(id) - start(s.id), op = v[n * 2 + 1];
+        if (!near(dy, n * a.dy, 0.1)) p.push(`copy ${n} is ${r1(dy)} px from the text instead of ${n * a.dy}`);
+        if (!near(late, n * a.delay, 0.002)) p.push(`copy ${n} is ${late.toFixed(2)} s late instead of ${(n * a.delay).toFixed(2)}`);
+        if (!near(op, 100 * Math.pow(a.fade / 100, n), 0.5)) p.push(`copy ${n} has ${r1(op)}% opacity`);
+      });
+      return judge([ids.length !== 3 && `${ids.length} copies instead of 3`].concat(p), `3 copies, ${a.dy} px and ${a.delay} s apart`, { values: v });
+    }
+  },
+  {
+    tool: 'text.lineBars', label: 'Line Bars', what: 'One bar behind each line, as wide as the line', args: { pad: 14, round: 6, duration: 0.45, stagger: 0.12 }, setup: one((T) => T.text('One\rTwo words\rThree', { justification: 'left', position: [500, 400] })),
+    async check(T, s, run, a) {
+      const lines = (await T.host.call('text.lineRects', { compId: T.compId, layerId: s.id })).lines, bar = run.result.bars[0], g = bar.groups.map((n) => ['ADBE Root Vectors Group', `name:${n}`]);
+      if (g.length !== 3) return bad(`${g.length} bars for 3 lines`);
+      const v = await T.values(g.flatMap((m) => [
+        { address: { layerId: bar.layerId, matchNames: m.concat(['ADBE Vectors Group', 'ADBE Vector Shape - Rect', 'ADBE Vector Rect Size']) } },
+        { address: { layerId: bar.layerId, matchNames: m.concat(['ADBE Vector Transform Group', 'ADBE Vector Scale']) }, time: T0 },
+        { address: { layerId: bar.layerId, matchNames: m.concat(['ADBE Vector Transform Group', 'ADBE Vector Scale']) }, time: T0 + a.duration + 3 * a.stagger }]));
+      const off = Math.max(...lines.map((l, i) => Math.abs(v[i * 3][0] - l.box[2] - 2 * a.pad))), wipe = lines.every((l, i) => near(v[i * 3 + 1][0], 0, 0.5) && near(v[i * 3 + 2][0], 100, 0.5));
+      return judge([off > 1 && `a bar is ${r1(off)} px wider or narrower than its line`, !wipe && 'a bar does not wipe from 0 to 100%'], '3 bars for 3 lines', { off });
+    }
+  },
+  {
+    tool: 'text.caseClean', label: 'Case & Clean', what: 'The text reads as you asked', args: { mode: 'upper' }, setup: one((T) => T.text('Make it move')),
+    async check(T, s) { const t = (await T.read(s.id, [T0]))[0].text; return judge([t !== 'MAKE IT MOVE' && `it reads “${t}”`], `“${t}”`); }
+  },
+  {
+    tool: 'text.lens', label: 'Text Lens', what: 'The letters under the lens grow, the others stay', args: { motion: 'still', scale: 160, lift: 20 },
+    setup: async (T) => { const id = await T.text(LETTERS); await T.select([id]); const rect = (await T.read(id, [T0]))[0].rect; return { id, rect, select: () => T.select([id]) }; },
+    async check(T, s) {
+      const [x, y, w, h] = s.rect, up = (f) => [x + w * f, y - h * 0.25, w * 0.05, h * 0.08], a = (await T.read(s.id, [T0], [up(0.055), up(0.5), up(0.945)]))[0].cells.map((c) => c[3]);
+      return judge([a[1] < 0.1 && 'the letters under the lens did not grow', (a[0] > 0.05 || a[2] > 0.05) && 'the letters outside the lens grew too'], 'the middle letters grew, the first and last did not', { alphaAbove: a });
+    }
+  },
+  {
+    tool: 'quick.releaseNull', label: 'Release Null', what: 'Nothing moves when the null goes', args: {},
+    async setup(T) {
+      const ids = [await T.card('ST Card 1', [700, 400]), await T.card('ST Card 2', [1200, 700])];
+      const nul = (await T.host.call('layers.createNull', { compId: T.compId, name: 'ST Null', position: [CX, CY], label: 9, threeD: false, undoLabel: 'MOE: Tool Check Null' })).layerId;
+      await T.host.call('layers.setParent', { compId: T.compId, items: ids.map((id) => ({ layerId: id, parentId: nul })) });
+      await T.host.call('props.setValues', { compId: T.compId, label: 'MOE: Tool Check Null', items: [{ address: TF(nul, 'ADBE Rotate Z'), value: 20 }, { address: TF(nul, 'ADBE Scale'), value: [80, 80] }] });
+      const before = await T.box(ids); await T.select([nul]);
+      return { ids, nul, before, select: () => T.select([nul]) };
+    },
+    async check(T, s) {
+      const L = await T.layers(), now = await T.box(s.ids), off = Math.max(...now.flatMap((b, i) => b.map((v, d) => Math.abs(v - s.before[i][d]))));
+      return judge([L.some((l) => l.id === s.nul) && 'the null is still there', L.some((l) => s.ids.includes(l.id) && l.parentId) && 'a layer is still parented', off > 1 && `a layer moved ${r1(off)} px`], `the null is gone, ${r1(off)} px of movement`, { off });
+    }
+  },
+  {
+    tool: 'quick.followPosition', label: 'Follow Position', what: 'The layer follows at the same distance', args: { amount: 100, lag: 0, axes: 'all' },
+    async setup(T) {
+      // the leader is made last, so it is on top: first in the layer order and first selected
+      const f = await T.card('ST Follower', [500, 800]), lead = await T.card('ST Leader', [500, 400]);
+      await T.keys(lead, POS, [[1, [500, 400]], [2, [1100, 300]]]); await T.select([lead, f]);
+      return { lead, f, select: () => T.select([lead, f]) };
+    },
+    async check(T, s) {
+      const times = [1, 1.52, 2, 2.6], a = await T.at(TF(s.lead, POS), times), b = await T.at(TF(s.f, POS), times);
+      const off = Math.max(...times.map((t, i) => Math.hypot(b[i][0] - a[i][0], b[i][1] - a[i][1] - 400))), moved = Math.hypot(b[2][0] - b[0][0], b[2][1] - b[0][1]);
+      return judge([moved < 500 && `it moved ${r1(moved)} px while the leader moved 608`, off > 0.5 && `the distance changes by ${r1(off)} px`], `${r1(moved)} px of travel, ${r1(off)} px off`, { off, moved });
+    }
+  },
+  {
+    tool: 'motion.keysToPlayhead', label: 'Keys to Playhead', what: 'The first key lands on the playhead', args: {}, setup: (T) => cardKeys(T, [0.4, 0.8, 1.8, 2.2]),
+    async check(T, s) {
+      const k = await T.snapshot(s.id, POS), d = T0 - 0.4, off = Math.max(...k.map((x, i) => Math.abs(x.t - s.before[i].t - d)));
+      return judge([sameValues(s.before, k), !near(k[0].t, T0, FD / 2) && `the first key is at ${k[0].t.toFixed(2)} s, the playhead at ${T0.toFixed(2)}`, off > FD / 2 && 'the space between the keys changed'], `first key at ${k[0].t.toFixed(2)} s, spacing kept`, { times: k.map((x) => x.t) });
+    }
+  },
+  {
+    tool: 'motion.spaceKeys', label: 'Space Keys Evenly', what: 'The gaps between the keys are equal', args: {}, setup: (T) => cardKeys(T, [0.4, 0.6, 1.8, 2.2]),
+    async check(T, s) {
+      const k = await T.snapshot(s.id, POS), gaps = k.slice(1).map((x, i) => Math.round((x.t - k[i].t) / FD));
+      return judge([sameValues(s.before, k), !(near(k[0].t, 0.4, FD / 2) && near(k[k.length - 1].t, 2.2, FD / 2)) && 'the first or last key moved', new Set(gaps).size > 1 && `the gaps are ${gaps.join(', ')} frames`], `${gaps.join(', ')} frames`, { gaps });
+    }
+  },
+  {
+    tool: 'motion.offsetKeys', label: 'Offset Keys', what: 'Every key moves by the same frames', args: { frames: 5 }, setup: (T) => cardKeys(T, [0.4, 0.8, 1.8]),
+    async check(T, s, run, a) {
+      const k = await T.snapshot(s.id, POS), f = k.map((x, i) => Math.round((x.t - (s.before[i] || x).t) / FD));
+      return judge([sameValues(s.before, k), f.some((x) => x !== a.frames) && `the keys moved ${f.join(', ')} frames instead of ${a.frames}`], `${f.join(', ')} frames`, { frames: f });
+    }
+  },
+  {
+    tool: 'motion.randomTiming', label: 'Random Timing', what: 'The earliest layer stays, the others start later', args: { range: 12, seed: 1 },
+    async setup(T) { const ids = []; for (let i = 0; i < 4; i++) ids.push(await T.card(`ST Card ${i + 1}`, [500 + i * 300, CY])); await T.select(ids); const was = (await T.layers()).filter((l) => ids.includes(l.id)).map((l) => l.startTime); return { ids, was: was[0], select: () => T.select(ids) }; },
+    async check(T, s, run, a) {
+      const L = await T.layers(), f = s.ids.map((id) => (L.find((l) => l.id === id).startTime - s.was) / FD);
+      return judge([!near(Math.min(...f), 0, 0.01) && `the earliest layer moved ${r1(Math.min(...f))} frames`, Math.max(...f) > a.range + 0.01 && `a layer moved ${r1(Math.max(...f))} frames, more than ${a.range}`, f.some((x) => !near(x, Math.round(x), 0.01)) && 'a layer starts between two frames', new Set(f.map(Math.round)).size < 2 && 'every layer starts together'], `${f.map((x) => Math.round(x)).join(', ')} frames`, { frames: f });
+    }
+  }
+];
+
+/* ---------- one tool ---------- */
+const same = (a, b) => a.items === b.items && a.layers.join('\n') === b.layers.join('\n');
+function changed(a, b) {
+  const x = a.layers.filter((l) => !b.layers.includes(l)).concat(b.layers.filter((l) => !a.layers.includes(l))).map((l) => l.split(' ; ')[0]);
+  return [...new Set(x)].slice(0, 4).join(', ') || `${b.items - a.items} project item(s)`;
+}
+const why = (run) => ((run.errors || []).join('; ') || (run.verification ? run.verification.checks.filter((c) => !c.ok).map((c) => `${c.label}: ${c.detail}`).join('; ') : '') || run.status).slice(0, 300);
+
+async function pressUndo(host, compId, base) {
+  const undo = { presses: 0, back: false, measured: true, ignored: 0 };
+  let was = await host.call('selftest.fingerprint', { compId });
+  while (!same(base, was) && undo.presses < MAX_UNDO) {
+    const u = await host.call('selftest.undoLast', {});
+    if (!u.found) break;
+    undo.presses++; undo.label = undo.label || u.label;
+    const now = await host.call('selftest.fingerprint', { compId });
+    if (same(was, now)) undo.ignored++;
+    was = now;
+  }
+  undo.back = same(base, was);
+  if (undo.back) undo.measured = !(undo.presses > 1 && undo.ignored);
+  else { undo.measured = undo.presses > undo.ignored; undo.left = changed(base, was); }
+  return undo;
+}
+
+async function checkOne(services, c, opts) {
+  const { host, executor, registry } = services;
+  const row = { id: c.tool, label: c.label, what: c.what, status: 'fail', detail: '', ms: 0 }, s = Date.now();
+  const tool = registry.get(c.tool);
+  if (!tool) return Object.assign(row, { detail: 'this tool is not in this plugin' });
+  const args = Object.assign(Object.fromEntries(Object.entries(tool.params || {}).filter(([, p]) => p.default !== undefined).map(([k, p]) => [k, p.default])), c.args);
+  let begin = null, T = null, state = null;
+  const open = async () => {
+    begin = await host.call('selftest.begin', { name: COMP, width: SCENE.width, height: SCENE.height, duration: SCENE.duration, frameRate: SCENE.fps, time: SCENE.time });
+    T = helper(services, begin.compId);
+    state = await c.setup(T);
+  };
+  // the comp the user had open is the one the FIRST begin saw; a second scene must hand that one back
+  let home = null;
+  const close = async () => { if (!begin) return; const b = begin; begin = null; await host.call('selftest.end', { compId: b.compId, previousId: home }); };
+  const run = () => executor.run(c.tool, args, { origin: 'user', approved: true, batchId: opts.batchId });
+  try {
+    await open(); home = begin.previousId;
+    const base = await host.call('selftest.fingerprint', { compId: begin.compId });
+    await host.call('selftest.resetUndoLabels', {});
+    const first = await run();
+    if (first.status !== 'success') { row.detail = `it did not run: ${why(first)}`; return row; }
+    if (same(base, await host.call('selftest.fingerprint', { compId: begin.compId }))) { row.detail = 'it reported success but nothing changed'; return row; }
+    const undo = row.undo = await pressUndo(host, begin.compId, base);
+    if (undo.back) await state.select(); else { await close(); await open(); }
+    const again = await run();
+    if (again.status !== 'success') { row.detail = `it ran once, then not again after Undo: ${why(again)}`; return row; }
+    const v = await c.check(T, state, again, args);
+    row.detail = v.detail; row.numbers = v.numbers;
+    if (!v.ok) return row;
+    if (undo.measured && !(undo.back && undo.presses === 1)) { row.detail = undo.back ? `it needs ${undo.presses} Ctrl+Z to come back` : `Ctrl+Z did not bring back: ${undo.left}`; return row; }
+    row.status = 'pass';
+  } catch (e) { row.detail = `the check stopped: ${String(e.message || e)}`.slice(0, 400); } finally {
+    try { await close(); } catch (e) { row.detail += ` · cleanup: ${e.message}`; }
+    row.ms = Date.now() - s;
+  }
+  return row;
+}
+
+/** The checks of a plugin (`has(toolId)` says what it holds) — all 21 in the full panel. */
+const checksFor = (has) => CHECKS.filter((c) => !has || has(c.tool));
+
+/**
+ * Run them. opts: { checks, shouldStop(), onProgress(i, total, check, rows) }
+ * → { moe, ae, startedAt, rows: [{ id, label, what, status, detail, numbers, undo, ms }], totals, stopped, ms }
+ */
+async function runToolChecks(services, opts = {}) {
+  const started = Date.now(), list = opts.checks || CHECKS, batchId = `toolcheck-${started}`;
+  const report = { kind: 'toolcheck', moe: services.version, startedAt: new Date(started).toISOString(), ae: {}, rows: [], stopped: false };
+  try { const i = await services.host.call('host.ping', {}); report.ae = { appVersion: i.appVersion, os: i.os, language: i.language }; } catch (e) { /* the first check says why */ }
+  for (let i = 0; i < list.length; i++) {
+    if (opts.shouldStop && opts.shouldStop()) { report.stopped = true; break; }
+    if (opts.onProgress) opts.onProgress(i, list.length, list[i], report.rows);
+    const row = await checkOne(services, list[i], { batchId });
+    if (row.status === 'fail') services.logger.warn('toolcheck', `${row.id} failed`, { detail: row.detail });
+    report.rows.push(row);
+  }
+  report.ms = Date.now() - started;
+  const n = (f) => report.rows.filter(f).length;
+  report.totals = { pass: n((r) => r.status === 'pass'), fail: n((r) => r.status === 'fail'), undoUnmeasured: n((r) => r.undo && !r.undo.measured) };
+  return report;
+}
+
+module.exports = { CHECKS, SCENE, COMP, checksFor, runToolChecks };

@@ -2,6 +2,11 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [Unreleased] - Check the 21 new tools
+- **Diagnostics > Check the 21 new tools**: MOE runs every tool made since 1.14 in its own test comp, reads the result back
+  from After Effects, presses Ctrl+Z, and says passed or failed in plain words. *Copy the result* copies the report.
+  Details: docs/features/TOOL_CHECK.md.
+
 ## [1.23.1] — 2026-12-22 — Choose the plugins of every release
 The owner: how do we update each plugin on its own, and the full one?
 - **A release names its plugins** (`npm run release:update -- --for animate`). The full MOE Motion always goes along; every

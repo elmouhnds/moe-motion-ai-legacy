@@ -20,7 +20,7 @@
         return null;
     }
 
-    /* args: { name, width, height, duration, frameRate } -> { compId, previousId, name } */
+    /* args: { name, width, height, duration, frameRate, time? } -> { compId, previousId, name } (v1.24: time = the playhead) */
     ops['selftest.begin'] = {
         mutates: true,
         run: function (args) {
@@ -30,12 +30,14 @@
             return U.withUndo('MOE: Self-Test', function () {
                 var c = app.project.items.addComp(name, Math.round(num(args.width) || 1920), Math.round(num(args.height) || 1080), 1, num(args.duration) || 10, num(args.frameRate) || 25);
                 c.openInViewer();
+                if (args.time) { c.time = num(args.time); }
                 return { compId: c.id, previousId: prevId, name: c.name };
             });
         }
     };
 
-    /* args: { compId, text, name, fontSize, justification: 'left'|'center'|'right', rtl, position } -> { layerId } */
+    /* args: { compId, text, name, fontSize, justification: 'left'|'center'|'right', rtl, position, keys? } -> { layerId }
+       v1.24: keys [{ t, text }] = Source Text keyframes (a text that changes while a box follows it) */
     ops['selftest.addText'] = {
         mutates: true,
         run: function (args) {
@@ -47,6 +49,7 @@
                 if (args.rtl) { try { d.direction = ParagraphDirection.DIRECTION_RIGHT_TO_LEFT; } catch (eD) { } }
                 if (args.color) { d.applyFill = true; d.fillColor = [num(args.color[0]), num(args.color[1]), num(args.color[2])]; }
                 sp.setValue(d);
+                for (var tk = 0; args.keys && tk < args.keys.length; tk++) { d = sp.value; d.text = String(args.keys[tk].text); sp.setValueAtTime(num(args.keys[tk].t), d); }
                 if (args.name) { L.name = String(args.name); }
                 if (args.position) { L.property('ADBE Transform Group').property('ADBE Position').setValue([num(args.position[0]), num(args.position[1])]); }
                 return { layerId: L.id, name: L.name };
@@ -80,6 +83,86 @@
             if (!c || !(c instanceof CompItem) || String(c.name).substring(0, PREFIX.length) !== PREFIX) { U.fail('NOT_SELFTEST', 'Only the self-test comp is counted.'); }
             for (i = 1; i <= c.numLayers; i++) { names.push(String(c.layer(i).name)); }
             return { layers: c.numLayers, items: app.project.numItems, names: names, undoLabels: (MOE.undoLabels || []).slice(0) };
+        }
+    };
+
+    function testComp(id) {
+        var c = itemById(id);
+        if (!c || !(c instanceof CompItem) || String(c.name).substring(0, PREFIX.length) !== PREFIX) { U.fail('NOT_SELFTEST', 'Only the self-test comp.'); }
+        return c;
+    }
+    function r4(v) { return Math.round(num(v) * 10000) / 10000; }
+    function flat(v) { var a = [], i; if (v && typeof v === 'object' && v.length !== undefined) { for (i = 0; i < v.length; i++) { a.push(r4(v[i])); } return a.join(','); } return String(r4(v)); }
+    function namesOf(g) { var a = [], i; if (g) { for (i = 1; i <= g.numProperties; i++) { a.push(String(g.property(i).name)); } } return a.join(','); }
+
+    /* v1.24 Tool Check (docs/features/TOOL_CHECK.md): one line per layer of the self-test comp - name, parent, times,
+       switch, effects, masks, text animators, text, and the Transform values with their keys - so "one Ctrl+Z brought
+       it all back" is measured for tools that change only values too (the census above sees layers and items only).
+       Read-only. args: { compId } -> { items, layers: [string] } */
+    ops['selftest.fingerprint'] = {
+        mutates: false,
+        run: function (args) {
+            var c = testComp(args.compId), out = [], i, k, m, L, tg, p, row, tx, sp, T = ['ADBE Anchor Point', 'ADBE Position', 'ADBE Scale', 'ADBE Rotate Z', 'ADBE Opacity'];
+            for (i = 1; i <= c.numLayers; i++) {
+                L = c.layer(i);
+                row = [L.name, L.parent ? L.parent.name : '-', r4(L.startTime), r4(L.inPoint), r4(L.outPoint), L.enabled ? 1 : 0, 'fx:' + namesOf(L.property('ADBE Effect Parade')), 'mask:' + namesOf(L.property('ADBE Mask Parade'))];
+                tx = L.property('ADBE Text Properties');
+                if (tx) {
+                    sp = tx.property('ADBE Text Document');
+                    row.push('text:' + String(sp.valueAtTime(c.time, true).text) + '|' + num(sp.valueAtTime(c.time, true).justification) + '|' + String(sp.expression || '').length, 'anim:' + namesOf(tx.property('ADBE Text Animators')));
+                }
+                tg = L.property('ADBE Transform Group');
+                for (k = 0; tg && k < T.length; k++) {
+                    p = tg.property(T[k]);
+                    if (!p) { continue; }
+                    if (p.numKeys > 0) { for (m = 1; m <= p.numKeys; m++) { row.push(k + '@' + r4(p.keyTime(m)) + '=' + flat(p.keyValue(m))); } }
+                    else { row.push(k + '=' + flat(p.valueAtTime(c.time, true))); }
+                    if (p.expression) { row.push(k + ' expr ' + String(p.expression).length); }
+                }
+                out.push(row.join(' ; '));
+            }
+            return { items: app.project.numItems, layers: out };
+        }
+    };
+
+    /* v1.24 Tool Check: what After Effects shows on a text layer of the self-test comp - its text after expressions
+       (Property.valueAtTime), its box (Layer.sourceRectAtTime) and, for each point, the colour and alpha that
+       sampleImage() reads there with animators and effects on (the same temporary probe as pixels.sample, removed in
+       finally). Points are in the layer's own space: [x, y, half width, half height].
+       args: { compId, layerId, times: [sec] (max 12), points: [[x, y, rx, ry]] (max 24) }
+       -> { samples: [{ t, text, rect: [left, top, width, height], cells: [[r, g, b, a]] }] } */
+    ops['selftest.readText'] = {
+        mutates: true,
+        run: function (args) {
+            var c = testComp(args.compId), pts = args.points || [], times = args.times || [c.time], fd = c.frameDuration;
+            if (times.length > 12 || pts.length > 24) { U.fail('BAD_ARGS', 'At most 12 times and 24 points.'); }
+            return U.withUndo('MOE: Read Text (temporary)', function () { return U.keepSelection(c, function () {
+                var L = U.findLayer(c, { layerId: args.layerId }), sp = L.property('ADBE Text Properties').property('ADBE Text Document'), out = [], probe = null, col = null, i, k, r, v, cells, P = [], T = [];
+                for (i = 0; i < pts.length; i++) { P.push('[' + r4(pts[i][0]) + ',' + r4(pts[i][1]) + ',' + r4(pts[i][2]) + ',' + r4(pts[i][3]) + ']'); }
+                for (i = 0; i < times.length; i++) { T.push(num(times[i])); }
+                try {
+                    if (pts.length) {
+                        probe = c.layers.addNull(c.duration);
+                        probe.name = 'MOE Probe (temporary)';
+                        col = probe.property('ADBE Effect Parade').addProperty('ADBE Color Control').propertyIndex;
+                        col = probe.property('ADBE Effect Parade').property(col).property('ADBE Color Control-0001');
+                        col.expression = [
+                            'var P = [' + P.join(',') + '], T = [' + T.join(',') + '];',
+                            'var k = Math.round(time / ' + fd + '); if (k > P.length * T.length - 1) { k = P.length * T.length - 1; } if (k < 0) { k = 0; }',
+                            'var q = P[k % P.length];',
+                            'thisComp.layer(' + L.index + ').sampleImage([q[0], q[1]], [q[2], q[3]], true, T[Math.floor(k / P.length)]);'
+                        ].join('\n');
+                        if (col.expressionError) { U.fail('SAMPLE_FAILED', 'Pixel sampling failed: ' + col.expressionError); }
+                    }
+                    for (i = 0; i < times.length; i++) {
+                        cells = [];
+                        for (k = 0; k < pts.length; k++) { v = col.valueAtTime((i * pts.length + k) * fd, false); cells.push([r4(v[0]), r4(v[1]), r4(v[2]), r4(v[3])]); }
+                        r = L.sourceRectAtTime(num(times[i]), false);
+                        out.push({ t: num(times[i]), text: String(sp.valueAtTime(num(times[i]), false).text), rect: [num(r.left), num(r.top), num(r.width), num(r.height)], cells: cells });
+                    }
+                } finally { U.dropProbe(probe); }
+                return { samples: out };
+            }); });
         }
     };
 

@@ -130,7 +130,7 @@ test('Align: a parented layer moves in its parent\'s space (scaled parent); whol
   const { services, comp } = await createTestServices(fx);
   const parent = named(comp, 'Parent'), child = named(comp, 'Child');
   tp(parent, 'ADBE Scale').setValue([200, 200]);
-  child.parent = parent;
+  child.setParentWithJump(parent); // v1.24: the mock keeps a layer in place when `parent` is set, as After Effects does
   const ids = ['Child', 'Free'].map((n) => named(comp, n).id);
   const r = await services.executor.run('transform.align', { mode: 'top', to: 'selection' });
   assert.equal(r.status, 'success', JSON.stringify(r.verification));

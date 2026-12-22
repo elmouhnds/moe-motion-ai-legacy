@@ -76,6 +76,7 @@ function sampleable(layer) {
     width: layer.width, height: layer.height, name: layer.name,
     sampleImage(point, radius, postEffect, t) {
       layer._comp._sampleCalls = (layer._comp._sampleCalls || 0) + 1;
+      const glyphs = layer._measure ? require('./text-pixels').glyphsAt(layer, t) : null; // v1.24: a text layer's own pixels
       const px = layer._pixels;
       const acc = [0, 0, 0, 0];
       const N = 5;
@@ -83,7 +84,7 @@ function sampleable(layer) {
         for (let j = 0; j < N; j++) {
           const x = point[0] - radius[0] + (2 * radius[0] * (i + 0.5)) / N;
           const y = point[1] - radius[1] + (2 * radius[1] * (j + 0.5)) / N;
-          const c = postEffect ? renderEffects(layer, px(x / layer.width, y / layer.height, t), x, y, t) : px(x / layer.width, y / layer.height, t);
+          const c = glyphs ? require('./text-pixels').at(glyphs, x, y) : postEffect ? renderEffects(layer, px(x / layer.width, y / layer.height, t), x, y, t) : px(x / layer.width, y / layer.height, t);
           for (let k = 0; k < 3; k++) acc[k] += (c[k] * c[3]) / (N * N);
           acc[3] += c[3] / (N * N);
         }
@@ -440,6 +441,8 @@ class MockProperty {
        effect held a hundredth of what the look asked for and every edge came out hard — 100 asked, 1 % held.
        Without this rule the mock stores the raw number and the bug passes. */
     const out = evalExpression(this, t);
+    // v1.24: an expression on Source Text answers a string; After Effects gives back a TextDocument that reads it
+    if (this.propertyValueType === PropertyValueType.TEXT_DOCUMENT && typeof out === 'string') { const d = this._value.clone(); d.text = out; return d; }
     return this._percentUnit && typeof out === 'number' ? out / 100 : out;
   }
   /** Property.setValuesAtTimes(times, newValues) — one key per time (AE Scripting Guide). */
@@ -635,7 +638,7 @@ function makeAnimator(parent) {
   // number set and hid the bug from 600+ tests. It is as strict as After Effects now.
   const addOne = MockNode.prototype.addProperty.bind(props);
   Object.keys(TEXT_PROPS).forEach((mn) => addOne(mn));
-  props.addProperty = (mn) => props.property(mn) || addOne(mn);
+  props.addProperty = (mn) => { const q = props.property(mn) || addOne(mn); q._shown = true; return q; }; // _shown: this animator uses it
   a._children.push(sels, props);
   return a;
 }
@@ -890,7 +893,22 @@ class MockLayer {
     return Object.assign({}, this._rect);
   }
   get parent() { return this._parent; }
-  set parent(p) { if (p === this) throw new Error('After Effects error: a layer cannot be its own parent'); this._parent = p || null; this._comp._parentSetCalls = (this._comp._parentSetCalls || 0) + 1; }
+  // v1.24: After Effects keeps the layer where it is on screen when `parent` is set (setParentWithJump does not) — modelled
+  // in 2D for layers whose own Transform is still; keyed or expression-driven ones keep their numbers here
+  set parent(p) {
+    if (p === this) throw new Error('After Effects error: a layer cannot be its own parent');
+    const X = require('./ae-expr'), was = this._parent, g = this.property('ADBE Transform Group'), pr = (L, mn) => { const q = L.property('ADBE Transform Group'); return q && q.property(mn); };
+    const own = ['ADBE Position', 'ADBE Scale', 'ADBE Rotate Z'].map((mn) => g && g.property(mn));
+    const still = own.every((q) => q && !q.numKeys && !q._expression && !q._separated);
+    const chain = (L) => { let sx = 1, sy = 1, r = 0; for (let q = L; q; q = q.parent) { const sc = pr(q, 'ADBE Scale').value; sx *= sc[0] / 100; sy *= sc[1] / 100; r += pr(q, 'ADBE Rotate Z').value; } return { sx, sy, r }; };
+    const t = this._comp.time || 0, at = still && (was || p) ? (was ? X.toCompPt(was, own[0]._value, t) : own[0]._value.slice()) : null, a = at && chain(was), b = at && chain(p);
+    this._parent = p || null; this._comp._parentSetCalls = (this._comp._parentSetCalls || 0) + 1;
+    if (!at || (JSON.stringify(a) === JSON.stringify(b) && !was && !p)) return;
+    const q = p ? X.fromCompPt(p, at, t) : at;
+    own[0]._value = own[0]._value.map((v, i) => (i < 2 ? q[i] : v));
+    own[1]._value = own[1]._value.map((v, i) => (i === 0 ? v * a.sx / b.sx : i === 1 ? v * a.sy / b.sy : v));
+    own[2]._value = own[2]._value + a.r - b.r;
+  }
   setParentWithJump(p) { if (p === this) throw new Error('After Effects error: a layer cannot be its own parent'); this._parent = p || null; }
   get autoOrient() { return this._autoOrient || AutoOrientType.NO_AUTO_ORIENT; }
   set autoOrient(v) { this._autoOrient = v; }
@@ -1119,19 +1137,40 @@ function installAE(target, fixture, { readFile, evalCode }) {
   // compares - and NOT property values or keys, so a test that measures keys must not use it.
   // refuse: v0.99.6 (Group 8 manual test, After Effects 26.5.3) reproduces After Effects ignoring Edit > Undo - the
   // command is found by its own menu text, executed, and nothing at all changes.
-  const undo = { depth: 0, groups: [], entries: [], autoClosed: 0, stack: [], menu: false, refuse: false, undone: [] };
+  // deep: v1.24 (Tool Check) - a test opts in to an Undo that brings property values, keys, expressions, effects, masks,
+  // parents and times back too, like After Effects (the same node objects get their old state again).
+  const undo = { depth: 0, groups: [], entries: [], autoClosed: 0, stack: [], menu: false, refuse: false, undone: [], deep: false };
+  const OWN = ['name', 'startTime', 'inPoint', 'outPoint', 'enabled', 'selected', '_parent', '_parade', '_masks', '_group', '_matte', '_matteType', '_threeD', 'locked', '_label'];
+  const deepState = (L) => {
+    const nodes = [], own = {};
+    OWN.forEach((k) => { own[k] = Object.getOwnPropertyDescriptor(L, k); });
+    const walk = (n) => { if (!n) return; nodes.push([n, n._children ? n._children.slice() : null, '_value' in n ? deepClone(n._value) : undefined, n._keys ? n._keys.map((k) => Object.assign({}, k, { value: deepClone(k.value) })) : null, n._expression, n.expressionEnabled, n.name, n.enabled]); (n._children || []).forEach(walk); };
+    walk(L._group); walk(L._parade); walk(L._masks);
+    return { L, own, nodes };
+  };
+  const backTo = (st) => {
+    for (const k of Object.keys(st.own)) if (st.own[k] && 'value' in st.own[k]) st.L[k] = st.own[k].value;
+    for (const [n, ch, v, keys, ex, on, name, en] of st.nodes) {
+      if (ch) { n._children.length = 0; ch.forEach((c) => n._children.push(c)); }
+      if (v !== undefined) n._value = deepClone(v);
+      if (keys) { n._keys.length = 0; keys.forEach((k) => n._keys.push(k)); }
+      if ('_expression' in n) { n._expression = ex; n.expressionEnabled = on; }
+      if (n.name !== name) n.name = name;
+      if (en !== undefined && n.enabled !== en) n.enabled = en;
+    }
+  };
   const UNDO_ID = 16;
   const snapshot = () => {
     if (!project) return null;
     const comps = [];
-    for (const it of project._items) if (it instanceof CompItem) comps.push({ comp: it, layers: it._layers.slice() });
+    for (const it of project._items) if (it instanceof CompItem) comps.push({ comp: it, layers: it._layers.slice(), deep: undo.deep ? it._layers.map(deepState) : null });
     return { items: project._items.slice(), comps };
   };
   const restoreSnap = (snap) => {
     if (!snap || !project) return;
     project._items.length = 0;
     for (const it of snap.items) project._items.push(it);
-    for (const c of snap.comps) { c.comp._layers.length = 0; for (const L of c.layers) c.comp._layers.push(L); }
+    for (const c of snap.comps) { c.comp._layers.length = 0; for (const L of c.layers) c.comp._layers.push(L); (c.deep || []).forEach(backTo); }
   };
   const project = fixture ? { file: null, dirty: true, activeItem: null, bitsPerChannel: fixture.bitsPerChannel || 16, expressionEngine: 'javascript-1.0', _items: [], selection: [], toolType: 4001 } : null;
   if (project) {
@@ -1271,6 +1310,8 @@ function installAE(target, fixture, { readFile, evalCode }) {
           const comp = project.activeItem, src = comp._layers.find((L) => L.selected && L.property('ADBE Text Properties'));
           if (!src) return;
           const N = comp.layers.addShape(); N.name = `${src.name} Outlines`;
+          // v1.24: the outlines sit exactly where the text is (its box and its Transform)
+          if (src._measure) { N._rect = src.sourceRectAtTime(comp.time, false); for (const mn of ['ADBE Anchor Point', 'ADBE Position', 'ADBE Scale']) N.property('ADBE Transform Group').property(mn)._value = src.property('ADBE Transform Group').property(mn).valueAtTime(comp.time, true); }
           const txt = String(src.property('ADBE Text Properties').property('ADBE Text Document').value.text || '');
           const R = N.property('ADBE Root Vectors Group');
           for (const ch of txt.replace(/\s/g, '')) { const g = R.addProperty('ADBE Vector Group'); g.name = ch; const c = g.property('ADBE Vectors Group'); c.addProperty('ADBE Vector Shape - Group'); c.addProperty('ADBE Vector Graphic - Fill'); }

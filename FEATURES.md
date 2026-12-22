@@ -1,5 +1,7 @@
 # Features (v0.26.0)
 
+**Tool Check** (next release): Diagnostics runs the 21 tools made since v1.14 in a test comp, reads the results back from After Effects, presses Ctrl+Z and reports each in plain words (docs/features/TOOL_CHECK.md).
+
 **Number Counter v2** (v1.6.0): number / short / minutes / hours, grouping, mark, sign, zeros, Arabic-Indic digits, symbols ($, the new riyal and dirham signs, ر.س, د.إ, €, £, %), settle — one code for the preview and After Effects, its own composer (docs/features/COUNTER.md).
 
 **Shaped controls** (v1.5.0): Control's controls take the shape of their job — dials, bars, a d-pad, switches, and chips that draw the ease curve, the cascade order and its gaps (docs/features/CONTROL_STYLE.md). Styles and Looks are separate pages again.

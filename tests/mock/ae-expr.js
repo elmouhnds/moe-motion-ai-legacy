@@ -216,6 +216,8 @@ function evaluate(prop, t, extra = {}) {
     // v0.66: the layer's markers as After Effects exposes them to expressions (test layers carry _markers: [times])
     marker: markerOf(layer)
   });
+  // v1.24: text.sourceText (Expression Reference, Text) — the text underneath the expression, on this layer
+  { const td = prop.propertyValueType === 6424 ? prop.valueAtTime(t, true) : null; if (td) scope.text = { sourceText: td.text }; }
   Object.defineProperty(scope, 'parent', { get() { return thisLayer.parent; } });
   for (const k of ['anchorPoint', 'position', 'scale', 'rotation', 'opacity']) Object.defineProperty(scope, k, { get() { return thisLayer.transform[k]; } });
   // eslint-disable-next-line no-new-func

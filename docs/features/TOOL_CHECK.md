@@ -1,0 +1,34 @@
+# Tool Check (v1.24)
+
+The owner approved it on 2026-12-22 as the first step of the plan: prove the tools made since v1.14 before building more.
+The Self-Test and the Tile Test do not cover these 21 tools.
+
+Where: **Diagnostics > Check the 21 new tools**, in the full panel and in MOE Animate (the plugin that holds them).
+
+## What it does for each tool
+1. Makes its own comp, `MOE Self-Test Tools` (1920 x 1080, 25 fps, playhead at 1 s), with the layers the tool needs.
+2. Takes a fingerprint of the comp (names, parents, times, effects, masks, animators, texts, Transform values and keys).
+3. Runs the tool through the executor, as a click does, then presses After Effects' own Edit > Undo and compares the
+   fingerprint after each press. One press must bring everything back.
+4. Runs the tool again and reads what After Effects computed: texts after expressions, boxes (`sourceRectAtTime`), keys and
+   colours on screen (`sampleImage`). It compares them with what the tool promises: the line under its name on the card.
+5. Removes the comp and opens the user's comp again, whatever happened.
+
+A press that After Effects ignores is reported as **Undo not measured**. It is neither a pass on Undo nor the tool's failure.
+
+## The 21
+Text Title, Split Text, Kashida Stretch, Text on Path, Highlight Word, Word Rotator, Caption Box, Karaoke Words, Gradient
+Text, Outline Draw, Fit to Frame, Echo Stack, Line Bars, Case & Clean, Text Lens, Release Null, Follow Position, Keys to
+Playhead, Space Keys Evenly, Offset Keys, Random Timing. The numbers each one is held to are in
+`features/selftest/toolChecks.js` (`CHECKS`).
+
+Each tool is checked with ONE set of settings on ONE subject. A pass says that case works, not every option of the tool.
+
+## Files
+- `features/selftest/toolChecks.js` (checks + runner), `app/ui/views/toolCheckCard.js` (the card).
+- `host/ops/selftest.jsx`: `selftest.fingerprint` and `selftest.readText`, only on a `MOE Self-Test ...` comp.
+- `tests/toolcheck.test.js`: all 21 pass on the mock, and a fault put into each of the 21 is caught.
+- The mock learned: a text layer's pixels (`tests/mock/text-pixels.js`, a model), an Undo that brings values back
+  (`undo.deep`), and that setting `layer.parent` keeps the layer where it is on screen.
+
+A new tool gets an entry in `CHECKS` and a fault in the test.

@@ -1,5 +1,12 @@
 # Test Report
 
+## Unreleased - Check the 21 new tools
+
+- Mock only: all 21 checks pass, and a fault put into each of the 21 tools is caught (`tests/toolcheck.test.js`, 7 tests).
+  The mock's text pixels are a model, so the colour and position reads prove the check's logic, not After Effects.
+- The card was looked at in Chromium at 420 and 900 px on the mock.
+- **Not run in After Effects yet.** Its report is what will say whether the 21 tools work there.
+
 ## 1.23.1 (2026-12-22) — Choose the plugins of every release
 
 - Mock: 870 pass. New: who a changed file reaches; a release leaves the other plugins' file, SHA-256, words and date

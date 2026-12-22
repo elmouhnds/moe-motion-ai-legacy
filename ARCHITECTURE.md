@@ -180,6 +180,7 @@ See `docs/features/STUDIO_v0.4.md`.
 ## 6q. Self-Test (v0.40.0)
 - `features/selftest/runner.js`: `runSelfTest(services, { onProgress, only })` — `selftest.begin` → `CHECKS` (each runs real tools through `executor.run(..., { approved: true, batchId })`, reads `props.values` / `layers.bounds`, compares with `layouts.placeMorph` / `effectors.applyAt`, restores the tool's checkpoint and checks the layer count) → `selftest.end` in finally. Report = plain JSON.
 - `host/ops/selftest.jsx` (begin / addText / commands / end, name + id guarded). `app/ui/views/diagnostics.js` `selfTestCard` (confirm step, progress, results, Copy report; last report in the store).
+- Tool Check (v1.24): `features/selftest/toolChecks.js` `runToolChecks(services, { checks, onProgress, shouldStop })` - per tool: `selftest.begin` -> `selftest.fingerprint` -> `executor.run` -> `selftest.undoLast` -> run again -> `selftest.readText` / `props.values` / `layers.bounds` / `keys.snapshot` against the tool's own plan. `app/ui/views/toolCheckCard.js` shows it, filtered by `app/ui/scope.js`.
 
 ## 6zj. Styles + Shakes (v0.59.0)
 - `quick/shakePlan.js` (pure: `TYPES`, `plan(type, o)` → offsets per property, `EASE`, `valueAt`); tool `quick.shake` reads each property at every key time (`props.values`) and writes value + offset (`keys.write`), restore = `keys.remove`. `design/styles.js` (`STYLES`, `sweepCode`) → `effects.ensure` (`MOE Style • …`) + `expressions.set` for the Light Sweep centre (`// MOE Style`). Tiles: Motion mode `Shake`, Looks filter `Styles`; `thumbs.shake` / `thumbs.style`.

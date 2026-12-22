@@ -338,6 +338,23 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .grid-canvas.live:active { cursor: grabbing; }
 .btn.ghost.on { color: var(--accent); background: var(--accent-soft); }
 /* v0.40 Self-Test (Diagnostics) */
+/* v1.24 Tool Check (docs/features/TOOL_CHECK.md) */
+.tc-prog { height: 4px; margin: 0 12px 6px; border-radius: 2px; background: var(--bg-sunken); overflow: hidden; }
+.tc-prog i { display: block; height: 100%; background: var(--accent); transition: width 160ms linear; }
+.toolcheck .actions { flex-wrap: wrap; } .toolcheck .actions .why { white-space: nowrap; }
+.tc-rows { margin: 4px 12px 10px; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.tc-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--line); }
+.tc-row:first-child { border-top: 0; }
+.tc-t { display: flex; flex-direction: column; min-width: 0; }
+.tc-t b { color: var(--text); font-weight: 600; font-size: 12px; }
+.tc-t span { color: var(--text-3); font-size: 11px; overflow-wrap: anywhere; user-select: text; }
+.tc-dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--line-strong); box-sizing: border-box; }
+.tc-row.pass .tc-dot { background: var(--ok); border-color: var(--ok); }
+.tc-row.fail .tc-dot { background: var(--err); border-color: var(--err); }
+.tc-row.now .tc-dot { border-color: var(--accent); background: var(--accent-soft); }
+.tc-s { font-size: 11px; color: var(--text-3); }
+.tc-row.pass .tc-s { color: var(--ok); }
+.tc-row.fail .tc-s, .tc-row.fail .tc-t span { color: var(--err); }
 .selftest-list { display: grid; gap: 4px; padding: 0 var(--pad, 12px) 8px; }
 .selftest-check { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-sunken); }
 .selftest-label { font-weight: 600; }

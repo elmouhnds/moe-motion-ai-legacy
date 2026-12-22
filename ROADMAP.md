@@ -1,5 +1,12 @@
 # Roadmap
 
+## The plan the owner approved (2026-12-22)
+1. **Prove**: [x] a check of the 21 tools made since v1.14 (docs/features/TOOL_CHECK.md) - [ ] its report from After Effects, then 1.24
+2. **Unify**: one Text tab, Reveals, one Templates page, one header, working sliders on Look, one word Apply, Control only
+3. **Sell**: licence screen, *Send the problem*, code signing, a trial with designers
+4. **Future**: one tool on UXP, the Mac decision
+No new tools before step 1 is finished.
+
 ## M1 — Foundation ✅ (this milestone, v0.1.0)
 - [x] Capability audit, PRD, architecture, UI/UX spec, risk report
 - [x] Independent CEP 12 extension skeleton (manifest, panel, installer)
