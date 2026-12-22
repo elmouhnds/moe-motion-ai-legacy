@@ -1,5 +1,12 @@
 # Test Report
 
+## Unreleased - Unify
+
+- Mock: 885 pass (`tests/unify.test.js`, and two in `tests/look.instruments.test.js`: a number set on a slider is read back
+  from the style's effect and from the glass layer's own controls).
+- Looked at in Chromium: Text, Reveals, Templates, Styles, Looks, Backgrounds, Expressions, Shapes, Settings at 340 / 420 px.
+- **Not run in After Effects yet**: the new numbers on `glass.thick`, `glass.apply` and `design.style`.
+
 ## Unreleased - Check the 21 new tools
 
 - Mock only: all 21 checks pass, and a fault put into each of the 21 tools is caught (`tests/toolcheck.test.js`, 7 tests).

@@ -193,6 +193,7 @@ function createApp(root, services, env = {}) {
   /* ---------- navigation ---------- */
   app.go = (view) => {
     view = resolveView(view);
+    if (view === 'templates') view = 'cc-design'; // v1.24 (the owner): one Templates page
     /* v1.12 (app/ui/scope.js): a MOE plugin never opens another plugin's page — it says where that page lives. */
     {
       const SC = require('./scope'), P = SC.pluginOf(app);
@@ -265,6 +266,16 @@ function createApp(root, services, env = {}) {
      message stands on top of that bar — whatever its height — never over it. */
   const bottomDock = (s, bottom) => h('div', { class: 'bot-dock', 'data-key': 'bot-dock' }, toastEl(s), bottom);
 
+  /* v1.24: on a narrow panel the tabs scroll sideways — opening a page brings its tab into sight (once, then it is yours). */
+  let shownTab = null;
+  const showTab = () => {
+    const on = root.querySelector('.op-cc-tabs .cc-tab.on'), key = on && on.getAttribute('data-key') + (on.textContent || '');
+    if (!on || key === shownTab) return;
+    shownTab = key;
+    const nav = on.parentNode;
+    if (on.offsetLeft < nav.scrollLeft || on.offsetLeft + on.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+  };
+
   /* v0.16: the three proposal layouts (app/ui/layouts.js) — same views, other organisation. */
   function renderLayout(s, layout, kept) {
     const L = require('./layouts');
@@ -296,6 +307,7 @@ function createApp(root, services, env = {}) {
     else root.querySelectorAll('svg.moe-art').forEach((el) => { if (el.__paused) { el.unpauseAnimations(); el.__paused = false; } });
     const c2 = root.querySelector('.content');
     if (c2 && content) c2.scrollTop = top;
+    showTab();
     if (!app._densityPending) { app._densityPending = true; setTimeout(() => { app._densityPending = false; app.applyDensity(); }, 0); }
     // v1.14.1: give a field its focus back only while this panel HAS the focus — a render while After Effects has it
     // (another panel's context arriving, a toast) must never pull the keyboard out of After Effects' own text edit
@@ -358,6 +370,7 @@ function createApp(root, services, env = {}) {
     else { clear(root); root.appendChild(appEl); }
     const c2 = root.querySelector('.content');
     if (c2 && content && view === s.view) c2.scrollTop = top;
+    showTab();
     if (!app._densityPending) { app._densityPending = true; setTimeout(() => { app._densityPending = false; app.applyDensity(); }, 0); }
   }
 

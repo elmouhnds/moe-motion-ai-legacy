@@ -12,9 +12,9 @@
  *   Looks   Thick · Flat in the stage's corner; the looks beside it; under it the tint (the look's own colour, six
  *           swatches or any colour), the parts as one strip of switches (Thick: Dispersion · Reflection · Highlights
  *           · Shadow · Caustics; Flat: Rim light · Tint layer · Shadow), "One piece" as a light (2+ layers), and
- *           what After Effects gets (the look's numbers — sliders on the glass layer, tuned in Effect Controls)
+ *           Fine-tune: the look's main numbers as sliders (v1.24) — a number you set is the tool's own arg
  *   Styles  the styles beside the stage; drag the card up / down to set the Amount (the number next to the hand);
- *           the Amount bar, Every for the Light Sweep, and the exact values After Effects gets
+ *           the Amount bar, Every for the Light Sweep, and Fine-tune: the effect's own numbers as sliders (v1.24)
  */
 const { h, icon } = require('./dom');
 const W = require('./widgets');
@@ -31,32 +31,43 @@ const PARTS = {
   flat: [['rim', 'Rim light', 'A bright edge on the lit side'], ['tintLayer', 'Tint layer', 'A coloured layer over the glass'], ['shadow', 'Shadow', 'A soft shadow under the glass']]
 };
 const SWATCHES = ['#FFFFFF', '#CFEFFF', '#3A7BFF', '#8052FF', '#FF6A4D', '#FFB829', '#10131A'];
-const LDEF = { family: 'thick', thick: 'glaze', flat: 'liquid', tint: '', merge: false, parts: { thick: {}, flat: {} } };
-const SDEF = { style: 'softShadow', amount: 1, every: 3 };
+const LDEF = { family: 'thick', thick: 'glaze', flat: 'liquid', tint: '', merge: false, parts: { thick: {}, flat: {} }, nums: {} };
+const SDEF = { style: 'softShadow', amount: 1, every: 3, nums: {} };
 const STYLE_IDS = Object.keys(ST.STYLES);
 
 const read = (app, key, def) => { let v = null; try { v = app.services.store.get(key, null); } catch (_) { v = null; } return Object.assign({}, def, v || {}, key === LKEY ? { parts: Object.assign({ thick: {}, flat: {} }, (v && v.parts) || {}) } : {}); };
 const write = (app, key, def, patch) => { try { app.services.store.set(key, Object.assign(read(app, key, def), patch)); } catch (_) { /* preview without a store */ } app.render(); };
 const lookSt = (app) => read(app, LKEY, LDEF), styleSt = (app) => read(app, SKEY, SDEF);
+/** v1.24: the numbers you set, per look / style (empty = its own). */
+const numKey = (page, st) => (page === 'styles' ? st.style : `${st.family}:${st[st.family]}`);
+const numsOf = (page, st) => (st.nums || {})[numKey(page, st)] || {};
 const partOn = (st, fam, id) => st.parts[fam][id] !== false;
 
 /** What the page will run (pure, tested). page: 'looks' | 'styles'. */
 function argsFor(page, st) {
-  if (page === 'styles') return { tool: 'design.style', label: ST.STYLES[st.style].label, args: { style: st.style, amount: st.amount, every: st.every } };
+  if (page === 'styles') return { tool: 'design.style', label: ST.STYLES[st.style].label, args: Object.assign({ style: st.style, amount: st.amount, every: st.every }, numsOf('styles', st)) };
   if (st.family === 'flat') {
-    const a = { look: st.flat, tint: st.tint || '' };
+    const a = Object.assign({ look: st.flat, tint: st.tint || '' }, numsOf('looks', st));
     PARTS.flat.forEach(([id]) => { a[id] = partOn(st, 'flat', id); });
     return { tool: 'glass.apply', label: `${GL.LOOKS[st.flat].label} Glass`, args: a };
   }
-  const a = { look: st.thick, tint: st.tint || '', merge: !!st.merge };
+  const a = Object.assign({ look: st.thick, tint: st.tint || '', merge: !!st.merge }, numsOf('looks', st));
   PARTS.thick.forEach(([id]) => { a[id] = partOn(st, 'thick', id); });
   return { tool: 'glass.thick', label: TH.THICK_LOOKS[st.thick].label, args: a };
 }
 const fullArgs = (app, r) => { const tool = app.services.registry.get(r.tool); return Object.assign(S.defaults((tool && tool.params) || {}), r.args); };
-/** The look's own numbers, as After Effects gets them (the glass layer's sliders). */
-function lookNumbers(st) {
-  if (st.family === 'flat') { const v = GL.lookValues(st.flat, st.tint); return [['Frost', v.frost, 40], ['Refraction', v.refraction, 100], ['Brightness', v.brightness, 40], ['Rim', v.rim, 100]]; }
-  const v = TH.thickValues(st.thick, st.tint); return [['Refraction', v.refraction, 100], ['Bevel', v.bevel, 100], ['Frost', v.frost, 40], ['Dispersion', v.dispersion, 100]];
+/** Fine-tune's rows (pure, tested): [arg, label, value After Effects gets, the look's own, min, max, step, unit]. */
+const SHOW = { distance: 200, softness: 360, glowRadius: 240, glowIntensity: 4, width: 240, sweepIntensity: 200, refractionAmount: 120, frostAmount: 40, brightnessAmount: 40 };
+function numberRows(page, st) {
+  const { args } = argsFor(page, st), plain = argsFor(page, Object.assign({}, st, { nums: {} })).args;
+  if (page === 'styles') {
+    const own = Object.fromEntries(ST.valuesOf(plain));
+    return ST.valuesOf(args).map(([name, v]) => { const k = Object.keys(ST.NUMBERS).find((x) => ST.NUMBERS[x][0] === name), N = ST.NUMBERS[k]; return [k, name, v, own[name], N[1], Math.max(SHOW[k] || N[2], v, own[name]), N[3], ST.UNITS[k] || '']; });
+  }
+  const flat = st.family === 'flat', val = flat ? GL.lookValues : TH.thickValues, v = val(args.look, args.tint, args), own = val(args.look, args.tint);
+  // a part you switched off has no number to tune
+  const on = (k) => !(k === 'dispersionAmount' && args.prism === false) && !(k === 'rimAmount' && args.rim === false);
+  return (flat ? TH.FLAT_NUMBERS : TH.THICK_NUMBERS).filter(on).map((k) => { const N = TH.NUMBERS[k]; return [k, N[1], v[N[0]], own[N[0]], N[2] < 0 ? -(SHOW[k] || 100) : N[2], Math.max(SHOW[k] || N[3], v[N[0]], own[N[0]]), 1, '']; });
 }
 
 /* ---------- the stage: the tiles' own drawing, big ---------- */
@@ -67,9 +78,17 @@ function stageCanvas(key, th, aspect) {
   return cv;
 }
 const led = (key, label, on, tap, title, why) => h('button', { class: `en-led ${on && !why ? 'on' : ''}`, role: 'switch', 'aria-checked': String(!!on && !why), 'data-key': key, disabled: !!why, title: why || title, onclick: tap }, label);
-const meters = (rows, note) => h('div', { class: 'mg-ctl lk-nums', 'data-key': 'lk-nums' },
-  h('div', { class: 'mg-k' }, h('b', {}, 'What After Effects gets'), h('span', { class: 'mg-r' }, note)),
-  rows.map(([name, v, max, unit]) => h('div', { class: 'lk-meter', 'data-key': `lk-m-${name}` }, h('span', { class: 'lk-mn' }, name), h('i', { style: { '--p': `${Math.max(0, Math.min(100, Math.abs(v) / max * 100))}%` } }), h('b', {}, `${Math.round(v * 100) / 100}${unit || ''}`))));
+const round2 = (v) => Math.round(v * 100) / 100;
+/** Fine-tune: real sliders on the numbers the tool writes. Double-click puts the look's own number back. */
+function fineTune(page, st, set) {
+  const X = require('./ccControls'), key = numKey(page, st), cur = numsOf(page, st);
+  const put = (next) => set({ nums: Object.assign({}, st.nums, { [key]: next }) });
+  const without = (k) => { const n = Object.assign({}, cur); delete n[k]; return n; };
+  return h('div', { class: 'mg-ctl lk-nums', 'data-key': 'lk-nums' },
+    h('div', { class: 'mg-k' }, h('b', {}, 'Fine-tune'), h('span', { class: 'mg-r' }, Object.keys(cur).length ? h('button', { class: 'mg-chip', 'data-key': 'lk-reset', title: 'Put every number back to its own', onclick: () => put({}) }, 'Reset') : 'drag, type, double-click resets')),
+    numberRows(page, st).map(([k, label, v, own, min, max, step, unit]) => X.bar(`lk-${k}`, { slim: true, label, unit, value: round2(v), min, max, step, reset: round2(own), title: `${label}: ${round2(own)}${unit} is its own\nDrag, type, or double-click to put it back`,
+      commit: (x) => put(round2(x) === round2(own) ? without(k) : Object.assign({}, cur, { [k]: x })) })));
+}
 
 /* ---------- Looks ---------- */
 function renderLooks(app, s) {
@@ -100,7 +119,7 @@ function renderLooks(app, s) {
       onclick: () => set({ parts: Object.assign({}, st.parts, { [fam]: Object.assign({}, st.parts[fam], { [id]: !partOn(st, fam, id) }) }) }) }, label))));
   return h('div', { class: 'en en19 lk', 'data-key': 'lk' },
     h('div', { class: 'en-l', 'data-key': 'lk-l' }, h('div', { class: 'en-top', 'data-key': 'lk-top' }, stage, col), tint),
-    h('div', { class: 'en-r', 'data-key': 'lk-r' }, parts, meters(lookNumbers(st).map(([nm, v, max]) => [nm, v, max]), 'sliders on the glass layer')));
+    h('div', { class: 'en-r', 'data-key': 'lk-r' }, parts, fineTune('looks', st, set)));
 }
 
 /* ---------- Styles ---------- */
@@ -114,7 +133,8 @@ function renderStyles(app, s) {
   const X = require('./ccControls');
   const st = styleSt(app), r = argsFor('styles', st), SD = ST.STYLES[st.style];
   const set = (patch) => write(app, SKEY, SDEF, patch);
-  const P = SD.params(r.args);
+  // a new Amount is a new size: the numbers it drives go back to it (Direction and intensities stay as you set them)
+  const setAmount = (v) => set({ amount: v, nums: Object.assign({}, st.nums, { [st.style]: Object.fromEntries(Object.entries(numsOf('styles', st)).filter(([k]) => !['distance', 'softness', 'glowRadius', 'width'].includes(k))) }) });
   const live = { amount: st.amount };
   const cv = stageCanvas('st-cv', { k: 'style', style: st.style, args: r.args }, '16 / 10');
   cv.setAttribute('data-fresh', '');
@@ -128,22 +148,21 @@ function renderStyles(app, s) {
     require('./scrub').track(e, { el: cv, marks: [cv], v0: st.amount, vert: true, per: 0.01, factor: (m) => ((m.ctrlKey || m.metaKey) ? 0.25 : m.shiftKey ? 3 : 1),
       value: (v, m) => { const a = Math.round(Math.min(3, Math.max(0.2, v)) * 20) / 20; const b = box.getBoundingClientRect(); const p = Object.fromEntries(SD.params({ amount: a, every: st.every })); bub.style.left = `${m.clientX - b.left}px`; bub.style.top = `${m.clientY - b.top}px`; bub.textContent = `${a}× · ${Object.entries(p).filter(([k]) => k !== 'Direction').map(([k, val]) => `${k} ${Math.round(val)}`).join(' · ')}`; bub.classList.add('on'); return a; },
       live: (v) => { live.amount = v; const { c, W: Wd, H } = W.prep(cv); thumbs.draw(c, Wd, H, { k: 'style', style: st.style, args: Object.assign({}, r.args, { amount: v }) }, 1.6); },
-      commit: (v) => { bub.classList.remove('on'); set({ amount: v }); }, click: () => {} });
+      commit: (v) => { bub.classList.remove('on'); setAmount(v); }, click: () => {} });
   });
-  cv.addEventListener('dblclick', () => set({ amount: 1 }));
+  cv.addEventListener('dblclick', () => setAmount(1));
   cv.title = 'Drag the card up / down: Amount (Shift faster, Ctrl fine) · double-click: 1×';
   const stage = h('div', { class: 'cc-sq en-stage st-stage', 'data-key': 'st-stage' }, box,
     h('div', { class: 'en-stage-cap', 'data-key': 'st-cap' }, h('span', { class: 'en-cap-t' }, h('b', {}, SD.label), h('span', {}, `${ST.nameOf(st.style)} · drag the card ↕`))));
   const col = X.strip('st-style', STYLE_IDS.map((id) => [id, ST.STYLES[id].label, h('span', { class: 'lk-sg', 'aria-hidden': 'true', html: `<svg width="18" height="16" viewBox="0 0 18 16">${STYLE_GLYPH[id]}</svg>` })]), st.style, (v) => set({ style: v }),
     { label: 'Style', cls: 'en-moves lk-col', titleOf: (id, name) => `${name} — ${ST.STYLES[id].hint}` });
-  const amount = X.bar('st-amount', { slim: true, label: 'Amount', unit: '×', value: st.amount, min: 0.2, max: 3, step: 0.05, reset: 1, title: 'Bigger and softer above 1, tighter below\nDrag · double-click: 1×', commit: (v) => set({ amount: v }) });
+  const amount = X.bar('st-amount', { slim: true, label: 'Amount', unit: '×', value: st.amount, min: 0.2, max: 3, step: 0.05, reset: 1, title: 'Bigger and softer above 1, tighter below\nDrag · double-click: 1×', commit: setAmount });
   const every = st.style === 'lightSweep' ? X.bar('st-every', { slim: true, label: 'Every', unit: 's', value: st.every, min: 1, max: 20, step: 0.5, reset: 3, title: 'The sweep crosses once every … seconds, from the playhead\nDrag · double-click: 3 s', commit: (v) => set({ every: v }) }) : null;
-  const unit = { Distance: ' px', Softness: '', Direction: '°', 'Glow Radius': ' px', 'Glow Intensity': '', Width: ' px', 'Sweep Intensity': '' };
   return h('div', { class: 'en en19 lk', 'data-key': 'st' },
     h('div', { class: 'en-l', 'data-key': 'st-l' }, h('div', { class: 'en-top', 'data-key': 'st-top' }, stage, col)),
     h('div', { class: 'en-r', 'data-key': 'st-r' },
       h('div', { class: 'mg-ctl', 'data-key': 'st-amount-c' }, amount, every, st.style === 'lightSweep' ? h('div', { class: 'mg-hint' }, `It crosses the layer once every ${st.every} s from the playhead (its centre is an expression that reads the layer’s own box).`) : null),
-      meters(P.map(([k, v]) => [k, v, { Distance: 120, Softness: 360, Direction: 360, 'Glow Radius': 180, 'Glow Intensity': 4, Width: 180, 'Sweep Intensity': 100 }[k] || 100, unit[k] || '']), `${SD.matchName === 'ADBE Drop Shadow' ? 'Drop Shadow' : SD.matchName === 'ADBE Glo2' ? 'Glow' : 'CC Light Sweep'} · one named effect`)));
+      fineTune('styles', st, set)));
 }
 
 /* ---------- the bar ---------- */
@@ -154,8 +173,7 @@ function bar(app, s, page) {
   const rd = lib.readiness(app, { id: `inst-${page}`, label: r.label, tool: r.tool, args });
   let line = rd.ok ? null : rd.hint;
   if (!line && s.ctx) { try { const c = require('../../core/toolcard').card(app.services.registry.get(r.tool), args, s.ctx, app.services); line = (c.warnings && c.warnings[0]) || (c.target ? `on ${c.target}` : null); } catch (_) { line = null; } }
-  const tool = app.services.registry.get(r.tool);
-  const verb = (tool && tool.ui && tool.ui.primaryLabel) || 'Apply';
+  const verb = 'Apply';
   return h('div', { class: `cc-mix cc-pick ${rd.ok ? '' : 'blocked'}`, 'data-key': `lk-bar-${page}`, role: 'region', 'aria-label': page === 'styles' ? 'Styles' : 'Looks' },
     h('div', { class: 'cc-mix-row' }, h('span', { class: 'cc-mix-dot', 'aria-hidden': 'true' }),
       h('span', { class: 'cc-mix-t', title: line || '' }, h('b', {}, r.label), line ? ` · ${line}` : ''),
@@ -171,4 +189,4 @@ async function apply(app, page) {
 }
 const render = (app, s, page) => (page === 'styles' ? renderStyles(app, s) : renderLooks(app, s));
 
-module.exports = { render, bar, apply, argsFor, lookNumbers, lookSt, styleSt, LKEY, SKEY, LDEF, SDEF, THICK, FLAT, PARTS };
+module.exports = { render, bar, apply, argsFor, numberRows, numKey, lookSt, styleSt, LKEY, SKEY, LDEF, SDEF, THICK, FLAT, PARTS };

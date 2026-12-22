@@ -9,7 +9,7 @@ const TC = require('../../../core/toolcard');
  * "All tools" tab lists every tool of the section as classic blocks.
  */
 const { h, icon } = require('../dom');
-const { renderTool, availability } = require('../toolBlock');
+const { renderTool, availability, verbOf } = require('../toolBlock');
 const { defaults, validateArgs } = require('../../../core/schema');
 const widgets = require('../widgets');
 const thumbs = require('./thumbs');
@@ -17,7 +17,7 @@ const art = require('../art');
 
 function stateOf(app, section) {
   const s = app.state.get();
-  const st = Object.assign({ tab: 'library', filter: section.modes ? section.modes[0][0] : 'All', q: '', tile: section.tiles[0].id, filled: null, open: false }, (s.studio || {})[section.id]);
+  const st = Object.assign({ tab: 'library', filter: section.modes ? section.modes[0][0] : 'All', q: '', tile: (section.modes && section.tiles.find((t) => (t.tags || []).includes(section.modes[0][0])) || section.tiles[0]).id, filled: null, open: false }, (s.studio || {})[section.id]);
   // v0.32: a section with modes (Motion: In · Out · Draw On · Proximity) always shows one mode (or Mine)
   if (section.modes && st.filter !== 'Mine' && !section.modes.some(([m]) => m === st.filter)) st.filter = section.modes[0][0];
   return st;
@@ -251,7 +251,7 @@ function render(app, section) {
   const tabs = h('div', { class: 'st-tabs', role: 'tablist' },
     [['library', 'Library'], ['all', 'All tools']].concat(section.editor ? [['editor', 'Editor']] : []).map(([id, label]) => h('button', { role: 'tab', 'aria-selected': String(st.tab === id), onclick: () => setSt(app, section, { tab: id }) }, label)),
     h('span', { class: 'spacer' }),
-    st.tab === 'library' ? h('input', { class: 'txt st-search', 'data-fk': `st-q-${section.id}`, placeholder: `Search ${all.length} ${section.label.toLowerCase()}…`, value: st.q, 'aria-label': `Search ${section.label}`, oninput: (e) => { st.q = e.target.value; }, onchange: (e) => setSt(app, section, { q: e.target.value }) }) : null);
+    st.tab === 'library' ? h('input', { class: 'txt st-search', 'data-fk': `st-q-${section.id}`, placeholder: section.modes ? `Search ${all.length} presets…` : `Search ${all.length} ${section.label.toLowerCase()}…`, value: st.q, 'aria-label': `Search ${section.label}`, oninput: (e) => { st.q = e.target.value; }, onchange: (e) => setSt(app, section, { q: e.target.value }) }) : null);
 
   if (st.tab === 'editor') return h('div', { class: 'view studio-sec' }, tabs, require('../views/expressions').render(app));
   if (st.tab === 'all') {
@@ -360,7 +360,7 @@ function filterRow(app, section, all, st, mine) {
   if (section.modes) {
     const count = (tag) => all.filter((t) => t.tags.includes(tag)).length;
     return h('div', { class: 'st-chips st-modes' },
-      h('div', { class: 'kit-seg st-seg', role: 'group', 'aria-label': `${section.label}: show` }, section.modes.map(([m, label, title]) => h('button', {
+      h('div', { class: `kit-seg st-seg ${section.modes.length > 5 ? 'many' : ''}`, role: 'group', 'aria-label': `${section.label}: show` }, section.modes.map(([m, label, title]) => h('button', {
         'aria-pressed': String(st.filter === m), 'data-key': `m-${m}`, title: `${title || label} · ${count(m)}`, onclick: () => pickFilter(app, section, all, m) }, label))),
       mineChip,
       (section.elsewhere || []).map(([id, label, title]) => h('button', { class: 'chip-btn st-away', 'data-key': `away-${id}`, title, onclick: () => app.go(id) }, label, icon('chev', 'xs'))));
@@ -398,8 +398,8 @@ function actionBar(app, section, tile, tool) {
     })(),
     s.studioWide || !section || !section.tiles ? (s.studioWide ? null : h('button', { class: 'btn ghost', title: 'Show the settings of this tile', onclick: () => { const el = document.querySelector('.st-inspector'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, icon('sliders', 'sm'), h('span', { class: 'label' }, 'Settings')))
       : h('button', { class: `btn ghost ${stateOf(app, section).open ? 'on' : ''}`, 'data-key': 'act-settings', 'aria-pressed': String(!!stateOf(app, section).open), title: 'Show the settings of this tile under its row', onclick: () => { const open = !stateOf(app, section).open; setSt(app, section, { open }); if (open) setTimeout(() => { const el = document.querySelector('.st-inspector.inline'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); } }, icon('sliders', 'sm'), h('span', { class: 'label' }, 'Settings')),
-    h('button', { class: 'btn primary', disabled: !rd.ok || !!s.running, title: rd.ok ? `${(tool.ui && tool.ui.primaryLabel) || 'Apply'} (${tile.label})` : rd.hint, onclick: () => applyNow(app, tile, section, args) },
-      running ? h('span', { class: 'spin' }) : icon('play', 'sm'), (tool.ui && tool.ui.primaryLabel) || 'Apply'));
+    h('button', { class: 'btn primary', disabled: !rd.ok || !!s.running, title: rd.ok ? `${verbOf(tool)} (${tile.label})` : rd.hint, onclick: () => applyNow(app, tile, section, args) },
+      running ? h('span', { class: 'spin' }) : icon('play', 'sm'), verbOf(tool)));
 }
 
-module.exports = { scoped, saveAsClient, fitCols, filterRow, HINT_KEY, render, stateOf, setSt, fill, applyNow, readiness, userTiles, actionBar, thumbEl, tileThumb };
+module.exports = { brandedArgs, saveAsPreset, removePreset, scoped, saveAsClient, fitCols, filterRow, HINT_KEY, render, stateOf, setSt, fill, applyNow, readiness, userTiles, actionBar, thumbEl, tileThumb };

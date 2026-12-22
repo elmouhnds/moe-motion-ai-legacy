@@ -33,17 +33,18 @@ function tabs(app, s, P, view) {
  * full panel's Control style) and its current view. body(view) draws a full-panel page.
  */
 /** v1.13.2: Text and Numbers are two sides of the Text tab — the same switch, in the same place, on both pages.
-    v1.16 (the owner chose the prototype): three sides — Animate (In · Out · Titles) · Tools (every text tool) · Numbers. */
+    v1.16 (the owner chose the prototype): three sides — Animate (In · Out · Titles) · Tools (every text tool) · Numbers.
+    v1.24 (the owner: one Text tab): the text library is its fourth side, My presets. */
 function textSwitch(app, cur) {
   const CP = require('./layoutControlPages');
-  const side = cur === 'counter' ? 'counter' : CP.textSide(app);
+  const side = cur === 'counter' ? 'counter' : cur === 'text' ? 'library' : CP.textSide(app);
   const go = (id) => {
-    if (id === 'counter') { if (cur !== 'counter') app.go('counter'); return; }
+    if (id === 'counter' || id === 'library') { const to = id === 'library' ? 'text' : 'counter'; if (cur !== to) app.go(to); return; }
     try { app.services.store.set(CP.TEXT_SIDE, id); } catch (_) { /* preview */ }
-    if (cur === 'counter') app.go('cc-text'); else app.render();
+    if (cur === 'counter' || cur === 'text') app.go('cc-text'); else app.render();
   };
-  return h('div', { class: 'tx-switch three', role: 'tablist', 'aria-label': 'Animate, tools or numbers', 'data-key': 'tx-switch' },
-    [['anim', 'Animate', 'type', 'Text animations: In, Out and whole Titles'], ['tools', 'Tools', 'split', 'Text tools: split, kashida, path, lens, rotator, captions…'], ['counter', 'Numbers', 'counter', 'The Number Counter: from → to, signs, Arabic digits']].map(([id, label, ic, title]) => h('button', {
+  return h('div', { class: 'tx-switch four', role: 'tablist', 'aria-label': 'Animate, tools, numbers or my presets', 'data-key': 'tx-switch' },
+    [['anim', 'Animate', 'type', 'Text animations: In, Out and whole Titles'], ['tools', 'Tools', 'split', 'Text tools: split, kashida, path, lens, rotator, captions…'], ['counter', 'Numbers', 'counter', 'The Number Counter: from → to, signs, Arabic digits'], ['library', 'My presets', 'folder', 'Every text preset with its settings, and your own .ffx files']].map(([id, label, ic, title]) => h('button', {
       class: `tx-sw ${side === id ? 'on' : ''}`, role: 'tab', 'aria-selected': String(side === id), 'data-key': `tx-sw-${id}`, title, onclick: () => go(id)
     }, icon(ic, 'sm'), h('span', {}, label))));
 }
@@ -83,7 +84,12 @@ function build(app, s, panel, view, body) {
     return { hideCtx: !s.hostError, top: null, bottom: CP.pickBar(app, s, page, o),
       content: h('div', { class: `view cc-page p-${page}`, 'data-key': `cc-page-${page}` }, C.selectionHead(app, s, kind), nav, page === 'text' ? textSwitch(app, 'cc-text') : null, CP.render(app, s, page, o)) };
   }
-  return { hideCtx: false, top: nav ? h('div', { class: 'op-cc-top' }, nav) : null, bottom: null, content: body(view) };
+  if (view === 'text') {
+    return { hideCtx: !s.hostError, top: null, bottom: null,
+      content: h('div', { class: 'view cc-page p-textlib', 'data-key': 'cc-page-textlib' }, C.selectionHead(app, s, kind), nav, textSwitch(app, 'text'), body(view)) };
+  }
+  // v1.24 (the owner: one header everywhere): a library page has the same head as every other page, not the thin strip
+  return { hideCtx: !s.hostError, top: null, bottom: null, content: [h('div', { class: 'op-cc-head', 'data-key': 'cc-lib-head' }, C.selectionHead(app, s, kind), nav), body(view)] };
 }
 
 module.exports = { build, tabs, textSwitch };

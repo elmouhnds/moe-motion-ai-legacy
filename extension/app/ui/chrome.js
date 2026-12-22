@@ -23,7 +23,7 @@ function counts(app) {
 }
 
 const COPY = {
-  animate: (n) => ({ kicker: 'ANIMATE', title: 'Motion in one click', pitch: 'Slides, pops, fades, blurs, draw-ons, eases and proximity — keyed from the playhead, always restorable.', stats: [[n.animate, 'animations'], [n.ease, 'ease curves']], tip: 'Press ▶ on a tile to apply it straight away.' }),
+  animate: (n) => ({ kicker: 'REVEALS', title: 'Ink, shapes, wipes and lines', pitch: 'Organic mattes, shapes, wipes, draw-ons, depth and shakes — real layers and keys from the playhead, always restorable.', stats: [[n.animate, 'animations'], [n.ease, 'ease curves']], tip: 'Press ▶ on a tile to apply it straight away.' }),
   text: (n) => ({ kicker: 'TEXT', title: 'Type that moves well', pitch: 'Signature text animators with Arabic-safe defaults (words / lines, RTL).', stats: [[n.text, 'text presets']] }),
   layout: (n) => ({ kicker: 'LAYOUT & GRID', title: 'Live grids & layouts', pitch: 'Grid, radial, spiral, path and 3D arrangements driven by one null — plus guides and cells.', stats: [[n.layout, 'layouts']] }),
   looks: (n) => ({ kicker: 'LOOKS & GLASS', title: 'Thick, liquid & frosted glass', pitch: 'Editable glass from native effects: thick refraction with bevel, dispersion, chrome and caustics — or flat UI glass with lens, frost, tint and rim. Plus Styles: soft shadows, glow and a light sweep.', stats: [[n.looks - 4, 'glass looks'], [4, 'styles']] }),

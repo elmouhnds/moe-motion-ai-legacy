@@ -18,6 +18,7 @@
  * switched off. See core/holder.js for when a run wants a holder of its own instead.
  */
 const { hexToRgb } = require('../brand/brands');
+const THICK = require('./thick'); // v1.24: the numbers you set (refraction, frost…) are read in one place
 const HOLDER = require('../../core/holder'); // v0.99.7 controls on demand
 const { plan: PLAN1 } = require('../../core/host/plan'); // v0.94 one Ctrl+Z per run
 
@@ -52,10 +53,10 @@ const TAG = '// MOE Glass';
 const GLASS_NAME = /^MOE Glass \d+( .+)?$/; // flat parts (Tint / Rim / Shadow) and Thick Glass parts (Map / Prism / ...)
 const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 
-function lookValues(look, tintHex) {
+function lookValues(look, tintHex, args) {
   const L = Object.assign({}, LOOKS[look] || LOOKS.clear);
   if (tintHex) L.tint = tintHex;
-  return L;
+  return THICK.withNumbers(L, args);
 }
 
 function controlItems(values, args) {
@@ -106,7 +107,8 @@ const apply = {
     tint: { type: 'string', label: 'Tint', default: '', maxLength: 7, format: 'color', description: 'Optional #RRGGBB (empty = look colour)' },
     rim: { type: 'boolean', label: 'Rim light', default: true },
     tintLayer: { type: 'boolean', label: 'Tint layer', default: true },
-    shadow: { type: 'boolean', label: 'Shadow', default: true }
+    shadow: { type: 'boolean', label: 'Shadow', default: true },
+    ...THICK.numberParams(THICK.FLAT_NUMBERS)
   },
   requires: { comp: true, minLayers: 1 },
   permissions: ['modify.layers', 'modify.effects', 'modify.expressions'],
@@ -134,7 +136,7 @@ const apply = {
 
   async execute({ args, ctx, prepared, host }) {
     const comp = ctx.comp;
-    const values = lookValues(args.look, args.tint);
+    const values = lookValues(args.look, args.tint, args);
     // v0.94 (docs/features/ONE_UNDO.md): every source's glass (layers, order, effects, links, matte) in ONE host call —
     // one Ctrl+Z. The new layers' ids reach the later steps by reference.
     const T = PLAN1(host, 'MOE: Glass');

@@ -55,11 +55,23 @@ const KIND = {
 /** Dispersion 100 = ±3 % magnification between red and blue (lateral chromatic aberration). */
 const PRISM_SPREAD = 0.03;
 
-function thickValues(look, tintHex) {
+/**
+ * v1.24 (the owner: the numbers under Look are sliders that reach After Effects): a number left empty is the look's own; a
+ * number given wins. Shared by Thick and Flat glass: param key -> [value key, label, min, max].
+ */
+const NUMBERS = { refractionAmount: ['refraction', 'Refraction', 0, 200], bevelAmount: ['bevel', 'Bevel', 0, 100], frostAmount: ['frost', 'Frost', 0, 100], dispersionAmount: ['dispersion', 'Dispersion', 0, 100], brightnessAmount: ['brightness', 'Brightness', -100, 100], rimAmount: ['rim', 'Rim', 0, 100] };
+const numberParams = (keys) => Object.fromEntries(keys.map((k) => [k, { type: 'number', label: NUMBERS[k][1], min: NUMBERS[k][2], max: NUMBERS[k][3], step: 1, hidden: true, description: `Empty = the look's own ${NUMBERS[k][1]}` }]));
+function withNumbers(v, args) {
+  Object.entries(NUMBERS).forEach(([k, [key]]) => { if (args && args[k] !== undefined && args[k] !== null && v[key] !== undefined) v[key] = Number(args[k]); });
+  return v;
+}
+const THICK_NUMBERS = ['refractionAmount', 'bevelAmount', 'frostAmount', 'dispersionAmount'], FLAT_NUMBERS = ['frostAmount', 'refractionAmount', 'brightnessAmount', 'rimAmount'];
+
+function thickValues(look, tintHex, args) {
   const v = Object.assign({}, BASE, THICK_LOOKS[look] || {});
   delete v.label;
   if (tintHex) { v.tint = tintHex; if (!v.tintAmount) v.tintAmount = 25; }
-  return v;
+  return withNumbers(v, args);
 }
 
 function controlItems(values) {
@@ -158,4 +170,4 @@ const roughnessAE = (v) => Math.round(Math.min(100, Math.max(0, Number(v) || 0))
 
 const prismScaleRef = (dispersion, sign) => 100 + sign * Math.min(Math.max(dispersion, 0), 100) * PRISM_SPREAD;
 
-module.exports = { TAG, BASE, THICK_LOOKS, THICK_CONTROLS, KIND, PRISM_SPREAD, ROUGHNESS_MAX, roughnessAE, thickValues, controlItems, mapTransform, boundsCode, thickExpressions, prismScaleRef };
+module.exports = { NUMBERS, THICK_NUMBERS, FLAT_NUMBERS, numberParams, withNumbers, TAG, BASE, THICK_LOOKS, THICK_CONTROLS, KIND, PRISM_SPREAD, ROUGHNESS_MAX, roughnessAE, thickValues, controlItems, mapTransform, boundsCode, thickExpressions, prismScaleRef };

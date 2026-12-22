@@ -100,7 +100,8 @@ const effector = {
   ai: { callable: true, hint: 'Add a MoGraph-style effector to an existing MOE Grid / cloner (select the grid null or its items). type plain|random|step|noise|delay|target|audio|wave (wave: waveShape sine|triangle|rampUp|rampDown|square, waveLength items, waveSpeed waves/s; snapMove/snapRotate/snapScale round the result, maxMove/maxRotate/maxScale clamp it; moveMode relative|attract|absolute — attract: moveX px toward the null (negative = away), absolute: items go to the null; falloffCurve smooth|linear|easeIn|easeOut; target: items face the null, rotate = aim offset; audio: needs a layer with sound in the comp), falloff sphere|linear|box|all, moveX/moveY px, scale %, rotate deg, fade %. sweep animates it across. spring 0-200 % (100 = full spring), frequency Hz (0 = inertia lag), decay 2-30.' },
   uses: { hostOps: ['layers.describe', 'audio.amplitude', 'layers.createNull', 'effects.ensure', 'effects.setMenu', 'props.values', 'proximity.scan', 'expressions.peek', 'expressions.set', 'keys.write', 'layers.remove'], network: false },
   compatibility: { minAE: '25.0' },
-  ui: { primaryLabel: 'Add Effector' },
+  // v1.24: what decides an effector comes first, then the moves it already makes
+  ui: { primaryLabel: 'Add Effector', first: ['fieldLayer', 'strength', 'softness', 'size'], firstIfSet: ['moveX', 'moveY', 'scale', 'rotate', 'fade', 'colourMix'] },
 
   prepare(args, ctx) {
     const grid = gridFor(ctx, args);

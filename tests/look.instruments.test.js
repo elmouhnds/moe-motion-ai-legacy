@@ -50,11 +50,11 @@ test('every look × tint × parts (thick and flat) and every style × amount wri
 });
 
 test('the look\'s numbers are the tool\'s own values (with your tint)', () => {
-  const flat = LC.lookNumbers(Object.assign({}, LC.LDEF, { family: 'flat', flat: 'frosted' }));
-  assert.deepEqual(flat.map((x) => x[1]), [GL.LOOKS.frosted.frost, GL.LOOKS.frosted.refraction, GL.LOOKS.frosted.brightness, GL.LOOKS.frosted.rim]);
-  const th = LC.lookNumbers(Object.assign({}, LC.LDEF, { family: 'thick', thick: 'prism' }));
+  const flat = LC.numberRows('looks', Object.assign({}, LC.LDEF, { family: 'flat', flat: 'frosted' }));
+  assert.deepEqual(flat.map((x) => x[2]), [GL.LOOKS.frosted.frost, GL.LOOKS.frosted.refraction, GL.LOOKS.frosted.brightness, GL.LOOKS.frosted.rim]);
+  const th = LC.numberRows('looks', Object.assign({}, LC.LDEF, { family: 'thick', thick: 'prism' }));
   const v = TH.thickValues('prism', '');
-  assert.deepEqual(th.map((x) => x[1]), [v.refraction, v.bevel, v.frost, v.dispersion]);
+  assert.deepEqual(th.map((x) => x[2]), [v.refraction, v.bevel, v.frost, v.dispersion]);
 });
 
 test('Looks: Thick / Flat on the stage, the looks beside it, tint and parts under it; One piece needs 2+ layers', async () => {
@@ -78,12 +78,12 @@ test('Styles: the styles beside the stage, Amount, Every only for the Light Swee
   const { app, services } = await setup();
   services.store.set(LC.SKEY, { style: 'deepShadow', amount: 1.5 });
   let el = LC.render(app, app.state.get(), 'styles'), k = keys(el);
-  for (const want of ['st-stage', 'ccx-strip-st-style', 'ccx-st-style-glow', 'ccx-b-st-amount', 'lk-nums', 'lk-m-Distance', 'lk-m-Softness']) assert.ok(k.includes(want), want);
+  for (const want of ['st-stage', 'ccx-strip-st-style', 'ccx-st-style-glow', 'ccx-b-st-amount', 'lk-nums', 'ccx-b-lk-distance', 'ccx-b-lk-softness']) assert.ok(k.includes(want), want);
   assert.ok(!k.includes('ccx-b-st-every'), 'Every only for the sweep');
-  assert.match(el.querySelector('[data-key="lk-m-Distance"]').textContent, /60 px/, 'Deep Shadow at 1.5× = Distance 40 × 1.5');
+  assert.equal(el.querySelector('[data-key="ccx-b-lk-distance"] input').value, '60', 'Deep Shadow at 1.5× = Distance 40 × 1.5');
   services.store.set(LC.SKEY, { style: 'lightSweep', amount: 1, every: 5 });
   el = LC.render(app, app.state.get(), 'styles'); k = keys(el);
-  assert.ok(k.includes('ccx-b-st-every') && k.includes('lk-m-Width'));
+  assert.ok(k.includes('ccx-b-st-every') && k.includes('ccx-b-lk-width'));
 });
 
 test('Apply runs the page\'s tool on the real host code (mock): a style, then flat glass — each one Ctrl+Z', async () => {
@@ -104,4 +104,48 @@ test('Apply runs the page\'s tool on the real host code (mock): a style, then fl
   assert.ok(!comp._layers.some((l) => / Shadow$/.test(l.name) && /Glass/.test(l.name)), 'no shadow layer when Shadow is off');
   await services.executor.restore(rg.checkpointId);
   assert.deepEqual(runs.map((x) => x[0]), ['design.style', 'glass.apply']);
+});
+
+/* ---------- v1.24 (the owner): the numbers are sliders, and they reach After Effects ---------- */
+test('v1.24 Fine-tune: a number you set is the tool\'s own arg — it lands in the effect, and is kept per look', async () => {
+  const { app, services, comp } = await setup();
+  app.runTool = async (tool, args) => services.executor.run(tool, args);
+  // styles: Distance / Softness of a shadow, on the host mock
+  services.store.set(LC.SKEY, Object.assign({}, LC.SDEF || {}, { style: 'softShadow', amount: 1, every: 3, nums: { softShadow: { distance: 33, softness: 77 }, glow: { glowRadius: 9 } } }));
+  assert.deepEqual(LC.argsFor('styles', LC.styleSt(app)).args, { style: 'softShadow', amount: 1, every: 3, distance: 33, softness: 77 }, 'only this style\'s own numbers');
+  let r = await LC.apply(app, 'styles');
+  assert.equal(r.status, 'success', JSON.stringify(r.errors || r.verification));
+  const L = comp._layers.find((l) => l.selected), fx = L._parade._children.find((x) => x.name === 'MOE Style • Soft Shadow');
+  const val = (n) => fx._children.find((c) => c.name === n).value;
+  assert.equal(val('Distance'), 33); assert.equal(val('Softness'), 77);
+  // looks: the glass layer's own sliders
+  for (const [family, id, nums, ctl] of [['thick', 'prism', { refractionAmount: 42, frostAmount: 7 }, { 'Glass Refraction': 42, 'Glass Frost': 7 }], ['flat', 'frosted', { frostAmount: 11, brightnessAmount: -5 }, { 'Glass Frost': 11, 'Glass Brightness': -5 }]]) {
+    comp._layers.forEach((l) => { l.selected = l === L; });
+    services.store.set(LC.LKEY, Object.assign({}, LC.LDEF, { family, [family]: id, nums: { [`${family}:${id}`]: nums } }));
+    const a = LC.argsFor('looks', LC.lookSt(app)); assert.ok(valid(services, a).ok, JSON.stringify(valid(services, a).errors));
+    r = await LC.apply(app, 'looks');
+    assert.equal(r.status, 'success', JSON.stringify(r.errors || r.verification));
+    const g = comp._layers.find((l) => /^MOE Glass \d+$/.test(l.name));
+    for (const [n, want] of Object.entries(ctl)) assert.equal(g._parade._children.find((x) => x.name === n)._children[0].value, want, `${family} ${n}`);
+    await services.executor.restore(r.checkpointId);
+  }
+  // nothing set = the look's own numbers, exactly as before
+  assert.deepEqual(TH.thickValues('prism', '', {}), TH.thickValues('prism', '')); assert.deepEqual(GL.lookValues('frosted', '', { look: 'frosted' }), GL.lookValues('frosted', ''));
+});
+
+test('v1.24 Fine-tune: every row stays inside its tool\'s range, a switched-off part has no row, Reset puts everything back', async () => {
+  const { app, services } = await setup();
+  const check = (page, st, tool) => LC.numberRows(page, st).forEach(([k, label, v, own, min, max]) => {
+    const p = services.registry.get(tool).params[k];
+    assert.ok(p && p.type === 'number', `${tool}.${k}`); assert.ok(min >= p.min && max <= p.max, `${k}: ${min}…${max}`); assert.ok(v >= min && v <= max && own >= min && own <= max, `${label} ${v}`);
+  });
+  for (const id of Object.keys(ST.STYLES)) for (const amount of [0.2, 1, 3]) check('styles', { style: id, amount, every: 3, nums: {} }, 'design.style');
+  for (const id of Object.keys(TH.THICK_LOOKS)) check('looks', Object.assign({}, LC.LDEF, { family: 'thick', thick: id }), 'glass.thick');
+  for (const id of Object.keys(GL.LOOKS)) check('looks', Object.assign({}, LC.LDEF, { family: 'flat', flat: id }), 'glass.apply');
+  assert.ok(!LC.numberRows('looks', Object.assign({}, LC.LDEF, { family: 'thick', parts: { thick: { prism: false }, flat: {} } })).some((r) => r[0] === 'dispersionAmount'));
+  services.store.set(LC.LKEY, Object.assign({}, LC.LDEF, { family: 'thick', thick: 'prism', nums: { 'thick:prism': { bevelAmount: 50 } } }));
+  const el = LC.render(app, app.state.get(), 'looks');
+  assert.equal(el.querySelector('[data-key="ccx-b-lk-bevelAmount"] input').value, '50');
+  el.querySelector('[data-key="lk-reset"]').click();
+  assert.equal(LC.argsFor('looks', LC.lookSt(app)).args.bevelAmount, undefined);
 });

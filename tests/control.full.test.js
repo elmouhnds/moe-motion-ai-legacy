@@ -52,9 +52,10 @@ test('Control\'s home draws the remembered tab with the plugins\' tabs; Ctrl+1â€
   app = mk('home'); p = C.build(app, app.state.get(), body);
   const r2 = document.createElement('div'); [].concat(p.content).forEach((x) => x && r2.appendChild(x));
   assert.ok(r2.querySelector('[data-key="cc-page-looks"]'), 'Home opens on the tab you picked last');
-  app = mk('templates'); p = C.build(app, app.state.get(), body);
+  app = mk('shapes'); p = C.build(app, app.state.get(), body);
   const r3 = document.createElement('div'); [].concat(p.content).forEach((x) => x && r3.appendChild(x));
-  assert.ok(r3.querySelector('.cc-crumb'), 'a page that is not a tab keeps its way back');
+  assert.ok(r3.querySelector('[data-key="op-tab-foreign"]') && r3.querySelector('[data-key="cc-head"]'), 'v1.24: a page that is not a tab has the same head, and its own lit tab with a way back');
+  assert.ok(p.hideCtx, 'no second comp line');
   const shell = fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8');
   assert.match(shell, /\^Digit\[1-9\]\$\/\.test\(e\.code\) && require\('\.\/layouts'\)\.layoutOf\(app\) === 'control'/);
   assert.match(shell, /app\.go\(PN\.FULL\.tabs\[Number\(e\.code\.slice\(5\)\) - 1\]\[0\]\)/);

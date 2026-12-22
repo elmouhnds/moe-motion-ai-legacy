@@ -438,13 +438,15 @@ function build(app, s, body) {
     if (view === s.view) { const tv = PN.TAB_OF[view] || view; try { if (app.services.store.get(PN.FULL_TAB_KEY, null) !== tv) app.services.store.set(PN.FULL_TAB_KEY, tv); } catch (_) { /* no store */ } }
     const p = require('./layoutPanel').build(app, s, PN.FULL, view, body);
     page = PN.ccPage(view) || view;
-    content = p.top ? [p.top, p.content] : p.content;
+    content = p.content;
     built = p;
   } else {
+    // v1.24 (the owner: one header everywhere): a library page has Control's own head and tabs — the page is the lit tab
     const sec = studio.byId(s.view);
     title = (sec || { label: s.view.charAt(0).toUpperCase() + s.view.slice(1) }).label;
-    content = [h('div', { class: 'lay-crumb ae-crumb cc-crumb', 'data-key': `crumb-${s.view}` }, h('button', { class: 'btn ghost sm', onclick: () => app.go('home') }, icon('chev', 'xs'), 'Control'),
-      h('span', { class: 'lay-crumb-sep' }, '›'), h('span', {}, title)), body(s.view)];
+    built = require('./layoutPanel').build(app, s, PN.FULL, s.view, body);
+    page = s.view;
+    content = built.content;
   }
   const home = !q && !!built;
   // v0.71: on the home the search is an icon in the header (Ctrl+K) and the comp line lives in the head — the squares start higher

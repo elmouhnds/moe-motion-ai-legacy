@@ -346,7 +346,7 @@ function bar(app, s, st, r) {
   const rd = lib.readiness(app, { id: 'mograph', label: r.label, tool: r.tool, args });
   let line = rd.ok ? null : rd.hint;
   if (!line && s.ctx) { try { const c = require('../../../core/toolcard').card(app.services.registry.get(r.tool), args, s.ctx, app.services); line = (c.warnings && c.warnings[0]) || (c.target ? `on ${c.target}` : null); } catch (_) { line = null; } }
-  const verb = st.mode === 'effect' ? 'Add Effector' : st.mode === 'clone' ? 'Clone' : 'Build Grid';
+  const verb = 'Apply'; // v1.24: one word for it on every page
   return h('div', { class: `cc-mix cc-pick ${rd.ok ? '' : 'blocked'}`, 'data-key': 'mg-bar', role: 'region', 'aria-label': 'MoGraph' },
     h('div', { class: 'cc-mix-row' }, h('span', { class: 'cc-mix-dot', 'aria-hidden': 'true' }),
       h('span', { class: 'cc-mix-t', title: line || '' }, h('b', {}, r.label), line ? ` · ${line}` : ''),

@@ -4,7 +4,8 @@
  *
  * Move (the squares + the Mix, layoutControl.js) is joined by four pages, each made of the plugin's own tiles:
  *   Text     the text library's presets (In / Out, played on your own text), Typewriter, Counter
- *   Design   a background square that plays the picked palette, the palettes as colour strips, the templates
+ *   Templates  v1.24 (the owner: one Templates page): every template, its settings under the picture, your own; then
+ *            Shapes, Product UI and Brand
  *   Look     Styles, Glass (clear + thick), Zoom & Focus
  *   Deliver  composition guides and the social safe zones, with links to Deliver and Layout & Grid
  * A square here is a library tile (the same `tool` + `args` the library applies): click picks it (the hero plays it,
@@ -17,13 +18,13 @@ const studio = require('./studio/sections');
 const PAGES = [
   { id: 'move', label: 'Animate', icon: 'motion', hint: 'Motion, timing and wiggle — the squares and the Mix' },
   { id: 'text', label: 'Text', icon: 'type', hint: 'Text animations played on your own words, Typewriter, Counter' },
-  { id: 'design', label: 'Design', icon: 'palette', hint: 'Backgrounds, palettes and templates' },
+  { id: 'design', label: 'Templates', icon: 'uiKit', hint: 'Ready titles, lower thirds and cards, built from real layers' },
   { id: 'look', label: 'Look', icon: 'sparkles', hint: 'Styles, glass, zoom and focus' },
   // v1.5 (the owner: "leave Looks and Styles separate — they will grow into kits for several design directions, like a
   // SaaS kit, an Apple kit, a Material 3 kit"): each is its own page in the MOE plugins and the main Control home
   { id: 'styles', label: 'Styles', icon: 'sparkles', hint: 'A finished look from After Effects\' own effects: shadows, glow, light sweep' },
   { id: 'looks', label: 'Looks', icon: 'glass', hint: 'Glass and material looks: clear, thick, frosted, liquid' },
-  { id: 'deliver', label: 'Deliver', icon: 'gTiktok', hint: 'Guides, safe zones and export' }
+  { id: 'deliver', label: 'Deliver', icon: 'deliver', hint: 'Guides, safe zones and export' }
 ];
 const PAGE_KEY = 'cc-page';
 const pageOf = (app) => { const p = app.services.store.get(PAGE_KEY, 'move'); return PAGES.some((x) => x.id === p) ? p : 'move'; };
@@ -95,10 +96,10 @@ function rawGroups(app, page, s) {
   }
   if (page === 'design') {
     return [
-      { id: 'bg', label: 'Background', items: tilesOf('backgrounds').slice(0, 20).map((t) => tileItem('backgrounds', t)), strips: true, more: 'backgrounds' },
-      { id: 'tpl', label: 'Templates', items: tilesOf('templates').map((t) => tileItem('templates', t)), more: 'templates' },
+      { id: 'tpl', label: 'Templates', items: tilesOf('templates').map((t) => tileItem('templates', t)) },
+      { id: 'mine', label: 'My templates', items: lib().userTiles(app, studio.byId('templates')).map((t) => tileItem('templates', t)) },
       { id: 'mk', label: 'Make', links: [['kits', 'Style Kits'], ['shapes', 'Shapes & Icons'], ['productui', 'Product UI'], ['brand', 'Brand']] }
-    ];
+    ].filter((g) => !g.items || g.items.length);
   }
   if (page === 'look') {
     return [
@@ -139,8 +140,29 @@ function pickedOf(app, page, s, o) {
   const key = ((s.ccPick || {})[page]) || null;
   return items.find((x) => x.key === key) || items[0] || null;
 }
-const pick = (app, page, it) => app.state.set((x) => ({ ccPick: Object.assign({}, x.ccPick, { [page]: it.key }) }));
-const apply = (app, it) => lib().applyNow(app, it.tile, it.section);
+const pick = (app, page, it) => {
+  app.state.set((x) => ({ ccPick: Object.assign({}, x.ccPick, { [page]: it.key }) }));
+  if (page === 'design') { lib().fill(app, it.tile); lib().setSt(app, it.section, { tile: it.tile.id, filled: it.tile.id }); }
+};
+/** v1.24 Templates: the picked template with the words, colours and times you set under the picture. */
+function argsOf(app, page, it) {
+  const tool = app.services.registry.get(it.tile.tool), base = Object.assign(require('../../core/schema').defaults((tool && tool.params) || {}), it.tile.args || {});
+  if (page !== 'design' || !it.section) return base;
+  const mine = lib().stateOf(app, it.section).filled === it.tile.id ? app.state.get().args[it.tile.tool] : null;
+  return Object.assign(base, mine || {});
+}
+const apply = (app, it, page) => lib().applyNow(app, it.tile, it.section, page === 'design' ? argsOf(app, page, it) : undefined);
+/** v1.24: the settings of the picked template, in a fold under its picture (its library page had them; there is one page now). */
+const TPL_OPEN = 'cc-tpl-open';
+function templateTune(app, it) {
+  const store = app.services.store, open = !!store.get(TPL_OPEN, false), L = lib(), tool = app.services.registry.get(it.tile.tool);
+  return h('section', { class: `cc-group cc-tpl-set ${open ? 'open' : ''}`, 'data-key': 'cc-tpl-set', 'aria-label': 'Template settings' },
+    h('div', { class: 'cc-cap cc-cap-row' },
+      h('button', { class: 'cc-tpl-fold', 'data-key': 'cc-tpl-fold', 'aria-expanded': String(open), title: open ? 'Close the settings' : 'Its words, colours, size and time', onclick: () => { store.set(TPL_OPEN, !open); if (L.stateOf(app, it.section).filled !== it.tile.id) { L.fill(app, it.tile); L.setSt(app, it.section, { tile: it.tile.id, filled: it.tile.id }); } else app.render(); } }, icon('chev', 'xs'), 'Text and settings'),
+      open ? h('button', { class: 'icon-btn', 'data-key': 'cc-tpl-save', title: 'Save these settings as my template', 'aria-label': 'Save as my template', onclick: () => L.saveAsPreset(app, it.section, it.tile) }, icon('save', 'sm')) : null,
+      open && it.tile.user ? h('button', { class: 'icon-btn', 'data-key': 'cc-tpl-del', title: 'Delete this template of mine', 'aria-label': 'Delete my template', onclick: () => L.removePreset(app, it.section, it.tile) }, icon('trash', 'sm')) : null),
+    open ? require('./toolBlock').renderTool(app, tool, { openByDefault: true, bare: true, fixed: Object.keys(it.tile.args || {}) }) : null);
+}
 
 /* ---------- squares ---------- */
 /** v0.75 (owner rule): a text-animation preview always plays a two-word phrase — "MOE Motion" (Arabic text selected:
@@ -169,6 +191,7 @@ function thumbOf(app, it, s, big) {
     return widgets.animated(canvas, () => { const { c, W, H } = widgets.prep(canvas); require('./bgDraw').bgFrame(c, W, H, args, { width: 1600, height: 900 }, 0, false); }, { still: true });
   }
   const L = lib();
+  if (big && it.tile.tool === 'design.template') return L.thumbEl(L.tileThumb(app, it.tile), 'big', L.brandedArgs(app, argsOf(app, 'design', it))); // your words and colours
   return L.thumbEl(L.tileThumb(app, it.tile), big ? 'big' : '');
 }
 function itemSquare(app, s, page, it, on, o) {
@@ -176,22 +199,11 @@ function itemSquare(app, s, page, it, on, o) {
   return h('button', {
     class: `cc-sq cc-item ${on ? 'on' : ''} ${o && o.small ? 'small' : ''}`, 'data-key': `cc-i-${it.key}`, 'aria-pressed': String(on),
     title: `${it.label}${latinOnly ? ' — letter by letter: Arabic letters would come apart (pick an ع preset)' : ''}\nClick: pick · double-click: apply now${it.page && studio.byId(it.page) ? ' · right-click: its library' : ''}`,
-    onclick: () => pick(app, page, it), ondblclick: (e) => { e.preventDefault(); pick(app, page, it); apply(app, it); },
+    onclick: () => pick(app, page, it), ondblclick: (e) => { e.preventDefault(); pick(app, page, it); apply(app, it, page); },
     oncontextmenu: it.page && studio.byId(it.page) ? (e) => { e.preventDefault(); app.go(it.page); } : undefined
   }, h('span', { class: 'cc-item-thumb' }, thumbOf(app, it, s)), h('span', { class: 'cc-item-name' }, it.label),
   (it.preset && it.preset.arabicSafe) || (it.titleT && it.titleT.arabicSafe) ? h('span', { class: 'cc-item-badge', title: 'By words / lines — keeps Arabic letters joined' }, 'ع') : null,
   latinOnly ? h('span', { class: 'cc-item-badge warn', title: 'Letter by letter — not for Arabic' }, 'Aa') : null);
-}
-function stripSquare(app, s, page, it, on) {
-  // v0.73: the same palette card as the Background Composer — a still of the real background in your look
-  const PAL = require('../../features/design/palettes');
-  const PC = require('./paletteCard');
-  const a = it.tile.args || {};
-  const pal = PAL.resolve(a.palette, a.colors, a.paletteName);
-  const full = require('./studio/bgComposer').fullLook(it.tile);
-  return PC.card({ key: `cc-i-${it.key}`, cls: 'cc-strip', label: it.label, args: PC.cardArgs(it.tile, s.args && s.args['design.background'], full), colors: pal ? pal.colors : [], on, look: full,
-    title: `${it.label}\nClick: pick · double-click: apply now · right-click: Backgrounds`,
-    onclick: () => pick(app, page, it), ondblclick: (e) => { e.preventDefault(); pick(app, page, it); apply(app, it); }, oncontextmenu: (e) => { e.preventDefault(); app.go('backgrounds'); } });
 }
 function linkSquare(app, id, label) {
   const sec = studio.byId(id);
@@ -211,8 +223,8 @@ function hero(app, s, page, it) {
   if (!it) return null;
   const drag = page === 'text' ? stageDragOf(app, it) : null;
   return h('div', { class: 'cc-sq cc-hero cc-page-hero', 'data-key': `cc-ph-${page}` },
-    drag ? h('div', { class: 'cc-stage-drag', 'data-key': `cc-sd-${it.key}`, title: `${drag.hint}\nDouble-click: apply now`, onpointerdown: (e) => { if (e.button === 0) drag.start(e, e.currentTarget); }, ondblclick: (e) => { e.preventDefault(); apply(app, it); } }, h('span', { class: 'cc-stage-hint' }, drag.hint, h('b', { class: 'cc-stage-val' }, ''))) : null,
-    h('button', { class: 'cc-hero-hit', 'data-key': `cc-ph-hit-${page}`, title: `${it.label}\nDouble-click: apply now`, ondblclick: (e) => { e.preventDefault(); apply(app, it); } },
+    drag ? h('div', { class: 'cc-stage-drag', 'data-key': `cc-sd-${it.key}`, title: `${drag.hint}\nDouble-click: apply now`, onpointerdown: (e) => { if (e.button === 0) drag.start(e, e.currentTarget); }, ondblclick: (e) => { e.preventDefault(); apply(app, it, page); } }, h('span', { class: 'cc-stage-hint' }, drag.hint, h('b', { class: 'cc-stage-val' }, ''))) : null,
+    h('button', { class: 'cc-hero-hit', 'data-key': `cc-ph-hit-${page}`, title: `${it.label}\nDouble-click: apply now`, ondblclick: (e) => { e.preventDefault(); apply(app, it, page); } },
       h('span', { class: 'cc-hero-art' }, thumbOf(app, it, s, true)),
       h('span', { class: 'cc-hero-cap' }, h('span', { class: 'cc-hero-name' }, it.label), h('span', { class: 'cc-hero-sub' }, it.section ? it.section.label : page === 'text' ? (it.preset ? `${it.preset.kind === 'out' ? 'Out' : 'In'} · ${it.preset.duration || 1} s${it.preset.arabicSafe ? ' · Arabic-safe' : ''}` : it.titleT ? require('./textTitles').sub(it.titleT, it.tile.args) : it.key === 'quick/typewriter' ? 'Types the text · Arabic stays joined' : it.textTool ? require('./textToolsUi').sub(it) : 'Text') : ''))));
 }
@@ -265,13 +277,12 @@ function render(app, s, page, o) {
       g.families && g.families.length > 2 ? families(app, s, g) : null,
       h('div', { class: 'cc-items compact' }, g.items.map((x) => itemSquare(app, s, page, x, it && it.key === x.key, { small: true })))))];
   }
-  return [hero(app, s, page, it), tune, groups.map((g) => h('section', { class: 'cc-group', 'data-key': `cc-g-${g.id}`, 'aria-label': g.label },
+  return [hero(app, s, page, it), page === 'design' && it ? templateTune(app, it) : tune, groups.map((g) => h('section', { class: 'cc-group', 'data-key': `cc-g-${g.id}`, 'aria-label': g.label },
     h('div', { class: 'cc-cap cc-cap-row' }, h('span', {}, g.label),
       g.switcher === 'text' ? h('div', { class: 'cc-seg cc-seg-mini three', role: 'radiogroup', 'aria-label': 'In, out or a whole title' }, [['in', 'In'], ['out', 'Out'], ['title', 'Titles']].map(([id, l]) => h('button', { class: 'cc-segb', role: 'radio', 'data-key': `cc-tk-${id}`, title: { in: 'Text animations that bring text in', out: 'Text animations that take text out', title: 'A whole title: it comes in, holds and leaves — one Motion Ease, an optional accent sweep' }[id], 'aria-checked': String(((s.ccText && s.ccText.kind) || 'in') === id), onclick: () => app.state.set({ ccText: { kind: id } }) }, l))) : null,
       g.more ? h('button', { class: 'cc-more', 'data-key': `cc-more-${g.id}`, title: `All in ${(studio.byId(g.more) || {}).label || g.more}`, onclick: () => app.go(g.more) }, 'All', icon('chev', 'xs')) : null),
     g.big ? bigLink(app, g.big)
       : g.links ? h('div', { class: 'cc-links' }, g.links.map(([id, label]) => linkSquare(app, id, label)))
-      : g.strips ? h('div', { class: 'cc-strips' }, g.items.map((x) => stripSquare(app, s, page, x, it && it.key === x.key)))
         : h('div', { class: `cc-items ${g.small ? 'small' : ''}` }, g.items.map((x) => itemSquare(app, s, page, x, it && it.key === x.key, g)))))];
 }
 
@@ -281,7 +292,7 @@ function pickBar(app, s, page, o) {
   if (!it) return null;
   const L = lib();
   const tool = app.services.registry.get(it.tile.tool);
-  const args = Object.assign(require('../../core/schema').defaults((tool && tool.params) || {}), it.tile.args || {});
+  const args = argsOf(app, page, it);
   const rd = L.readiness(app, it.tile, args);
   let line = rd.ok ? null : rd.hint;
   if (!line && tool && s.ctx) {
@@ -294,7 +305,7 @@ function pickBar(app, s, page, o) {
     h('div', { class: 'cc-mix-row' },
       h('span', { class: 'cc-mix-dot', 'aria-hidden': 'true' }),
       h('span', { class: 'cc-mix-t', title: full || '' }, h('b', {}, it.label), line ? ` · ${line}` : ''),
-      h('button', { class: 'btn primary cc-apply', 'data-key': 'cc-pick-apply', disabled: !!(!rd.ok || s.running), title: rd.ok ? `Apply ${it.label}` : rd.hint, onclick: () => apply(app, it) }, icon('play', 'sm'), 'Apply')));
+      h('button', { class: 'btn primary cc-apply', 'data-key': 'cc-pick-apply', disabled: !!(!rd.ok || s.running), title: rd.ok ? `Apply ${it.label}` : rd.hint, onclick: () => apply(app, it, page) }, icon('play', 'sm'), 'Apply')));
 }
 
 /** The page tabs under the head. */
@@ -308,4 +319,4 @@ function tabs(app, s, kind) {
   }, icon(p.icon, 'sm'), h('span', {}, p.label), fit === p.id && cur !== p.id ? h('span', { class: 'ae-dot', 'aria-hidden': 'true' }) : null)));
 }
 
-module.exports = { TEXT_SIDE, textSide, TEXT_SAMPLE, sampleText, PAGES, PAGE_KEY, pageOf, fitsPage, groupsFor, itemsOf, pickedOf, render, pickBar, tabs };
+module.exports = { TEXT_SIDE, textSide, TEXT_SAMPLE, sampleText, PAGES, PAGE_KEY, pageOf, fitsPage, groupsFor, itemsOf, pickedOf, argsOf, render, pickBar, tabs };

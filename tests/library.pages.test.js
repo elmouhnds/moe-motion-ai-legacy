@@ -15,7 +15,7 @@ const src = (f) => fs.readFileSync(path.join(__dirname, '../extension', f), 'utf
 
 test('Motion and Layout show one mode at a time; every mode has tiles; nothing is lost', () => {
   const motion = studio.byId('animate');
-  assert.deepEqual(motion.modes.map(([m]) => m), ['In', 'Out', 'Shake', 'Trim', 'Proximity']); // v0.59: + Shake
+  assert.deepEqual(motion.modes.map(([m]) => m), ['FX', 'Matte', 'Wipe', 'Trim', 'Depth', 'Shake'], 'v1.24: the page is Reveals');
   const layout = studio.byId('layout');
   assert.deepEqual(layout.modes.map(([m]) => m), ['Arrange', 'Clone', 'Effectors', 'Guides', 'Cells'], 'v0.33 adds Clone and Effectors');
   for (const sec of [motion, layout]) {
@@ -23,10 +23,10 @@ test('Motion and Layout show one mode at a time; every mode has tiles; nothing i
   }
   // every Layout tile is in exactly one mode
   for (const t of layout.tiles) assert.equal(layout.modes.filter(([m]) => t.tags.includes(m)).length, 1, t.id);
-  // the Motion tiles outside the modes are the ease presets — their home is the Motion Control, linked from the page
+  // the tiles outside the modes have a page of their own: moves (Entry), eases (Motion Control), Proximity (MoGraph)
   const outside = motion.tiles.filter((t) => !motion.modes.some(([m]) => t.tags.includes(m)));
-  assert.ok(outside.length && outside.every((t) => t.tool === 'motion.smartEase'), outside.map((t) => t.id).join());
-  assert.deepEqual(motion.elsewhere[0].slice(0, 2), ['kit', 'Ease']);
+  assert.ok(outside.length && outside.every((t) => /^(quick\.animate|motion\.|proximity\.)/.test(t.tool)), outside.map((t) => t.id).join());
+  assert.deepEqual(motion.elsewhere[0].slice(0, 2), ['entry', 'In and Out']);
   // a search still looks through every mode
   assert.match(src('app/ui/studio/library.js'), /\(q \? true : st\.filter === 'All' \|\| t\.tags\.includes\(st\.filter\)\)/);
 });
@@ -34,11 +34,12 @@ test('Motion and Layout show one mode at a time; every mode has tiles; nothing i
 test('stateOf: a mode section always lands on a mode (old "All" / unknown values), Mine stays', () => {
   const sec = studio.byId('animate');
   const mk = (studioSt) => ({ state: { get: () => ({ studio: { animate: studioSt } }) } });
-  assert.equal(L.stateOf(mk(undefined), sec).filter, 'In');
-  assert.equal(L.stateOf(mk({ filter: 'All' }), sec).filter, 'In');
-  assert.equal(L.stateOf(mk({ filter: 'Out' }), sec).filter, 'Out');
+  assert.equal(L.stateOf(mk(undefined), sec).filter, 'FX');
+  assert.equal(L.stateOf(mk({ filter: 'All' }), sec).filter, 'FX');
+  assert.equal(L.stateOf(mk({ filter: 'Wipe' }), sec).filter, 'Wipe');
   assert.equal(L.stateOf(mk({ filter: 'Mine' }), sec).filter, 'Mine');
   assert.equal(L.stateOf(mk(undefined), studio.byId('backgrounds')).filter, 'All', 'chip sections keep All');
+  assert.ok(sec.tiles.find((t) => t.id === L.stateOf(mk(undefined), sec).tile).tags.includes('FX'), 'the first tile is one the page shows');
   assert.equal(L.stateOf(mk(undefined), sec).open, false, 'settings closed until you click a tile');
 });
 

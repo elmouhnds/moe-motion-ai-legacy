@@ -704,8 +704,6 @@
 .en-shuffle { flex: 0 0 auto; }
 
 /* v1.2 MOE plugins: the tab row above a library page (Control's tabs, the page's own padding) */
-.op-cc-top { padding: 10px 12px 0; }
-.op-cc-top .cc-pages { margin: 0; }
 
 /* ---------- v1.5 Control's controls in several shapes (app/ui/ccControls.js) — the shape follows the job ---------- */
 .ccx-val { width: 2em; min-width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--text); font: 800 18px/1 var(--display); text-align: left; outline: none; } /* a number is a 24 px target (SIZES) */
@@ -1161,10 +1159,6 @@
 .lk-parts .ccx-cell[aria-checked="false"] { color: var(--text-3); }
 .lk-pick { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .lk-any { position: relative; overflow: hidden; }
-.lk-meter { display: grid; grid-template-columns: 74px minmax(0, 1fr) 48px; align-items: center; gap: 8px; min-height: 20px; font-size: 10.5px; color: var(--text-2); }
-.lk-meter i { position: relative; height: 4px; border-radius: 2px; background: var(--bg-sunken); overflow: hidden; }
-.lk-meter i::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--p, 0%); background: var(--accent); }
-.lk-meter b { text-align: right; font: 600 11px var(--ui, inherit); color: var(--text); font-variant-numeric: tabular-nums; }
 .lk .en-cap-t span { white-space: normal; }
 .lk-parts .en-led { height: var(--h-s); }
 
@@ -1338,3 +1332,36 @@ div.upd-notes { white-space: normal; font: inherit; font-size: var(--fs-sm); lin
 .icon-btn.has-dot::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 div.upd-notes p.upd-whose { margin: 10px 0 2px; color: var(--text); font-weight: 600; }
 div.upd-notes p.upd-whose:first-child { margin-top: 0; }
+
+/* ---------- v1.24 Unify (docs/features/UNIFY.md) ---------- */
+/* one Text tab: four sides in one row */
+.tx-switch.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tx-switch.four .tx-sw { gap: 4px; padding: 0 2px; font-size: 11px; white-space: nowrap; }
+@media (max-width: 380px) { .tx-switch.four .svg-i { display: none; } }
+.p-textlib > .view { margin: 0 -12px; padding-top: 0; }
+.p-textlib > .hero-line, .p-textlib > .hero { display: none; }
+/* six modes (Reveals): their own full row, so no two names touch on a narrow panel */
+.st-modes .st-seg.many { flex: 1 1 100%; }
+.st-modes .st-seg.many button { flex: 1 1 auto; padding: 0 5px; white-space: nowrap; }
+/* one header: library pages wear the same head as every other page */
+.op-cc-head { padding: 2px 12px 0; }
+.op-cc-head .cc-pages { margin-bottom: 4px; }
+/* the big picture fills its frame, above its name */
+.app.layout-control .cc-hero-art { inset: 10px 10px 58px; align-items: center; justify-content: center; }
+.app.layout-control .cc-hero-art > .st-thumb, .app.layout-control .cc-hero-art > canvas { width: 100%; height: 100%; max-height: none; }
+.app.layout-control .cc-hero-cap { background: none; }
+/* backgrounds: the name on its own lines, the colours beside it */
+.bgx .en-stage-cap { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+.bgx .en-cap-t { min-width: 0; }
+.bgx .en-cap-t b, .bgx .en-cap-t span { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+.bgx .bgx-sws { flex-wrap: wrap; justify-content: flex-end; max-width: 108px; gap: 6px; margin: 0; }
+.bgx .bgx-sw { width: 18px; height: 18px; }
+.bgx .bgx-sw::before { content: ""; position: absolute; inset: -4px; }
+/* Look: the numbers are sliders */
+.lk-nums { display: flex; flex-direction: column; gap: 4px; }
+.lk-nums .ccx-bar-fill { border-right-color: transparent; }
+/* Templates: the settings fold under the picture */
+.cc-tpl-fold { display: inline-flex; align-items: center; gap: 6px; flex: 1; min-height: 24px; padding: 0; border: 0; background: none; color: var(--text-2); font: inherit; text-align: start; cursor: pointer; }
+.cc-tpl-fold:hover { color: var(--text); }
+.cc-tpl-fold:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--r); }
+.cc-tpl-set.open .cc-tpl-fold .svg-i { transform: rotate(90deg); }

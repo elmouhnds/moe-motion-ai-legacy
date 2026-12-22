@@ -183,6 +183,14 @@ Permanent rules for anyone (human or AI) working in this repository.
 - A way measured in the comp goes through `animatePlan.throughParents` before it is written on a parented layer.
 - Rewriting a key keeps everything the key had (feather points, label colour): extend `ser` / `snapKeys` / `writeKeys` in `quick.jsx`, never a second snapshot.
 
+## Unify (v1.24, docs/features/UNIFY.md — the owner)
+- The Animate library is **Reveals**: a new reveal goes into one of its modes; a move goes to Entry, an ease to the Motion Control. Tiles that left the page stay in the section (refs resolve).
+- One Templates page (`cc-design`): `argsOf` is what the picture shows and Apply sends — never a second settings list.
+- A button that makes or changes says **Apply** (`toolBlock.verbOf`); only taking away, reading, copying or asking keeps its own word.
+- Every page has the same head (`layoutPanel.build`); never the thin strip or a crumb beside it.
+- Look numbers are optional args: empty = the look's own. A new number goes into `thick.NUMBERS` / `styles.NUMBERS`, and the stage and After Effects read the same function.
+- A tool with many settings names what comes first in `ui.first` / `ui.firstIfSet`; the rest is under More settings.
+
 ## MOE Sign (v1.21, docs/features/SIGN_FONT.md — the owner)
 - The Counter's riyal / dirham sign is written in MOE Sign (`assets/fonts/moe-sign`, built ONLY by `tools/build-sign-fonts.py` — never hand-edit the TTFs; the panel's CSS uses the same files) by the expression's per-character `setFont(f, k, 1)` (After Effects 25.0), the weight from the `MOE Sign` menu; the digits keep the layer's font. Read `fonts.check` first and refuse before writing when After Effects < 25 or the font is missing — never an empty space where the sign should be. The installer installs the fonts per-user and keeps them on uninstall.
 

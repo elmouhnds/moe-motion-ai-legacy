@@ -2,7 +2,13 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
-## [Unreleased] - Check the 21 new tools
+## [Unreleased] - Unify, and check the 21 new tools
+- **One Text tab**: Animate, Tools, Numbers and My presets are four sides of one switch.
+- **Reveals** replaces Presets: Organic, Shapes, Wipe, Draw On, Depth, Shake. The In and Out moves are in Entry.
+- **One Templates page**, with a template's words, colours and times under its picture, and your saved templates.
+- **Look: the numbers are sliders** and what you set reaches After Effects (Glass and Styles).
+- **One word, Apply**; the same header on every page; the Effector shows its main settings first; Deliver has its own icon;
+  the big picture fills its frame; a background's name no longer meets its colours. Details: docs/features/UNIFY.md.
 - **Diagnostics > Check the 21 new tools**: MOE runs every tool made since 1.14 in its own test comp, reads the result back
   from After Effects, presses Ctrl+Z, and says passed or failed in plain words. *Copy the result* copies the report.
   Details: docs/features/TOOL_CHECK.md.

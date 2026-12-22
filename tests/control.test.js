@@ -142,11 +142,11 @@ test('v0.72 pages: Move · Text · Design · Look · Deliver — every square is
   const ins = P.itemsOf(app, 'text', { ccText: { kind: 'in' } }).filter((x) => x.preset);
   assert.ok(ins.length && ins.every((x) => x.preset.kind === 'in'));
   assert.equal(P.pickedOf(app, 'text', { ccText: { kind: 'in' } }).key, ins[0].key);
-  assert.equal(P.pickedOf(app, 'design', { ccPick: { design: 'backgrounds/bg-auroraProduct' } }).key, 'backgrounds/bg-auroraProduct');
+  assert.equal(P.pickedOf(app, 'design', { ccPick: { design: P.itemsOf(app, 'design', {})[2].key } }).key, P.itemsOf(app, 'design', {})[2].key);
   // the page tab that fits the selection gets a dot — the page itself never switches
   assert.equal(P.fitsPage('text'), 'text'); assert.equal(P.fitsPage('layers'), 'move');
   const src = fs.readFileSync(path.join(__dirname, '../extension/app/ui/layoutControlPages.js'), 'utf8');
-  assert.match(src, /lib\(\)\.applyNow\(app, it\.tile, it\.section\)/, 'Apply goes through the library (readiness → runTool)');
+  assert.match(src, /lib\(\)\.applyNow\(app, it\.tile, it\.section, page === 'design'/, 'Apply goes through the library (readiness → runTool)');
   assert.match(fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8'), /Control \(v0\.72\): Ctrl\+1…5/);
 });
 

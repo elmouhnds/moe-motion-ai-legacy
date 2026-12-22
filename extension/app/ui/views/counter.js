@@ -164,7 +164,7 @@ function bar(app, s, a) {
       h('span', { class: 'cc-mix-t', title: line || '' }, h('b', {}, 'Number Counter'), line ? ` · ${line}` : ''),
       h('button', { class: 'btn primary cc-apply', 'data-key': 'cn-apply', disabled: !!(!rd.ok || s.running), title: rd.ok ? 'Count on the selected text layers' : rd.hint,
         onclick: () => app.runTool(TOOL, args, { label: 'Number Counter' }).then((r) => r && app.toast(r.status === 'success' ? (r.summary || 'Counter') : `Counter: ${(r.errors || r.reasons || [r.status]).join(' · ')}`, 3000, r.status === 'success' ? 'ok' : 'err')) },
-      icon('play', 'sm'), 'Count')));
+      icon('play', 'sm'), 'Apply')));
 }
 
 module.exports = { render, bar, argsOf, keysOf, shown, sideOf, DEFAULTS, KEY };

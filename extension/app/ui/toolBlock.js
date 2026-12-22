@@ -37,6 +37,11 @@ function availability(tool, ctx0, args, services) {
  * bare (v0.66, Tool Cards): the tool's settings only — presets, form, report. The card above says what it will do and
  * the library's sticky bar is the ONE Apply, so no header, no second Run button and no second preview list.
  */
+/** v1.24 (the owner: one word, Apply): every tool that makes or changes something says Apply; a button that takes away, only
+    reads, copies or asks keeps its own word (Apply would not say what it does). */
+const OWN_WORD = /^(Remove|Trash|Purge|Release|Freeze|Analy[sz]e|Inspect|Validate|Measure|Read|Select|Copy|Suggest|Ask|Write|Import)\b/;
+const verbOf = (tool) => { const w = (tool && tool.ui && tool.ui.primaryLabel) || ''; return OWN_WORD.test(w) ? w : 'Apply'; };
+
 function renderTool(app, tool, { openByDefault = false, bare = false, fixed = [], hide = [], noBody = false } = {}) {
   const s = app.state.get();
   const args = s.args[tool.id] || defaults(tool.params || {});
@@ -64,7 +69,7 @@ function renderTool(app, tool, { openByDefault = false, bare = false, fixed = []
           oncontextmenu: p.user ? (e) => { e.preventDefault(); app.services.presets.remove(p.id); app.render(); } : undefined
         }, p.label))) : null,
         !noBody && ((tool.ui && tool.ui.renderBody) || widgets.body[tool.id]) ? ((tool.ui && tool.ui.renderBody) || widgets.body[tool.id])(args, setArgs, { h, app, ctx: s.ctx }) : null,
-        renderForm(params, args, setArgs, { ctx: s.ctx, swatches: swatchesFor(app), advancedOpen: s.advanced[tool.id], onToggleAdvanced: () => app.state.set((st) => ({ advanced: Object.assign({}, st.advanced, { [tool.id]: !st.advanced[tool.id] }) })) }),
+        renderForm(params, args, setArgs, { ctx: s.ctx, swatches: swatchesFor(app), first: (tool.ui || {}).first, firstIfSet: (tool.ui || {}).firstIfSet, advancedOpen: s.advanced[tool.id], onToggleAdvanced: () => app.state.set((st) => ({ advanced: Object.assign({}, st.advanced, { [tool.id]: !st.advanced[tool.id] }) })) }),
         renderReport(result, { onRestore: () => app.restore(result.checkpointId, tool.id), onDismiss: () => app.clearResult(tool.id) }),
         result && tool.ui && tool.ui.renderResult ? tool.ui.renderResult(result, { h, app }) : null,
         result && widgets.result[tool.id] ? widgets.result[tool.id](result, { h, app }) : null));
@@ -87,10 +92,10 @@ function renderTool(app, tool, { openByDefault = false, bare = false, fixed = []
         oncontextmenu: p.user ? (e) => { e.preventDefault(); app.services.presets.remove(p.id); app.render(); } : undefined
       }, p.label))) : null,
       (tool.ui && tool.ui.renderBody) || widgets.body[tool.id] ? ((tool.ui && tool.ui.renderBody) || widgets.body[tool.id])(args, setArgs, { h, app, ctx: s.ctx }) : null,
-      renderForm(tool.params, args, setArgs, { ctx: s.ctx, swatches: swatchesFor(app), advancedOpen: s.advanced[tool.id], onToggleAdvanced: () => app.state.set((st) => ({ advanced: Object.assign({}, st.advanced, { [tool.id]: !st.advanced[tool.id] }) })) }),
+      renderForm(tool.params, args, setArgs, { ctx: s.ctx, swatches: swatchesFor(app), first: (tool.ui || {}).first, firstIfSet: (tool.ui || {}).firstIfSet, advancedOpen: s.advanced[tool.id], onToggleAdvanced: () => app.state.set((st) => ({ advanced: Object.assign({}, st.advanced, { [tool.id]: !st.advanced[tool.id] }) })) }),
       h('div', { class: 'actions' },
         h('button', { class: 'btn primary', disabled: !av.ok || !!s.running, onclick: () => app.runTool(tool.id, args) },
-          running ? h('span', { class: 'spin' }) : null, (tool.ui && tool.ui.primaryLabel) || 'Run'),
+          running ? h('span', { class: 'spin' }) : null, verbOf(tool)),
         Object.keys(tool.params || {}).length ? h('button', { class: 'btn ghost', title: 'Save these settings as a preset', onclick: () => app.savePreset(tool, args) }, icon('save', 'sm')) : null,
         h('span', { class: 'spacer' }),
         !av.ok ? h('span', { class: 'why' }, av.hint) : null),
@@ -100,4 +105,4 @@ function renderTool(app, tool, { openByDefault = false, bare = false, fixed = []
       result && widgets.result[tool.id] ? widgets.result[tool.id](result, { h, app }) : null) : null);
 }
 
-module.exports = { renderTool, availability };
+module.exports = { renderTool, availability, verbOf };

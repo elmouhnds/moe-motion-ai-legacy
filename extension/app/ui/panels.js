@@ -5,10 +5,11 @@
  * (tools/edition.js); the full MOE Motion AI panel stays a separate product.
  *
  *   Animate — v1.3 (the owner: "merge Motion and Animate"); v1.17 (the owner): Motion first — the Motion Control, loop,
- *             wiggle, key jobs, Null — then Entry (the composer: preview + duration, amount, cascade…) · Text · Presets ·
+ *             wiggle, key jobs, Null — then Entry (the composer: preview + duration, amount, cascade…) · Text · Reveals ·
  *             Expressions
  *   MoGraph — Layout & Grid: Cloner, Effectors, Fields, Trails, Tracer, Bake
- *   Design  — v1.3: opens on the animated Backgrounds (the composer, its live stage) · Design · Deliver
+ *   Design  — v1.3: opens on the animated Backgrounds (the composer, its live stage) · Templates (v1.24, one place) ·
+ *             Deliver
  *   Look    — v1.5: Styles · Looks (separate, the owner) · Zoom · Key & Colour
  *   Quick   — the pie and its search, over After Effects: mode 'quick' (its own plugin)
  *
@@ -20,9 +21,9 @@
  *   skip     Control page groups another tab already is
  */
 const PANELS = {
-  animate: { label: 'Animate', control: 'full', noMove: true, libs: [], tabs: [['cc-move', 'Motion', 'easeCurve'], ['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['animate', 'Presets', 'presets'], ['expressions', 'Expressions', 'expr']] },
+  animate: { label: 'Animate', control: 'full', noMove: true, libs: [], tabs: [['cc-move', 'Motion', 'easeCurve'], ['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['animate', 'Reveals', 'presets'], ['expressions', 'Expressions', 'expr']] },
   mograph: { label: 'MoGraph', tabs: [['layout', 'MoGraph', 'grid']] },
-  design: { label: 'Design', skip: ['bg'], tabs: [['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Design', 'palette'], ['cc-deliver', 'Deliver', 'gTiktok']] },
+  design: { label: 'Design', skip: ['bg'], tabs: [['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Templates', 'uiKit'], ['cc-deliver', 'Deliver', 'deliver']] },
   // v1.5 (the owner): Styles and Looks stay separate pages — each grows into kits for several design directions
   look: { label: 'Look', tabs: [['cc-styles', 'Styles', 'sparkles'], ['cc-looks', 'Looks', 'glass'], ['zoom', 'Zoom', 'zoom'], ['compositing', 'Key & Colour', 'grade']] },
   // v1.12 (the owner): MOE Quick installs on its own and has a home — its pie, After Effects' shortcuts, its settings
@@ -35,7 +36,7 @@ const PANELS = {
  */
 const FULL = { id: 'full', label: 'Control', control: 'full', noMove: true, skip: ['bg'],
   tabs: [['cc-move', 'Motion', 'easeCurve'], ['entry', 'Entry', 'fadeIn'], ['cc-text', 'Text', 'type'], ['layout', 'MoGraph', 'grid'],
-    ['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Design', 'palette'], ['cc-styles', 'Styles', 'sparkles'], ['cc-looks', 'Looks', 'glass'], ['cc-deliver', 'Deliver', 'gTiktok']] };
+    ['backgrounds', 'Backgrounds', 'background'], ['cc-design', 'Templates', 'uiKit'], ['cc-styles', 'Styles', 'sparkles'], ['cc-looks', 'Looks', 'glass'], ['cc-deliver', 'Deliver', 'deliver']] };
 const FULL_TAB_KEY = 'cc-tab';
 /** The full panel's remembered tab (the first when none or unknown). */
 const fullTab = (app) => { let t = null; try { t = app.services.store.get(FULL_TAB_KEY, null); } catch (_) { t = null; } return FULL.tabs.some(([id]) => id === t) ? t : FULL.tabs[0][0]; };
@@ -44,8 +45,9 @@ const fullTab = (app) => { let t = null; try { t = app.services.store.get(FULL_T
 const VIEWS = ['counter', 'quick-home']; // v1.12: MOE Quick Home (the standalone Q pie's own page)
 
 /** v1.13.2 (the owner: "show the two pages in step"): a page that is the other side of a tab — the Number Counter is
-    the Text tab's Numbers side (a Text · Numbers switch on both), so its tab stays lit and no extra tab opens. */
-const TAB_OF = { counter: 'cc-text' };
+    the Text tab's Numbers side (a Text · Numbers switch on both), so its tab stays lit and no extra tab opens.
+    v1.24 (the owner): the text library is that tab's fourth side, My presets. */
+const TAB_OF = { counter: 'cc-text', text: 'cc-text' };
 
 /** Pages a plugin draws itself (not a full-panel view). */
 const OWN = ['entry'];

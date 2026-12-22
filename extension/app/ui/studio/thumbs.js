@@ -73,7 +73,7 @@ const DRAW = {
     const bw = W * 0.46, bh = H * 0.44, x = W / 2 - bw / 2, y = H / 2 - bh / 2 - H * 0.04;
     // v1.11: the tool's own values (styles.STYLES[style].params) at this Amount — scaled to the card (1× = the tile)
     const SD = require('../../../features/design/styles').STYLES[th.style], a = Object.assign({ amount: 1, every: 3 }, th.args || {});
-    const P = SD ? Object.fromEntries(SD.params(a)) : {}, k = Math.min(W, H) / 120;
+    const P = SD ? Object.fromEntries(require('../../../features/design/styles').valuesOf(Object.assign({}, a, { style: th.style }))) : {}, k = Math.min(W, H) / 120;
     // a shadow reads only on a light ground (After Effects shows it on your comp; here a neutral studio grey)
     if (th.style === 'softShadow' || th.style === 'deepShadow') { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#e4e6ec'); g.addColorStop(1, '#cfd2da'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     c.save();
@@ -380,7 +380,7 @@ const DRAW = {
   glass(c, W, H, th, t) {
     // v1.11: the tool's own values with your tint (glass.lookValues), and only the parts you keep on
     const ga = Object.assign({ rim: true, tintLayer: true, shadow: true }, th.args || {});
-    const L0 = require('../../../features/glass/tools').lookValues(th.look, ga.tint || '');
+    const L0 = require('../../../features/glass/tools').lookValues(th.look, ga.tint || '', ga);
     const bg = c.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#1e3a5f'); bg.addColorStop(1, '#5a2d4f');
     c.fillStyle = bg; c.fillRect(0, 0, W, H);
     const blobs = (ctx) => { ctx.fillStyle = '#ff7a59'; ctx.beginPath(); ctx.arc(W * (0.3 + 0.08 * Math.sin(t)), H * 0.4, H * 0.28, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#4fc3f7'; ctx.beginPath(); ctx.arc(W * 0.72, H * (0.62 + 0.06 * Math.cos(t * 1.2)), H * 0.24, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ffe082'; ctx.fillRect(W * 0.08, H * 0.75, W * 0.3, H * 0.08); };
@@ -404,7 +404,7 @@ const DRAW = {
   thick(c, W, H, th, t) {
     // v1.11: the tool's own values with your tint (thick.thickValues) — a part you switch off is not drawn
     const ta = Object.assign({ prism: true, reflection: true, highlights: true, shadow: true, caustics: true }, th.args || {});
-    const V = thickValues(th.look, ta.tint || '');
+    const V = thickValues(th.look, ta.tint || '', ta);
     if (!ta.prism) V.dispersion = 0; if (!ta.reflection) V.reflection = 0; if (!ta.highlights) V.highlights = 0; if (!ta.shadow) V.shadow = 0; if (!ta.caustics) V.caustics = 0;
     const bg = c.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#16324f'); bg.addColorStop(1, '#4a2348');
     const scene = (ctx) => {

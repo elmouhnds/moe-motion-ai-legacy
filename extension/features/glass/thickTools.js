@@ -37,7 +37,8 @@ const thick = {
     reflection: { type: 'boolean', label: 'Reflection', default: true },
     highlights: { type: 'boolean', label: 'Highlights', default: true },
     shadow: { type: 'boolean', label: 'Shadow', default: true },
-    caustics: { type: 'boolean', label: 'Caustics', default: true }
+    caustics: { type: 'boolean', label: 'Caustics', default: true },
+    ...T.numberParams(T.THICK_NUMBERS)
   },
   requires: { comp: true, minLayers: 1 },
   permissions: ['modify.layers', 'modify.effects', 'modify.expressions'],
@@ -75,7 +76,7 @@ const thick = {
 
   async execute({ args, ctx, prepared, host }) {
     const comp = ctx.comp;
-    const values = T.thickValues(args.look, args.tint);
+    const values = T.thickValues(args.look, args.tint, args);
     // v0.94 (docs/features/ONE_UNDO.md): every group's map, layers, effects, links and mattes in ONE host call — one
     // Ctrl+Z. The new layers' ids reach the later steps by reference.
     const TX = PLAN1(host, 'MOE: Thick Glass');

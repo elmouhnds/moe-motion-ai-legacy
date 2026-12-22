@@ -196,15 +196,15 @@ test('the composer: every setting is a valid Quick Counter arg; the riyal shows 
   // Text · Numbers switch on both pages, and the Counter lights the Text tab
   assert.ok(!CP.groupsFor({ services }, 'text', {}).some((x) => x.id === 'tx-count'), 'the switch replaced the Count card');
   const LP = require('../extension/app/ui/layoutPanel');
-  // v1.16: three sides — Animate · Tools · Numbers (the Text page's side is remembered; the Counter is Numbers)
+  // v1.16: Animate · Tools · Numbers; v1.24: + My presets, the text library (the Text page's side is remembered; the Counter is Numbers)
   const docs = new Map(), store = { get: (k, d) => (docs.has(k) ? docs.get(k) : d), set: (k, v) => docs.set(k, v) };
-  for (const [cur, side, want] of [['cc-text', 'anim', 'tx-sw-anim'], ['cc-text', 'tools', 'tx-sw-tools'], ['counter', 'anim', 'tx-sw-counter']]) {
+  for (const [cur, side, want] of [['cc-text', 'anim', 'tx-sw-anim'], ['cc-text', 'tools', 'tx-sw-tools'], ['counter', 'anim', 'tx-sw-counter'], ['text', 'tools', 'tx-sw-library']]) {
     store.set(CP.TEXT_SIDE, side);
     const sw = LP.textSwitch({ go: () => {}, services: { store } }, cur);
     assert.equal(sw.querySelector('[aria-selected="true"]').getAttribute('data-key'), want);
-    assert.equal(sw.querySelectorAll('[role="tab"]').length, 3);
+    assert.equal(sw.querySelectorAll('[role="tab"]').length, 4);
   }
-  assert.equal(require('../extension/app/ui/panels').TAB_OF.counter, 'cc-text');
+  assert.equal(require('../extension/app/ui/panels').TAB_OF.counter, 'cc-text'); assert.equal(require('../extension/app/ui/panels').TAB_OF.text, 'cc-text');
   assert.ok(!require('../extension/app/ui/panels').PANELS.animate.tabs.some(([id]) => id === 'counter'), 'no Counter tab (the owner: one place)');
   const css = require('fs').readFileSync(require('path').join(__dirname, '../extension/css/tokens.css'), 'utf8');
   // v1.21: the panel draws the signs from MOE Sign, the same five fonts After Effects uses (every weight has both)

@@ -65,12 +65,16 @@ function colorControl(p, value, set, ctx) {
     swatches.length ? h('div', { class: 'swatches' }, swatches.map((hex) => h('button', { class: `sw ${hex === String(value).toUpperCase() ? 'on' : ''}`, style: { background: hex }, title: hex, 'aria-label': hex, onclick: () => set(hex) }))) : null);
 }
 
-function renderForm(params, args, onChange, { advancedOpen, onToggleAdvanced, ctx, swatches } = {}) {
+function renderForm(params, args, onChange, { advancedOpen, onToggleAdvanced, ctx, swatches, first, firstIfSet } = {}) {
   if (swatches) ctx = Object.assign({}, ctx, { __swatches: swatches });
   // `hidden` params are set by custom UI (e.g. a picker); `showIf(args)` makes a field conditional.
   const entries = Object.entries(params || {}).filter(([, p]) => !p.hidden && (!p.showIf || p.showIf(args)));
-  const main = entries.filter(([, p]) => !p.advanced);
-  const adv = entries.filter(([, p]) => p.advanced);
+  // v1.24 (the owner: few settings, the rest behind one button): a tool that says what comes first (ui.first) shows those
+  // and the amounts it already uses (ui.firstIfSet) — everything else is under More settings.
+  const few = !!(first && first.length);
+  const lead = ([k, p]) => (few ? first.includes(k) || (firstIfSet || []).includes(k) && Number(args[k] || 0) !== 0 : !p.advanced);
+  const main = entries.filter(lead);
+  const adv = entries.filter((e) => !lead(e));
   const field = ([key, p]) => h('div', { class: `field ${p.type === 'text' || p.format === 'color' ? 'stack' : ''}`, title: p.description || '' },
     h('label', {}, p.label),
     control(key, p, args[key], (v) => onChange(Object.assign({}, args, { [key]: v })), ctx));
@@ -84,7 +88,7 @@ function renderForm(params, args, onChange, { advancedOpen, onToggleAdvanced, ct
   return h('div', { class: 'form' },
     rest.map(field),
     grid,
-    adv.length ? h('button', { class: 'adv-toggle', 'aria-expanded': String(!!advancedOpen), onclick: onToggleAdvanced }, icon('chev', 'sm'), 'Advanced') : null,
+    adv.length ? h('button', { class: 'adv-toggle', 'aria-expanded': String(!!advancedOpen), onclick: onToggleAdvanced }, icon('chev', 'sm'), few ? `More settings (${adv.length})` : 'Advanced') : null,
     adv.length && advancedOpen ? adv.map(field) : null);
 }
 

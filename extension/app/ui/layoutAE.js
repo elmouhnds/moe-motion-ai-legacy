@@ -307,7 +307,9 @@ const keysHint = () => h('div', { class: 'ae-keys', 'data-key': 'sel-keys', titl
   h('kbd', {}, 'Shift'), ' add · ', h('kbd', {}, 'Alt'), ' remove');
 /** Open a tile in its library page (to change its settings first). */
 function openTile(app, sec, t) {
-  app.state.set((st) => ({ studio: Object.assign({}, st.studio, { [sec.id]: Object.assign({}, (st.studio || {})[sec.id], { tab: 'library', filter: 'All', q: '', tile: t.id, filled: null }) }) }));
+  // v1.24: a tile its page does not list (an In move on Reveals) is shown by searching its name
+  const listed = !sec.modes || sec.modes.some(([m]) => (t.tags || []).includes(m)), mode = listed && sec.modes ? sec.modes.find(([m]) => (t.tags || []).includes(m))[0] : 'All';
+  app.state.set((st) => ({ studio: Object.assign({}, st.studio, { [sec.id]: Object.assign({}, (st.studio || {})[sec.id], { tab: 'library', filter: mode, q: listed ? '' : t.label, open: true, tile: t.id, filled: null }) }) }));
   app.go(sec.id);
 }
 function moreLink(app, g) {

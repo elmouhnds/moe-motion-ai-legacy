@@ -337,11 +337,11 @@ const INTERACT_TILES = [
 const SECTIONS = [
   { id: 'home', label: 'Home', icon: 'home', kind: 'view' },
   { id: 'kit', label: 'Toolbox', icon: 'kExcite', kind: 'view' },
-  // v0.32 modes: In / Out / Draw On / Proximity are what the moves are for — one set at a time. The ease tiles
-  // live in the Motion Control (graph + curve presets); they still resolve (Quick Bar, search) and show when searched.
-  { id: 'animate', label: 'Motion', icon: 'motion', kind: 'library', tiles: ANIMATE, filters: ['All', 'In', 'Out', 'Slide', 'Fade', 'Scale', 'Blur', 'Wipe', 'Matte', 'FX', 'Depth', 'Trim', 'Ease', 'Keys', 'Proximity'],
-    modes: [['In', 'In', 'The layer arrives'], ['Out', 'Out', 'The layer leaves'], ['Shake', 'Shake', 'An impact that settles back (real keys)'], ['Trim', 'Draw On', 'Trim paths for shape lines'], ['Proximity', 'Proximity', 'Layers react to a moving point']],
-    elsewhere: [['kit', 'Ease', 'Ease presets and the speed graph are in Motion Control']], tools: (t) => t.category === 'motion' && !/^(zoom|interact)\./.test(t.id) && t.id !== 'motion.easeCurve' && t.id !== 'motion.pasteEase' || /^quick\.(animate|trimPaths|reverseKeys|mirrorKeys)$/.test(t.id) },
+  // v1.24 (the owner: this page is Reveals): the In / Out moves are Entry's, the eases the Motion Control's, Proximity
+  // MoGraph's. Their tiles stay here as the one source (Quick Bar, pins, kits, Ctrl+K) and show when searched.
+  { id: 'animate', label: 'Reveals', icon: 'presets', kind: 'library', tiles: ANIMATE, filters: ['All', 'In', 'Out', 'Slide', 'Fade', 'Scale', 'Blur', 'Wipe', 'Matte', 'FX', 'Depth', 'Trim', 'Ease', 'Keys', 'Proximity'],
+    modes: [['FX', 'Organic', 'Ink, smoke, burn, electric: a moving matte'], ['Matte', 'Shapes', 'Iris, blinds, split: a shape opens the layer'], ['Wipe', 'Wipe', 'A straight wipe, from any side'], ['Trim', 'Draw On', 'Trim paths for shape lines'], ['Depth', 'Depth', 'From far, in 3D'], ['Shake', 'Shake', 'An impact that settles back (real keys)']],
+    elsewhere: [['entry', 'In and Out', 'The In and Out moves are in Entry, with their timing']], tools: (t) => t.category === 'motion' && !/^(zoom|interact)\./.test(t.id) && t.id !== 'motion.easeCurve' && t.id !== 'motion.pasteEase' || /^quick\.(animate|trimPaths|reverseKeys|mirrorKeys)$/.test(t.id) },
   { id: 'text', label: 'Text', icon: 'type', kind: 'view' },
   { id: 'kits', label: 'Style Kits', icon: 'sparkles', kind: 'view' }, // v0.75: each look's tools in one place (app/ui/kits.js)
   { id: 'expressions', label: 'Expressions', icon: 'expr', kind: 'library', tiles: EXPRESSIONS, filters: ['All', 'Random', 'Periodic', 'Keys', 'Auto'], tools: null, editor: true,
