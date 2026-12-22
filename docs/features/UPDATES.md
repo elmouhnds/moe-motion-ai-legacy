@@ -53,7 +53,9 @@ All six products are built from one source, so releases are made in **one place*
 
 ## Where it stands
 - 2026-12-22: the server is live and empty (production = "No release has been published here yet"; the feeds answer 404,
-  which the panels read as "nothing new"). 1.23.0 is deployed as a preview and waits for the owner.
+  which the panels read as "nothing new"). The trial 1.23.1 (MOE Animate + MOE Motion) is deployed as a preview
+  (`dpl_FyqBri1ssXQLXkNQ8wthVRvtxyo6`, commit `e570e9e7` on `update-files`) and waits for the owner. The 1.23.0 preview
+  before it is not to be promoted.
 - Vercel makes the FIRST deployment of a new project production by itself, whatever the call asks. It was replaced by the
   empty page before the domain was connected. Check `target` in the answer of every deployment: a release must say `null`.
 
