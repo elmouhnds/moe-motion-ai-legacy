@@ -26,19 +26,19 @@ test('Tool Card: ready card says what it acts on, what it writes, how to undo, w
   const tool = services.registry.get('expressions.quick');
   let calls = 0;
   const host = services.host; const orig = host.call; host.call = (...a) => { calls++; return orig.apply(host, a); };
-  const c = TC.card(tool, { preset: 'autoFade', secs: 0.4 }, ctx, services);
+  const c = TC.card(tool, { preset: 'posterize', fps: 12 }, ctx, services);
   host.call = orig;
   assert.equal(calls, 0, 'a card is computed from the context the panel already has');
   assert.equal(c.ready, true);
   assert.equal(c.needs, null);
-  assert.equal(c.signature, 'autoFade(secs 0.4)');
+  assert.equal(c.signature, 'stopMotion(fps 12)');
   assert.match(c.target, /2 layers/);
   assert.match(c.writes[0], /2 expressions tagged \/\/ MOE Expr/);
   assert.equal(c.undo, 'One Ctrl+Z, or Restore from History');
-  assert.equal(c.code, E.code('autoFade', { secs: 0.4 }, false));
+  assert.equal(c.code, E.code('posterize', { fps: 12 }, false));
   // the numbers the sliders set are lit in the code, and nothing else
   const runs = TC.codeRuns(c.code, c.numbers);
-  assert.deepEqual(runs.filter((r) => r.num).map((r) => r.text), ['0.4']);
+  assert.deepEqual(runs.filter((r) => r.num).map((r) => r.text), ['12']);
   assert.equal(runs.map((r) => r.text).join(''), c.code, 'the runs rebuild the code exactly');
 });
 

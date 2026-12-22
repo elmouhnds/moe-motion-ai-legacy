@@ -170,6 +170,19 @@ function screenOrder(boxes, mode) {
 
 /** Where "away" is for a move (comp px): a fixed distance against the motion, or fully off the frame (box = the
     layer's [l, t, r, b] at the playhead, 20 px past the edge). Quick Animate and the Entry composer's stage. */
+/**
+ * v1.22: a way measured in the comp, as the layer's own Position must hold it when it has parents. `up` = the parents
+ * from the nearest to the top, each { rotation (degrees), scale [%, %] }. Only turn and scale matter for a way (a
+ * parent's place moves both of its ends alike). Undone from the top parent down.
+ */
+function throughParents(off, up) {
+  let [x, y] = off;
+  for (let i = (up || []).length - 1; i >= 0; i--) {
+    const r = -up[i].rotation * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    [x, y] = [(x * c - y * s) / (up[i].scale[0] / 100), (x * s + y * c) / (up[i].scale[1] / 100)];
+  }
+  return [x, y];
+}
 function offsetFor(kind, dir, distance, box, W, H, margin = 20) {
   const enter = dir === 'in';
   if (distance) {
@@ -224,4 +237,4 @@ function startOffsets(ranks, o = {}) {
   return ranks.map((r) => delay + (n > 1 ? stagger * (n - 1) * f(r / (n - 1)) : 0));
 }
 
-module.exports = { TRIM_MODES, offsetFor, easePair, keysFor, animate, fade, blur, trim, valueAt, endOf, screenOrder, ORDERS, BOXED, SPREADS, hs, rankOf, startOffsets };
+module.exports = { TRIM_MODES, offsetFor, throughParents, easePair, keysFor, animate, fade, blur, trim, valueAt, endOf, screenOrder, ORDERS, BOXED, SPREADS, hs, rankOf, startOffsets };

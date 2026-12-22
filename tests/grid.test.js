@@ -115,8 +115,9 @@ test('Grid build: path mode follows a shape path (points evaluated on the path)'
 });
 
 test('Grid build: refuses to overwrite your expressions unless "Replace existing", and leaves no null behind', async () => {
+  // v1.22: one such item is left out and the rest are built (tests/edgecases.test.js) — here too few are left
   const fx = gridItems(3);
-  fx.comp.layers[0].transform[2] = Object.assign({}, fx.comp.layers[0].transform[2], { expression: 'value' });
+  for (const i of [0, 1]) fx.comp.layers[i].transform[2] = Object.assign({}, fx.comp.layers[i].transform[2], { expression: 'value' });
   const { services, comp } = await createTestServices(fx);
   const r = await services.executor.run('grid.build', { mode: 'rect' });
   assert.equal(r.status, 'failed');

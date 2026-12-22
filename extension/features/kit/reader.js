@@ -15,9 +15,11 @@ function describe(scan) {
   for (const x of scan.expressions || []) {
     const tag = (/^\/\/ (MOE[^\n:]*)(?::\s*([^\n]*))?/.exec(x.expression || '') || []);
     const parsed = E.parse(x.expression);
+    // v1.22 a MOE part on top of the user's own expression: removing it puts theirs back
+    const top = /^\/\/ Yours \+ MOE ([^\n]*)/.exec(x.expression || '');
     const prop = PROP_NAME[(x.address.matchNames || []).slice(-1)[0]] || x.name;
-    const label = parsed ? E.PRESETS[parsed.preset].label : (tag[2] || (tag[1] || 'MOE').replace(/^MOE\s*/, '') || 'MOE expression');
-    const detail = parsed ? (parsed.live ? 'numbers on live sliders' : Object.entries(parsed.values).map(([k, v]) => `${k} ${v}`).join(' · ')) : (tag[1] || 'MOE');
+    const label = top ? `${top[1]} on top of yours` : parsed ? E.PRESETS[parsed.preset].label : (tag[2] || (tag[1] || 'MOE').replace(/^MOE\s*/, '') || 'MOE expression');
+    const detail = top ? 'removing it keeps your expression' : parsed ? (parsed.live ? 'numbers on live sliders' : Object.entries(parsed.values).map(([k, v]) => `${k} ${v}`).join(' · ')) : (tag[1] || 'MOE');
     rows.push({ kind: 'expression', key: `x:${(x.address.matchNames || []).join('>')}`, label, on: prop, detail, off: x.enabled === false,
       edit: parsed && !parsed.live ? { preset: parsed.preset, values: parsed.values } : null,
       only: { expressions: [(x.address.matchNames || []).join('>')], effects: [] } });

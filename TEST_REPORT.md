@@ -1,5 +1,15 @@
 # Test Report
 
+## 1.22.0 (2026-12-22) — Tools that know what they were given
+
+- Mock: `npm run check` 860 pass, ES3 and contrast clean. `tests/edgecases.test.js` is new (16 tests).
+- Mock, one odd layer among three good ones (327 buttons that work on the good ones): with your expression 55 → 6 do not
+  run normally; with a camera 16 → 0.
+- Changed on purpose: three older tests expected the whole run to be refused because of one layer with an expression.
+- Self-Test has three new checks (Mask Path loop, On top, Slide In under a null). They pass on the mock.
+- After Effects: not run yet. Run Diagnostics › Self-Test, then by hand: a wiggle on top of your own expression, and
+  Offset Keys on a mask with Mask Feather points.
+
 ## 1.21.1 (2026-12-22) — Paste Ease on a Mask Path
 
 - Mock: `tests/motion.control.test.js` has 2 new tests.

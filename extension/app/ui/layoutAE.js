@@ -494,11 +494,11 @@ function tabControl(app, tab, kind) {
   return tab.bar === false ? null : controlTop(app, kind, tab.bar);
 }
 /** v0.65: the full Motion Control (graph open) — MOE's Timing tab. */
-function controlFull(app, kind) {
+function controlFull(app, kind, o = {}) {
   const c = app.state.get().ctx;
   if (!c || !c.comp) return null;
   const kit = require('./views/kit');
-  const prev = kit.K.scope; kit.K.scope = { ctx: `__timing-${kind}`, focus: ['ease', 'pinned'] };
+  const prev = kit.K.scope; kit.K.scope = { ctx: `__timing-${kind}`, focus: ['ease', 'pinned'], placeLast: !!o.placeLast };
   try { return kit.controlBlock(app); } finally { kit.K.scope = prev; }
 }
 

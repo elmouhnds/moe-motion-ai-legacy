@@ -338,6 +338,10 @@ const lineBars = baseTool({
   async execute({ args, ctx, prepared, host }) {
     const measured = [];
     for (const l of prepared.layers) measured.push(Object.assign({ l }, await host.call('text.lineRects', { compId: ctx.comp.id, layerId: l.id })));
+    // v1.22: an empty text has no line to put a bar behind — left out by name
+    const blank = measured.filter((m) => !P2.bars(m.lines, { pad: args.pad, round: args.round, rtl: m.rtl, duration: args.duration, stagger: args.stagger }).rects.length);
+    if (blank.length === measured.length) throw Object.assign(new Error(`${blank.map((m) => m.l.name).join(', ')}: the text is empty`), { code: 'EMPTY_TEXT' });
+    blank.forEach((m) => measured.splice(measured.indexOf(m), 1));
     const P = plan(host, 'MOE: Line Bars');
     const made = [], keyItems = [];
     for (const m of measured) {

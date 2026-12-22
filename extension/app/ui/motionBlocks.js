@@ -35,7 +35,7 @@ const WIGGLE = [
   ['blink', 'Blinker', 'blinkDuty', null, '', 0, 'Blink'],
   ['flicker', 'Flicker', 'flicker', null, '', 0, 'Flicker']
 ];
-const WIGGLE_DEFAULTS = { on: false, target: 'position', freq: 2, amp: 30, detail: false, oct: 3, mult: 0.5, angle: 0, oneWay: false, rate: 2, onPct: 50, low: 0, min: 40 };
+const WIGGLE_DEFAULTS = { on: false, target: 'position', freq: 2, amp: 30, detail: false, oct: 3, mult: 0.5, angle: 0, oneWay: false, rate: 2, onPct: 50, low: 0, min: 40, onTop: false };
 const wiggleTarget = (w) => WIGGLE.find(([id]) => id === w.target) || WIGGLE[0];
 
 /** Pure: the expressions.quick args for the Wiggle block's state. */
@@ -45,9 +45,10 @@ function wiggleArgs(w0) {
   if (id === 'blink') return { preset: 'blinkDuty', rate: w.rate, on: w.onPct, low: w.low };
   if (id === 'flicker') return { preset: 'flicker', rate: Math.max(1, Math.round(w.rate * 6)), min: w.min };
   const amp = Math.min(w.amp, max);
-  if (id === 'along') return { preset: w.oneWay ? 'wiggleOneWay' : 'wiggleAlong', freq: w.freq, amp, angle: w.angle };
-  if (w.detail && detail) return { preset: detail, freq: w.freq, amp, oct: w.oct, mult: w.mult };
-  return { preset: plain, freq: w.freq, amp };
+  const top = w.onTop ? { onTop: true } : {}; // v1.22: over the user's own expression
+  if (id === 'along') return Object.assign({ preset: w.oneWay ? 'wiggleOneWay' : 'wiggleAlong', freq: w.freq, amp, angle: w.angle }, top);
+  if (w.detail && detail) return Object.assign({ preset: detail, freq: w.freq, amp, oct: w.oct, mult: w.mult }, top);
+  return Object.assign({ preset: plain, freq: w.freq, amp }, top);
 }
 /** Pure: the Mix line of the Wiggle block. */
 function wiggleLabel(w0) {
@@ -223,15 +224,19 @@ function wiggleBlock(app, w0, ctl) {
         id === 'along' ? knob('angle', { label: 'Angle', sub: '°', value: w.angle, min: -180, max: 180, step: 1, reset: 0 }) : null,
         w.detail && detail ? knob('oct', { label: 'Octaves', sub: '', value: w.oct, min: 1, max: 10, step: 1, reset: 3 }) : null,
         w.detail && detail ? knob('mult', { label: 'Roughness', sub: '', value: w.mult, min: 0, max: 1, step: 0.05, reset: 0.5 }) : null].filter(Boolean);
-  return h('section', { class: `cc-sq cc-wide mb mb-wiggle ${w.on ? 'on' : ''}`, 'data-key': 'mb-wiggle', 'aria-label': 'Wiggle' },
-    head('wiggle', 'xWiggle', 'Wiggle', wiggleLabel(w).replace(/^Wiggle\s*/, ''), w.on, () => ctl.set('wiggle', { on: !w.on }), () => ctl.solo('wiggle')),
+  // v1.22: when the selection cannot take it (a Mask Path has no numbers), the block says why before Apply
+  const no = ctl.why ? ctl.why('wiggle') : '';
+  return h('section', { class: `cc-sq cc-wide mb mb-wiggle ${w.on ? 'on' : ''} ${no ? 'cannot' : ''}`, 'data-key': 'mb-wiggle', 'aria-label': 'Wiggle' },
+    head('wiggle', 'xWiggle', 'Wiggle', wiggleLabel(w).replace(/^Wiggle\s*/, ''), w.on, () => ctl.set('wiggle', { on: !w.on }), no ? null : () => ctl.solo('wiggle')),
+    no ? h('p', { class: 'cc-why', role: 'note' }, no) : null,
     h('div', { class: 'mb-row' },
       h('div', { class: 'mb-stage-box mb-hov' }, cv, h('span', { class: 'mb-note' }, id === 'blink' || id === 'flicker' ? 'its rhythm' : 'its feel — After Effects’ own noise in the comp')),
       X.strip('mb-wt', WIGGLE.map(([tid, label, , , , , short]) => [tid, short, null]), id, (v) => set({ target: v }), { label: 'Wiggle what', cls: 'mb-targets', titleOf: (tid) => (WIGGLE.find((x) => x[0] === tid) || [])[1] })),
     h('div', { class: 'mb-dials', 'data-key': 'mb-w-dials' }, dials),
     h('div', { class: 'en-leds mb-leds' },
       detail ? led('detail', 'Detail', w.detail, () => set({ detail: !w.detail }), 'Four values: + Octaves (finer layers of noise) and Roughness (how strong each finer layer is) — After Effects’ wiggle(freq, amp, octaves, amp_mult)') : null,
-      id === 'along' ? led('oneway', 'One way', w.oneWay, () => set({ oneWay: !w.oneWay }), 'Only to one side of where it is (the Angle) and back — never past its place') : null));
+      id === 'along' ? led('oneway', 'One way', w.oneWay, () => set({ oneWay: !w.oneWay }), 'Only to one side of where it is (the Angle) and back — never past its place') : null,
+      id === 'blink' || id === 'flicker' ? null : led('ontop', 'On top of mine', w.onTop, () => set({ onTop: !w.onTop }), 'A property that already has your own expression keeps it, and the wiggle moves on top of it. Off: that property is left alone and named')));
 }
 
 function trimBlock(app, t0, n, ctl, shapes) {

@@ -98,10 +98,17 @@ const apply = {
     const own = items.filter((i) => i.prop !== 'blur' && i.prop !== 'color');
     const peek = own.length ? await host.call('expressions.peek', { compId: ctx.comp.id, items: own.map((i) => ({ address: i.address })) }) : { items: [] };
     const conflicts = own.filter((it, i) => peek.items[i].expression && !peek.items[i].expression.startsWith(X.TAG));
-    if (conflicts.length && !args.replace) {
+    // v1.22: a layer with your own expression is left out and named; the others go on
+    const outIds = args.replace ? new Set() : new Set(conflicts.map((c) => c.layer.id));
+    const usable = prepared.usable.filter((l) => !outIds.has(l.id));
+    if (conflicts.length && !args.replace && !usable.length) {
       const e = new Error(`These properties already have your own expressions: ${conflicts.map((c) => `${c.layer.name} › ${c.prop}`).join(', ')}. Turn on "Replace existing" to overwrite (restorable).`);
       e.code = 'EXPRESSION_CONFLICT';
       throw e;
+    }
+    if (outIds.size) {
+      for (let i = items.length - 1; i >= 0; i--) if (outIds.has(items[i].layer.id)) items.splice(i, 1);
+      prepared.usable.filter((l) => outIds.has(l.id)).forEach((l) => skipped.push(`${l.name} (your own expression, kept — Replace existing overwrites it)`));
     }
     const T = PLAN1(host, 'MOE: Proximity');
     const createdRef = prepared.effector ? null : T.add('layers.createNull', { compId: ctx.comp.id, name: prepared.newName, position: [ctx.comp.width / 2, ctx.comp.height / 2], label: 9 });
@@ -113,7 +120,7 @@ const apply = {
     const fxItems = [];
     if (prepared.features.blur) fxItems.push({ key: 'MOE Prox Blur', matchName: 'ADBE Gaussian Blur 2', before: [], params: [] });
     if (prepared.features.colorShift) fxItems.push({ key: 'MOE Prox Color', matchName: 'ADBE Tint', before: [], params: [] });
-    const targetFxRef = fxItems.length ? T.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Proximity Effects', layers: prepared.usable.filter((l) => l.type !== 'null').map((l) => ({ layer: { layerId: l.id }, items: fxItems })) }) : null;
+    const targetFxRef = fxItems.length ? T.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Proximity Effects', layers: usable.filter((l) => l.type !== 'null').map((l) => ({ layer: { layerId: l.id }, items: fxItems })) }) : null;
     const setRef = T.add('expressions.set', { compId: ctx.comp.id, label: 'MOE: Proximity', revertOnError: true, targets: items.map((i) => ({ address: i.address, expression: i.expression, enabled: true })) });
     try {
       await T.commit();

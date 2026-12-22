@@ -37,10 +37,15 @@ const carousel = {
     return { ok: true, cards: l, preview: { summary: `${l.length} cards on a ring · turn ${args.turn}s · hold ${args.hold}s`, items: [] } };
   },
   async execute({ args, ctx, prepared, host }) {
-    const comp = ctx.comp, cards = prepared.cards, n = cards.length, fd = comp.frameDuration || 1 / 25;
+    const comp = ctx.comp;
     const desc = await host.call('layers.describe', { compId: comp.id });
-    const parented = cards.filter((c) => (desc.layers.find((x) => x.id === c.id) || {}).parentId);
-    if (parented.length) throw new Error(`${parented.map((c) => c.name).join(', ')} ${parented.length > 1 ? 'are' : 'is'} parented — unparent first (the ring becomes their parent)`);
+    const D = (c) => desc.layers.find((x) => x.id === c.id) || {};
+    // v1.22: a card the ring cannot hold is left out and named while three others remain. A keyed Position is one of
+    // them: one key at the playhead used to be written into the user's animation, and Restore left it there.
+    const badWhy = (c) => (D(c).parentId ? 'parented — unparent first' : D(c).posExpr ? 'its Position has an expression' : D(c).animated ? 'its Position is animated — pre-compose it first' : '');
+    const cards = prepared.cards.filter((c) => !badWhy(c)), left = prepared.cards.filter((c) => badWhy(c)).map((c) => `${c.name} (${badWhy(c)})`);
+    if (cards.length < P.LIMITS.cards[0]) throw Object.assign(new Error(`The ring needs ${P.LIMITS.cards[0]} still cards: ${left.join(', ')}`), { code: 'REFUSED' });
+    const n = cards.length, fd = comp.frameDuration || 1 / 25;
     // After Effects measures the cards: the widest sets the radius, their centre sets where the ring stands
     const m = await host.call('layers.bounds', { compId: comp.id, layerIds: cards.map((c) => c.id), times: [comp.time] });
     const boxes = m.layers.map((x) => x.boxes[0]).filter(Boolean);
@@ -78,7 +83,7 @@ const carousel = {
     }
     const nul = nulRef.value(), made3D = made3DRef ? made3DRef.value() : null, par = parRef.value(), set = setRef.value(), keys = keysRef.value();
 
-    return { nullId: nul.layerId, name: `MOE Carousel ${k}`, R, maxW, n, made3D, par, set, keys, turnKeys };
+    return { nullId: nul.layerId, name: `MOE Carousel ${k}`, R, maxW, n, made3D, par, set, keys, turnKeys, left };
   },
   verify({ result }) {
     const c = [{ ok: true, label: result.name, detail: `${result.n} cards · radius ${Math.round(result.R)} px (widest card ${Math.round(result.maxW)} px)` }];
@@ -87,6 +92,7 @@ const carousel = {
     const rot = result.keys.items[0];
     c.push({ ok: rot.written.length === result.turnKeys.length, label: `${result.name} › Y Rotation`, detail: `${rot.written.length} keys, last ${rot.written[rot.written.length - 1].value}° at ${rot.written[rot.written.length - 1].t.toFixed(2)} s` });
     if (result.keys.items.length > 1) c.push({ ok: result.keys.items.slice(1).every((it) => it.written.length >= 2), label: 'Depth fade', detail: `${result.keys.items.length - 1} cards keyed` });
+    for (const x of result.left || []) c.push({ ok: true, label: 'Left out', detail: x });
     return { ok: c.every((x) => x.ok), checks: c };
   },
   checkpoint({ result, ctx }) {
@@ -109,7 +115,7 @@ const carousel = {
     await T.commit();
     return r.value();
   },
-  summarize(result) { return `${result.name}: ${result.n} cards, radius ${Math.round(result.R)} px`; }
+  summarize(result) { return `${result.name}: ${result.n} cards, radius ${Math.round(result.R)} px${(result.left || []).length ? ` · left out: ${result.left.join(', ')}` : ''}`; }
 };
 
 module.exports = { carousel };

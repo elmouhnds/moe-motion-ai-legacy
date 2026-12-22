@@ -391,6 +391,19 @@ function velocity(app) {
 function rail(app) {
   return h('div', { class: 'kit-rail', 'data-key': 'kit-rail', role: 'group', 'aria-label': 'Anchor, align and null' }, anchorBlock(app, true), alignBlock(app, true, nullBlock(app)));
 }
+/**
+ * v1.22 (the owner chose it): with keys selected in a panel too narrow for the rail beside the graph, the ease comes
+ * first — graph, numbers, Copy / Paste, presets — and Anchor · Align · Null wait in one row under them (remembered).
+ */
+const PLACE_OPEN = 'cc-place-open';
+const railBeside = (app) => !/kit-(tiny|narrow|slim|mid)/.test(app.state.get().kitBand || '');
+function placeRow(app) {
+  const open = !!app.services.store.get(PLACE_OPEN, false);
+  return h('div', { class: 'kit-place', 'data-key': 'kit-place' },
+    h('button', { class: 'kit-place-h', 'data-key': 'kit-place-h', 'aria-expanded': String(open), title: open ? 'Fold anchor, align and null' : 'Anchor point, align, distribute, and the null tools', onclick: () => { app.services.store.set(PLACE_OPEN, !open); app.render(); } },
+      icon('chev', `xs cc-chev ${open ? 'open' : ''}`), h('b', {}, 'Place'), h('span', {}, 'Anchor · Align · Null')),
+    open ? rail(app) : null);
+}
 function easeBlock(app, opts = {}) {
   const pr = prefs(app);
   const ctx = ctxOf(app);
@@ -428,6 +441,7 @@ function easeBlock(app, opts = {}) {
       bar,
       opts.rail && parts.includes('rail') ? rail(app) : null);
   }
+  const last = !!(K.scope && K.scope.placeLast) && !railBeside(app);
   return h('section', { class: `kit-block kit-ease ${opts.rail ? 'kit-control' : ''}`, 'aria-label': opts.rail ? 'Motion control' : 'Ease' },
     h('div', { class: 'kit-h' },
       foldTitle(app, 'ease', title),
@@ -437,7 +451,7 @@ function easeBlock(app, opts = {}) {
       h('div', { class: 'kit-seg', role: 'group', 'aria-label': 'Apply to' }, seg('in', 'In', 'Ease in only (incoming side)'), seg('both', 'Both', 'In and out'), seg('out', 'Out', 'Ease out only (outgoing side)')),
       h('button', { class: `icon-btn ${pr.link ? 'on' : ''}`, 'aria-pressed': String(pr.link), title: 'Mirror: the two handles move together (symmetric ease)', 'aria-label': 'Mirror handles', onclick: () => setPref(app, { link: !pr.link }) }, icon('mirror', 'sm')),
       h('button', { class: `icon-btn kit-auto ${pr.auto ? 'on' : ''}`, 'aria-pressed': String(pr.auto), title: pr.auto ? 'Auto on: graph edits land on the selected keys when you let go' : 'Auto off: shape the curve, then press Apply', 'aria-label': 'Auto apply', onclick: () => setPref(app, { auto: !pr.auto }) }, icon('kAuto', 'sm'))),
-    opts.rail ? h('div', { class: 'kit-graph-row' }, h('div', { class: 'kit-graph-wrap' }, graph(app)), rail(app)) : h('div', { class: 'kit-graph-wrap' }, graph(app)),
+    opts.rail && last ? h('div', { class: 'kit-graph-wrap' }, graph(app)) : opts.rail ? h('div', { class: 'kit-graph-row' }, h('div', { class: 'kit-graph-wrap' }, graph(app)), rail(app)) : h('div', { class: 'kit-graph-wrap' }, graph(app)),
     pr.auto ? null : h('div', { class: 'kit-row' }, h('span', { class: 'spacer' }), h('button', { class: 'btn primary sm', onclick: () => applyCurve(app, K.curve, pr.side, 'Ease Curve') }, icon('play', 'xs'), 'Apply curve')),
     pr.graph === 'value' ? h('div', { class: 'kit-sliders' }, slider(app, 'Out', 'out'), slider(app, 'In', 'in')) : velocity(app),
     h('div', { class: 'kit-tools-row icons' },
@@ -454,7 +468,8 @@ function easeBlock(app, opts = {}) {
       undoChip(app),
       h('button', { class: 'kit-chip more', title: 'Save this curve as a preset (no name needed)', 'aria-label': 'Save curve', onclick: () => saveCurve(app) }, icon('plus', 'sm')),
       h('button', { class: `kit-chip more ${K.lib ? 'on' : ''}`, 'aria-pressed': String(K.lib), title: K.lib ? 'Fewer curves' : 'All curves', 'aria-label': 'All curves', onclick: () => { K.lib = !K.lib; app.render(); } }, icon(K.lib ? 'x' : 'grid', 'sm'))),
-    K.lib ? h('div', { class: 'kit-lib' }, curveLibrary(app, match)) : null);
+    K.lib ? h('div', { class: 'kit-lib' }, curveLibrary(app, match)) : null,
+    opts.rail && last ? placeRow(app) : null);
 }
 function curveLibrary(app, match) {
   const fam = ['All', ...BZ.TAGS];

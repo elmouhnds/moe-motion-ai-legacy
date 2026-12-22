@@ -262,11 +262,17 @@ function createApp(root, services, env = {}) {
     setTimeout(() => { const el = root.querySelector(`[data-tool="${tool.id}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }, 0);
   };
 
+  const toastEl = (s) => (s.toast ? h('div', { class: `toast ${s.toastKind || ''}`, role: 'status', 'data-key': 'toast' }, s.toastKind ? h('span', { class: 'toast-ic' }, icon(TOAST_ICON[s.toastKind] || 'info', 'sm')) : null, h('span', {}, s.toast)) : null);
+  /* v1.22 (the owner's screenshot: a message over the Mix's chips and Apply): where a page has a bar at the bottom, a
+     message stands on top of that bar — whatever its height — never over it. */
+  const bottomDock = (s, bottom) => h('div', { class: 'bot-dock', 'data-key': 'bot-dock' }, toastEl(s), bottom);
+
   /* v0.16: the three proposal layouts (app/ui/layouts.js) — same views, other organisation. */
   function renderLayout(s, layout, kept) {
     const L = require('./layouts');
     const body = (id) => [chrome.banner(app, id), views[id] ? views[id].render(app) : h('div', { class: 'empty' }, 'This page moved — open it from Home or search (Ctrl+K)')];
     const p = L.build(app, s, layout, body);
+    const dock = layout === 'control' && !!p.bottom;
     const appEl = h('div', { class: `app layout-${layout} ${s.kitBand || ''} ${s.compact ? 'compact' : ''} ${s.wide ? 'wide' : ''} ${s.studioWide ? 'roomy' : ''} ${s.tilesCompact ? 'tiles-compact' : ''} ${(studio.byId(s.view) || {}).kind === 'library' || s.view === 'text' ? 'has-actbar' : ''} fab-${app.services.store.get('assistant-side', 'right') === 'left' ? 'left' : 'right'}` },
       p.side || null, // v0.25: a layout's own sidebar (MOE)
       h('div', { class: 'main' },
@@ -276,12 +282,12 @@ function createApp(root, services, env = {}) {
         require('./retune').strip(app, s), // v0.79: tune what just ran — numbers, variations
         require('./kitRun').focusStrip(app, s), // v0.76: the kit you are working in — its next step, on every style's Home
         h('div', { class: 'content' }, p.content),
-        p.bottom || null,
+        dock ? bottomDock(s, p.bottom) : p.bottom || null,
         require('./assistant').render(app)),
       p.overlay || null,
       quickbar.popover(app),
       quickbar.restPopover(app),
-      app.activityBar(s), s.toast ? h('div', { class: `toast ${s.toastKind || ''}`, role: 'status' }, s.toastKind ? h('span', { class: 'toast-ic' }, icon(TOAST_ICON[s.toastKind] || 'info', 'sm')) : null, h('span', {}, s.toast)) : null,
+      app.activityBar(s), dock ? null : toastEl(s),
       s.modal ? chrome.sheet(app, s.modal) : null);
     const content = root.querySelector('.content');
     const top = content ? content.scrollTop : 0;
@@ -312,7 +318,7 @@ function createApp(root, services, env = {}) {
         h('div', { class: 'content' }, require('./views/kit').render(app))),
       quickbar.popover(app),
       quickbar.restPopover(app),
-      app.activityBar(s), s.toast ? h('div', { class: `toast ${s.toastKind || ''}`, role: 'status' }, s.toastKind ? h('span', { class: 'toast-ic' }, icon(TOAST_ICON[s.toastKind] || 'info', 'sm')) : null, h('span', {}, s.toast)) : null);
+      app.activityBar(s), toastEl(s));
     const content = root.querySelector('.content');
     const top = content ? content.scrollTop : 0;
     if (root.firstChild && root.firstChild.classList && root.firstChild.classList.contains('app')) morph(root.firstChild, appEl);
@@ -330,6 +336,7 @@ function createApp(root, services, env = {}) {
     const view = s.view && (views[s.view] || PN.isOwn(s.view)) ? s.view : PN.startPage(env.panel);
     const body = (id) => [chrome.banner(app, id), views[id] ? views[id].render(app) : h('div', { class: 'empty' }, 'Open it from search (Ctrl+K)')];
     const p = require('./layoutPanel').build(app, s, env.panel, view, body);
+    const dock = !!p.bottom;
     const appEl = h('div', { class: `app one-panel layout-control panel-${env.panel} ${s.kitBand || ''} ${s.compact ? 'compact' : ''} ${s.studioWide ? 'roomy' : ''} ${(studio.byId(view) || {}).kind === 'library' || view === 'text' ? 'has-actbar' : ''}` },
       h('div', { class: 'main' },
         h('div', { class: 'hdr lay-hdr op-hdr' },
@@ -343,9 +350,9 @@ function createApp(root, services, env = {}) {
         p.top,
         require('./retune').strip(app, s),
         h('div', { class: 'content' }, p.content),
-        p.bottom || null),
+        dock ? bottomDock(s, p.bottom) : null),
       quickbar.popover(app),
-      app.activityBar(s), s.toast ? h('div', { class: `toast ${s.toastKind || ''}`, role: 'status' }, s.toastKind ? h('span', { class: 'toast-ic' }, icon(TOAST_ICON[s.toastKind] || 'info', 'sm')) : null, h('span', {}, s.toast)) : null,
+      app.activityBar(s), dock ? null : toastEl(s),
       s.modal ? chrome.sheet(app, s.modal) : null);
     const content = root.querySelector('.content');
     const top = content ? content.scrollTop : 0;

@@ -241,6 +241,8 @@ const fx = {
       Object.assign(job, { ctlL, ctl, ctlName });
       return job;
     });
+    const MAXS = require('../../core/host/plan').MAX_STEPS;
+    if (T.size > MAXS) throw Object.assign(new Error(`${use.length} layers are too many for one go — this effect takes up to ${Math.floor(MAXS / Math.ceil(T.size / use.length))} at a time`), { code: 'TOO_MANY' });
     try {
       await T.commit();
     } catch (e) {

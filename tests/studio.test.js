@@ -236,9 +236,11 @@ test('Proximity: reuses a selected effector, protects user expressions, rejects 
   assert.equal(r.status, 'blocked');
   assert.match(r.errors[0], /cannot be combined/);
   r = await services.executor.run('proximity.apply', { scaleUp: true });
-  assert.equal(r.status, 'failed');
-  assert.match(r.errors[0], /already have your own expressions: Card › scale/);
+  // v1.22: Card is left out and named, Flat reacts
+  assert.equal(r.status, 'success', JSON.stringify(r.errors || r.verification));
+  assert.ok(r.verification.checks.some((c) => /Card \(your own expression, kept/.test(c.detail)));
   assert.equal(comp._layers.filter((l) => /MOE Effector/.test(l.name)).length, 1, 'no second effector');
+  await services.executor.restore(r.checkpointId);
   r = await services.executor.run('proximity.apply', { scaleUp: false, rotationX: true, positionZ: true, rotationZ: true });
   assert.equal(r.status, 'success', JSON.stringify(r.verification || r.errors));
   assert.ok(r.verification.checks.some((c) => /Position Z, Rotation X \(2D layer\)/.test(c.detail)));

@@ -212,18 +212,23 @@ const followPosition = {
     const names = new Set(s.followers.map((l) => l.name));
     if (FP.isMine(lead.expression) && names.has(FP.leaderOf(lead.expression))) throw Object.assign(new Error(`${s.leader.name} already follows ${FP.leaderOf(lead.expression)} — they would follow each other`), { code: 'REFUSED' });
     const theirs = s.followers.filter((l, i) => mine[i].expression && !FP.isMine(mine[i].expression));
-    if (theirs.length) throw Object.assign(new Error(`${theirs.map((l) => l.name).join(', ')}: Position has your own expression — MOE does not replace it`), { code: 'REFUSED' });
-    const sep = s.followers.filter((l, i) => mine[i].separated);
-    if (sep.length) throw Object.assign(new Error(`${sep.map((l) => l.name).join(', ')}: Position is separated into X / Y — join the dimensions first`), { code: 'REFUSED' });
+    const sepd = s.followers.filter((l, i) => mine[i].separated);
+    // v1.22: a follower that cannot follow is left out and named; the others follow
+    const noFx = s.followers.filter((l) => l.type === 'camera' || l.type === 'light');
+    const use = s.followers.filter((l) => !theirs.includes(l) && !sepd.includes(l) && !noFx.includes(l));
+    const left = s.followers.filter((l) => !use.includes(l)).map((l) => `${l.name} (${theirs.includes(l) ? 'your own expression, kept' : sepd.includes(l) ? 'Position is separated into X / Y' : `a ${l.type} cannot hold the MOE Follow slider`})`);
+    if (!use.length && noFx.length === s.followers.length) throw Object.assign(new Error(`Nothing can follow: ${left.join(', ')}`), { code: 'REFUSED' });
+    if (!use.length && theirs.length) throw Object.assign(new Error(`${theirs.map((l) => l.name).join(', ')}: Position has your own expression — MOE does not replace it`), { code: 'REFUSED' });
+    if (!use.length) throw Object.assign(new Error(`${sepd.map((l) => l.name).join(', ')}: Position is separated into X / Y — join the dimensions first`), { code: 'REFUSED' });
     const fd = ctx.comp.frameDuration || 1 / (ctx.comp.frameRate || 25);
     const o = { leader: s.leader.name, t0: FG.snap(ctx.comp.time, fd), lag: args.lag * fd, axes: args.axes, point: s.point };
     const P = PLAN1(host, 'MOE: Follow Position');
-    const fxRef = P.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Follow Position', layers: s.followers.map((l) => ({ layer: { layerId: l.id }, items: [{ key: FP.SLIDER, matchName: 'ADBE Slider Control', before: [], params: [{ id: 'Slider', value: args.amount, names: ['Slider'] }] }] })) });
-    const setRef = P.add('expressions.set', { compId: ctx.comp.id, label: 'MOE: Follow Position', revertOnError: true, targets: s.followers.map((l) => ({ address: POSA(l.id), expression: FP.SRC(o), enabled: true })) });
+    const fxRef = P.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Follow Position', layers: use.map((l) => ({ layer: { layerId: l.id }, items: [{ key: FP.SLIDER, matchName: 'ADBE Slider Control', before: [], params: [{ id: 'Slider', value: args.amount, names: ['Slider'] }] }] })) });
+    const setRef = P.add('expressions.set', { compId: ctx.comp.id, label: 'MOE: Follow Position', revertOnError: true, targets: use.map((l) => ({ address: POSA(l.id), expression: FP.SRC(o), enabled: true })) });
     await P.commit();
-    return { fx: fxRef.value(), set: setRef.value(), leader: s.leader.name, o };
+    return { fx: fxRef.value(), set: setRef.value(), leader: s.leader.name, o, left };
   },
-  verify({ result }) { const c = result.set.targets.map((t) => ({ ok: !t.skipped && !t.reverted && !(t.after && t.after.expressionError), label: `${t.layerName || 'Layer'} › Position`, detail: t.skipped || (t.after && t.after.expressionError) || `follows ${result.leader}` })); return { ok: c.every((x) => x.ok), checks: c }; },
+  verify({ result }) { const c = result.set.targets.map((t) => ({ ok: !t.skipped && !t.reverted && !(t.after && t.after.expressionError), label: `${t.layerName || 'Layer'} › Position`, detail: t.skipped || (t.after && t.after.expressionError) || `follows ${result.leader}` })); for (const x of result.left || []) c.push({ ok: true, label: 'Left alone', detail: x }); return { ok: c.every((x) => x.ok), checks: c }; },
   checkpoint({ result, ctx }) { const S = require('../compositing/shared'); return { compId: ctx.comp.id, fx: S.effectsCheckpoint(result.fx, ctx), expressions: result.set.targets.filter((t) => !t.skipped).map((t) => ({ address: t.address, expression: t.before.expression, enabled: t.before.expressionEnabled })) }; },
   async restore({ data, host }) {
     const P = PLAN1(host, 'MOE: Restore Follow');
@@ -232,7 +237,7 @@ const followPosition = {
     await P.commit();
     return { ok: true };
   },
-  summarize(result) { return `${result.set.targets.length} layer(s) follow ${result.leader}'s position${result.o.lag ? ` · lag ${Math.round(result.o.lag * 1000) / 1000}s` : ''} · MOE Follow slider = amount`; }
+  summarize(result) { return `${result.set.targets.length} layer(s) follow ${result.leader}'s position${result.o.lag ? ` · lag ${Math.round(result.o.lag * 1000) / 1000}s` : ''} · MOE Follow slider = amount${(result.left || []).length ? ` · left alone: ${result.left.join(', ')}` : ''}`; }
 };
 
 const precompose = {
@@ -383,13 +388,18 @@ const animate = {
     const fd = comp.frameDuration || 1 / 25;
     const jobs = [], reads = [];
     const need = (address, time) => { reads.push({ address, time }); return reads.length - 1; };
+    // v1.22 (EDGE_CASES.md): a layer under a null is a daily case. The way in is measured in the comp; its Position is
+    // in the parent's space — so the way is turned and scaled back through every parent (their values at its start).
+    const above = (D) => { const up = []; for (let p = D && D.parentId; p && up.length < 50;) { const q = desc.layers.find((x) => x.id === p); if (!q) break; up.push(q); p = q.parentId; } return up; };
     for (let i = 0; i < prepared.layers.length; i++) {
       const L = prepared.layers[i];
       const D = desc.layers.find((x) => x.id === L.id);
       const t0 = FG.snap(comp.time + starts[i], fd);
       const job = { L, D, t0 };
       if (isMove) {
-        if (D.parentId) { skipped.push(`${L.name} (parented)`); continue; }
+        const up = above(D), deep = up.find((q) => q.threeD);
+        if (deep) { skipped.push(`${L.name} (its parent ${deep.name} is 3D)`); continue; }
+        job.up = up.map((q) => ({ name: q.name, rot: need(ADDR(q.id, 'ADBE Rotate Z'), t0), scale: need(ADDR(q.id, 'ADBE Scale'), t0) }));
         if (D.posExpr) { skipped.push(`${L.name} (Position has an expression)`); continue; }
         const box = boxes ? boxes.layers.find((b) => b.layerId === L.id).boxes[0] : null;
         if (!args.distance && !box) { skipped.push(`${L.name} (no visible bounds)`); continue; }
@@ -404,11 +414,13 @@ const animate = {
       jobs.push(job);
     }
     const vals = reads.length ? (await host.call('props.values', { compId: comp.id, items: reads })).items.map((r) => r.value) : [];
-    for (const { L, t0, box, separated, pos, mn, own, op } of jobs) {
+    for (const { L, t0, box, separated, pos, mn, own, op, up } of jobs) {
       const t1 = t0 + args.duration;
       const k = (a, b, mid) => PLAN.keysFor(e, t0, t1 - t0, a, b, mid);
       if (isMove) {
-        const off = PLAN.offsetFor(args.kind, args.dir, args.distance, box, W, H);
+        const flatUp = up.find((q) => !vals[q.scale] || !vals[q.scale][0] || !vals[q.scale][1]);
+        if (flatUp) { skipped.push(`${L.name} (its parent ${flatUp.name} has a scale of 0 there)`); continue; }
+        const off = PLAN.throughParents(PLAN.offsetFor(args.kind, args.dir, args.distance, box, W, H), up.map((q) => ({ rotation: vals[q.rot] || 0, scale: vals[q.scale] })));
         const p = separated ? [vals[pos[0]], vals[pos[1]]] : vals[pos[0]];
         const away = [p[0] + off[0], p[1] + off[1]].concat(p.length > 2 ? [p[2]] : []);
         const over = args.overshoot && args.dir === 'in' ? [p[0] - off[0] * 0.04, p[1] - off[1] * 0.04].concat(p.length > 2 ? [p[2]] : []) : undefined;

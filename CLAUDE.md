@@ -165,6 +165,13 @@ Permanent rules for anyone (human or AI) working in this repository.
 ## Key timing (v1.20, docs/features/KEY_TIMING.md — the owner chose all four)
 - Keys to Playhead · Space Keys Evenly · Offset Keys · Random Timing: the maths is `motion/keyPlan.js` (pure, tested). The key tools read every property (`keys.snapshot`), plan, refuse a collision / a key before 0 / an unselected key in a span BEFORE writing (never a silent merge), then write all in ONE `keys.rebuild` with their own undo `label`, and read back. Only times change, on frames. Random Timing moves start times like Stagger; per-layer offsets come from `keyPlan.hash01(seed, id)`, the earliest stays.
 
+## Edge cases (v1.22, docs/features/EDGE_CASES.md — the owner)
+- One odd layer never stops the others: a tool leaves out what it cannot use, names it with the reason in `verify()` and the summary, and fails only when nothing is left. A user's expression is replaced only by *Replace existing*.
+- `expressions/fits.js` is the one table of which quick expression fits which kind of property; a new preset goes into its `ONE` / `TWO` / `TIME` when it applies. Never write `loopOut` on a path or a text.
+- On top (`expressions/onTop.js`): the wrapped code starts with `// Yours + MOE`, never `// MOE`, so it stays the user's for every other tool; `kit.jsx yoursOf` and `onTop.yours` change together.
+- A way measured in the comp goes through `animatePlan.throughParents` before it is written on a parented layer.
+- Rewriting a key keeps everything the key had (feather points, label colour): extend `ser` / `snapKeys` / `writeKeys` in `quick.jsx`, never a second snapshot.
+
 ## MOE Sign (v1.21, docs/features/SIGN_FONT.md — the owner)
 - The Counter's riyal / dirham sign is written in MOE Sign (`assets/fonts/moe-sign`, built ONLY by `tools/build-sign-fonts.py` — never hand-edit the TTFs; the panel's CSS uses the same files) by the expression's per-character `setFont(f, k, 1)` (After Effects 25.0), the weight from the `MOE Sign` menu; the digits keep the layer's font. Read `fonts.check` first and refuse before writing when After Effects < 25 or the font is missing — never an empty space where the sign should be. The installer installs the fonts per-user and keeps them on uninstall.
 

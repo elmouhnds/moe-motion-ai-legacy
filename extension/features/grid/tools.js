@@ -198,6 +198,15 @@ const build = {
     const usesPath = args.mode === 'path' || args.mode === 'points' || args.morphTo === 'path' || args.morphTo === 'points';
     if (prepared.pathLayer && !args.pathLayer) args = Object.assign({}, args, { pathLayer: prepared.pathLayer });
     if (usesPath && args.pathLayer) path = await host.call('paths.find', { compId: comp.id, layerId: ctx.compLayers.find((l) => l.index === args.pathLayer).id });
+    // v1.22: an item with your own expression is left out and named while enough others remain (before anything is made)
+    let keptOut = [];
+    if (!args.replace && !prepared.split && prepared.items.length > 1) {
+      const names = Object.keys(X.PROP_ADDR);
+      const pk = await host.call('expressions.peek', { compId: comp.id, items: [].concat(...prepared.items.map((l) => names.map((n) => ({ address: { layerId: l.id, matchNames: X.PROP_ADDR[n] } })))) });
+      const own = prepared.items.filter((l, i) => names.some((n, k) => { const e = pk.items[i * names.length + k].expression; return e && !e.startsWith(X.TAG); }));
+      const rest = prepared.items.filter((l) => !own.includes(l));
+      if (own.length && (rest.length >= 2 || (rest.length === 1 && prepared.copies))) { keptOut = own.map((l) => l.name); prepared = Object.assign({}, prepared, { items: rest }); }
+    }
     let copiesWanted = prepared.copies;
     if (prepared.autoPoints) {
       if (!path || path.points < 2) { const e = new Error(`${path ? path.name : 'The path layer'} has ${path ? path.points : 0} point(s) — draw a shape with at least 2 points`); e.code = 'FEW_POINTS'; throw e; }
@@ -353,7 +362,7 @@ const build = {
       keepCheck = meas.layers.map((m, i) => { const b0 = m.boxes[0], b1 = after.layers[i] && after.layers[i].boxes[0]; return b0 && b1 ? Math.hypot(ctr(b1)[0] - ctr(b0)[0], ctr(b1)[1] - ctr(b0)[1]) : Infinity; });
     }
     const predicted = keepPlace ? null : ['path', 'points', 'keep'].includes(args.mode) || ['path', 'points', 'keep'].includes(params.morphTo) || args.effector ? null : L.placeMorph(finalParams, items.length).map((it) => { const m = L.modifiers(finalParams, it, items.length); return [it.x + m.dx, it.y + m.dy]; });
-    return { split, keepCheck, path: path ? { name: path.name, points: path.points } : null, name: prepared.name, nullId: created.layerId, params, controls, set, parented, anchors, made3D, keys, morphKeys, read, predicted, clonesMade, items: items.map((l) => ({ id: l.id, name: l.name })) };
+    return { keptOut, split, keepCheck, path: path ? { name: path.name, points: path.points } : null, name: prepared.name, nullId: created.layerId, params, controls, set, parented, anchors, made3D, keys, morphKeys, read, predicted, clonesMade, items: items.map((l) => ({ id: l.id, name: l.name })) };
   },
 
   verify({ result }) {
@@ -378,6 +387,7 @@ const build = {
     if (result.clonesMade && result.clonesMade.length) checks.push({ ok: result.clonesMade.every((id) => result.items.some((it) => it.id === id)) && result.parented.layers.length === result.items.length, label: 'Clones', detail: `${result.clonesMade.length} copies made, ${result.items.length} items on the grid` });
     if (result.split) checks.push({ ok: result.split.pieces.length >= 2 && result.split.pieces.every((p) => result.items.some((it) => it.id === p.layerId)), label: 'Text split', detail: `${result.split.pieces.length} ${result.split.by} placed where they were — the original is hidden (Restore brings it back)` });
     if (result.path && result.path.points && result.clonesMade && result.clonesMade.length) checks.push({ ok: result.items.length === Math.min(result.path.points, 200), label: 'Points', detail: `one item on each of the ${result.path.points} points of ${result.path.name}` });
+    for (const nm of result.keptOut || []) checks.push({ ok: true, label: 'Left out', detail: `${nm} — your own expression, kept (Replace existing overwrites it)` });
     if (result.keys) checks.push({ ok: result.keys.items[0].written.length === 2, label: 'Build', detail: 'Build 0 → 100 keyframed' });
     if (result.morphKeys) checks.push({ ok: result.morphKeys.items[0].written.length === 2, label: 'Morph', detail: 'Morph 0 → 100 keyframed' });
     return { ok: checks.every((c) => c.ok), checks };
@@ -408,7 +418,7 @@ const build = {
     return { ok: true };
   },
 
-  summarize(result, v) { return v.ok ? `${result.name}: ${result.items.length} ${result.clonesMade && result.clonesMade.length ? 'clones' : 'layers'} arranged` : 'Grid built with problems'; }
+  summarize(result, v) { return v.ok ? `${result.name}: ${result.items.length} ${result.clonesMade && result.clonesMade.length ? 'clones' : 'layers'} arranged${(result.keptOut || []).length ? ` · left out: ${result.keptOut.join(', ')} (your own expression)` : ''}` : 'Grid built with problems'; }
 };
 
 /* ---------- live update ---------- */

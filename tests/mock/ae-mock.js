@@ -306,6 +306,9 @@ class MockProperty {
     return p;
   }
   get numKeys() { return this._keys.length; }
+  /* After Effects 22.6: a key's label colour */
+  keyLabel(i) { return this._key(i).label || 0; }
+  setLabelAtKey(i, n) { this._key(i).label = n; }
   setSelectedAtKey(i, on) { const k = this._keys[i - 1]; if (!k) throw new Error('After Effects error: no key ' + i); k.selected = !!on; }
   get selectedKeys() {
     const out = [];
@@ -417,6 +420,12 @@ class MockProperty {
       while (i < ks.length - 1 && ks[i + 1].t <= lt + 1e-9) i++;
       const a = ks[i], b = ks[i + 1];
       if (Math.abs(b.t - lt) < 1e-9) return clone(b.value);
+      // v1.22: After Effects morphs a keyed path between its keys (same number of points), it does not hold it
+      if (a.outInterp !== KeyframeInterpolationType.HOLD && a.value instanceof Shape && b.value instanceof Shape && a.value.vertices.length === b.value.vertices.length) {
+        const u = (lt - a.t) / (b.t - a.t), m = a.value.clone();
+        for (const k of ['vertices', 'inTangents', 'outTangents']) m[k] = a.value[k].map((v, i2) => v.map((x, d) => x + (b.value[k][i2][d] - x) * u));
+        return m;
+      }
       if (a.outInterp === KeyframeInterpolationType.HOLD || typeof a.value !== 'number' && !Array.isArray(a.value)) return clone(a.value);
       const u = (lt - a.t) / (b.t - a.t);
       return Array.isArray(a.value) ? a.value.map((v, j) => v + (b.value[j] - v) * u) : a.value + (b.value - a.value) * u;
@@ -658,9 +667,11 @@ function build(spec, parent, index) {
 
 let nextId = 100;
 
+/* v1.22: the Mask Feather tool's points (Scripting Guide, Shape.feather*) */
+const FEATHER = ['featherSegLocs', 'featherRelSegLocs', 'featherRadii', 'featherInterps', 'featherTensions', 'featherTypes', 'featherRelCornerAngles'];
 class Shape {
-  constructor() { this.vertices = []; this.inTangents = []; this.outTangents = []; this.closed = true; }
-  clone() { const c = new Shape(); c.vertices = this.vertices.map((v) => v.slice()); c.inTangents = this.inTangents.map((v) => v.slice()); c.outTangents = this.outTangents.map((v) => v.slice()); c.closed = this.closed; return c; }
+  constructor() { this.vertices = []; this.inTangents = []; this.outTangents = []; this.closed = true; FEATHER.forEach((k) => { this[k] = []; }); }
+  clone() { const c = new Shape(); c.vertices = this.vertices.map((v) => v.slice()); c.inTangents = this.inTangents.map((v) => v.slice()); c.outTangents = this.outTangents.map((v) => v.slice()); c.closed = this.closed; FEATHER.forEach((k) => { c[k] = this[k].slice(); }); return c; }
 }
 const MaskMode = { NONE: 6812 + 100, ADD: 6913, SUBTRACT: 6914, INTERSECT: 6915, LIGHTEN: 6916, DARKEN: 6917, DIFFERENCE: 6918 };
 const BlendingMode = { NORMAL: 5212, ADD: 5220, SCREEN: 5222, OVERLAY: 5224, SOFT_LIGHT: 5225, MULTIPLY: 5216, LIGHTEN: 5219, DIFFERENCE: 5214 };

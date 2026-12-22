@@ -111,7 +111,16 @@
     function isMoeExpr(p) {
         var e;
         try { if (!p.canSetExpression || !p.expression) { return false; } e = String(p.expression); } catch (err) { return false; }
-        return /\/\/ MOE/.test(e);
+        return /\/\/ MOE/.test(e) || isOnTop(e);
+    }
+    /* v1.22 On top (features/expressions/onTop.js): the user's own expression with a MOE part after it. Removing MOE
+       puts THEIR expression back - it is never cleared. Keep in step with onTop.js yours(). */
+    function isOnTop(e) { return e.substring(0, 14) === '// Yours + MOE'; }
+    function yoursOf(e) {
+        var open = '// yours, kept:', a = e.indexOf(open), b = e.indexOf('// what MOE adds:'), m;
+        if (a < 0 || b < a) { return null; }
+        m = /^([\s\S]*?)\n?var moeBase = \(([\s\S]*)\);\s*$/.exec(e.substring(a + open.length, b));
+        return m ? (m[1] + '\n' + m[2] + ';').replace(/^\s+|\s+$/g, '') : null;
     }
     function scanLayer(L) {
         var res = { layerId: L.id, name: L.name, effects: [], expressions: [] }, parade = L.property('ADBE Effect Parade'), i, fx;
@@ -151,7 +160,7 @@
         run: function (args) {
             var comp = U.compById(args.compId);
             return U.withUndo(args.label || 'MOE: Trash Rigs', function () {
-                var out = [], i, L, scan, j, p, parade, fx, removedFx, removedExpr;
+                var out = [], i, L, scan, j, p, parade, fx, removedFx, removedExpr, back;
                 for (i = 0; i < args.layers.length; i++) {
                     L = U.findLayer(comp, { layerId: args.layers[i] });
                     if (L.locked) { out.push({ layerId: L.id, name: L.name, skipped: 'LOCKED' }); continue; }
@@ -160,7 +169,13 @@
                     for (j = 0; j < scan.expressions.length; j++) {
                         if (args.only && !wanted(args.only.expressions || [], scan.expressions[j].address.matchNames.join('>'))) { continue; }
                         p = U.resolveProperty(comp, scan.expressions[j].address).prop;
-                        if (isMoeExpr(p)) { p.expression = ''; removedExpr++; }
+                        if (!isMoeExpr(p)) { continue; }
+                        if (isOnTop(String(p.expression))) {
+                            back = yoursOf(String(p.expression));
+                            if (back === null) { continue; } /* edited by hand: leave it, never guess */
+                            p.expression = back;
+                        } else { p.expression = ''; }
+                        removedExpr++;
                     }
                     parade = L.property('ADBE Effect Parade');
                     for (j = parade ? parade.numProperties : 0; j >= 1; j--) {

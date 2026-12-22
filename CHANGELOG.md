@@ -2,6 +2,22 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.22.0] — 2026-12-22 — Tools that know what they were given
+The owner asked for the far scenarios to be covered, chose all three proposals, and asked if there were more. Details:
+docs/features/EDGE_CASES.md.
+- **The right kind of property.** Loop Cycle, Ping-Pong and Loop In + Out now work on a Mask Path, a shape Path and
+  Source Text. A preset that needs numbers is refused there before Apply, with what to do instead; so are Blinker on
+  Position and Orbit on Rotation.
+- **One odd layer never stops the others.** Quick expressions, Grid, Proximity, Follow, Stare and Carousel leave out a
+  layer they cannot use, name it, and go on. A camera takes a wiggle too.
+- **On top of my expression**: a wiggle, float, drift… moves on top of your own expression (the *On top of mine* light in
+  Wiggle, or the option in Expressions). Your code is kept word for word.
+- **Slide In / Out works on layers under a null**, turned and scaled ones too.
+- Fixed: Stare replaced your Rotation expression without a word; Carousel wrote a key into an animated card and Restore
+  left it there; key tools dropped Mask Feather points and key label colours; a few messages gave no reason.
+- **Motion tab with keys selected** (panels under 560 px): Copy / Paste ease and the presets right under the graph,
+  Anchor · Align · Null in one *Place* row, then the key jobs, then Loop and Wiggle. Messages stand above the Apply bar.
+
 ## [1.21.1] — 2026-12-22 — Paste Ease on a Mask Path
 The owner's report: Copy ease, then Paste ease on Mask Path keys said "Mask Path: not a numeric property (use Smart
 Ease)" and pasted nothing.

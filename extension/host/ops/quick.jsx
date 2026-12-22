@@ -338,12 +338,18 @@
     };
 
     /* Key values as JSON-safe data (numbers, arrays, Shapes). */
+    var FEATHER = ['featherSegLocs', 'featherRelSegLocs', 'featherRadii', 'featherInterps', 'featherTensions', 'featherTypes', 'featherRelCornerAngles'];
     function ser(v) {
-        if (v && typeof v === 'object' && v.vertices !== undefined) { return { shape: { vertices: v.vertices, inTangents: v.inTangents, outTangents: v.outTangents, closed: !!v.closed } }; }
+        if (v && typeof v === 'object' && v.vertices !== undefined) {
+            var o = { vertices: v.vertices, inTangents: v.inTangents, outTangents: v.outTangents, closed: !!v.closed }, i;
+            /* v1.22: the points the Mask Feather tool adds (Scripting Guide, Shape.feather*) - a key rebuilt without them lost its variable feather */
+            if (v.featherRadii && v.featherRadii.length) { for (i = 0; i < FEATHER.length; i++) { o[FEATHER[i]] = v[FEATHER[i]]; } }
+            return { shape: o };
+        }
         return plain(v);
     }
     function des(v) {
-        if (v && typeof v === 'object' && v.shape) { var s = new Shape(); s.vertices = v.shape.vertices; s.inTangents = v.shape.inTangents; s.outTangents = v.shape.outTangents; s.closed = v.shape.closed; return s; }
+        if (v && typeof v === 'object' && v.shape) { var s = new Shape(); s.vertices = v.shape.vertices; s.inTangents = v.shape.inTangents; s.outTangents = v.shape.outTangents; s.closed = v.shape.closed; if (v.shape.featherRadii) { for (var i = 0; i < FEATHER.length; i++) { s[FEATHER[i]] = v.shape[FEATHER[i]]; } } return s; }
         return v;
     }
     function keyable(p) { return p.propertyValueType !== PropertyValueType.TEXT_DOCUMENT && p.propertyValueType !== PropertyValueType.CUSTOM_VALUE && p.propertyValueType !== PropertyValueType.MARKER; }
@@ -353,6 +359,8 @@
         for (k = 1; k <= p.numKeys; k++) {
             var s = { t: p.keyTime(k), v: ser(p.keyValue(k)), ei: U.easeToPlain(p.keyInTemporalEase(k)), eo: U.easeToPlain(p.keyOutTemporalEase(k)), it: U.interpName(p.keyInInterpolationType(k)), ot: U.interpName(p.keyOutInterpolationType(k)) };
             if (p.isSpatial) { s.inTan = plain(p.keyInSpatialTangent(k)); s.outTan = plain(p.keyOutSpatialTangent(k)); }
+            /* v1.22: the key's label colour (Property.keyLabel, After Effects 22.6) */
+            try { if (p.keyLabel(k) > 0) { s.lb = p.keyLabel(k); } } catch (eL) { /* older After Effects */ }
             out.push(s);
         }
         return out;
@@ -367,6 +375,7 @@
             p.setInterpolationTypeAtKey(k, U.interpFromName(s.it), U.interpFromName(s.ot));
             if (s.it !== 'HOLD' || s.ot !== 'HOLD') { try { p.setTemporalEaseAtKey(k, U.easeFromPlain(s.ei), U.easeFromPlain(s.eo)); } catch (eE) { /* linear */ } }
             if (p.isSpatial && s.inTan) { p.setSpatialTangentsAtKey(k, s.inTan, s.outTan); }
+            if (s.lb) { try { p.setLabelAtKey(k, s.lb); } catch (eB) { /* older After Effects */ } }
         }
     }
     function removeAll(p, times) {
@@ -403,7 +412,7 @@
                     var rev = [];
                     for (j = 0; j < list.length; j++) {
                         s = list[j];
-                        rev.push({ t: t0 + t1 - s.t, v: s.v, ei: s.eo, eo: s.ei, it: s.ot, ot: s.it, inTan: s.outTan, outTan: s.inTan });
+                        rev.push({ t: t0 + t1 - s.t, v: s.v, ei: s.eo, eo: s.ei, it: s.ot, ot: s.it, inTan: s.outTan, outTan: s.inTan, lb: s.lb });
                     }
                     writeKeys(p, rev);
                     out.push({ address: args.items[i].address, name: p.name, layerName: r.layer.name, reversed: list.length, span: [t0, t1], snapshot: all });
@@ -486,7 +495,7 @@
                     for (j = 0; j < list.length; j++) {
                         s = list[j];
                         if (args.mode === 'clone') { w.push({ t: at + (s.t - t0), v: s.v, ei: s.ei, eo: s.eo, it: s.it, ot: s.ot, inTan: s.inTan, outTan: s.outTan }); }
-                        else { w.push({ t: at + (t1 - s.t), v: s.v, ei: s.eo, eo: s.ei, it: s.ot, ot: s.it, inTan: s.outTan, outTan: s.inTan }); }
+                        else { w.push({ t: at + (t1 - s.t), v: s.v, ei: s.eo, eo: s.ei, it: s.ot, ot: s.it, inTan: s.outTan, outTan: s.inTan, lb: s.lb }); }
                     }
                     var replaced = [];
                     for (j = 0; j < w.length; j++) { for (var k = 1; k <= p.numKeys; k++) { if (Math.abs(p.keyTime(k) - w[j].t) < 0.0005) { replaced.push(all[k - 1]); } } }

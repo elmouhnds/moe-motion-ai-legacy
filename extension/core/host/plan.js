@@ -31,6 +31,7 @@ class Ref {
 }
 
 const WRITE_TIMEOUT_MS = 300000;
+const MAX_STEPS = 500; // host/ops/tx.jsx MAX_STEPS
 
 function plan(host, label) {
   const steps = [];
@@ -47,6 +48,8 @@ function plan(host, label) {
     async commit() {
       if (P.done) return P.results;
       if (!steps.length) { P.done = true; return P.results; }
+      // v1.22: said in words, before the call (60 layers of an organic reveal answered "Too many steps (max 500)")
+      if (steps.length > MAX_STEPS) { P.done = true; P.results = []; throw Object.assign(new Error('Too many layers for one go — select fewer and run it again on the rest'), { code: 'TOO_MANY' }); }
       let r;
       // v0.98.2 (owner's report: grid.build "PLAN_NOT_COMMITTED"): when the call itself throws (After Effects error,
       // timeout, a modal dialog) the plan still counts as done — refs read as undefined — so the caller's cleanup runs
@@ -68,4 +71,4 @@ function plan(host, label) {
   return P;
 }
 
-module.exports = { plan, Ref };
+module.exports = { plan, Ref, MAX_STEPS };

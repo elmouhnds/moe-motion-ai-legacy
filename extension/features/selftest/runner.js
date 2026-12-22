@@ -71,6 +71,9 @@ const CHECKS = [
   // v0.79 (TUNE_AFTER.md): a snapshot stretched to half its length is rebuilt by After Effects with the same influence
   { id: 'retime', label: 'Retime: keys at half the length, on frames, the ease kept; rebuilt back exactly', run: checkRetime },
   // v0.80 (SCENE_CHECK.md): what Scene Check reads — layers, keys and markers — counted by After Effects
+  { id: 'pathLoop', label: 'Loop on a Mask Path: After Effects reads the path again at the looped time', run: checkPathLoop },
+  { id: 'onTop', label: 'On top of my expression: your movement + what MOE adds', run: checkOnTop },
+  { id: 'underNull', label: 'Slide In under a turned, scaled null: it travels the asked way on screen', run: checkUnderNull },
   { id: 'scene', label: 'Scene Check: layers, Transform keys and markers read back', run: checkScene }
 ];
 
@@ -108,6 +111,69 @@ async function checkRetime(T) {
   const onFrames = b.every((k) => Math.abs(k.t / fd - Math.round(k.t / fd)) < 1e-3);
   const ok = b.length === 2 && Math.abs(span(b) - span(a) / 2) <= fd && onFrames && Math.abs(infl(b) - infl(a)) < 0.5 && c.length === 2 && Math.abs(span(c) - span(a)) < 1e-3 && Math.abs(c[0].t - a[0].t) < 1e-3;
   return { ok, detail: `length ${+span(a).toFixed(3)} s → ${+span(b).toFixed(3)} s (want ${+(span(a) / 2).toFixed(3)}), on frames ${onFrames ? 'yes' : 'NO'}; out influence ${+infl(a).toFixed(1)} % → ${+infl(b).toFixed(1)} %; rebuilt back to ${+span(c).toFixed(3)} s at ${+c[0].t.toFixed(3)} s` };
+}
+
+/* v1.22 (docs/features/EDGE_CASES.md): the three far scenarios whose answer only After Effects can give. */
+/** A mask whose first point travels 0 → 100 px in one second, looped; a null reads that point (Path.points) later on. */
+async function checkPathLoop(T) {
+  const FT = require('../expressions/fits');
+  const { host } = T;
+  const id = (await host.call('layers.createSolid', { compId: T.compId, name: 'ST Path Loop', color: [1, 1, 1] })).layerId;
+  await host.call('masks.ellipse', { compId: T.compId, layerId: id, name: 'ST Loop', center: [200, 200], size: [100, 100], feather: 0 });
+  const address = { layerId: id, matchNames: ['ADBE Mask Parade', 'ADBE Mask Atom', 'ADBE Mask Shape'] };
+  const z = [[0, 0], [0, 0], [0, 0]];
+  const key = (t, x) => ({ t, v: { shape: { vertices: [[x, 0], [300, 0], [300, 200]], inTangents: z, outTangents: z, closed: true } }, ei: [{ speed: 0, influence: 16.67 }], eo: [{ speed: 0, influence: 16.67 }], it: 'LINEAR', ot: 'LINEAR' });
+  await host.call('keys.rebuild', { compId: T.compId, items: [{ address, snapshot: [key(0.4, 0), key(1.4, 100)] }] });
+  const [probe] = await T.nulls([[0, 0]], 'ST Path Probe');
+  await host.call('expressions.set', { compId: T.compId, label: 'MOE: Self-Test', targets: [{ address: { layerId: probe, matchNames: POS }, expression: 'thisComp.layer("ST Path Loop").mask(1).maskPath.points()[0];', enabled: true }] });
+  const times = [0.9, 1.6, 2.2, 3.1], bad = [];
+  let worst = 0;
+  for (const preset of ['loopCycle', 'loopPingPong']) {
+    await T.select([id]);
+    await host.call('selftest.selectProp', { compId: T.compId, layerId: id, matchNames: address.matchNames });
+    const r = await T.run('expressions.quick', { preset });
+    for (const t of times) {
+      const got = (await T.positions([probe], t))[0], want = (FT.loopTime(preset, t, 0.4, 1.4) - 0.4) * 100;
+      const e = got ? Math.abs(got[0] - want) : Infinity;
+      worst = Math.max(worst, e);
+      if (e > 0.5) bad.push(`${preset} @ ${t} s: ${got ? r2(got[0]) : 'no value'} (want ${r2(want)})`);
+    }
+    await undoRun(T, r);
+  }
+  return { ok: !bad.length, detail: bad.length ? bad.slice(0, 3).join('; ') : `8 reads after the last key, worst ${r2(worst)} px from the loop's own maths` };
+}
+const undoRun = (T, r) => T.services.executor.restore(r.checkpointId);
+/** Your expression moves x by 40; Drift adds 100 px a second on top; Restore gives your text back. */
+async function checkOnTop(T) {
+  const mine = 'var k = 40;\nadd(value, [k, 0]);';
+  const id = (await T.host.call('layers.createSolid', { compId: T.compId, name: 'ST On Top', color: [1, 1, 1] })).layerId;
+  const address = { layerId: id, matchNames: POS };
+  const rest = (await T.values(1, [address]))[0].value;
+  await T.host.call('expressions.set', { compId: T.compId, label: 'MOE: Self-Test', targets: [{ address, expression: mine, enabled: true }] });
+  await T.select([id]);
+  const r = await T.run('expressions.quick', { preset: 'drift', pxs: 100, onTop: true });
+  const got = (await T.values(1.5, [address]))[0];
+  await undoRun(T, r);
+  const back = (await T.values(1.5, [address], null, true))[0];
+  const want = rest[0] + 40 + 150, e = got.value ? Math.abs(got.value[0] - want) : Infinity;
+  return { ok: e < 0.1 && back.expression === mine, detail: `x at 1.5 s = ${got.value ? r2(got.value[0]) : got.error} (want ${r2(want)} = rest + yours 40 + Drift 150); after Restore your text is ${back.expression === mine ? 'back word for word' : 'DIFFERENT'}` };
+}
+/** A layer under a null turned 30° at 50 %: After Effects measures where it stands at both keys. */
+async function checkUnderNull(T) {
+  const { host } = T;
+  const [nul] = await T.nulls([[400, 300]], 'ST Parent');
+  await host.call('props.setValues', { compId: T.compId, label: 'MOE: Self-Test', items: [{ address: { layerId: nul, matchNames: ['ADBE Transform Group', 'ADBE Rotate Z'] }, value: 30 }, { address: { layerId: nul, matchNames: SCALE }, value: [50, 50] }] });
+  const card = (await host.call('shapes.insert', { compId: T.compId, name: 'ST Child', label: 11, groupName: 'Card', primitive: { type: 'rect', size: [100, 100], roundness: 0 }, fill: { color: [1, 1, 1] }, stroke: null, position: [120, 80] })).layerId;
+  await host.call('layers.setParent', { compId: T.compId, label: 'MOE: Self-Test', items: [{ layerId: card, parentId: nul }] });
+  await T.select([card]);
+  const r = await T.run('quick.animate', { kind: 'moveLR', dir: 'in', distance: 200, duration: 0.6 });
+  const w = r.result.keys.items[0].written, ends = [w[0].t, w[w.length - 1].t];
+  const b = (await host.call('layers.bounds', { compId: T.compId, layerIds: [card], times: ends })).layers[0].boxes;
+  const c = (x) => [(x[0] + x[2]) / 2, (x[1] + x[3]) / 2];
+  await undoRun(T, r);
+  if (!b[0] || !b[1]) return { ok: false, detail: 'After Effects gave no bounds for the child' };
+  const d = [c(b[0])[0] - c(b[1])[0], c(b[0])[1] - c(b[1])[1]];
+  return { ok: Math.abs(d[0] + 200) < 0.6 && Math.abs(d[1]) < 0.6, detail: `it starts ${r2(d[0])}, ${r2(d[1])} px from where it lands, measured in the comp (want -200, 0)` };
 }
 
 /** v0.67: markers.add / markers.remove counted by After Effects itself, and the Marker In / Out expression read back. */

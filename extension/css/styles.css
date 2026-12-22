@@ -1312,3 +1312,15 @@
 .cc-stage-hint { position: absolute; top: 8px; right: 10px; font-size: 10.5px; color: var(--text-dim); background: rgba(0,0,0,.45); padding: 2px 8px; border-radius: 999px; pointer-events: none; }
 .cc-stage-val { color: var(--text); margin-left: 4px; }
 .cc-items.compact .cc-item-badge { top: auto; bottom: 5px; right: 5px; }
+
+/* ---------- v1.22 (docs/features/EDGE_CASES.md) ---------- */
+.bot-dock { position: relative; flex: none; min-width: 0; }
+.bot-dock > .toast { position: absolute; bottom: 100%; margin-bottom: 6px; width: max-content; }
+.kit-place { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 4px; }
+.kit-place-h { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--h-m); padding: 0 2px; border: 0; background: none; color: var(--text-2); font: inherit; font-size: var(--fs-sm); text-align: start; cursor: pointer; }
+.kit-place-h b { color: var(--text); font-weight: 600; }
+.kit-place-h:hover b { color: var(--accent); }
+.kit-place > .kit-rail { width: 100%; border: 0; padding: 4px 0 0; }
+.cc-why { margin: 0; padding: 6px 8px; border-radius: var(--r); background: var(--warn-soft); color: var(--text); font-size: var(--fs-sm); line-height: 1.35; }
+.mb.cannot .mb-row, .mb.cannot .mb-dials, .mb.cannot .mb-leds { opacity: 0.45; }
+.cc-loop .cc-no { white-space: normal; color: var(--warn); }

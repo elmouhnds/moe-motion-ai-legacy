@@ -245,8 +245,16 @@ test('v1.18 Follow Position on the mock: one plan, the slider + the expression, 
   assert.ok((await services.executor.restore(again.checkpointId)).ok);
   assert.ok((await services.executor.restore(r.checkpointId)).ok);
   for (const n of followers) { assert.equal(pos(n).expression || '', ''); assert.equal(N(n).property('ADBE Effect Parade').numProperties, 0); }
-  // a user's own Position expression is never replaced
+  // a user's own Position expression is never replaced: that layer is left out and named (v1.22), all of them = refused
   pos(followers[0]).expression = 'value + [0, 10]';
+  if (followers.length > 1) {
+    const some = await services.executor.run('quick.followPosition', {});
+    assert.equal(some.status, 'success', JSON.stringify(some.errors || some.verification));
+    assert.ok(some.summary.includes(`left alone: ${followers[0]} (your own expression, kept)`), some.summary);
+    assert.equal(pos(followers[0]).expression, 'value + [0, 10]');
+    await services.executor.restore(some.checkpointId);
+    followers.slice(1).forEach((n) => { pos(n).expression = 'value + [0, 10]'; });
+  }
   const no = await services.executor.run('quick.followPosition', {});
   assert.notEqual(no.status, 'success'); assert.match(JSON.stringify(no.errors), /your own expression/);
   assert.equal(pos(followers[0]).expression, 'value + [0, 10]');

@@ -7,6 +7,8 @@
  */
 const S = require('../compositing/shared');
 const { plan: PLAN } = require('../../core/host/plan'); // v0.94 one Ctrl+Z per run
+const FITS = require('./fits'); // v1.22 which preset fits which kind of property
+const TOP = require('./onTop'); // v1.22 a preset added to the user's own expression
 
 const TAG = '// MOE Expr';
 const T = { position: ['ADBE Transform Group', 'ADBE Position'], scale: ['ADBE Transform Group', 'ADBE Scale'], rotation: ['ADBE Transform Group', 'ADBE Rotate Z'], opacity: ['ADBE Transform Group', 'ADBE Opacity'] };
@@ -162,8 +164,10 @@ for (const [id, hint] of Object.entries(HINTS)) PRESETS[id].hint = hint;
 
 const NUM_LABEL = { oct: 'Octaves', mult: 'Roughness', angle: 'Angle', on: 'On %', low: 'Off %', delay: 'Delay', freq: 'Frequency', amp: 'Amount', fps: 'Frames/sec', rate: 'Rate', min: 'Min %', secs: 'Duration', speed: 'Degrees/sec', decay: 'Decay', elastic: 'Elasticity', gravity: 'Gravity', radius: 'Radius', loop: 'Loop length', pxs: 'Pixels/sec', seed: 'Seed' };
 
-function code(presetId, values, live, rank) {
+/** `valueType` (v1.22): loopOut does not exist for a path or a text — those loop by reading another time. */
+function code(presetId, values, live, rank, valueType) {
   const p = PRESETS[presetId];
+  if (FITS.readsTime(valueType) && FITS.timeLoop(presetId)) return `${TAG}: ${p.label}\n${FITS.timeLoop(presetId)}`;
   const n = (k) => (live ? `effect("MOE ${p.label} ${NUM_LABEL[k]}")(1).value` : String(values[k] !== undefined ? values[k] : p.nums[k]));
   return `${TAG}: ${p.label}\n${p.code(n, rank)}`;
 }
@@ -192,19 +196,25 @@ const params = {
   on: { type: 'number', label: 'On %', min: 1, max: 99, step: 1, default: 50, unit: '%', showIf: (a) => 'on' in PRESETS[a.preset].nums },
   low: { type: 'number', label: 'Off %', min: 0, max: 100, step: 1, default: 0, unit: '%', showIf: (a) => 'low' in PRESETS[a.preset].nums },
   live: { type: 'boolean', label: 'Live controls', default: true, description: 'The expression\'s own numbers go on Slider Controls in Effect Controls — editable and keyframeable after Apply (v0.87: on by default). Off = the numbers are written in the code' },
+  // v1.22: a layer that already has YOUR expression is left alone and named; these two say otherwise
+  onTop: { type: 'boolean', label: 'On top of my expression', default: false, advanced: true, showIf: (a) => TOP.ADDS.has(a.preset), description: 'A property with your own expression keeps it, and this moves on top of it (restorable). Off = that property is left alone and named' },
   replace: { type: 'boolean', label: 'Replace existing', default: false, advanced: true }
 };
+const isOwn = (e) => !!e && String(e).indexOf(TAG) !== 0;
+const KEPT = 'your own expression, kept';
 
 /** Resolve targets: selected properties, else the preset's natural property on selected layers. */
-function targetsFor(p, ctx) {
+function targetsFor(p, ctx, id) {
   const props = (ctx.properties || []).filter((x) => x.canSetExpression);
   if (props.length) {
     const usable = p.target === 'keyed' ? props.filter((x) => x.numKeys > 0) : props;
-    return { list: usable.map((x) => ({ address: x.address, name: x.name, layerId: x.address.layerId, expression: x.expression || '' })), from: 'selected properties' };
+    // v1.22: a property this preset cannot work on is left out with the reason — before anything is written
+    const left = usable.map((x) => ({ name: x.name, why: FITS.why(id, x.valueType, p.label) })).filter((x) => x.why);
+    return { list: usable.filter((x) => !FITS.why(id, x.valueType, p.label)).map((x) => ({ address: x.address, name: x.name, layerId: x.address.layerId, expression: x.expression || '', valueType: x.valueType })), left, from: 'selected properties' };
   }
-  if (p.target === 'keyed') return { list: [], from: 'keyframed properties' };
+  if (p.target === 'keyed') return { list: [], left: [], from: 'keyframed properties' };
   const layers = (ctx.layers || []).filter((l) => !['camera', 'light'].includes(l.type) || p.target === 'position');
-  return { list: layers.map((l) => ({ address: { layerId: l.id, matchNames: T[p.target] }, name: `${l.name} › ${p.target}`, layerId: l.id })), from: p.target };
+  return { list: layers.map((l) => ({ address: { layerId: l.id, matchNames: T[p.target] }, name: `${l.name} › ${p.target}`, layerId: l.id })), left: [], from: p.target };
 }
 
 /** v0.66: each target's rank = its layer's order in the timeline among the targeted layers (Cascade). */
@@ -229,6 +239,7 @@ function parse(text) {
   const id = Object.keys(PRESETS).find((k) => PRESETS[k].label === m[1].trim());
   if (!id) return null;
   const p = PRESETS[id], keys = Object.keys(p.nums), body = src.slice(m[0].length);
+  if (FITS.timeLoop(id) === body) return { preset: id, live: false, values: {} };
   if (/effect\("MOE /.test(body)) return { preset: id, live: true, values: {} };
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const tpl = p.code((k) => `\u0000${keys.indexOf(k)}\u0000`, '\u0001');
@@ -262,13 +273,26 @@ const quick = {
 
   prepare(args, ctx) {
     const p = PRESETS[args.preset];
-    const t = targetsFor(p, ctx);
+    const t = targetsFor(p, ctx, args.preset);
+    if (!t.list.length && t.left.length) return { ok: false, error: `${t.left[0].name}: ${t.left[0].why}` };
     if (!t.list.length) return { ok: false, error: p.target === 'keyed' ? 'Select keyframed properties to loop' : 'Select layers or properties' };
-    // v0.67 (SMART_LAYER.md): foresight — a selected property that already holds YOUR expression stops here, before
-    // anything is written, instead of halfway through the run (the context already carries each property's expression)
-    const own = t.list.filter((x) => x.expression && x.expression.indexOf(TAG) !== 0);
-    if (own.length && !args.replace) return { ok: false, error: `${own.map((x) => x.name).join(', ')} already ${own.length === 1 ? 'has' : 'have'} your own expression — turn on Replace existing (restorable)` };
-    return { ok: true, targets: t.list, from: t.from, preview: { summary: `${p.label} on ${t.list.length} ${t.list.length === 1 ? 'property' : 'properties'} (${t.from})`, items: t.list.slice(0, 6).map((x) => x.name) } };
+    // v0.67 (SMART_LAYER.md): foresight — a selected property that already holds YOUR expression is known before
+    // anything is written. v1.22: it is left alone and named while the others go on; only when nothing is left does
+    // the run stop, and it says the ways through.
+    const top = !!args.onTop && TOP.ADDS.has(args.preset);
+    let list = t.list;
+    const left = t.left.slice();
+    if (!args.replace) {
+      const own = list.filter((x) => isOwn(x.expression));
+      for (const x of own) {
+        const w = top ? TOP.split(TOP.yours(x.expression)) : null;
+        if (w && !w.error) continue;
+        list = list.filter((y) => y !== x);
+        left.push({ name: x.name, why: w ? `your expression is kept: ${w.error}` : KEPT });
+      }
+      if (!list.length) return { ok: false, error: `${own.map((x) => x.name).join(', ')} already ${own.length === 1 ? 'has' : 'have'} your own expression — ${top ? left[left.length - 1].why : `turn on Replace existing${TOP.ADDS.has(args.preset) ? ' or On top of my expression' : ''} (restorable)`}` };
+    }
+    return { ok: true, targets: list, left, from: t.from, preview: { summary: `${p.label} on ${list.length} ${list.length === 1 ? 'property' : 'properties'} (${t.from})`, items: list.slice(0, 6).map((x) => x.name).concat(left.map((x) => `Left alone: ${x.name} — ${x.why}`)) } };
   },
 
   /** v0.66 Tool Card: what it acts on, what it will write and the exact code — pure, from prepare()'s plan. */
@@ -277,12 +301,16 @@ const quick = {
     const values = valuesOf(p, args);
     const live = !!args.live && Object.keys(p.nums).length > 0;
     const sig = `${p.label.replace(/[^A-Za-z0-9]+(.)?/g, (m, c) => (c ? c.toUpperCase() : '')).replace(/^./, (c) => c.toLowerCase())}(${Object.entries(values).map(([k, v]) => `${k} ${v}`).join(', ')})`;
-    const out = { signature: sig, target: TARGET_LABEL[p.target] || p.target, code: code(args.preset, values, live, p.perLayer ? 0 : undefined), numbers: live ? [] : Object.values(values).map(String) };
+    const out = { signature: sig, target: TARGET_LABEL[p.target] || p.target, code: code(args.preset, values, live, p.perLayer ? 0 : undefined, prepared && prepared.ok && prepared.targets[0] ? prepared.targets[0].valueType : undefined), numbers: live ? [] : Object.values(values).map(String) };
     if (prepared && prepared.ok) {
       const n = prepared.targets.length, layers = new Set(prepared.targets.map((t) => t.layerId)).size;
       out.target = `${prepared.from === 'selected properties' ? 'Selected properties' : TARGET_LABEL[p.target]} · ${layers} layer${layers === 1 ? '' : 's'}`;
-      const own = prepared.targets.filter((x) => x.expression && x.expression.indexOf(TAG) !== 0);
-      if (own.length) out.warnings = [`replaces your own expression on ${own.map((x) => x.name).join(', ')} — Restore brings it back`];
+      const own = prepared.targets.filter((x) => isOwn(x.expression));
+      const warn = [];
+      if (own.length) warn.push(args.replace ? `replaces your own expression on ${own.map((x) => x.name).join(', ')} — Restore brings it back` : `goes on top of your own expression on ${own.map((x) => x.name).join(', ')}`);
+      if (prepared.left && prepared.left.length) warn.push(`leaves ${prepared.left.map((x) => `${x.name} (${x.why})`).join(', ')}`);
+      if ('amp' in p.nums && prepared.targets.some((x) => x.valueType === 'COLOR') && values.amp > 1) warn.push('a colour runs from 0 to 1 — an Amount near 0.3 is already strong');
+      if (warn.length) out.warnings = warn;
       out.writes = [`${n} expression${n === 1 ? '' : 's'} tagged // MOE Expr`].concat(p.perLayer && layers > 1 ? [`delays 0 … ${+((layers - 1) * values.delay).toFixed(3)} s by timeline order`] : [], live ? [`${Object.keys(p.nums).length} Slider Control${Object.keys(p.nums).length === 1 ? '' : 's'} per layer (live, keyframeable)`] : []);
     }
     return out;
@@ -293,30 +321,54 @@ const quick = {
     const values = {};
     for (const k of Object.keys(p.nums)) values[k] = args[k] !== undefined ? args[k] : p.nums[k];
     const live = !!args.live && Object.keys(p.nums).length > 0;
-    const expr = code(args.preset, values, live);
-    const rk = p.perLayer ? ranks(prepared.targets, ctx) : null;
-    // v0.94 (docs/features/ONE_UNDO.md): read first (changes nothing), refuse a conflict before any write,
+    const typeOf = new Map((ctx.layers || []).map((l) => [l.id, l.type]));
+    // v0.94 (docs/features/ONE_UNDO.md): read first (changes nothing), decide every property before any write,
     // then the sliders and the expressions in ONE host call — one Ctrl+Z.
     const peek = await host.call('expressions.peek', { compId: ctx.comp.id, items: prepared.targets.map((t) => ({ address: t.address })) });
-    const conflicts = prepared.targets.filter((t, i) => peek.items[i].expression && !peek.items[i].expression.startsWith(TAG));
-    if (conflicts.length && !args.replace) {
-      throw Object.assign(new Error(`Already has your own expression: ${conflicts.map((c) => c.name).join(', ')}. Turn on "Replace existing" (restorable).`), { code: 'EXPRESSION_CONFLICT' });
+    // v1.22: one property that cannot take it never stops the others — it is left alone, and named
+    const left = (prepared.left || []).slice(), top = !!args.onTop && TOP.ADDS.has(args.preset);
+    const use = [], own = [];
+    prepared.targets.forEach((t, i) => {
+      const k = peek.items[i];
+      if (!k.found) { left.push({ name: t.name, why: 'this layer has no such property' }); return; }
+      if (!k.canSet) { left.push({ name: t.name, why: /ADBE Position$/.test((t.address.matchNames || []).slice(-1)[0] || '') ? 'its Position is separated — select X Position or Y Position' : 'it cannot hold an expression' }); return; }
+      if (isOwn(k.expression) && !args.replace) {
+        own.push(t);
+        const w = top ? TOP.split(TOP.yours(k.expression)) : null;
+        if (!w || w.error) { left.push({ name: t.name, why: w ? `your expression is kept: ${w.error}` : KEPT }); return; }
+        use.push(Object.assign({}, t, { under: k.expression }));
+        return;
+      }
+      use.push(t);
+    });
+    if (!use.length) {
+      if (own.length === prepared.targets.length) throw Object.assign(new Error(`Already has your own expression: ${own.map((c) => c.name).join(', ')}. ${top ? left[left.length - 1].why : `Turn on "Replace existing"${TOP.ADDS.has(args.preset) ? ' or "On top of my expression"' : ''} (restorable).`}`), { code: 'EXPRESSION_CONFLICT' });
+      throw Object.assign(new Error(`Nothing to put it on: ${left.map((x) => `${x.name} (${x.why})`).join(', ')}`), { code: 'NOTHING' });
     }
+    const rk = p.perLayer ? ranks(use, ctx) : null;
+    // a camera or a light holds no effects, so its numbers are written in the code instead of on sliders
+    const liveOn = (t) => live && !['camera', 'light'].includes(typeOf.get(t.layerId));
+    const codeOf = (t, i) => {
+      const c = code(args.preset, values, liveOn(t), rk ? rk[i] : undefined, t.valueType);
+      return t.under ? TOP.wrap(t.under, c.slice(c.indexOf('\n') + 1), p.label).code : c;
+    };
     const P = PLAN(host, `MOE: ${p.label}`);
     let fxRef = null;
-    if (live) {
-      const layers = [...new Set(prepared.targets.map((t) => t.layerId))];
+    const layers = [...new Set(use.filter(liveOn).map((t) => t.layerId))];
+    if (layers.length) {
       fxRef = P.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Expression Controls', layers: layers.map((id) => ({ layer: { layerId: id }, items: Object.keys(p.nums).map((k) => ({ key: `MOE ${p.label} ${NUM_LABEL[k]}`, matchName: 'ADBE Slider Control', before: [], params: [{ id: k, value: values[k], names: ['Slider'], suffix: 1 }] })) })) });
     }
-    const setRef = P.add('expressions.set', { compId: ctx.comp.id, label: `MOE: ${p.label}`, revertOnError: true, targets: prepared.targets.map((t, i) => ({ address: t.address, expression: rk ? code(args.preset, values, live, rk[i]) : expr, enabled: true })) });
+    const setRef = P.add('expressions.set', { compId: ctx.comp.id, label: `MOE: ${p.label}`, revertOnError: true, targets: use.map((t, i) => ({ address: t.address, expression: codeOf(t, i), enabled: true })) });
     await P.commit();
     const fx = fxRef ? fxRef.value() : null, set = setRef.value();
-    return { set, fx, preset: p.label, expr };
+    return { set, fx, preset: p.label, expr: code(args.preset, values, live), left, onTop: use.filter((t) => t.under).length };
   },
 
   verify({ result }) {
     const checks = result.set.targets.map((t) => ({ ok: !t.skipped && !t.reverted && !t.after.expressionError, label: t.layerName ? `${t.layerName} › ${t.name}` : 'Property', detail: t.skipped || (t.reverted ? `${t.after.expressionError} — reverted` : `${result.preset} active`) }));
-    return { ok: checks.every((c) => c.ok), checks };
+    const ok = checks.every((c) => c.ok);
+    for (const x of result.left || []) checks.push({ ok: true, label: 'Left alone', detail: `${x.name} — ${x.why}` });
+    return { ok, checks };
   },
   checkpoint({ result, ctx }) {
     return { compId: ctx.comp.id, fx: result.fx ? S.effectsCheckpoint(result.fx, ctx) : null, expressions: result.set.targets.filter((t) => !t.skipped && !t.reverted).map((t) => ({ address: t.address, expression: t.before.expression, enabled: t.before.expressionEnabled })) };
@@ -328,7 +380,10 @@ const quick = {
     await P.commit();
     return { ok: true };
   },
-  summarize(result) { return `${result.preset} on ${result.set.targets.length} propert(ies)`; }
+  summarize(result) {
+    const n = result.set.targets.length, left = result.left || [];
+    return `${result.preset} on ${n} propert${n === 1 ? 'y' : 'ies'}${result.onTop ? ' · on top of your expression' : ''}${left.length ? ` · left alone: ${left.slice(0, 2).map((x) => `${x.name} (${x.why})`).join(', ')}${left.length > 2 ? ` +${left.length - 2}` : ''}` : ''}`;
+  }
 };
 
 module.exports = { quick, PRESETS, TAGS, code, TAG, ranks, TARGET_LABEL, parse };

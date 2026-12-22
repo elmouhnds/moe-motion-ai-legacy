@@ -11,6 +11,7 @@
  * Every run is one undo step; host ops in host/ops/kit.jsx, layout.jsx, fx.jsx, expressions.jsx.
  */
 const S = require('../compositing/shared');
+const { plan: PLAN } = require('../../core/host/plan');
 
 const visual = (ctx) => (ctx.layers || []).filter((l) => !['camera', 'light'].includes(l.type) && !l.locked);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -82,7 +83,12 @@ const trimToKeys = {
     if (!l.length) return { ok: false, error: 'Select unlocked layers' };
     return { ok: true, layers: l, preview: { summary: `Trim ${plural(l.length, 'layer')} to their keys`, items: l.slice(0, 6).map((x) => x.name) } };
   },
-  async execute({ ctx, prepared, host }) { return host.call('layers.trimToKeys', { compId: ctx.comp.id, layers: prepared.layers.map((x) => x.id) }); },
+  async execute({ ctx, prepared, host }) {
+    const r = await host.call('layers.trimToKeys', { compId: ctx.comp.id, layers: prepared.layers.map((x) => x.id) });
+    // v1.22: a run that trimmed nothing said "partial" with no reason
+    if (r.layers.every((l) => l.skipped)) throw Object.assign(new Error(`Nothing to trim: ${r.layers.slice(0, 4).map((l) => `${l.name} (${l.skipped === 'ONE_KEY_TIME' ? 'all its keys are at one time' : l.skipped === 'LOCKED' ? 'locked' : 'no keyframes'})`).join(', ')}`), { code: 'NOTHING' });
+    return r;
+  },
   verify({ result, ctx }) {
     const fd = (ctx && ctx.comp && ctx.comp.frameDuration) || 1 / 25;
     const why = { NO_KEYS: 'no keyframes', ONE_KEY_TIME: 'all keys at one time', LOCKED: 'locked' };
@@ -144,11 +150,11 @@ const stare = {
   description: 'Make layers always face a target layer, whatever moves. With several layers selected, the others stare at the last one; with one, pick the target in Effect Controls › MOE Stare Target. The layer\'s own Rotation is the offset (e.g. −90 for artwork that points up).',
   keywords: ['stare', 'look at', 'face', 'aim', 'point at', 'target', 'motion 4'],
   icon: 'target',
-  params: {},
+  params: { replace: { type: 'boolean', label: 'Replace existing', default: false, advanced: true, description: 'Replace your own Rotation expression (restorable). Off = that layer is left alone and named' } },
   requires: { comp: true, minLayers: 1 },
   permissions: ['modify.expressions', 'modify.effects'], recovery: 'undo+checkpoint',
   ai: { callable: true, hint: 'Rotate layers so they always face a target layer (the last selected layer is the target).' },
-  uses: { hostOps: ['effects.ensure', 'expressions.set'], network: false }, compatibility: { minAE: '25.0' },
+  uses: { hostOps: ['expressions.peek', 'effects.ensure', 'expressions.set'], network: false }, compatibility: { minAE: '25.0' },
   ui: { primaryLabel: 'Stare' },
   prepare(args, ctx) {
     const l = visual(ctx);
@@ -157,13 +163,25 @@ const stare = {
     const starers = target ? l.slice(0, -1) : l;
     return { ok: true, target, starers, preview: { summary: target ? `${plural(starers.length, 'layer')} stare at ${target.name}` : `${starers[0].name}: pick the target in Effect Controls`, items: starers.map((x) => x.name) } };
   },
-  async execute({ ctx, prepared, host }) {
-    const fx = await host.call('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Stare Controls', layers: prepared.starers.map((x) => ({ layer: { layerId: x.id }, items: [{ key: STARE_FX, matchName: 'ADBE Layer Control', before: [], params: [{ id: 'layer', value: prepared.target ? prepared.target.index : 0, names: ['Layer'], suffix: 1 }] }] })) });
-    const set = await host.call('expressions.set', { compId: ctx.comp.id, label: 'MOE: Stare', revertOnError: true, targets: prepared.starers.map((x) => ({ address: { layerId: x.id, matchNames: ['ADBE Transform Group', 'ADBE Rotate Z'] }, expression: STARE_EXPR, enabled: true })) });
-    return { fx, set, target: prepared.target ? prepared.target.name : null };
+  async execute({ args, ctx, prepared, host }) {
+    // v1.22: your own Rotation expression was replaced without a word — it is left alone and named now; and the
+    // control + the expressions are one host call (one Ctrl+Z)
+    const ROT = (id) => ({ layerId: id, matchNames: ['ADBE Transform Group', 'ADBE Rotate Z'] });
+    const peek = await host.call('expressions.peek', { compId: ctx.comp.id, items: prepared.starers.map((x) => ({ address: ROT(x.id) })) });
+    const mine = (e) => !e || e.indexOf(STARE_TAG) === 0;
+    const left = prepared.starers.filter((x, i) => !args.replace && !mine(peek.items[i].expression));
+    const use = prepared.starers.filter((x) => !left.includes(x));
+    if (!use.length) throw Object.assign(new Error(`${left.map((x) => x.name).join(', ')}: Rotation has your own expression — turn on Replace existing (restorable)`), { code: 'EXPRESSION_CONFLICT' });
+    const P = PLAN(host, 'MOE: Stare');
+    const fxRef = P.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Stare', layers: use.map((x) => ({ layer: { layerId: x.id }, items: [{ key: STARE_FX, matchName: 'ADBE Layer Control', before: [], params: [{ id: 'layer', value: prepared.target ? prepared.target.index : 0, names: ['Layer'], suffix: 1 }] }] })) });
+    const setRef = P.add('expressions.set', { compId: ctx.comp.id, label: 'MOE: Stare', revertOnError: true, targets: use.map((x) => ({ address: ROT(x.id), expression: STARE_EXPR, enabled: true })) });
+    await P.commit();
+    const fx = fxRef.value(), set = setRef.value();
+    return { fx, set, target: prepared.target ? prepared.target.name : null, left: left.map((x) => x.name) };
   },
   verify({ result }) {
     const checks = result.set.targets.map((t) => ({ ok: !t.skipped && !t.reverted && !t.after.expressionError, label: t.layerName || 'Layer', detail: t.skipped || (t.reverted ? `${t.after.expressionError} — reverted` : result.target ? `faces ${result.target}` : 'pick the target in Effect Controls') }));
+    for (const n of result.left || []) checks.push({ ok: true, label: 'Left alone', detail: `${n} — your own Rotation expression, kept` });
     return { ok: checks.length > 0 && checks.every((c) => c.ok), checks };
   },
   checkpoint({ result, ctx }) { return { compId: ctx.comp.id, fx: S.effectsCheckpoint(result.fx, ctx), expressions: result.set.targets.filter((t) => !t.skipped && !t.reverted).map((t) => ({ address: t.address, expression: t.before.expression, enabled: t.before.expressionEnabled })) }; },
@@ -172,7 +190,7 @@ const stare = {
     await S.restoreEffects({ data: data.fx, host });
     return { ok: true };
   },
-  summarize(result) { return result.target ? `Staring at ${result.target}` : 'Stare added — pick the target'; }
+  summarize(result) { return `${result.target ? `Staring at ${result.target}` : 'Stare added — pick the target'}${result.left && result.left.length ? ` · left alone: ${result.left.join(', ')} (your own expression)` : ''}`; }
 };
 
 /* ---------------- vignette ---------------- */

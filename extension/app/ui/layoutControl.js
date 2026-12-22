@@ -306,7 +306,7 @@ function libraries(app, only) {
 function controlCard(app, s, kind, mode) {
   // v1.2 MOE Motion plugin: the Motion Control is its whole job — always open, the full graph for keys
   if (mode === 'full') {
-    const full = kind === 'none' ? null : kind === 'keys' ? AE.controlFull(app, kind) : AE.controlTop(app, kind, ['bar', 'rail']);
+    const full = kind === 'none' ? null : kind === 'keys' ? AE.controlFull(app, kind, { placeLast: true }) : AE.controlTop(app, kind, ['bar', 'rail']);
     return full ? h('div', { class: 'cc-control open', 'data-key': 'cc-control' }, full) : null;
   }
   const ctl = kind === 'none' ? null : AE.controlTop(app, kind);
@@ -326,7 +326,7 @@ function squares(app, s, kind) {
   const cc = ccOf(s);
   const n = ((s.ctx && s.ctx.layers) || []).length;
   const mods = modulesFor(kind, mixOpts(app));
-  const move = [], add = [];
+  const move = [], add = [], time = [];
   if (!mods.length) return { empty: h('div', { class: 'cc-empty', 'data-key': 'cc-empty' }, icon('cursor', 'lg'), h('b', {}, s.ctx && s.ctx.comp ? 'Select a layer' : 'Open a composition'), h('span', {}, 'The squares follow what you select: motion for layers, ease and loops for keys, a typewriter for text.')), move, add };
   if (mods.includes('move')) {
     const m = cc.move;
@@ -341,28 +341,32 @@ function squares(app, s, kind) {
         roundSwitch(app, 'expo', 'Expo', 'easeCurve', m.ease === 'expo', () => setCc(app, 'move', { ease: m.ease === 'expo' ? 'snappy' : 'expo', on: true }), 'Expo ease (fast start, long soft landing) instead of Snappy'),
         roundSwitch(app, 'screen', 'Order', 'stagger', m.screen && n > 1, () => setCc(app, 'move', { screen: !m.screen, on: true }), 'Screen order: stagger by where the layers are on screen (rows, left → right)', n > 1 ? null : 'Screen order needs two or more layers'))));
   }
+  // v1.22 (EDGE_CASES.md): what a selected property cannot take is said on the block itself, from the tool's own
+  // prepare() — only a wrong KIND of property, never "select something" (the head already says that)
+  const whyNot = (k) => { const r = soloRun(cc, kind, n, k); if (!r || kind !== 'keys') return ''; const rd = readyOf(app, r); return rd.ok ? '' : rd.hint; };
   if (mods.includes('loop')) {
-    const lp = cc.loop;
+    const lp = cc.loop, no = whyNot('loop');
     add.push(h('div', { class: `cc-sq cc-wide cc-loop ${lp.on ? 'on' : ''}`, 'data-key': 'cc-w-loop' },
       h('button', Object.assign({ class: 'cc-loop-hit', 'data-key': 'cc-loop-hit', 'aria-pressed': String(lp.on), title: 'Loop the selected keys\nClick: add to the Mix · double-click: run it now · right-click: all expressions' }, pressHandlers(app, s, kind, n, 'loop', 'expressions')),
-        h('span', { class: 'cc-w-ic', 'aria-hidden': 'true' }, icon('repeat', '')), h('span', { class: 'cc-w-t' }, h('b', {}, 'Loop'), h('span', {}, 'the selected keys, forever'))),
+        h('span', { class: 'cc-w-ic', 'aria-hidden': 'true' }, icon('repeat', '')), h('span', { class: 'cc-w-t' }, h('b', {}, 'Loop'), h('span', { class: no ? 'cc-no' : '' }, no || 'the selected keys, forever'))),
       h('div', { class: 'cc-seg', role: 'radiogroup', 'aria-label': 'Loop' }, LOOPS.map(([id, label]) => h('button', { class: 'cc-segb', role: 'radio', 'aria-checked': String(lp.preset === id), 'data-key': `cc-l-${id}`, onclick: () => setCc(app, 'loop', { preset: id, on: true }) }, label))),
       lp.on ? h('span', { class: 'cc-on-dot', 'aria-hidden': 'true' }) : null));
   }
   // v1.13 (the owner): Trim Paths, Wiggle and Delay are blocks of their own (app/ui/motionBlocks.js) — still squares of
   // the Mix: the switch puts them in, Run (or a double-click elsewhere) runs only that one
   const MB = require('./motionBlocks');
-  const ctl = { set: (k, p) => setCc(app, k, p), solo: (k) => { const r = soloRun(ccOf(app.state.get()), kind, n, k); if (r) runOne(app, r); } };
+  const ctl = { why: whyNot, set: (k, p) => setCc(app, k, p), solo: (k) => { const r = soloRun(ccOf(app.state.get()), kind, n, k); if (r) runOne(app, r); } };
   const layersOf = ((s.ctx && s.ctx.layers) || []);
   if (mods.includes('trim')) add.push(MB.trimBlock(app, cc.trim, n, ctl, layersOf.some((l) => l.type === 'shape')));
   if (mods.includes('wiggle')) add.push(MB.wiggleBlock(app, cc.wiggle, ctl));
   // v0.81 (LAYOUT_PLAN.md): with keys selected Control showed two squares and half a screen of nothing — the key
   // jobs are one click each here (the same Quick actions as Timing › Keyframes & Loops; they run now, not in the Mix)
-  if (kind === 'keys') add.push(keyRow(app));
+  // v1.22 (the owner chose it): the key jobs come right under the ease, before Loop and Wiggle — a group of its own
+  if (kind === 'keys') time.push(keyRow(app));
   if (mods.includes('type')) add.push(wideSquare(app, s, kind, n, 'type', { icon: 'typewriter', label: 'Typewriter', sub: 'letters appear one by one', title: 'Types the text in', page: 'text' }));
   if (mods.includes('delay')) add.push(MB.delayBlock(app, cc.delay, n, layersOf.map((l) => l.name), ctl));
   if (mods.includes('beats')) add.push(wideSquare(app, s, kind, n, 'beats', { cls: 'cc-beats', icon: 'xPulse', label: 'Beats', sub: 'markers on the music\'s beats', art: wave(), title: 'A marker on every beat of the comp\'s sound layer (read with After Effects\' Convert Audio to Keyframes)' }));
-  return { empty: null, move, add };
+  return { empty: null, move, add, time };
 }
 
 /** v0.74 My mixes: one click loads a saved Mix, double-click loads and applies it, × forgets it. */
@@ -416,7 +420,7 @@ function moveBody(app, s, kind, o = {}) {
     sq.empty ? h('div', { class: 'cc-grid', 'data-key': 'cc-grid-none' }, sq.empty) : null,
     kind === 'keys' ? h('section', { class: 'cc-group', 'data-key': 'cc-g-keys', 'aria-label': 'Keys' }, h('div', { class: 'cc-cap' }, 'Keys'), controlCard(app, s, kind, o.control)) : null,
     o.control === 'full' && kind !== 'keys' && kind !== 'none' ? h('section', { class: 'cc-group', 'data-key': 'cc-g-control', 'aria-label': 'Motion Control' }, h('div', { class: 'cc-cap' }, 'Motion Control'), controlCard(app, s, kind, 'full')) : null,
-    o.noMove ? null : group('move', 'Move', sq.move), group('add', 'Add', sq.add),
+    o.noMove ? null : group('move', 'Move', sq.move), group('time', 'Timing', sq.time || []), group('add', 'Add', sq.add),
     myMixes(app, s, kind), kind === 'keys' || o.control === 'full' ? null : controlCard(app, s, kind), libraries(app, o.libs)];
 }
 

@@ -87,6 +87,7 @@ function markBannerSeen(app, sectionId) {
 /* v1.12: each MOE plugin tells only its own news (app/ui/scope.js) */
 const PLUGIN_NEWS = {
   animate: [
+    ['check', 'Tools that know what they were given', 'Loop works on a Mask Path, a wiggle can sit on top of your own expression, Slide In works under a null, and one layer a tool cannot use never stops the others.'],
     ['fadeIn', 'Entry is an instrument', 'In / Out on the stage, the arrow on the edge a slide comes from, the dials under it, the cascade beside it — what plays is what Apply writes.'],
     ['type', 'Text and the Number Counter', 'Text presets in and out, the Typewriter, and one big Number Counter button (riyal, dirham, ألف, Arabic digits).'],
     ['easeCurve', 'Motion', 'The Motion Control (graph, ease, anchor, align), Wiggle and Loop in the Mix, the key jobs in one row.'],
@@ -115,6 +116,7 @@ const PLUGIN_NEWS = {
 };
 
 const WHATS_NEW = [
+  ['check', 'Tools that know what they were given (1.22)', 'Loop works on a Mask Path. One layer a tool cannot use never stops the others: it is left alone and named. A wiggle can sit on top of your own expression (On top of mine). Slide In works on layers under a null. With keys selected, Copy ease and the key jobs are right under the graph.'],
   ['search', 'Search After Effects from the pie (1.0)', 'Type in the centre of the pie: MOE tools and presets, After Effects effects, animation presets and menu commands. Enter applies to the selection, Ctrl+Enter puts an effect on a new adjustment layer; ✕ or Esc cancels — nothing is forced. MOE Quick opens the same pie over the timeline or viewer: Ctrl+Alt+Space (Settings › Pie menu), or Window › Extensions › MOE Quick.'],
   ['check', 'Tested by hand in After Effects (1.0)', '352 of 353 tiles run in After Effects 26.5 after a full hand test, group by group: the Cloner and Effectors, Thick Glass, the Counter, Brand and Style Kits, Matte FX edges and Bake Restore are fixed, and MOE no longer leaves solids in your project.'],
   ['check', 'Fixed in After Effects 2026 (0.99.1)', 'Claude tested every tile inside After Effects 26.5 on your machine and found 5 bugs: the Cloner / Grid and all effectors, the whole Matte FX library, Glass, Carousel / Click and Zoom. All five are fixed, plus the Zoom now really zooms (it keyed the wrong scale before).'],
