@@ -8,6 +8,8 @@
   1.23.0 installers started with /WAITAE. While AfterFX ran nothing changed and a second copy left at once; 5 s after it
   closed both were 1.23.0, the shared settings untouched. A newer installed version is left alone.
 - Preview: the offer, the download, *Ready* and Settings looked at in MOE Animate; the offer in the full panel.
+- The server: 1.23.0 built on Vercel as a preview, all six SHA-256 matched there, its feed read back; updates.moemotion.com
+  answers with the empty page and 404 for the feeds.
 - Not run yet: on Windows with After Effects, and an update from the live server. The first real one needs 1.23.0
   installed by hand, then a later release approved.
 - The 1.22.0 Self-Test has not been run in After Effects (a message that said so was sent by mistake).

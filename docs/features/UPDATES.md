@@ -24,10 +24,17 @@ new version ready → PREVIEW on the server (only the owner sees it) → the own
 1. Raise the version, write `release-notes/<version>.txt` (what customers read) and the CHANGELOG.
 2. `npm run release:update` → `dist/update/`. Nothing is published.
 3. Push `dist/update/files` as one commit to the branch `update-files`, then
-   `node tools/stage-update.js --source https://raw.githubusercontent.com/<repo>/<commit>/`.
-4. Deploy `dist/update/server` to `moe-updates` as a **preview**. The build copies the installers and checks each SHA-256.
+   `node tools/stage-update.js --commit <sha>` → `dist/update/vercel.json`.
+4. Deploy that one file to `moe-updates` as a **preview**. The build takes everything from that commit and checks each
+   SHA-256.
 5. The owner looks at it and approves; promote that deployment.
 6. Stop a release: Instant Rollback in Vercel. Copies that already updated get the fix as a higher version.
+
+## Where it stands
+- 2026-12-22: the server is live and empty (production = "No release has been published here yet"; the feeds answer 404,
+  which the panels read as "nothing new"). 1.23.0 is deployed as a preview and waits for the owner.
+- Vercel makes the FIRST deployment of a new project production by itself, whatever the call asks. It was replaced by the
+  empty page before the domain was connected. Check `target` in the answer of every deployment: a release must say `null`.
 
 ## Good to know
 - Copies older than 1.23.0 do not know the server: 1.23.0 is the last one installed by hand.

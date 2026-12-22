@@ -17,7 +17,7 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const headers = process.env.SOURCE_TOKEN ? { authorization: `token ${process.env.SOURCE_TOKEN}` } : {};
   for (const p of rel.products) {
-    const from = `${rel.source.replace(/\/*$/, '/')}${p.setup}`;
+    const from = `${String(process.env.MOE_SOURCE || rel.source).replace(/\/*$/, '/')}${p.setup}`;
     const r = await fetch(from, { headers });
     if (!r.ok) throw new Error(`${p.setup}: the source answered ${r.status}`);
     const buf = Buffer.from(await r.arrayBuffer());

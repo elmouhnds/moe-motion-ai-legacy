@@ -259,6 +259,8 @@ test('A release needs words for customers; the server build copies only files th
   const S = require('../tools/stage-update');
   assert.ok(S.customerNotes(require('../package.json').version).length > 40);
   assert.throws(() => S.customerNotes('0.0.1'), /release-notes\/0\.0\.1\.txt/);
+  assert.throws(() => S.serverConfig('main'), /40-character/);
+  assert.match(S.serverConfig('a'.repeat(40)).buildCommand, /^S=https:\/\/raw\.githubusercontent\.com\/[^;]+\/a{40}; curl -fsSLO \$S\/build\.js -O \$S\/release\.json && MOE_SOURCE=\$S node build\.js$/);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-srv-')), files = path.join(dir, 'files');
   fs.mkdirSync(files);
   for (const s of Object.values(U.SUITE)) fs.writeFileSync(path.join(files, `${s.file}-Setup-2.0.0.exe`), crypto.randomBytes(2000));
