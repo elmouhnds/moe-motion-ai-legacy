@@ -1099,9 +1099,12 @@ div.upd-notes p.upd-whose:first-child { margin-top: 0; }
 .pb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 12px; border-radius: var(--r-lg); background: var(--bg-sunken); font-size: 11px; }
 .pb-two b { color: var(--text); }
 .pb-two ul { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; color: var(--text-2); }
-.pb-f.field { grid-template-columns: 1fr auto; margin: 0; }
+.pb-two.one { grid-template-columns: 1fr; }
+.pb-to { margin-top: 6px; color: var(--text-2); }
+.pb-addr { color: var(--text); user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
 .pb-ok { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0 4px; text-align: center; }
 .pb-ok b { color: var(--text); font-size: 14px; }
 .pb-ok-i { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); }
 .pb-form .notice { margin: 0; }
+.pb-form .actions { flex-wrap: wrap; }
 @media (max-width: 460px) { .toast.problem { flex-wrap: wrap; } .toast.problem .pb-t { flex-basis: calc(100% - 80px); } .toast.problem .icon-btn { order: 1; } .toast.problem .btn { order: 2; flex: 1 1 100%; justify-content: center; } }

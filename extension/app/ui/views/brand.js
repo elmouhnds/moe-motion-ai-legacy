@@ -7,7 +7,7 @@ const K = require('../../../features/brand/kit');
 const A = require('../actions');
 
 /* ---------- v0.25: brand from a website / PDF (features/brand/fromSource.js) ---------- */
-const openUrl = (url) => { try { if (window.cep && window.cep.util && window.cep.util.openURLInDefaultBrowser) window.cep.util.openURLInDefaultBrowser(url); else window.open(url, '_blank', 'noopener'); } catch (e) { /* nothing to open with */ } };
+const openUrl = require('../openUrl');
 const ROLE_LABEL = { primary: 'Primary', secondary: 'Secondary', accent: 'Accent', background: 'Background', surface: 'Surface', text: 'Text', neutral: 'Neutral' };
 function importPanel(app, s) {
   const imp = s.brandImport;

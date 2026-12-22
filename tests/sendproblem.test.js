@@ -1,14 +1,11 @@
 'use strict';
 /**
- * v1.24 "Send the problem" (docs/features/SEND_PROBLEM.md): what a report holds, what never leaves, and the server
- * function that emails it — with a stand-in for the email service. No real email is sent here.
+ * v1.24 "Send the problem" (docs/features/SEND_PROBLEM.md): what a report holds, what is left out of it, and the email it
+ * becomes. No email program is opened here.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
 const R = require('../extension/core/report');
-const S = require('../server/reports/api/report');
 
 const NAMES = ['Client Logo', 'فيلم الشركة', 'Q4 Launch (v2)', 'Q4', 'Comp 1'];
 const base = { id: 'MOE-7K2F9Q', names: NAMES, version: '1.24.0', product: 'MOE Look', ae: '25.5x12', system: 'Windows 10.0.26100', note: 'كنت بعمل glass', at: '2026-12-22T10:00:00.000Z' };
@@ -53,71 +50,39 @@ test('the check result keeps every row, redacted, and is cut to fit', () => {
   assert.ok(JSON.stringify(r).length < 60000);
 });
 
-const JPEG = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(300, 1)]).toString('base64')}`;
-function call(handler, { method = 'POST', body, headers = {} } = {}) {
-  return new Promise((resolve) => {
-    const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(s) { resolve({ status: this.statusCode, body: s }); } };
-    handler({ method, headers, body }, res);
-  });
-}
-function server(answer = { ok: true, status: 200 }, env = { REPORT_TO: 'owner@example.com', RESEND_API_KEY: 'test-key' }) {
-  const sent = [], logs = [];
-  let t = 0;
-  const handler = S.createHandler({ env, now: () => t, log: { error: (m) => logs.push(m) }, fetchFn: async (url, o) => { sent.push({ url, o, mail: JSON.parse(o.body) }); if (answer instanceof Error) throw answer; return answer; } });
-  return { handler, sent, logs, later: (ms) => { t += ms; } };
-}
-const through = (handler) => ({ request: async ({ method, headers, body }) => call(handler, { method, headers, body }) });
+/** What the email program receives from a link. */
+const read = (url) => { const u = new URL(url); return { to: u.protocol === 'mailto:' ? u.pathname : u.searchParams.get('to'), subject: u.searchParams.get('subject') || u.searchParams.get('su'), body: u.searchParams.get('body').replace(/\r\n/g, '\n') }; };
 
-test('panel → server → one plain-text email with the report and the picture', async () => {
-  const s = server(), r = Object.assign(problem(), { picture: JPEG });
-  assert.deepEqual(await R.send(through(s.handler), r), { ok: true });
-  assert.equal(s.sent.length, 1);
-  const { url, o, mail } = s.sent[0];
-  assert.equal(url, 'https://api.resend.com/emails');
-  assert.deepEqual(mail.to, ['owner@example.com']);
-  assert.equal(mail.subject, '[MOE-7K2F9Q] Clear did not finish · MOE Look 1.24.0');
-  assert.match(mail.text, /كنت بعمل glass/);
-  assert.equal(mail.html, undefined);
-  assert.deepEqual(mail.attachments.map((a) => a.filename), ['MOE-7K2F9Q.json', 'panel.jpg']);
-  assert.equal(JSON.parse(Buffer.from(mail.attachments[0].content, 'base64').toString()).picture, undefined);
-  await R.send(through(s.handler), r);
-  assert.equal(s.sent[1].o.headers['idempotency-key'], o.headers['idempotency-key'], 'the same report again is the same email');
-  await R.send(through(s.handler), Object.assign({}, r, { note: 'more' }));
-  assert.notEqual(s.sent[2].o.headers['idempotency-key'], o.headers['idempotency-key']);
-});
-
-test('the server refuses what is not a report, never says the address, and brakes a loop', async () => {
-  const s = server(), ok = problem();
-  for (const [b, status] of [[{}, 400], ['{bad', 400], [Object.assign({}, ok, { id: 'x' }), 400], [Object.assign({}, ok, { picture: 'data:image/jpeg;base64,AAAA' }), 400], [Object.assign({}, ok, { picture: 'data:text/html;base64,AAAA' }), 400]]) assert.equal((await call(s.handler, { body: b })).status, status);
-  assert.equal((await call(s.handler, { body: ok, headers: { 'content-length': '9999999' } })).status, 413);
-  assert.equal((await call(s.handler, { method: 'PUT' })).status, 405);
-  assert.equal(s.sent.length, 0);
-  assert.equal((await call(s.handler, { method: 'GET' })).body, '{"ok":true,"ready":true}');
-  assert.equal((await call(server(undefined, {}).handler, { body: ok })).status, 503);
-  for (let i = 0; i < 12; i++) assert.equal((await call(s.handler, { body: ok })).status, 200);
-  assert.equal((await call(s.handler, { body: ok })).status, 429);
-  s.later(3600e3 + 1);
-  assert.equal((await call(s.handler, { body: ok })).status, 200);
-  const evil = S.mailOf(Object.assign({}, ok, { tool: { name: 'a\r\nBcc: x@y.z', id: 'q' } }));
-  assert.ok(!/[\r\n]/.test(evil.subject));
-});
-
-test('a refused or unreachable email is "not sent", in plain words, and nothing of the report is logged', async () => {
-  for (const a of [{ ok: false, status: 403 }, new Error('owner@example.com down')]) {
-    const s = server(a), r = await R.send(through(s.handler), problem());
-    assert.equal(r.ok, false);
-    assert.match(r.error, /could not take/);
-    assert.ok(s.logs.length === 1 && !/owner@|boom|glass/.test(s.logs[0]), s.logs[0]);
-  }
-  const off = await R.send({ request: async () => { throw Object.assign(new Error('x'), { code: 'ENOTFOUND' }); } }, problem());
-  assert.deepEqual(off, { ok: false, error: 'No connection to the MOE server' });
-  assert.equal((await R.send({ request: async () => ({ status: 200, body: '<html>' }) }, problem())).ok, false, 'a page that is not the server is not "sent"');
-});
-
-test('ids are readable; no address or key is written in the plugin or the server code', () => {
-  for (let i = 0; i < 200; i++) assert.match(R.newId(), /^MOE-[2-9A-HJKMNP-Z]{6}$/);
-  for (const f of ['extension/core/report.js', 'extension/app/ui/problem.js', 'extension/app/ui/panelPicture.js', 'server/reports/api/report.js']) {
-    const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace('onboarding@resend.dev', '');
-    assert.ok(!/[\w.+-]+@[\w-]+\.(com|tv|net|io|dev)/.test(src), f);
+test('Send is a new email to the owner with the whole report in it, in an email program or in Gmail', () => {
+  assert.match(R.TO, /^[\w.]+@gmail\.com$/);
+  const r = problem({ error: 'A & B = 50% + ? #1' });
+  for (const way of ['app', 'gmail']) {
+    const m = R.mail(r, way), got = read(m.url);
+    assert.equal(m.url.startsWith(way === 'app' ? `mailto:${R.TO}?` : 'https://mail.google.com/mail/?'), true);
+    assert.equal(m.whole, true);
+    assert.deepEqual(got, { to: R.TO, subject: 'MOE-7K2F9Q · Clear did not finish', body: R.asText(r) });
+    assert.match(got.body, /^كنت بعمل glass\n/);
+    assert.match(got.body, /Error: A & B = 50% \+ \? #1 \[HOST_EXCEPTION\]/);
+    assert.ok(/^[\x21-\x7e]+$/.test(m.url) && !/["'<>^|`]/.test(m.url.replace(/'/g, '')), 'a link is plain characters');
   }
 });
+
+test('a report too long for a link asks to paste it, stays under the limit and never cuts a letter in two', () => {
+  const rows = Array.from({ length: 21 }, (_, i) => ({ id: `t${i}`, status: i === 20 ? 'fail' : 'pass', detail: 'x'.repeat(200) }));
+  const check = R.build(Object.assign({}, base, { subject: { kind: 'check', check: { rows, totals: { pass: 20, fail: 1 } } } }));
+  for (const [name, r] of [['check', check], ['arabic', R.build(Object.assign({}, base, { note: 'مشكلة في الأداة '.repeat(100), subject: { kind: 'problem', toolId: 'a', error: 'b' } }))],
+    ['emoji', R.build(Object.assign({}, base, { note: '😀'.repeat(900), subject: { kind: 'problem', toolId: 'a', error: 'b' } }))]]) {
+    for (const way of ['app', 'gmail']) {
+      const m = R.mail(r, way), got = read(m.url);
+      assert.equal(m.whole, false, name);
+      assert.ok(m.url.length <= R.MAX_URL && m.url.length > R.MAX_URL - 60, `${name} ${m.url.length}`);
+      assert.ok(got.body.startsWith(R.PASTE));
+      assert.ok(!got.body.includes('\ufffd'));
+      assert.equal(m.text, R.asText(r), 'the clipboard holds all of it');
+    }
+  }
+  assert.match(R.asText(check), /Tool check: 20 passed, 1 failed[\s\S]*?\n\nFAIL  t20/, 'what failed comes first');
+  assert.doesNotThrow(() => R.mail(R.build(Object.assign({}, base, { note: 'half \ud83d', subject: { kind: 'problem', toolId: 'a', error: 'b' } }))));
+});
+
+test('ids are readable', () => { for (let i = 0; i < 200; i++) assert.match(R.newId(), /^MOE-[2-9A-HJKMNP-Z]{6}$/); });

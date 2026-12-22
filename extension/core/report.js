@@ -1,15 +1,18 @@
 'use strict';
 /**
- * v1.24 "Send the problem" (docs/features/SEND_PROBLEM.md — the owner approved the screens on 2026-12-22 and wants the
- * reports by email). Pure: what a report holds, and what never leaves the computer. The panel posts the report to MOE's
- * own small server, which emails it; the address it goes to is a setting of that server, never in this code.
+ * v1.24 "Send the problem" (docs/features/SEND_PROBLEM.md). Pure: what a report holds, what is left out of it, and the
+ * email it becomes. MOE has no server for this (the owner, 2026-12-22): Send opens a new email in the person's OWN email,
+ * to the owner, with the report written in it. They read it, may change it, and send it themselves.
  *
- * Goes: the tool and its settings, the error, the versions, the person's own note and (their switch) a picture.
- * Never goes: the project, footage, comp / layer / project names, file paths, keys, texts typed into a tool.
+ * In it: the tool and its settings, the error, the versions and the person's own note.
+ * Never: the project, footage, comp / layer / project names, file paths, keys, texts typed into a tool.
  */
 const { scrub } = require('./logger');
 
-const SERVER = 'https://reports.moemotion.com/api/report';
+/* Where reports go. Everyone who presses Send sees it; it is written in parts so that harvesters of public code miss it. */
+const TO = ['elmouhnds', 'gmail.com'].join('\u0040');
+/* Windows opens links of about 2,000 characters at most, and one Arabic letter is six of them in a link */
+const MAX_URL = 1900;
 const MAX_NOTE = 2000, MAX_ERROR = 1200, MAX_CHECK = 60000;
 /* no 0/O, 1/I/L: the number is read aloud and typed by people */
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -119,35 +122,56 @@ function build({ id, subject, note, names, version, product, ae, system, at }) {
   return out;
 }
 
-/** The same report in words: what Copy instead copies. */
+/** The report in words: the email's text, and what Copy copies. */
 function asText(r) {
-  const L = [`${r.id} · ${r.kind === 'check' ? 'Tool check' : `${r.tool.label || r.tool.name} did not finish`}`,
-    `MOE ${r.versions.moe} (${r.versions.product}) · After Effects ${r.versions.afterEffects || 'not read'} · ${r.versions.system}`];
-  if (r.note) L.push('', r.note);
+  const L = [];
+  if (r.note) L.push(r.note, '');
+  L.push(titleOf(r), versionsOf(r), '');
   if (r.kind === 'check') {
-    const t = r.check.totals || {};
-    L.push('', `${t.pass || 0} passed · ${t.fail || 0} failed${r.check.stopped ? ' · stopped' : ''}${r.check.error ? ` · ${r.check.error}` : ''}`);
-    for (const x of r.check.rows || []) L.push(`${x.status === 'pass' ? 'pass' : 'FAIL'}  ${x.id}: ${x.detail || ''}`);
+    if (r.check.stopped) L.push('Stopped before the end');
+    if (r.check.error) L.push(`Error: ${r.check.error}`);
+    const rows = r.check.rows || [];
+    for (const x of rows.filter((y) => y.status !== 'pass').concat(rows.filter((y) => y.status === 'pass'))) L.push(`${x.status === 'pass' ? 'pass' : 'FAIL'}  ${x.id}: ${x.detail || ''}`);
   } else {
-    L.push('', `Tool: ${r.tool.name} (${r.tool.id})`, `Error: ${r.error.message}${r.error.code ? ` [${r.error.code}]` : ''}`, `Settings: ${JSON.stringify(r.settings)}`);
+    L.push(`Tool: ${r.tool.name} (${r.tool.id})`, `Error: ${r.error.message}${r.error.code ? ` [${r.error.code}]` : ''}`, `Settings: ${JSON.stringify(r.settings)}`);
   }
   return L.join('\n');
 }
+const titleOf = (r) => {
+  const t = (r.check && r.check.totals) || {};
+  return `${r.id} · ${r.kind === 'check' ? `Tool check: ${t.pass || 0} passed, ${t.fail || 0} failed` : `${r.tool.label || r.tool.name} did not finish`}`;
+};
+const versionsOf = (r) => `MOE ${r.versions.moe} (${r.versions.product}) · After Effects ${r.versions.afterEffects || 'not read'} · ${r.versions.system}`;
 
-/** Post it. { ok: true } only when the server says the email was accepted; otherwise a plain reason. */
-async function send(http, report, { url = SERVER, timeoutMs = 25000 } = {}) {
-  let res;
-  try {
-    res = await http.request({ method: 'POST', url, headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(report), timeoutMs });
-  } catch (e) {
-    return { ok: false, error: e && e.code === 'ETIMEDOUT' ? 'The server did not answer in time' : 'No connection to the MOE server' };
-  }
-  let body = null;
-  try { body = JSON.parse(res.body); } catch (_) { body = null; }
-  if (res.status === 200 && body && body.ok === true && body.id === report.id) return { ok: true };
-  if (res.status === 429) return { ok: false, error: 'Too many reports in a short time. Try again later' };
-  if (res.status === 413) return { ok: false, error: 'The report is too big. Try it without the picture' };
-  return { ok: false, error: 'The MOE server could not take the report now' };
+/** Text for a link: half of a pair (an emoji cut in two) cannot be written in one. */
+const enc = (s) => encodeURIComponent(String(s).replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '').replace(/\r?\n/g, '\r\n'));
+/** The start of a text that still fits in `room` characters of a link. */
+function fit(text, room) {
+  if (enc(text).length <= room) return text;
+  const c = Array.from(text);
+  let lo = 0, hi = c.length;
+  while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (enc(`${c.slice(0, mid).join('')}…`).length <= room) lo = mid; else hi = mid - 1; }
+  return lo ? `${c.slice(0, lo).join('')}…` : '';
 }
 
-module.exports = { SERVER, EXPECTED, isProblem, reasonOf, nameMatcher, redact, redactDeep, settingsOf, newId, build, asText, send };
+const LINKS = {
+  app: (subject, body) => `mailto:${TO}?subject=${subject}&body=${body}`, // the person's own email program (RFC 6068)
+  gmail: (subject, body) => `https://mail.google.com/mail/?view=cm&fs=1&to=${enc(TO)}&su=${subject}&body=${body}` // Gmail in the browser
+};
+const PASTE = 'The full report is copied. Paste it here (Ctrl+V):';
+
+/**
+ * The new email as a link: { url, text, whole }. `text` is the whole report, for the clipboard. A report too long for a
+ * link (whole: false) opens with a line that asks to paste it, and with as much of the report as fits below.
+ */
+function mail(report, way) {
+  const link = LINKS[way] || LINKS.app, text = asText(report);
+  const subject = enc(fit(titleOf(report), 400));
+  let url = link(subject, enc(text));
+  if (url.length <= MAX_URL) return { url, text, whole: true };
+  const head = `${PASTE}\n\n\n`;
+  url = link(subject, enc(head + fit(text, MAX_URL - link(subject, enc(head)).length)));
+  return { url, text, whole: false };
+}
+
+module.exports = { TO, MAX_URL, PASTE, EXPECTED, isProblem, reasonOf, nameMatcher, redact, redactDeep, settingsOf, newId, build, asText, mail };
