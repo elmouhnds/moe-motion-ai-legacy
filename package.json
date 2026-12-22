@@ -1,6 +1,6 @@
 {
   "name": "moe-motion-ai",
-  "version": "1.22.0",
+  "version": "1.23.0",
   "private": true,
   "description": "MOE Motion AI \u2014 independent After Effects 2025 workbench panel (CEP 12 + ExtendScript).",
   "license": "UNLICENSED",
@@ -9,6 +9,7 @@
     "lint:jsx": "node tools/lint-jsx.js",
     "check": "npm run lint:jsx && node tools/check-contrast.js && npm test",
     "preview": "node tools/dev-server.js",
+    "release:update": "node tools/stage-update.js",
     "release": "node tools/build-release.js",
     "stress": "node tools/stress-ui.js",
     "preview:web": "node tools/build-web-preview.js",

@@ -288,6 +288,11 @@ function sheet(app, kind) {
   } else if (kind === 'whatsnew') {
     title = `What's new in ${version}`;
     body = h('div', { class: 'wn-list' }, ((P && PLUGIN_NEWS[P]) || WHATS_NEW).map(([ic, t, d]) => h('div', { class: 'wn-item' }, h('span', { class: 'wn-ic' }, icon(ic)), h('div', {}, h('div', { class: 'wn-t' }, t), h('div', { class: 'why' }, d)))));
+  } else if (kind === 'update') {
+    // v1.23 (docs/features/UPDATES.md): one press; closing it with x or Esc keeps the dot on Settings
+    const ph = (app.state.get().update || {}).phase;
+    title = ph === 'scheduled' ? 'Update ready' : ph === 'downloading' ? 'Updating' : ph === 'error' ? 'The update did not finish' : 'An update is ready';
+    body = require('./views/settings').updateCard(app, { window: true });
   } else {
     title = 'Keyboard & mouse';
     body = h('div', { class: 'kb-list' }, SHORTCUTS.map(([keys, d]) => h('div', { class: 'kb-row' }, h('span', { class: 'kb-keys' }, keys.map((k) => h('kbd', {}, k))), h('span', {}, d))));

@@ -1324,3 +1324,15 @@
 .cc-why { margin: 0; padding: 6px 8px; border-radius: var(--r); background: var(--warn-soft); color: var(--text); font-size: var(--fs-sm); line-height: 1.35; }
 .mb.cannot .mb-row, .mb.cannot .mb-dials, .mb.cannot .mb-leds { opacity: 0.45; }
 .cc-loop .cc-no { white-space: normal; color: var(--warn); }
+
+/* ---------- v1.23 updates (docs/features/UPDATES.md) ---------- */
+.upd-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.upd-items li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.upd-ver { color: var(--text-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+div.upd-notes p { margin: 0; text-align: start; }
+div.upd-notes { white-space: normal; font: inherit; font-size: var(--fs-sm); line-height: 1.5; max-height: 180px; }
+.sheet-update .upd-card { margin: 0; padding: 0; border: 0; background: none; }
+.sheet-update .actions { margin-top: 4px; }
+.upd-h.ok .svg-i { color: var(--ok); }
+.icon-btn.has-dot { position: relative; }
+.icon-btn.has-dot::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }

@@ -188,46 +188,51 @@ const KIND = {
   unknown: ['Preview / unknown', '']
 };
 
+/** What the update is and where it stands — the same card in Settings and in the window that offers it. */
+function updateCard(app, o = {}) {
+  const u = app.state.get().update || { phase: 'idle' };
+  const items = u.items || [];
+  const pct = Math.round((u.progress || 0) * 100);
+  const size = items.reduce((n, x) => n + x.update.size, 0);
+  const mine = items.find((x) => x.product === app.services.updater.product) || items[0];
+  const list = () => h('ul', { class: 'upd-items' }, items.map((x) => h('li', { 'data-key': x.product }, h('b', {}, x.name), h('span', { class: 'upd-ver' }, `${x.from} → ${x.update.version}`))));
+  switch (u.phase) {
+    case 'checking': return h('div', { class: 'upd-status' }, h('span', { class: 'spin' }), 'Checking…');
+    case 'current': return h('div', { class: 'upd-status ok' }, icon('check', 'sm'), `You have the latest version (${app.services.version}).`);
+    case 'none': return h('div', { class: 'upd-status' }, icon('info', 'sm'), 'No release has been published yet.');
+    case 'available': return h('div', { class: 'upd-card' },
+      list(),
+      mine.update.notes ? h('div', { class: 'upd-notes' }, mine.update.notes.slice(0, 1600).split('\n').map((l) => h('p', { dir: 'auto' }, l || '\u00a0'))) : null,
+      h('div', { class: 'why' }, `${(size / 1048576).toFixed(1)} MB · installs when you close After Effects · settings, presets and clients stay`),
+      h('div', { class: 'actions' }, h('button', { class: 'btn primary', 'data-key': 'upd-go', onclick: () => app.updateNow() }, icon('download', 'sm'), 'Update'),
+        o.window ? h('button', { class: 'btn ghost', 'data-key': 'upd-later', onclick: () => app.updateLater() }, 'Later') : null));
+    case 'downloading': return h('div', { class: 'upd-card' }, h('div', { class: 'upd-h' }, h('span', { class: 'spin' }), h('b', {}, `Downloading… ${pct}%`)), h('div', { class: 'upd-bar' }, h('span', { style: { width: `${pct}%` } })));
+    case 'scheduled': return h('div', { class: 'upd-card' }, h('div', { class: 'upd-h ok' }, icon('check', 'sm'), h('b', {}, 'Ready — close After Effects when it suits you')),
+      items.length ? list() : null,
+      h('div', { class: 'why' }, 'The update installs by itself a few seconds after After Effects closes. Open it again and you have the new version.'));
+    case 'error': return h('div', { class: 'upd-card' }, h('div', { class: 'upd-status err' }, icon('x', 'sm'), u.error),
+      h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => (items.length ? app.updateNow() : app.checkUpdates(true)) }, icon('refresh', 'sm'), 'Try again')));
+    default: return null;
+  }
+}
+
 function updatesSection(app, st) {
   const u = app.state.get().update || { phase: 'idle' };
   const info = app.services.updater.installInfo();
   const [kindLabel, kindNote] = KIND[info.kind] || KIND.unknown;
   const up = st.updates || {};
-  const feed = h('input', { class: 'txt', 'data-fk': 'upd-feed', placeholder: 'https://…/latest.json', value: up.feedUrl || '', spellcheck: 'false',
-    onchange: (e) => { app.services.settings.update({ updates: { feedUrl: e.target.value.trim() } }); app.render(); } });
-  const pct = Math.round((u.progress || 0) * 100);
-  let status;
-  switch (u.phase) {
-    case 'checking': status = h('div', { class: 'upd-status' }, h('span', { class: 'spin' }), 'Checking…'); break;
-    case 'current': status = h('div', { class: 'upd-status ok' }, icon('check', 'sm'), `You have the latest version (${app.services.version}).`); break;
-    case 'available': status = h('div', { class: 'upd-card' },
-      h('div', { class: 'upd-h' }, icon('gift', 'sm'), h('b', {}, `Version ${u.info.version} is available`), h('span', { class: 'why' }, `${(u.info.size / 1048576).toFixed(1)} MB`)),
-      u.info.notes ? h('pre', { class: 'upd-notes' }, u.info.notes.replace(/^## .*\n/, '').replace(/^#+ /gm, '').slice(0, 1200)) : null,
-      h('div', { class: 'actions' }, h('button', { class: 'btn primary', disabled: info.kind === 'dev-link', onclick: () => app.downloadUpdate() }, icon('download', 'sm'), 'Download & verify'),
-        info.kind === 'dev-link' ? h('span', { class: 'why' }, 'Developer link: use git pull') : null)); break;
-    case 'downloading': status = h('div', { class: 'upd-card' }, h('div', { class: 'upd-h' }, h('span', { class: 'spin' }), h('b', {}, `Downloading ${u.info.version}… ${pct}%`)), h('div', { class: 'upd-bar' }, h('span', { style: { width: `${pct}%` } }))); break;
-    case 'ready': status = h('div', { class: 'upd-card' },
-      h('div', { class: 'upd-h' }, icon('check', 'sm'), h('b', {}, `${u.info.version} downloaded and verified (SHA-256)`)),
-      h('div', { class: 'why' }, 'It replaces this version in place; settings, presets, clients and your API key stay.'),
-      h('div', { class: 'actions' }, h('button', { class: 'btn primary', onclick: () => app.installUpdate('on-close') }, 'Install when I close After Effects'),
-        h('button', { class: 'btn ghost', onclick: () => app.installUpdate('now') }, 'Install now…'))); break;
-    case 'scheduled': status = h('div', { class: 'upd-status ok' }, icon('clock', 'sm'), `Ready: ${u.info.version} installs as soon as After Effects closes. Reopen AE to use it.`); break;
-    case 'launched': status = h('div', { class: 'upd-status ok' }, icon('check', 'sm'), 'The installer is open — close After Effects when it asks.'); break;
-    case 'error': status = h('div', { class: 'upd-status err' }, icon('x', 'sm'), u.error); break;
-    default: status = null;
-  }
+  const busy = u.phase === 'checking' || u.phase === 'downloading';
   return h('div', {},
     h('div', { class: 'section-h' }, 'Updates'),
     h('div', { class: 'set-group' },
       h('div', { class: 'field' }, h('label', {}, 'Installed'), h('div', { class: 'upd-installed' }, h('b', {}, `${(() => { const SC = require('../scope'), P = SC.pluginOf(app); return P ? SC.NAMES[P] : 'MOE Motion AI'; })()} ${app.services.version}`), h('span', { class: 'why' }, kindLabel))),
       kindNote ? h('div', { class: 'why' }, kindNote) : null,
-      h('div', { class: 'field' }, h('label', {}, 'Update feed'), feed),
-      h('div', { class: 'field' }, h('label', {}, 'Check on start'), h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(up.autoCheck !== false), onclick: () => { app.services.settings.update({ updates: { autoCheck: up.autoCheck === false } }); app.render(); } }),
+      h('div', { class: 'field' }, h('label', {}, 'Check on start'), h('button', { class: 'toggle', role: 'switch', 'aria-label': 'Check on start', 'aria-checked': String(up.autoCheck !== false), title: `New releases come from ${app.services.updater.server.replace(/^https:\/\/|\/$/g, '')}`, onclick: () => { app.services.settings.update({ updates: { autoCheck: up.autoCheck === false } }); app.render(); } }),
         up.lastCheck ? h('span', { class: 'why' }, `last checked ${new Date(up.lastCheck).toLocaleString()}`) : null),
       h('div', { class: 'actions', style: { marginTop: '6px' } },
-        h('button', { class: 'btn', disabled: !up.feedUrl || u.phase === 'checking' || u.phase === 'downloading', onclick: () => app.checkUpdates(true) }, icon('refresh', 'sm'), 'Check now'),
+        h('button', { class: 'btn', disabled: busy || info.kind === 'dev-link' || u.phase === 'scheduled', onclick: () => app.checkUpdates(true) }, icon('refresh', 'sm'), 'Check now'),
         h('button', { class: 'btn ghost', disabled: info.kind === 'dev-link', onclick: () => app.installFromFile() }, icon('import', 'sm'), 'Install from file…')),
-      status));
+      updateCard(app)));
 }
 
-module.exports = { render, updatesSection };
+module.exports = { render, updatesSection, updateCard };

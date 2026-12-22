@@ -57,13 +57,14 @@ function fakeSystem({ bytes = 1000, sha = SHA, fail = null } = {}) {
     extensionInfo: (root) => ({ root, linked: false, install: { installer: 'nsis', version: '0.6.1' } })
   };
 }
-const make = (http, system, feedUrl = FEED_URL) => U.createUpdater({ http, system, current: '0.6.1', getSettings: () => ({ updates: { feedUrl } }), root: '/ext' });
+const make = (http, system, server = 'https://updates.example.com/moe') => U.createUpdater({ http, system, current: '0.6.1', getSettings: () => ({ updates: { server } }), root: '/ext' });
 const okHttp = { request: async () => ({ status: 200, body: JSON.stringify(feed()) }) };
 
 test('check(): HTTPS feed only; HTTP errors and offline are reported, never thrown', async () => {
-  assert.match((await make(okHttp, fakeSystem(), 'http://updates.example.com/latest.json').check()).error, /https/);
-  assert.match((await make(okHttp, fakeSystem(), '').check()).error, /No update feed/);
-  assert.match((await make({ request: async () => ({ status: 404, body: '' }) }, fakeSystem()).check()).error, /404/);
+  assert.match((await make(okHttp, fakeSystem(), 'http://updates.example.com').check()).error, /https/);
+  const none = await make({ request: async () => ({ status: 404, body: '' }) }, fakeSystem()).check();
+  assert.equal(none.none, true, 'an empty server is not a failure'); assert.match(none.error, /No release/);
+  assert.match((await make({ request: async () => ({ status: 500, body: '' }) }, fakeSystem()).check()).error, /500/);
   assert.match((await make({ request: async () => { throw Object.assign(new Error('x'), { code: 'ENOTFOUND' }); } }, fakeSystem()).check()).error, /ENOTFOUND/);
   const r = await make(okHttp, fakeSystem()).check();
   assert.equal(r.ok, true);
@@ -154,7 +155,7 @@ test('End to end over real HTTPS (local server, self-signed): redirect followed,
     process.env.MOE_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-data-'));
     const plat = createNodePlatform();
     const base = `https://localhost:${server.address().port}`;
-    const up = U.createUpdater({ http: plat.http, system: plat.system, current: '0.6.1', getSettings: () => ({ updates: { feedUrl: `${base}/latest.json` } }), root: dir });
+    const up = U.createUpdater({ http: plat.http, system: plat.system, current: '0.6.1', getSettings: () => ({ updates: { server: base } }), root: dir });
     const c = await up.check();
     assert.equal(c.ok, true, c.error);
     assert.equal(c.newer, true);
@@ -173,4 +174,117 @@ test('End to end over real HTTPS (local server, self-signed): redirect followed,
     https.globalAgent.options.ca = prevCa;
     server.close();
   }
+});
+
+/* ---------- v1.23 (docs/features/UPDATES.md): the owner approves, everyone gets it, one press ---------- */
+const memStore = () => { const m = new Map(); return { get: (k, d) => (m.has(k) ? JSON.parse(m.get(k)) : d), set: (k, v) => m.set(k, JSON.stringify(v)) }; };
+const SERVER = 'https://updates.example.com/moe/';
+/** A server that holds the feeds of some products; everything else is 404. */
+function serverOf(versions, notes = 'Notes') {
+  const asked = [];
+  return { asked, get: async (url) => {
+    asked.push(url);
+    const [product] = Object.entries(U.SUITE).find(([, s]) => url === SERVER + s.feed) || [];
+    if (!product || !versions[product]) return { status: 404, body: '' };
+    return { status: 200, body: JSON.stringify(feed({ product, release: { version: versions[product], notes }, installer: { url: `${U.SUITE[product].file}-Setup-${versions[product]}.exe`, sha256: SHA, size: 1000 } })) };
+  } };
+}
+const suiteSystem = (near) => Object.assign(fakeSystem(), { siblings: () => near.map(([bundle, version, o]) => Object.assign({ bundle, linked: false, install: { installer: 'nsis', version } }, o)) });
+const makeSuite = (o = {}) => U.createUpdater({ http: o.http, system: o.system, current: o.current || '1.23.0', store: o.store || memStore(), now: o.now, getSettings: () => ({ updates: { server: SERVER } }), root: '/ext' });
+const LOOK = 'tv.madtomato.moe.look', ANIM = 'tv.madtomato.moe.animate';
+
+test('checkAll(): this product and the MOE products beside it, each against its own feed; copies it must not touch are left out', async () => {
+  const http = serverOf({ [U.PRODUCT]: '1.24.0', [LOOK]: '1.24.0', [ANIM]: '1.24.0' });
+  const sys = suiteSystem([[U.PRODUCT, '1.23.0'], [LOOK, '1.22.0'], [ANIM, '1.24.0'], ['tv.madtomato.moe.design', '1.0.0', { linked: true }], ['tv.madtomato.moe.quick', '1.0.0', { install: null }], ['tv.madtomato.moe.panels', '1.1.0']]);
+  const r = await makeSuite({ http, system: sys }).checkAll();
+  assert.deepEqual(r.items.map((x) => [x.name, x.from, x.update.version]), [['MOE Motion', '1.23.0', '1.24.0'], ['MOE Look', '1.22.0', '1.24.0']]);
+  assert.equal(http.asked.length, 3, 'a developer link, a hand-made copy and a retired product are never asked about');
+  // before the first approval the server is empty: nothing to say
+  const none = await makeSuite({ http: serverOf({}), system: sys }).checkAll();
+  assert.deepEqual([none.ok, none.none, none.items.length], [false, true, 0]);
+  // a feed that answers for ANOTHER product is refused
+  const wrong = { get: async () => ({ status: 200, body: JSON.stringify(feed({ product: LOOK, release: { version: '9.0.0' } })) }) };
+  assert.equal((await makeSuite({ http: wrong, system: suiteSystem([]) }).checkAll()).items.length, 0);
+});
+
+test('updateAll(): one press downloads and verifies all, then every installer waits for After Effects; one bad file starts none', async () => {
+  const http = serverOf({ [U.PRODUCT]: '1.24.0', [LOOK]: '1.24.0' });
+  const sys = suiteSystem([[LOOK, '1.22.0']]);
+  const store = memStore(), up = makeSuite({ http, system: sys, store });
+  const { items } = await up.checkAll();
+  const seen = [];
+  assert.equal((await up.updateAll(items, (p) => seen.push(p))).ok, true);
+  assert.deepEqual(sys.calls.launch, [['/tmp/moe/MOE-Motion-AI-Setup-1.24.0.exe', ['/WAITAE']], ['/tmp/moe/MOE-Look-Setup-1.24.0.exe', ['/WAITAE']]]);
+  assert.ok(up.waiting(items, Date.now() - 60e3));
+  assert.equal(up.arrived(), null, 'still the old version');
+  // after After Effects reopened: said once
+  const after = makeSuite({ http, system: sys, store, current: '1.24.0' });
+  assert.equal(after.arrived(), '1.24.0'); assert.equal(after.arrived(), null);
+  const bad = suiteSystem([[LOOK, '1.22.0']]);
+  bad.sha256File = async (f) => (/Look/.test(f) ? 'c'.repeat(64) : SHA);
+  const r = await makeSuite({ http, system: bad }).updateAll(items);
+  assert.equal(r.ok, false); assert.match(r.error, /^MOE Look: .*does not match/);
+  assert.equal(bad.calls.launch.length, 0); assert.equal(bad.calls.removed.length, 2, 'the good file goes too');
+});
+
+test('The offer opens once: Later waits a day, another MOE panel does not repeat it, a newer release asks again', async () => {
+  let t = 1e12; const store = memStore(), now = () => t;
+  const sys = suiteSystem([]), a = makeSuite({ http: serverOf({ [U.PRODUCT]: '1.24.0' }), system: sys, store, now }), b = makeSuite({ http: serverOf({}), system: sys, store, now });
+  const { items } = await a.checkAll();
+  assert.ok(a.mayPrompt(items)); a.shown(items);
+  assert.equal(b.mayPrompt(items), false, 'the other panel stays quiet');
+  a.later(items); t += 23 * 3600e3; assert.equal(a.mayPrompt(items), false);
+  const newer = (await makeSuite({ http: serverOf({ [U.PRODUCT]: '1.25.0' }), system: sys }).checkAll()).items;
+  assert.ok(a.mayPrompt(newer)); t += 2 * 3600e3; assert.ok(a.mayPrompt(items));
+});
+
+test('siblings(): the MOE folders beside this one, on a real disk', () => {
+  process.env.MOE_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-data-'));
+  const sys = require('../extension/core/platform/node').createNodePlatform().system;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-cep-'));
+  for (const [n, v] of [['tv.madtomato.moe.animate', '1.22.0'], ['tv.madtomato.moe.look', null], ['com.other.panel', '1.0.0']]) { fs.mkdirSync(path.join(dir, n)); if (v) fs.writeFileSync(path.join(dir, n, 'install.json'), JSON.stringify({ installer: 'nsis', version: v })); }
+  assert.deepEqual(sys.siblings(path.join(dir, 'tv.madtomato.moe.animate')).map((x) => [x.bundle, x.install && x.install.version]), [['tv.madtomato.moe.animate', '1.22.0'], ['tv.madtomato.moe.look', null]]);
+  assert.deepEqual(sys.siblings(path.join(dir, 'nowhere', 'x')), []);
+});
+
+test('The suite table is the products that are really built; a plugin asks for its own feed', () => {
+  const ED = require('../tools/edition');
+  const built = Object.values(ED.PLUGINS).map((E) => [E.bundle, E.name, `${E.file}-latest.json`, E.file]);
+  for (const [b, name, feedFile, file] of built) assert.deepEqual(U.SUITE[b], { name, feed: feedFile, file });
+  assert.equal(Object.keys(U.SUITE).length, built.length + 1);
+  assert.match(U.SERVER, /^https:\/\/updates\.moemotion\.com\/$/);
+});
+
+test('A release needs words for customers; the server build copies only files that match, and one mismatch stops it', async () => {
+  const S = require('../tools/stage-update');
+  assert.ok(S.customerNotes(require('../package.json').version).length > 40);
+  assert.throws(() => S.customerNotes('0.0.1'), /release-notes\/0\.0\.1\.txt/);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-srv-')), files = path.join(dir, 'files');
+  fs.mkdirSync(files);
+  for (const s of Object.values(U.SUITE)) fs.writeFileSync(path.join(files, `${s.file}-Setup-2.0.0.exe`), crypto.randomBytes(2000));
+  const http = require('http').createServer((q, r) => { const f = path.join(files, path.basename(q.url)); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.end(fs.readFileSync(f)); });
+  await new Promise((r) => http.listen(0, '127.0.0.1', r));
+  const { execFile } = require('child_process');
+  const build = () => new Promise((r) => execFile(process.execPath, [path.join(dir, 'build.js')], { env: Object.assign({}, process.env, { NODE_USE_ENV_PROXY: '', HTTP_PROXY: '', http_proxy: '' }) }, (e, out, err) => r({ code: e ? e.code : 0, out: out + err })));
+  fs.copyFileSync(path.join(__dirname, '../server/updates/build.js'), path.join(dir, 'build.js'));
+  const rel = S.manifestOf('2.0.0', files, `http://127.0.0.1:${http.address().port}`, 'New <b>things</b>', '2027-01-01T00:00:00Z');
+  try {
+    fs.writeFileSync(path.join(dir, 'release.json'), JSON.stringify(rel));
+    const ok = await build(); assert.equal(ok.code, 0, ok.out);
+    for (const [product, s] of Object.entries(U.SUITE)) {
+      const p = U.parseFeed(fs.readFileSync(path.join(dir, 'public', s.feed), 'utf8'), { feedUrl: `https://u.example/${s.feed}`, current: '1.23.0', product });
+      assert.equal(p.ok && p.newer, true, `${s.name} ${p.error}`);
+      assert.equal(p.update.url, `https://u.example/${s.file}-Setup-2.0.0.exe`);
+      assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, 'public', `${s.file}-Setup-2.0.0.exe`))).digest('hex'), p.update.sha256);
+    }
+    assert.match(fs.readFileSync(path.join(dir, 'public/index.html'), 'utf8'), /New &lt;b&gt;things/);
+    fs.appendFileSync(path.join(files, 'MOE-Look-Setup-2.0.0.exe'), 'x');
+    const bad = await build(); assert.equal(bad.code, 1); assert.match(bad.out, /MOE-Look-Setup-2\.0\.0\.exe: size or SHA-256/);
+  } finally { http.close(); }
+});
+
+test('The installer: a second copy leaves, an older one never goes over a newer, 24 h without a close installs nothing', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../installer/moe-motion-ai.nsi'), 'utf8');
+  assert.match(src, /MOE-wait-\$\{BUNDLE\}-\$\{VERSION\}/); assert.match(src, /MOE-install-\$\{BUNDLE\}/);
+  assert.match(src, /giveup:\n\s+Quit/); assert.match(src, /StrCmp \$R7 "waited" 0 \+2\n\s+Quit/);
 });

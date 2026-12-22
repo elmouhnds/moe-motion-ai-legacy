@@ -1,5 +1,17 @@
 # Test Report
 
+## 1.23.0 (2026-12-22) — Updates reach everyone
+
+- Mock: 867 pass, ES3 and contrast clean. `tests/updater.test.js` has 7 new tests: every product against its own feed,
+  one press for all, one bad file starts nothing, *Later*, one panel at a time, the server's build and its checks.
+- **The real installers, on Wine 9 (not Windows)** with a stand-in AfterFX.exe: 1.22.0 of Animate and Look installed, the
+  1.23.0 installers started with /WAITAE. While AfterFX ran nothing changed and a second copy left at once; 5 s after it
+  closed both were 1.23.0, the shared settings untouched. A newer installed version is left alone.
+- Preview: the offer, the download, *Ready* and Settings looked at in MOE Animate; the offer in the full panel.
+- Not run yet: on Windows with After Effects, and an update from the live server. The first real one needs 1.23.0
+  installed by hand, then a later release approved.
+- The 1.22.0 Self-Test has not been run in After Effects (a message that said so was sent by mistake).
+
 ## 1.22.0 (2026-12-22) — Tools that know what they were given
 
 - Mock: `npm run check` 860 pass, ES3 and contrast clean. `tests/edgecases.test.js` is new (16 tests).

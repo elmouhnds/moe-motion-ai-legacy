@@ -1,0 +1,8 @@
+التحديثات بقت بتوصلك لحد البلجن: ضغطة واحدة على Update، ولما تقفل After Effects بيتحدّث لوحده.
+Updates now reach you inside the plugin: press Update once and it installs when you close After Effects.
+
+• Loop works on a Mask Path, and Paste ease too.
+• One layer a tool cannot use no longer stops the others.
+• A wiggle can sit on top of your own expression.
+• Slide In works on layers under a null.
+• With keys selected, Copy ease and the key tools are right under the graph.

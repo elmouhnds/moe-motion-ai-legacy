@@ -16,6 +16,8 @@
 
 **Scene Check** (v0.80.0): one read of the comp — which Style Kit fits and why, a motion timeline of every layer, a quality check (short moves, off-frame keys, empty text, title safe, brand colours), and a storyboard page.
 
+**Updates reach everyone** (v1.23.0): the owner approves a release on updates.moemotion.com, every MOE panel offers it, and one press updates all the installed MOE products when After Effects closes (docs/features/UPDATES.md).
+
 **Edge cases** (v1.22.0): tools know the kind of property they get (Loop works on a Mask Path), one odd layer never stops the others, a wiggle can sit on top of your own expression, and Slide In works under a null (docs/features/EDGE_CASES.md).
 
 **Paste Ease on paths** (v1.21.1): Copy ease / Paste ease and the Ease Curve also work on a Mask Path, a shape's Path and a Colour (influence at speed 0; an overshoot is said, not faked).

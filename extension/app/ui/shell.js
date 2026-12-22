@@ -184,12 +184,10 @@ function createApp(root, services, env = {}) {
   /** First paint: splash (optional), then What's New once per version. */
   app.boot = () => {
     const ui = services.settings.get().ui;
+    app.startUpdates(); // v1.23: every MOE panel looks for an approved release (docs/features/UPDATES.md)
     if (env.mode === 'panel') return; // MOE Panels: a one-job panel opens straight on its tools
     const next = () => { if (ui.seenVersion !== services.version) { app.state.set({ modal: 'whatsnew' }); services.settings.update({ ui: { seenVersion: services.version } }); } };
     if (ui.splash !== false) document.body.appendChild(chrome.splash(next)); else next();
-    // Quiet update check at most twice a day, only when a feed is set.
-    const up = services.settings.get().updates || {};
-    if (up.autoCheck !== false && up.feedUrl && (!up.lastCheck || Date.now() - Date.parse(up.lastCheck) > 12 * 3600 * 1000)) setTimeout(() => app.checkUpdates(false), 4000);
   };
 
   /* ---------- navigation ---------- */
@@ -345,7 +343,7 @@ function createApp(root, services, env = {}) {
           h('span', { class: 'spacer' }),
           h('button', { class: 'icon-btn', 'data-key': 'op-search', title: 'Search tools, presets and After Effects (Ctrl+K)', 'aria-label': 'Search', onclick: () => require('./palette').open(app) }, icon('search', 'sm')),
           h('button', { class: 'icon-btn', 'data-key': 'op-history', title: 'History (undo MOE changes)', 'aria-label': 'History', 'aria-pressed': String(view === 'history'), onclick: () => app.go('history') }, icon('history', 'sm')),
-          h('button', { class: 'icon-btn', 'data-key': 'op-settings', title: 'Settings', 'aria-label': 'Settings', onclick: () => app.go('settings') }, icon('gear', 'sm'))),
+          h('button', { class: `icon-btn ${s.update.phase === 'available' ? 'has-dot' : ''}`, 'data-key': 'op-settings', title: s.update.phase === 'available' ? 'Settings — an update is ready' : 'Settings', 'aria-label': 'Settings', onclick: () => app.go('settings') }, icon('gear', 'sm'))),
         p.hideCtx ? null : contextStrip(s),
         p.top,
         require('./retune').strip(app, s),
@@ -695,48 +693,77 @@ function createApp(root, services, env = {}) {
     app.loadKeyStatus();
   };
   /** My Presets pack: saved next to the settings (data folder) and copied to the clipboard. */
-  /* ---------- updates (Settings › Updates) ---------- */
+  /* ---------- updates (docs/features/UPDATES.md) ---------- */
   const setU = (patch) => app.state.set((s) => ({ update: Object.assign({}, s.update, patch) }));
-  /** manual = user clicked "Check now" (show "up to date"); auto = quiet start-up check. */
-  app.checkUpdates = async (manual = true) => {
-    setU({ phase: 'checking', error: null });
-    const r = await services.updater.check();
-    services.settings.update({ updates: { lastCheck: new Date().toISOString() } });
-    if (!r.ok) { setU({ phase: manual ? 'error' : 'idle', error: r.error }); return r; }
-    if (r.newer) {
-      setU({ phase: 'available', info: r.update });
-      if (!manual) app.toast(`MOE Motion AI ${r.update.version} is available — Settings › Updates`, 6000, 'info');
-    } else setU({ phase: 'current', info: r.update });
-    return r;
+  const bornAt = Date.now();
+  let checking = null;
+  /**
+   * manual = "Check now" in Settings. Quiet otherwise: no message when there is nothing, offline or no server; when a
+   * release is there the offer opens by itself once (never over another window or a running tool, never taking the
+   * keyboard), and Settings shows a dot until it is installed.
+   */
+  app.checkUpdates = (manual = true) => {
+    if (checking) return checking;
+    const ph = app.state.get().update.phase;
+    if (ph === 'downloading' || ph === 'scheduled') return Promise.resolve(null);
+    checking = (async () => {
+      if (manual) setU({ phase: 'checking', error: null });
+      const r = await services.updater.checkAll();
+      services.settings.update({ updates: { lastCheck: new Date().toISOString() } });
+      if (r.items.length) {
+        const waiting = services.updater.waiting(r.items, bornAt - 30 * 60e3);
+        setU({ phase: waiting ? 'scheduled' : 'available', items: r.items, error: null });
+        if (!waiting && !manual) offerWhenFree(r.items);
+      } else if (!r.ok) setU({ phase: manual ? (r.none ? 'none' : 'error') : 'idle', error: r.error, items: [] });
+      else setU({ phase: 'current', items: [], error: null });
+      return r;
+    })().finally(() => { checking = null; });
+    return checking;
   };
-  app.downloadUpdate = async () => {
-    const info = app.state.get().update.info;
+  /** Open the offer when nothing else is on the screen; try again shortly when something is. */
+  function offerWhenFree(items, tries = 0) {
+    const s = app.state.get();
+    if (s.update.phase !== 'available' || !services.updater.mayPrompt(items)) return;
+    if (s.modal || s.running || app.paletteOpen || document.querySelector('.overlay')) { if (tries < 240) setTimeout(() => offerWhenFree(items, tries + 1), 15e3); return; }
+    services.updater.shown(items);
+    app.state.set({ modal: 'update' });
+  }
+  /** At the panel's start (after it has drawn), then every 4 hours while it stays open. HTTPS only — never the host. */
+  app.startUpdates = () => {
+    if (env.mode === 'kit') return; // the docked kit sits beside a panel that already looks
+    const info = services.updater.installInfo();
+    const now = services.updater.arrived();
+    if (now) setTimeout(() => app.toast(`Updated to ${now}`, 5000, 'ok'), 1500);
+    const auto = () => (services.settings.get().updates || {}).autoCheck !== false;
+    if (info.kind !== 'installer' && info.kind !== 'manual') return; // a developer link follows git; a preview has nothing to update
+    const quiet = () => { if (auto()) app.checkUpdates(false).catch(() => {}); };
+    setTimeout(quiet, 4000);
+    const t = setInterval(quiet, 4 * 3600e3);
+    if (t && t.unref) t.unref();
+  };
+  /** The one press: download + verify every MOE product that has a newer release, then they wait for After Effects to close. */
+  app.updateNow = async () => {
+    const items = app.state.get().update.items || [];
+    if (!items.length || app.state.get().update.phase === 'downloading') return null;
     setU({ phase: 'downloading', progress: 0, error: null });
-    const r = await services.updater.download(info, (got, total) => setU({ progress: total ? got / total : 0 }));
+    const r = await services.updater.updateAll(items, (p) => { const q = Math.round(p * 100) / 100; if (q !== app.state.get().update.progress) setU({ progress: q }); });
     if (!r.ok) { setU({ phase: 'error', error: r.error }); return r; }
-    setU({ phase: 'ready', file: r.file });
+    setU({ phase: 'scheduled' });
     return r;
   };
-  app.installUpdate = (when = 'on-close') => {
-    const u = app.state.get().update;
-    const r = services.updater.launch(u.file, when);
-    if (!r.ok) { setU({ phase: 'error', error: r.error }); return r; }
-    setU({ phase: when === 'on-close' ? 'scheduled' : 'launched' });
-    app.toast(when === 'on-close' ? `MOE ${u.info.version} installs when you close After Effects` : 'Installer started — close After Effects when it asks', 6000, 'ok');
-    return r;
-  };
+  app.updateLater = () => { services.updater.later(app.state.get().update.items || []); app.state.set({ modal: null }); };
   /** Pick a downloaded Setup .exe (CEP file dialog when available, else paste a path). */
   app.installFromFile = async () => {
     let file = null;
     try {
-      const r = window.cep && window.cep.fs && window.cep.fs.showOpenDialogEx ? window.cep.fs.showOpenDialogEx(false, false, 'Choose the MOE Motion AI Setup .exe', '', ['exe']) : null;
+      const r = window.cep && window.cep.fs && window.cep.fs.showOpenDialogEx ? window.cep.fs.showOpenDialogEx(false, false, 'Choose a MOE Setup .exe', '', ['exe']) : null;
       if (r && !r.err && r.data && r.data.length) file = r.data[0];
     } catch (e) { file = null; }
-    if (!file) file = await app.dialog({ title: 'Install from file', body: 'Path of a downloaded MOE-Motion-AI-Setup-x.y.z.exe', input: '', okLabel: 'Install when AE closes' });
+    if (!file) file = await app.dialog({ title: 'Install from file', body: 'Path of a downloaded MOE …-Setup-x.y.z.exe', input: '', okLabel: 'Install when AE closes' });
     if (!file) return null;
     const r = services.updater.launch(String(file).trim().replace(/^"|"$/g, ''), 'on-close');
     app.toast(r.ok ? 'The installer runs when you close After Effects' : r.error, 5000, r.ok ? 'ok' : 'err');
-    if (r.ok) setU({ phase: 'scheduled', info: { version: 'from file' } });
+    if (r.ok) setU({ phase: 'scheduled', items: [] });
     return r;
   };
 

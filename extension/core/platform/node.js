@@ -156,7 +156,20 @@ function extensionInfo(root) {
   return out;
 }
 
+/** The MOE products installed beside this one: every folder next to it named tv.madtomato.moe.* (v1.23 updates). */
+function siblings(root) {
+  if (!root) return [];
+  try {
+    const dir = path.dirname(path.resolve(root));
+    return fs.readdirSync(dir).filter((n) => /^tv\.madtomato\.moe\.[a-z]+$/.test(n)).slice(0, 20).map((n) => {
+      const x = extensionInfo(path.join(dir, n)) || {};
+      return { bundle: n, linked: !!x.linked, install: x.install };
+    });
+  } catch (e) { return []; }
+}
+
 const system = {
+  siblings,
   download,
   sha256File,
   extensionInfo,

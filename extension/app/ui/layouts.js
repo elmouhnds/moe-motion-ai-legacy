@@ -58,7 +58,7 @@ function header(app, title, extra, menuBtn) {
     ['available', 'ready'].includes(s.update.phase) ? h('button', { class: 'hdr-update', title: `Update to ${s.update.info.version}`, onclick: () => app.go('settings') }, icon('download', 'sm'), h('span', { class: 'label' }, s.update.info.version)) : null,
     h('button', { class: `icon-btn hdr-new ${seen ? '' : 'dot'}`, title: "What's new", 'aria-label': "What's new", onclick: () => app.state.set({ modal: 'whatsnew' }) }, icon('gift', 'sm')),
     h('button', { class: 'icon-btn', title: 'History', 'aria-label': 'History', 'aria-pressed': String(s.view === 'history'), onclick: () => app.go('history') }, icon('history', 'sm')),
-    h('button', { class: 'icon-btn', title: 'Settings', 'aria-label': 'Settings', 'aria-pressed': String(s.view === 'settings'), onclick: () => app.go('settings') }, icon('gear', 'sm')),
+    h('button', { class: `icon-btn ${(s.update || {}).phase === 'available' ? 'has-dot' : ''}`, title: 'Settings', 'aria-label': 'Settings', 'aria-pressed': String(s.view === 'settings'), onclick: () => app.go('settings') }, icon('gear', 'sm')),
     h('button', { class: 'icon-btn hdr-pie', title: 'Pie menu (hold Q, or hold the right mouse button)', 'aria-label': 'Pie menu', onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); app.openPie(r.left + r.width / 2, r.bottom + 120, { mode: 'click' }); } }, icon('pie', 'sm')),
     h('button', { class: 'search-btn', title: 'Search tools (Ctrl+K)', 'aria-label': 'Search tools', onclick: () => require('./palette').open(app) }, icon('search', 'sm'), h('span', { class: 'label' }, 'Search'), h('span', { class: 'kbd' }, 'Ctrl K')));
 }

@@ -128,4 +128,4 @@ function main() {
 if (require.main === module) {
   try { main(); } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); }
 }
-module.exports = { versions, notes };
+module.exports = { versions, notes, sha256 };

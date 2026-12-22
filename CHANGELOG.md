@@ -2,6 +2,19 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.23.0] — 2026-12-22 — Updates reach everyone
+The owner: every release I approve goes straight to everyone who installed the plugin; one press on Update does the rest.
+Details: docs/features/UPDATES.md.
+- **The update server is the owner's own**: updates.moemotion.com. It holds nothing until a release is approved there.
+- **Every MOE panel looks for a release** when it opens and every 4 hours. The separate plugins (Animate, MoGraph, Design,
+  Look, Quick) never looked before.
+- **One press on Update** downloads and verifies every installed MOE product that has a newer release; each installs when
+  After Effects closes. *Later* asks again a day later. Settings shows a dot until then.
+- The address box in Settings › Updates is gone: the address is built in, and one shared box could not serve six products.
+- The installer started by the panel: a second copy leaves, an older version never goes over a newer one, and after 24
+  hours with After Effects open it installs nothing (it used to install anyway).
+- Fixed: the check did not follow redirects.
+
 ## [1.22.0] — 2026-12-22 — Tools that know what they were given
 The owner asked for the far scenarios to be covered, chose all three proposals, and asked if there were more. Details:
 docs/features/EDGE_CASES.md.

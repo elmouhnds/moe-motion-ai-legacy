@@ -1,20 +1,31 @@
 'use strict';
 /**
- * In-panel updates.
+ * Updates (docs/features/UPDATES.md, v1.23 - the owner: "I approve a release, everyone who installed the plugin gets
+ * it, and one press on Update does the rest").
  *
- * Feed (dist/latest.json, produced by tools/build-release.js, hosted anywhere over HTTPS):
- *   { format: 'moe-update', version: 1, product: 'tv.madtomato.moe.motionai',
+ * The server is the owner's own: https://updates.moemotion.com/ - one small feed per MOE product, next to its installer:
+ *   { format: 'moe-update', version: 1, product: 'tv.madtomato.moe.animate',
  *     release: { version, published, notes, minAE },
  *     installer: { url (absolute or relative to the feed), sha256, size } }
+ * Nothing is there until the owner approves a release.
  *
- * Flow: check → download the installer to the temp folder → verify size + SHA-256 →
- * launch it with /WAITAE (it waits until After Effects closes, then replaces the installed
- * copy in place) or without (normal installer window, asks to close AE).
- * Nothing runs without the user's click; a file that fails verification is deleted.
+ * Flow: check (this product AND the other MOE products installed beside it) -> one press -> download each installer to
+ * the temp folder -> verify size + SHA-256 -> start it with /WAITAE: it waits until After Effects closes, then replaces
+ * the installed copy in place. Nothing runs without the user's press; a file that fails verification is deleted.
  * The feed is untrusted input: every field is validated here.
  */
 
 const PRODUCT = 'tv.madtomato.moe.motionai';
+const SERVER = 'https://updates.moemotion.com/';
+/** Every MOE product: its bundle id (= its extension folder) → name and feed file (tools/build-release.js writes them). */
+const SUITE = {
+  'tv.madtomato.moe.motionai': { name: 'MOE Motion', feed: 'latest.json', file: 'MOE-Motion-AI' },
+  'tv.madtomato.moe.animate': { name: 'MOE Animate', feed: 'MOE-Animate-latest.json', file: 'MOE-Animate' },
+  'tv.madtomato.moe.mograph': { name: 'MOE MoGraph', feed: 'MOE-MoGraph-latest.json', file: 'MOE-MoGraph' },
+  'tv.madtomato.moe.design': { name: 'MOE Design', feed: 'MOE-Design-latest.json', file: 'MOE-Design' },
+  'tv.madtomato.moe.look': { name: 'MOE Look', feed: 'MOE-Look-latest.json', file: 'MOE-Look' },
+  'tv.madtomato.moe.quick': { name: 'MOE Quick', feed: 'MOE-Quick-latest.json', file: 'MOE-Quick' }
+};
 const MAX_SIZE = 300 * 1024 * 1024;
 
 function parseVersion(v) {
@@ -34,11 +45,11 @@ function resolveUrl(url, feedUrl) {
 }
 
 /** Validate a feed document. Returns { ok, error?, update? }. */
-function parseFeed(text, { feedUrl, current, allowHttp = false }) {
+function parseFeed(text, { feedUrl, current, allowHttp = false, product = PRODUCT }) {
   let doc;
   try { doc = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { return { ok: false, error: 'The update feed is not valid JSON' }; }
   if (!doc || doc.format !== 'moe-update') return { ok: false, error: 'Not a MOE update feed (format "moe-update")' };
-  if (doc.product !== PRODUCT) return { ok: false, error: `This feed is for another product (${String(doc.product).slice(0, 60)})` };
+  if (doc.product !== product) return { ok: false, error: `This feed is for another product (${String(doc.product).slice(0, 60)})` };
   const r = doc.release || {}, ins = doc.installer || {};
   if (!parseVersion(r.version)) return { ok: false, error: 'The feed has no valid version' };
   if (!/^[a-f0-9]{64}$/i.test(ins.sha256 || '')) return { ok: false, error: 'The feed has no valid SHA-256 for the installer' };
@@ -64,33 +75,61 @@ function installKind(info) {
   return 'manual';
 }
 
-function createUpdater({ http, system, getSettings, current, logger, root }) {
+function createUpdater({ http, system, getSettings, current, logger, root, store = null, now = () => Date.now() }) {
   const log = (msg, data) => { if (logger) logger.info('update', msg, data); };
-  return {
-    current,
+  const server = () => { const u = (getSettings().updates || {}).server; return u ? String(u).replace(/\/*$/, '/') : SERVER; };
+  /* What the MOE panels tell each other (one data folder): which update one of them already showed, started or put off. */
+  const KEY = 'update-state';
+  const state = () => (store && store.get(KEY, null)) || {};
+  const save = (patch) => { if (store) store.set(KEY, Object.assign({}, state(), patch)); };
+  /** One feed: { ok, error?, update?, newer? }. Redirects are followed (HTTPS only), the size is capped. */
+  async function read(feedUrl, product, have) {
+    let u;
+    try { u = new URL(feedUrl); } catch (e) { return { ok: false, error: 'The update address is not valid' }; }
+    if (u.protocol !== 'https:') return { ok: false, error: 'The update address must start with https://' };
+    let res;
+    try {
+      res = http.get ? await http.get(feedUrl, { maxBytes: 256 * 1024, timeoutMs: 20000, accept: 'application/json' })
+        : await http.request({ method: 'GET', url: feedUrl, headers: { accept: 'application/json' }, timeoutMs: 20000 });
+    } catch (e) {
+      return { ok: false, offline: true, error: `Cannot reach the update server (${e.code || e.message})` };
+    }
+    if (res.status === 404) return { ok: false, none: true, error: 'No release has been published yet' };
+    if (res.status !== 200) return { ok: false, error: `The update server answered ${res.status}` };
+    return parseFeed(res.body, { feedUrl, current: have, product });
+  }
+  const U = {
+    current, product: PRODUCT,
+    get server() { return server(); },
     installInfo() {
       const info = system && system.extensionInfo ? system.extensionInfo(root) : null;
       return Object.assign({ kind: installKind(info) }, info || {});
     },
-    /** Read and validate the feed. */
-    async check(feedUrl = getSettings().updates.feedUrl) {
-      if (!feedUrl) return { ok: false, error: 'No update feed set' };
-      let u;
-      try { u = new URL(feedUrl); } catch (e) { return { ok: false, error: 'The feed URL is not valid' }; }
-      if (u.protocol !== 'https:') return { ok: false, error: 'The feed URL must start with https://' };
-      let res;
-      try { res = await http.request({ method: 'GET', url: feedUrl, headers: { accept: 'application/json' }, timeoutMs: 20000 }); } catch (e) {
-        return { ok: false, error: `Cannot reach the update feed (${e.code || e.message})` };
-      }
-      if (res.status !== 200) return { ok: false, error: `The update feed answered ${res.status}` };
-      const r = parseFeed(res.body, { feedUrl, current });
+    /** This product + the other MOE products installed beside it (their install.json, written by the installer). */
+    installed() {
+      const out = [{ product: PRODUCT, version: current }];
+      const near = system && system.siblings ? system.siblings(root) : [];
+      for (const x of near) if (SUITE[x.bundle] && x.bundle !== PRODUCT && !x.linked && x.install && x.install.installer === 'nsis' && parseVersion(x.install.version)) out.push({ product: x.bundle, version: x.install.version });
+      return out;
+    },
+    /** Read this product's feed only. */
+    async check(feedUrl = server() + SUITE[PRODUCT].feed) {
+      const r = await read(feedUrl, PRODUCT, current);
       log('checked', { ok: r.ok, latest: r.update && r.update.version, newer: r.newer });
       return r;
     },
+    /** Every installed MOE product: { ok, error?, items: [{ product, name, from, update }] } - items = the newer ones. */
+    async checkAll() {
+      const list = U.installed();
+      const got = await Promise.all(list.map((x) => read(server() + SUITE[x.product].feed, x.product, x.version)));
+      const items = list.map((x, i) => ({ product: x.product, name: SUITE[x.product].name, from: x.version, update: got[i].update, newer: got[i].ok && got[i].newer })).filter((x) => x.newer);
+      log('checked all', { products: list.length, newer: items.map((x) => `${x.name} ${x.update.version}`).join(', ') });
+      return { ok: got[0].ok || items.length > 0, error: got[0].error, none: got[0].none, offline: got[0].offline, latest: got[0].update || null, items };
+    },
     /** Download + verify. Returns { ok, file?, error? }; a bad file is deleted. */
-    async download(update, onProgress) {
+    async download(update, onProgress, product = PRODUCT) {
       if (!system || !system.download) return { ok: false, error: 'Downloads are not available here' };
-      const file = system.tempPath(`MOE-Motion-AI-Setup-${update.version}.exe`);
+      const file = system.tempPath(`${SUITE[product].file}-Setup-${update.version}.exe`);
       try {
         await system.download(update.url, file, { maxBytes: update.size + 1024, onProgress });
       } catch (e) {
@@ -104,18 +143,67 @@ function createUpdater({ http, system, getSettings, current, logger, root }) {
         log('verification failed', { size, expected: update.size });
         return { ok: false, error: 'The download does not match the feed (size or SHA-256) — it was deleted' };
       }
-      log('downloaded', { version: update.version, size });
+      log('downloaded', { product, version: update.version, size });
       return { ok: true, file, sha256: sha };
     },
     /** Start the installer. when: 'on-close' (wait for After Effects to quit) | 'now'. */
     launch(file, when = 'on-close') {
       if (!system || !system.launch) return { ok: false, error: 'Cannot start programs here' };
-      if (!/\.exe$/i.test(file)) return { ok: false, error: 'Choose the MOE Motion AI Setup .exe' };
+      if (!/\.exe$/i.test(file)) return { ok: false, error: 'Choose a MOE Setup .exe' };
       system.launch(file, when === 'on-close' ? ['/WAITAE'] : []);
       log('installer started', { when });
       return { ok: true };
+    },
+    /**
+     * One press: every item is downloaded and verified first; only when ALL are good do the installers start (each
+     * waits for After Effects to close). A failure starts nothing.
+     */
+    async updateAll(items, onProgress) {
+      const total = items.reduce((n, x) => n + x.update.size, 0);
+      const files = [];
+      let before = 0;
+      for (const x of items) {
+        const r = await U.download(x.update, (got) => { if (onProgress) onProgress(Math.min(1, (before + got) / total), x); }, x.product);
+        if (!r.ok) { for (const f of files) system.removeFile(f.file); return { ok: false, error: `${x.name}: ${r.error}` }; }
+        files.push({ x, file: r.file });
+        before += x.update.size;
+      }
+      const started = Object.assign({}, state().started);
+      for (const f of files) {
+        const r = U.launch(f.file, 'on-close');
+        if (!r.ok) return r;
+        started[f.x.product] = { version: f.x.update.version, at: now() };
+      }
+      save({ started, later: null });
+      return { ok: true, items };
+    },
+    /** One name for an offer (what is new, at which version) - "later" and "already shown" are remembered by it. */
+    keyOf: (items) => items.map((x) => `${x.product}@${x.update.version}`).sort().join(' '),
+    /** Not now: ask again after `hours`. A newer release asks at once. */
+    later(items, hours = 24) { save({ later: { key: U.keyOf(items), until: now() + hours * 3600e3 } }); },
+    /** May the panel open the offer by itself? No when it was put off, or another MOE panel shows it right now. */
+    mayPrompt(items) {
+      const s = state(), key = U.keyOf(items);
+      if (s.later && s.later.key === key && now() < s.later.until) return false;
+      if (s.shown && s.shown.key === key && now() - s.shown.at < 10 * 60e3) return false;
+      return true;
+    },
+    shown(items) { save({ shown: { key: U.keyOf(items), at: now() } }); },
+    /** Items an installer is already waiting to install in this After Effects session (`since` = when it started). */
+    waiting(items, since) {
+      const st = state().started || {};
+      return items.length > 0 && items.every((x) => st[x.product] && st[x.product].version === x.update.version && st[x.product].at >= since);
+    },
+    /** The version an update just brought this product to (said once), or null. */
+    arrived() {
+      const started = Object.assign({}, state().started), mine = started[PRODUCT];
+      if (!mine || compare(current, mine.version) < 0) return null;
+      delete started[PRODUCT];
+      save({ started });
+      return current;
     }
   };
+  return U;
 }
 
-module.exports = { createUpdater, parseFeed, compare, installKind, PRODUCT, MAX_SIZE };
+module.exports = { createUpdater, parseFeed, compare, installKind, PRODUCT, SERVER, SUITE, MAX_SIZE };

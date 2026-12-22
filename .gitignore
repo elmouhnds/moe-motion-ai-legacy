@@ -6,3 +6,5 @@ dist/
 /dev/screens/
 /dev/audit/
 /moe-*.png
+
+.update-stage/

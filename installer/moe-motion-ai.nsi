@@ -190,7 +190,8 @@ Function IsAERunning
   ${EndIf}
 FunctionEnd
 
-; /WAITAE: poll every 3 s (up to 24 h) until After Effects has closed.
+; /WAITAE: poll every 3 s until After Effects has closed. After 24 h it gives up and installs NOTHING (v1.23: it used to
+; go on and replace the files under a running After Effects) - the panel offers the update again.
 Function WaitForAE
   StrCpy $R9 0
   loop:
@@ -198,9 +199,13 @@ Function WaitForAE
     StrCmp $0 "0" done
     Sleep 3000
     IntOp $R9 $R9 + 1
-    IntCmp $R9 28800 done
+    IntCmp $R9 28800 giveup
     Goto loop
+  giveup:
+    Quit
   done:
+    ; let After Effects' own helper processes let go of the panel's files
+    Sleep 2500
 FunctionEnd
 
 ; Remove one legacy folder $R0 (only if it is an MOE copy: CSXS\manifest.xml mentions our bundle id).
@@ -318,7 +323,16 @@ Function .onInit
   ${GetOptions} $R0 "/WAITAE" $R1
   ${IfNot} ${Errors}
     SetSilent silent
+    ; v1.23 (docs/features/UPDATES.md): two panels may start the same update - the second copy leaves at once
+    System::Call 'kernel32::CreateMutexW(p 0, i 0, w "MOE-wait-${BUNDLE}-${VERSION}") p .r8 ?e'
+    Pop $R8
+    StrCmp $R8 "183" 0 +2
+      Quit
     Call WaitForAE
+    ; two DIFFERENT versions waiting: one installs at a time, and the older one then leaves (below)
+    System::Call 'kernel32::CreateMutexW(p 0, i 0, w "MOE-install-${BUNDLE}") p .r8'
+    System::Call 'kernel32::WaitForSingleObject(p r8, i 180000) i .r9'
+    StrCpy $R7 "waited"
   ${EndIf}
 
   Call FindAE
@@ -339,6 +353,9 @@ Function .onInit
   ${If} $R2 != ""
     ${VersionCompare} "${VERSION}" "$R2" $R3
     ${If} $R3 == 2
+      ; an update from the panel never goes back to an older version
+      StrCmp $R7 "waited" 0 +2
+        Quit
       IfSilent +3
       MessageBox MB_YESNO|MB_ICONQUESTION "$(Downgrade)" IDYES +2
       Abort

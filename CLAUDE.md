@@ -165,6 +165,12 @@ Permanent rules for anyone (human or AI) working in this repository.
 ## Key timing (v1.20, docs/features/KEY_TIMING.md — the owner chose all four)
 - Keys to Playhead · Space Keys Evenly · Offset Keys · Random Timing: the maths is `motion/keyPlan.js` (pure, tested). The key tools read every property (`keys.snapshot`), plan, refuse a collision / a key before 0 / an unselected key in a span BEFORE writing (never a silent merge), then write all in ONE `keys.rebuild` with their own undo `label`, and read back. Only times change, on frames. Random Timing moves start times like Stagger; per-layer offsets come from `keyPlan.hash01(seed, id)`, the earliest stays.
 
+## Updates (v1.23, docs/features/UPDATES.md — the owner)
+- The update server is updates.moemotion.com (Vercel project `moe-updates`). **Only the owner publishes**: prepare (`npm run release:update`), push the files, deploy a PREVIEW, and promote it to production only after the owner says yes to THAT version. Never deploy with target `production`.
+- `updater.js SERVER` is in every installed copy: never change it. Each product reads its own feed (`SUITE`); a new product is a new entry there.
+- A release needs `release-notes/<version>.txt` (customers read it — no team talk). Versions only go up.
+- The panel never installs without the user's press, and the installer it starts waits for After Effects to close.
+
 ## Edge cases (v1.22, docs/features/EDGE_CASES.md — the owner)
 - One odd layer never stops the others: a tool leaves out what it cannot use, names it with the reason in `verify()` and the summary, and fails only when nothing is left. A user's expression is replaced only by *Replace existing*.
 - `expressions/fits.js` is the one table of which quick expression fits which kind of property; a new preset goes into its `ONE` / `TWO` / `TIME` when it applies. Never write `loopOut` on a path or a text.
