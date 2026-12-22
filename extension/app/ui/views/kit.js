@@ -20,7 +20,8 @@ const BAR = require('../../../features/quick/bar');
 const quickbar = require('../quickbar');
 const library = require('../studio/library');
 
-const NUMERIC = /^(OneD|TwoD|ThreeD|TwoD_SPATIAL|ThreeD_SPATIAL)$/;
+// v1.21.1: a mask / shape path or a colour takes ease too (influence only — curves/tools.js INFLUENCE_ONLY)
+const NUMERIC = /^(OneD|TwoD|ThreeD|TwoD_SPATIAL|ThreeD_SPATIAL|SHAPE|COLOR)$/;
 // v0.65: the Motion Bar's one-click curves — the everyday shapes, ease-out first (what most entrances want)
 const BAR_CHIPS = ['easyEase', 'outExpo', 'outCubic', 'inOutCubic', 'outBack', 'settle'];
 /** v0.65: unfold the ease editor in the current scope (the Motion Bar's Graph button). */
@@ -94,11 +95,13 @@ function unitOf(p) {
   return '';
 }
 /** Segments between the selected keys: time, value change, average speed, the curve that is on them. */
-function segmentsOf(keys, spatial) {
+function segmentsOf(keys, spatial, infOnly) {
   const out = [];
   for (let i = 0; i + 1 < keys.length; i++) {
     const ka = keys[i], kb = keys[i + 1];
-    const va = [].concat(ka.value), vb = [].concat(kb.value);
+    // a path / colour value reads back as null: no distance, so the curve is read from the influence alone
+    const flat = infOnly || ka.value === null || kb.value === null;
+    const va = flat ? [0] : [].concat(ka.value), vb = flat ? [0] : [].concat(kb.value);
     const dt = kb.time - ka.time, dv = vb.map((v, d) => v - va[d]);
     const di = Math.max(0, dv.findIndex((d) => Math.abs(d) > 1e-9));
     const avg = dt > 0 ? (spatial ? Math.hypot(...dv) : Math.abs(dv[di])) / dt : 0;
@@ -127,7 +130,7 @@ function autoRead(app, force) {
     K.reading = true;
     try {
       const r = await app.services.host.call('keyframes.read', { compId: ctx.comp.id, targets: [{ address: p.address, keys }] });
-      const segs = segmentsOf(r.targets[0].keys, /_SPATIAL$/.test(p.valueType));
+      const segs = segmentsOf(r.targets[0].keys, /_SPATIAL$/.test(p.valueType), /^(SHAPE|COLOR)$/.test(p.valueType));
       if (K.seg > segs.length) K.seg = 0;
       const s0 = segs[Math.max(0, K.seg - 1)];
       K.segs = segs; K.unit = unitOf(p); K.nKeys = keys.length;

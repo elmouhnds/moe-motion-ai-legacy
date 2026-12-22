@@ -2,6 +2,15 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.21.1] — 2026-12-22 — Paste Ease on a Mask Path
+The owner's report: Copy ease, then Paste ease on Mask Path keys said "Mask Path: not a numeric property (use Smart
+Ease)" and pasted nothing.
+- **Paste Ease and Ease Curve now work on a mask or shape path and on a colour.** Their values cannot be subtracted,
+  so the curve lands as its influence, at speed 0.
+  - A curve whose ends are still (most eases, and the copied one in the report) lands exactly.
+  - An overshoot or a linear end cannot be written on a path: the result says "influence only".
+- The graph reads a path's ease from its influence, so Copy ease from Mask Path keys works too.
+
 ## [1.21.0] — 2026-12-21 — MOE Sign: the riyal sign shows in any client font
 The owner's recording: with a client's font, the Counter's riyal sign was an empty space (that font has no U+20C1).
 - **MOE Sign**, a new font family in five weights (Light · Regular · Medium · Bold · Black) with the Saudi riyal sign

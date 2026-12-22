@@ -127,3 +127,42 @@ test('v0.30.1: Ease Copy has named buttons with the clipboard status; the rail f
   assert.match(shell, /w < 560 \? 'kit-mid'/);
 });
 
+
+test('v1.21.1 Paste Ease on a Mask Path (the owner\'s report): the influence lands at speed 0, overshoot is said, restore', async () => {
+  const { services, comp } = await createTestServices(studioComp([{ name: 'Before grade', selected: true, transform: TA({ pos: [100, 100] }), rect: { left: 0, top: 0, width: 200, height: 100 } }]));
+  const L = named(comp, 'Before grade');
+  await services.host.call('masks.ellipse', { compId: comp.id, layerId: L.id, center: [50, 50], size: [40, 40], feather: 0 });
+  const M = L.property('ADBE Mask Parade').property(1).property('ADBE Mask Shape');
+  [0, 1, 2].forEach((t) => M.setValueAtTime(t, M.value.clone()));
+  [1, 2, 3].forEach((k) => M.setSelectedAtKey(k, true));
+  M.selected = true;
+  const before = [1, 2, 3].map((k) => [M.keyInTemporalEase(k)[0].influence, M.keyOutTemporalEase(k)[0].influence]);
+  // the clip in the owner's screenshot: cubic-bezier(0.12, 0, 0.08, 1)
+  let r = await services.executor.run('motion.pasteEase', { clip: JSON.stringify([{ x1: 0.12, y1: 0, x2: 0.08, y2: 1 }]), side: 'both' });
+  assert.equal(r.status, 'success', JSON.stringify(r.verification || r.errors || r.error));
+  assert.ok(near(M.keyOutTemporalEase(1)[0].influence, 12) && near(M.keyInTemporalEase(2)[0].influence, 92), 'influence from the handles');
+  assert.equal(M.keyOutTemporalEase(1)[0].speed, 0);
+  assert.ok(!(r.verification.checks || []).some((c) => /influence only/.test(c.detail)), 'a still-ended curve is exact: nothing to say');
+  await services.executor.restore(r.checkpointId);
+  [1, 2, 3].forEach((k, i) => { assert.equal(M.keyInTemporalEase(k)[0].influence, before[i][0]); assert.equal(M.keyOutTemporalEase(k)[0].influence, before[i][1]); });
+  // an overshoot cannot be written on a path: the influence lands and the result says so
+  [1, 2, 3].forEach((k) => M.setSelectedAtKey(k, true));
+  r = await services.executor.run('motion.pasteEase', { clip: JSON.stringify([{ x1: 0.3, y1: 0, x2: 0.3, y2: 1.4 }]), side: 'both' });
+  assert.equal(r.status, 'success', JSON.stringify(r.verification || r.errors || r.error));
+  assert.ok(r.verification.checks.some((c) => c.label === 'Mask Path' && /influence only/.test(c.detail)));
+  assert.equal(M.keyInTemporalEase(2)[0].speed, 0);
+  // Ease Curve takes the same road
+  r = await services.executor.run('motion.easeCurve', { x1: 0.5, y1: 0, x2: 0.5, y2: 1 });
+  assert.equal(r.status, 'success', JSON.stringify(r.verification || r.errors || r.error));
+  assert.ok(near(M.keyOutTemporalEase(2)[0].influence, 50));
+});
+
+test('v1.21.1 the graph reads a Mask Path\'s ease from its influence (its value reads back as null)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../extension/app/ui/views/kit.js'), 'utf8');
+  assert.match(src, /SHAPE\|COLOR\)\$\/;/, 'a path / colour is a keyed property for the graph');
+  const BZ = require('../extension/features/curves/bezier');
+  const got = BZ.fromTemporal([{ speed: 0, influence: 12 }], [{ speed: 0, influence: 92 }], { dt: 1, dv: [0], spatial: false });
+  assert.ok(near(got.x1, 0.12) && near(got.x2, 0.08) && got.y1 === 0 && got.y2 === 1);
+  assert.equal(BZ.toInfluence({ x1: 0.12, y1: 0, x2: 0.08, y2: 1 }).approx, false);
+  assert.equal(BZ.toInfluence({ x1: 0.3, y1: 0.2, x2: 0.7, y2: 1 }).approx, true);
+});

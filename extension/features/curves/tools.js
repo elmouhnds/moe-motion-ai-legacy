@@ -8,6 +8,9 @@
 const B = require('./bezier');
 
 const NUMERIC = new Set(['OneD', 'TwoD', 'ThreeD', 'TwoD_SPATIAL', 'ThreeD_SPATIAL']);
+// v1.21.1 (the owner's report: "Paste ease: Mask Path: not a numeric property"): a path or a colour takes temporal
+// ease too (one KeyframeEase), but its values cannot be subtracted — it gets the curve's influence at speed 0.
+const INFLUENCE_ONLY = new Set(['SHAPE', 'COLOR']);
 const SPATIAL = /_SPATIAL$/;
 const close = (a, b, tol) => Math.abs(a - b) <= tol;
 const asArray = (v) => (Array.isArray(v) ? v : [v]);
@@ -50,16 +53,17 @@ const easeCurve = {
     const skipped = [];
     for (const p of ctx.properties || []) {
       if ((p.selectedKeys || []).length < 2) continue;
-      if (!NUMERIC.has(p.valueType)) { skipped.push(`${p.name}: not a numeric property (use Smart Ease)`); continue; }
+      const infOnly = INFLUENCE_ONLY.has(p.valueType);
+      if (!NUMERIC.has(p.valueType) && !infOnly) { skipped.push(`${p.name}: its keys take no ease (${p.valueType})`); continue; }
       let keys = [...new Set(p.selectedKeys)].sort((a, b) => a - b);
       const seg = args.segment || 0;
       if (seg > 0) {
         if (keys.length < seg + 1) { skipped.push(`${p.name}: has no segment ${seg} (${keys.length - 1} selected)`); continue; }
         keys = keys.slice(seg - 1, seg + 1);
       }
-      targets.push({ address: p.address, keys, spatial: SPATIAL.test(p.valueType), name: p.name });
+      targets.push({ address: p.address, keys, spatial: SPATIAL.test(p.valueType), name: p.name, influenceOnly: infOnly });
       segs += keys.length - 1;
-      items.push(`${layerNameOf(ctx, p.address)} › ${p.name}: ${keys.length - 1} segment${keys.length > 2 ? 's' : ''}`);
+      items.push(`${layerNameOf(ctx, p.address)} › ${p.name}: ${keys.length - 1} segment${keys.length > 2 ? 's' : ''}${infOnly ? ' (influence only)' : ''}`);
     }
     if (!targets.length) return { ok: false, error: skipped[0] || 'Select at least two keyframes on one property' };
     const curve = B.normalize(args);
@@ -71,6 +75,7 @@ const easeCurve = {
     const read = await host.call('keyframes.read', { compId: prepared.compId, targets: prepared.targets.map((t) => ({ address: t.address, keys: t.keys })) });
     const targets = [];
     let clamped = false;
+    const approx = [];
     for (let i = 0; i < prepared.targets.length; i++) {
       const t = prepared.targets[i];
       const byIndex = new Map(read.targets[i].keys.map((k) => [k.index, k]));
@@ -79,12 +84,18 @@ const easeCurve = {
       for (const { a, b } of B.segments(t.keys)) {
         j++;
         const ka = byIndex.get(a), kb = byIndex.get(b);
-        if (!ka || !kb || ka.value === null || kb.value === null) continue;
+        if (!ka || !kb || (!t.influenceOnly && (ka.value === null || kb.value === null))) continue;
         // v0.30 Ease Copy: a pasted clip gives each segment its own curve (repeating when shorter); null = keep (hold)
         const cv = prepared.curves ? prepared.curves[j % prepared.curves.length] : prepared.curve;
         if (!cv) continue;
-        const va = asArray(ka.value), vb = asArray(kb.value);
-        const te = B.toTemporal(cv, { dt: kb.time - ka.time, dv: vb.map((v, d) => v - va[d]), spatial: t.spatial });
+        let te;
+        if (t.influenceOnly) {
+          te = B.toInfluence(cv);
+          if (te.approx && !approx.includes(t.name)) approx.push(t.name);
+        } else {
+          const va = asArray(ka.value), vb = asArray(kb.value);
+          te = B.toTemporal(cv, { dt: kb.time - ka.time, dv: vb.map((v, d) => v - va[d]), spatial: t.spatial });
+        }
         if (te.clamped) clamped = true;
         const side = prepared.side || 'both';
         if (side !== 'in') plan.set(a, Object.assign(plan.get(a) || { index: a, easeIn: null }, { easeOut: te.out }));
@@ -92,7 +103,7 @@ const easeCurve = {
       }
       // Pass-through: a key between two shaped segments keeps moving — both sides get the speed of the
       // line from the key before to the key after (per dimension; along the path for Position).
-      if (prepared.through) {
+      if (prepared.through && !t.influenceOnly) {
         for (let j = 1; j + 1 < t.keys.length; j++) {
           const kp = byIndex.get(t.keys[j - 1]), kn = byIndex.get(t.keys[j + 1]), k = plan.get(t.keys[j]);
           if (!kp || !kn || !k || !k.easeIn || !k.easeOut || kn.time <= kp.time) continue;
@@ -104,9 +115,9 @@ const easeCurve = {
       }
       if (plan.size) targets.push({ address: t.address, keys: [...plan.values()].map((k) => Object.assign({ easeIn: null, easeOut: null }, k)) });
     }
-    if (!targets.length) throw new Error('No segments with numeric keyframes to shape');
+    if (!targets.length) throw new Error('No segments with keyframes to shape');
     const res = await host.call('keyframes.setEase', { compId: prepared.compId, label: prepared.curves ? 'MOE: Paste Ease' : 'MOE: Ease Curve', targets });
-    return Object.assign(res, { sent: targets, clamped });
+    return Object.assign(res, { sent: targets, clamped, approx });
   },
 
   verify({ result }) {
@@ -128,6 +139,7 @@ const easeCurve = {
       }
     });
     if (result.clamped) checks.push({ ok: true, label: 'Position', detail: 'anticipation / overshoot on a spatial property is limited to 0 speed (separate X/Y for full back curves)' });
+    for (const name of result.approx || []) checks.push({ ok: true, label: name, detail: 'a path / colour takes the influence only: its keys start and stop still (no overshoot or linear end)' });
     return { ok: checks.length > 0 && checks.every((c) => c.ok), checks };
   },
 
@@ -137,7 +149,7 @@ const easeCurve = {
   async restore({ data, host }) { return host.call('keyframes.restoreEase', Object.assign({ label: 'MOE: Restore Curve' }, data)); },
   summarize(result) {
     const n = result.targets.reduce((s, t) => s + t.after.length, 0);
-    return `Curve on ${n} keyframe${n === 1 ? '' : 's'}${result.clamped ? ' (Position: no anticipation)' : ''}`;
+    return `Curve on ${n} keyframe${n === 1 ? '' : 's'}${result.clamped ? ' (Position: no anticipation)' : ''}${(result.approx || []).length ? ` (${result.approx.join(', ')}: influence only)` : ''}`;
   }
 };
 
@@ -166,7 +178,7 @@ const pasteEase = Object.assign({}, easeCurve, {
   id: 'motion.pasteEase',
   version: '1.0.0',
   name: 'Paste Ease',
-  description: 'Ease Copy: paste the ease copied from other keyframes — every segment its own curve (repeating when you copied fewer), on any numeric property, at any distance and duration.',
+  description: 'Ease Copy: paste the ease copied from other keyframes — every segment its own curve (repeating when you copied fewer), on any keyed property (a mask / shape path or a colour takes the influence), at any distance and duration.',
   keywords: ['ease copy', 'copy ease', 'paste ease', 'easecopy', 'speed graph', 'influence', 'same ease', 'match ease'],
   icon: 'kPaste',
   params: {
@@ -186,7 +198,7 @@ const pasteEase = Object.assign({}, easeCurve, {
   },
   summarize(result) {
     const n = result.targets.reduce((sum, t) => sum + t.after.length, 0);
-    return `Ease pasted on ${n} keyframe${n === 1 ? '' : 's'}${result.clamped ? ' (Position: no anticipation)' : ''}`;
+    return `Ease pasted on ${n} keyframe${n === 1 ? '' : 's'}${result.clamped ? ' (Position: no anticipation)' : ''}${(result.approx || []).length ? ` (${result.approx.join(', ')}: influence only)` : ''}`;
   }
 });
 

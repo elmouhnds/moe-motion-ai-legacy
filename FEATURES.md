@@ -16,6 +16,8 @@
 
 **Scene Check** (v0.80.0): one read of the comp — which Style Kit fits and why, a motion timeline of every layer, a quality check (short moves, off-frame keys, empty text, title safe, brand colours), and a storyboard page.
 
+**Paste Ease on paths** (v1.21.1): Copy ease / Paste ease and the Ease Curve also work on a Mask Path, a shape's Path and a Colour (influence at speed 0; an overshoot is said, not faked).
+
 **MOE Sign** (v1.21.0): the Counter's riyal / dirham sign in its own five-weight font, the digits in the client's font — the sign always shows; its weight is a menu in Effect Controls (docs/features/SIGN_FONT.md).
 
 **Key timing** (v1.20.0): Keys to Playhead, Space Keys Evenly, Offset Keys (Shift ×10, Alt earlier) and Random Timing — only the times change, on frames, one Ctrl+Z, a collision refused before writing (docs/features/KEY_TIMING.md).

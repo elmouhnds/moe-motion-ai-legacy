@@ -1,5 +1,15 @@
 # Test Report
 
+## 1.21.1 (2026-12-22) — Paste Ease on a Mask Path
+
+- Mock: `tests/motion.control.test.js` has 2 new tests.
+  - Paste Ease on Mask Path keys with the clip from the owner's screenshot (0.12, 0, 0.08, 1): influence 12 % /
+    92 %, speed 0, Restore complete.
+  - An overshoot curve lands as influence and the result says "influence only"; Ease Curve takes the same road.
+  - The graph reads a path's ease from its influence.
+- After Effects: not run yet. To check: Copy ease from Position keys, then Paste ease on Mask Path keys; the Graph
+  Editor shows the influence, and Ctrl+Z puts the old ease back.
+
 ## 1.21.0 (2026-12-21) — MOE Sign
 
 - Mock: `tests/counter.test.js` has 2 new tests (9 in total). 842 pass.

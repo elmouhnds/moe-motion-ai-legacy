@@ -248,8 +248,9 @@ test('Motion Kit: preset matching and the keyed-property pick', () => {
   const kit = require('../extension/app/ui/views/kit');
   assert.equal(kit.matchPreset(B.normalize(B.PRESETS.find((p) => p.id === 'outExpo'))), 'outExpo');
   assert.equal(kit.matchPreset({ x1: 0.5, y1: 0.2, x2: 0.4, y2: 0.9 }), null);
-  const ctx = { properties: [{ name: 'Color', valueType: 'COLOR', selectedKeys: [1, 2] }, { name: 'Opacity', valueType: 'OneD', selectedKeys: [2, 3] }] };
-  assert.deepEqual(kit.keyed(ctx).map((p) => p.name), ['Opacity']);
+  // v1.21.1: a colour / path takes ease (influence only); a text document does not
+  const ctx = { properties: [{ name: 'Source Text', valueType: 'TEXT_DOCUMENT', selectedKeys: [1, 2] }, { name: 'Color', valueType: 'COLOR', selectedKeys: [1, 2] }, { name: 'Opacity', valueType: 'OneD', selectedKeys: [2, 3] }] };
+  assert.deepEqual(kit.keyed(ctx).map((p) => p.name), ['Color', 'Opacity']);
 });
 
 test('Align v0.13: to the key layer (first selected stays), space evenly (equal edge gaps), fixed gap; restore', async () => {

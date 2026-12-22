@@ -118,6 +118,21 @@ function toTemporal(curve, seg) {
   };
 }
 
+/**
+ * v1.21.1 — ease for a property whose key values a script cannot subtract (a mask / shape path, a colour): the
+ * handles become influence only, at speed 0 (always valid in After Effects, whatever the property's speed unit).
+ * `approx` = the curve's ends were not still (a linear or overshooting start / end), which this keeps still — said
+ * in the result, never silently.
+ */
+function toInfluence(curve) {
+  const c = normalize(curve);
+  return {
+    out: [{ speed: 0, influence: clamp(c.x1 * 100, 0.1, 100) }],
+    in: [{ speed: 0, influence: clamp((1 - c.x2) * 100, 0.1, 100) }],
+    approx: Math.abs(c.y1) > 1e-6 || Math.abs(1 - c.y2) > 1e-6
+  };
+}
+
 /** Read a curve back from the ease on a segment (the first dimension that changes). */
 function fromTemporal(outEase, inEase, seg) {
   const dt = seg.dt > 0 ? seg.dt : 1;
@@ -140,4 +155,4 @@ function segments(selectedKeys) {
 const round = (v) => Math.round(v * 1000) / 1000;
 const css = (c) => `cubic-bezier(${round(c.x1)}, ${round(c.y1)}, ${round(c.x2)}, ${round(c.y2)})`;
 
-module.exports = { PRESETS, TAGS, normalize, point, valueAt, speedAt, toTemporal, fromTemporal, segments, css, X_MIN, X_MAX, Y_MIN, Y_MAX };
+module.exports = { PRESETS, TAGS, normalize, point, valueAt, speedAt, toTemporal, toInfluence, fromTemporal, segments, css, X_MIN, X_MAX, Y_MIN, Y_MAX };

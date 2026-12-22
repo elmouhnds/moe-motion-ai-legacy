@@ -43,6 +43,10 @@ The separate *Ease*, *Align* and *Anchor Point* groups are gone from the tabs an
   Both / Out* applies (ease in only, both, ease out only). Speed is recomputed from each target segment's own
   move (tested: 0.1 / 0.25 × 100 px/s = 40 px/s), exactly like the Ease Curve tool — same engine, same verify
   by read-back, same History › Restore.
+- **A path or a colour** (v1.21.1, the owner's report): Mask Path, a shape's Path and a Colour take temporal ease
+  (one KeyframeEase), but their values cannot be subtracted, so there is no speed to scale. Paste / Ease Curve
+  write the curve's influence at speed 0 (`bezier.toInfluence`). A curve with still ends is exact; an overshoot or a
+  linear end becomes still there, and the result says "influence only".
 - The copy is kept in the panel settings (both panels share it), so you can copy in the main panel and
   paste in the docked Motion Kit.
 
