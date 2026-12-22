@@ -172,6 +172,10 @@ Permanent rules for anyone (human or AI) working in this repository.
 - A release needs `release-notes/<version>.txt` (customers read it — no team talk). Versions only go up.
 - The panel never installs without the user's press, and the installer it starts waits for After Effects to close.
 
+## Proposals (the owner, 2026-12-22)
+- Every proposal comes with a live preview BEFORE it is approved: the real panel on the mock, before / after, in a separate prototype copy, with approve / edit / reject for each. Nothing is built in the plugin until the owner approved that proposal; an edit is previewed again first.
+- Say what is a sample (a mocked result, a screen that sends nothing). A preview on the mock is never an After Effects result.
+
 ## Edge cases (v1.22, docs/features/EDGE_CASES.md — the owner)
 - One odd layer never stops the others: a tool leaves out what it cannot use, names it with the reason in `verify()` and the summary, and fails only when nothing is left. A user's expression is replaced only by *Replace existing*.
 - `expressions/fits.js` is the one table of which quick expression fits which kind of property; a new preset goes into its `ONE` / `TWO` / `TIME` when it applies. Never write `loopOut` on a path or a text.
