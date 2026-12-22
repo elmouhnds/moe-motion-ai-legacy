@@ -8,7 +8,8 @@ Mock and Chromium only; **not After Effects, and no real email was sent**.
   picture that arrives has the comp's and layers' names covered. *Send the result* opened in MOE Animate.
 - audit-overlay 22 surfaces, 0 see-through (the card and the sheet are in it); audit-cut 80 screens, 0; audit-size 66, 0;
   audit-repeat 0; stress 20 / 20; audit-undo 0 mismatches.
-- Unverified: the picture in After Effects' own Chromium, the real server, the real email.
+- The real server answers a GET on reports.moemotion.com (`ready: false`, no address set yet).
+- Unverified: the picture in After Effects' own Chromium, a report posted to the real server, the real email.
 
 ## Unreleased - One style
 

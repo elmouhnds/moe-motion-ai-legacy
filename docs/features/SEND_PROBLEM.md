@@ -45,7 +45,12 @@ panel -- HTTPS --> reports.moemotion.com/api/report -- email service (Resend) --
 
 ## Where it stands
 - Built and tested with a stand-in for the email service (`tests/sendproblem.test.js`) and in Chromium on the mock.
-- **Not yet**: the server is not online, no real email was sent, and the card, the sheet and the picture were not seen inside
+- 2026-12-22, on the owner's word: the server is online. Vercel project `moe-reports` (`prj_VjPmLa5R3YzZfEHTX11UT1kxedPy`),
+  deployment `dpl_2f2VPNciAgqNjmXTUnBdUuSzF5bV`, its two files byte for byte the ones of this repository (SHA-1 compared).
+  `reports.moemotion.com` is on it and answered `{"ok":true,"ready":false}`: the two variables of step 2 are still missing, so it
+  refuses every report for now.
+- A variable reaches the server only with a new deployment: after the owner adds the two, redeploy that deployment.
+- **Not yet**: no real report was posted, no real email was sent, and the card, the sheet and the picture were not seen inside
   After Effects (its Chromium is older than the one tested here).
 - Before 1.24 goes out, step 4 must have passed. Until then Send says it was not sent, and Copy instead works.
 - The approved picture said "We answer on the email of your licence". There is no licence yet, so the sheet does not promise
