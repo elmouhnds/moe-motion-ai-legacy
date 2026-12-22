@@ -7,8 +7,10 @@
 - Chromium on the mock: 38 screens before / after are the same apart from the banners, the sidebar and the removed Settings
   rows; 80 screens with 0 cut names, 66 with 0 text under 10 px and 0 small targets, 18 floating surfaces with 0 see-through,
   0 repeated jobs; stress 20/20 clicks on 7 pages; `audit-undo` 0 mismatches.
-- `audit-ui` (clicks every button) was found to have stopped working on Control and was fixed. Six pages clicked through since
-  (On This Layer, Settings, Text, Deliver, Templates, Select), one level deep: no JS error and no failed tool. The rest not yet.
+- `audit-ui` (clicks every button) was found to have stopped working on Control and was fixed. Clicked through since: Motion,
+  Entry, Text, Templates, Looks, Styles, Deliver, On This Layer, Settings, Select. No panel error; the one refusal (Space Keys
+  Evenly on keys that are already even) says why. The dev server's missing preview pictures (404) are not a panel error. Not
+  clicked through: MoGraph, Backgrounds, Counter, Brand, Expressions, Reveals, Shapes and the smaller pages.
 - **Not run in After Effects.** Nothing in the host changed.
 
 ## Unreleased - Unify
