@@ -46,16 +46,17 @@ All six products are built from one source, so releases are made in **one place*
 3. `npm run release:update -- --push` → one commit on `update-files` and `dist/update/vercel.json`.
 4. Deploy that one file to `moe-updates` as a **preview**. The build takes everything from that commit and checks each
    SHA-256.
-5. The owner looks at it and approves; promote that deployment, read the feeds back, then
+5. The owner looks at it and approves THAT version. Vercel's API does not promote a preview: create a deployment with
+   `deploymentId` = the preview and `target: production` (it rebuilds the same commit, SHA-256 checked again). In Vercel's
+   own page the button is *Promote to Production*. Read the feeds back from updates.moemotion.com, then
    `npm run release:update -- --approved <commit>`.
 6. Stop a release: Instant Rollback in Vercel, and `--approved` with the commit it went back to. Copies that already
    updated get the fix as a higher version.
 
 ## Where it stands
-- 2026-12-22: the server is live and empty (production = "No release has been published here yet"; the feeds answer 404,
-  which the panels read as "nothing new"). The trial 1.23.1 (MOE Animate + MOE Motion) is deployed as a preview
-  (`dpl_FyqBri1ssXQLXkNQ8wthVRvtxyo6`, commit `e570e9e7` on `update-files`) and waits for the owner. The 1.23.0 preview
-  before it is not to be promoted.
+- 2026-12-22: **1.23.1 is published** for MOE Animate + MOE Motion, on the owner's word (commit `e570e9e7`, production
+  deployment `dpl_Ebq3pxtXA2gySP4gPKHDUzujxevv`). Both feeds were read back from updates.moemotion.com; MOE Look's feed
+  answers 404, as meant. Not yet seen arriving inside After Effects.
 - Vercel makes the FIRST deployment of a new project production by itself, whatever the call asks. It was replaced by the
   empty page before the domain was connected. Check `target` in the answer of every deployment: a release must say `null`.
 

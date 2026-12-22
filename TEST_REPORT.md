@@ -4,7 +4,8 @@
 
 - Mock: 870 pass. New: who a changed file reaches; a release leaves the other plugins' file, SHA-256, words and date
   untouched; the panel offers only the product that was released.
-- A trial release for MOE Animate and MOE Motion only. Not yet run on Windows with After Effects.
+- 1.23.1 published for MOE Animate and MOE Motion only; the live feeds read back with the right version and SHA-256, MOE
+  Look's answers 404. Not yet run on Windows with After Effects.
 
 ## 1.23.0 (2026-12-22) — Updates reach everyone
 
