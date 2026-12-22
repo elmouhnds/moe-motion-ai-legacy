@@ -1,5 +1,15 @@
 # Test Report
 
+## Unreleased - Send the problem
+Mock and Chromium only; **not After Effects, and no real email was sent**.
+- `tests/sendproblem.test.js` (7 tests): what is covered, which failures count, panel -> server function -> a stand-in for the
+  email service, refusals, the hourly brake, a server that is down.
+- Clicked through at 760 (dark) and 380 px (light): card -> sheet -> a refused send -> send again -> number. The note stays, and the
+  picture that arrives has the comp's and layers' names covered. *Send the result* opened in MOE Animate.
+- audit-overlay 22 surfaces, 0 see-through (the card and the sheet are in it); audit-cut 80 screens, 0; audit-size 66, 0;
+  audit-repeat 0; stress 20 / 20; audit-undo 0 mismatches.
+- Unverified: the picture in After Effects' own Chromium, the real server, the real email.
+
 ## Unreleased - One style
 
 - Mock: 856 pass, ES3 and contrast clean. Fewer tests than before because those of Bento, Glass and MOE went with them; what

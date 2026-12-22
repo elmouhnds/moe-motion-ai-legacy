@@ -12,6 +12,9 @@ All notable changes. Versioning: semver, independent of other MOE products.
 - **Diagnostics > Check the 21 new tools**: MOE runs every tool made since 1.14 in its own test comp, reads the result back
   from After Effects, presses Ctrl+Z, and says passed or failed in plain words. *Copy the result* copies the report.
   Details: docs/features/TOOL_CHECK.md.
+- **Send the problem**: when a tool does not finish, a card offers to tell MOE. You see what goes and what never goes, add a
+  note and a picture of the panel if you like, and get a number. Comp, layer and file names never leave. *Send the result* does
+  the same after the tool check. The server that receives it is not online yet. Details: docs/features/SEND_PROBLEM.md.
 - **One style**: the full panel is Control only, like the separate plugins. A panel in Bento, Glass or MOE opens in Control.
   *On this layer* (what MOE did to a layer), which only the old styles had, is its own page. Ctrl+1…9 opens the tabs, in the
   plugins too. Gone with the old styles: pins, group order, Recent, the *Next* suggestions, sidebar names and page banners.

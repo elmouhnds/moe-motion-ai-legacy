@@ -191,6 +191,11 @@ Permanent rules for anyone (human or AI) working in this repository.
 - Look numbers are optional args: empty = the look's own. A new number goes into `thick.NUMBERS` / `styles.NUMBERS`, and the stage and After Effects read the same function.
 - A tool with many settings names what comes first in `ui.first` / `ui.firstIfSet`; the rest is under More settings.
 
+## Send the problem (v1.24, docs/features/SEND_PROBLEM.md - the owner)
+- Nothing leaves before the person presses Send, and only through `core/report.js build` (redacted). A new field in a report must be in the sheet's *Goes to MOE* list first; a new place that shows names or typed texts must be covered in `panelPicture.js` or its page goes into `NO_PICTURE`.
+- The receiving address and the email key live only in the server's settings, never in this repository (it is public), the panel or a server answer. "Sent" is said only when the server confirmed that report's number.
+- A refusal a person can put right gets a code from `EXPECTED`, so it never offers *Send the problem*. `SERVER` is in every installed copy: never change it.
+
 ## MOE Sign (v1.21, docs/features/SIGN_FONT.md — the owner)
 - The Counter's riyal / dirham sign is written in MOE Sign (`assets/fonts/moe-sign`, built ONLY by `tools/build-sign-fonts.py` — never hand-edit the TTFs; the panel's CSS uses the same files) by the expression's per-character `setFont(f, k, 1)` (After Effects 25.0), the weight from the `MOE Sign` menu; the digits keep the layer's font. Read `fonts.check` first and refuse before writing when After Effects < 25 or the font is missing — never an empty space where the sign should be. The installer installs the fonts per-user and keeps them on uninstall.
 

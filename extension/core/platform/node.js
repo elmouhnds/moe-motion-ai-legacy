@@ -244,7 +244,7 @@ function createNodePlatform() {
     http: { request, get },
     system,
     secrets: createSecrets(dataDir),
-    info: { platform: process.platform, node: process.version, dataDir }
+    info: { platform: process.platform, release: os.release(), node: process.version, dataDir }
   };
 }
 

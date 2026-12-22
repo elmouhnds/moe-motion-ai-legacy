@@ -180,6 +180,7 @@ See `docs/features/STUDIO_v0.4.md`.
 ## 6q. Self-Test (v0.40.0)
 - `features/selftest/runner.js`: `runSelfTest(services, { onProgress, only })` — `selftest.begin` → `CHECKS` (each runs real tools through `executor.run(..., { approved: true, batchId })`, reads `props.values` / `layers.bounds`, compares with `layouts.placeMorph` / `effectors.applyAt`, restores the tool's checkpoint and checks the layer count) → `selftest.end` in finally. Report = plain JSON.
 - `host/ops/selftest.jsx` (begin / addText / commands / end, name + id guarded). `app/ui/views/diagnostics.js` `selfTestCard` (confirm step, progress, results, Copy report; last report in the store).
+- Send the problem (v1.24, docs/features/SEND_PROBLEM.md): `core/report.js` (pure: `isProblem`, `redact`, `build`, `asText`, `send`) <- `app/ui/problem.js` (`after` from `app.runTool`, `absorb` from `app.toast`, `card`, `sheet`) + `app/ui/panelPicture.js`; `server/reports/api/report.js` emails it (Vercel, its own project; address and key are its settings).
 - Tool Check (v1.24): `features/selftest/toolChecks.js` `runToolChecks(services, { checks, onProgress, shouldStop })` - per tool: `selftest.begin` -> `selftest.fingerprint` -> `executor.run` -> `selftest.undoLast` -> run again -> `selftest.readText` / `props.values` / `layers.bounds` / `keys.snapshot` against the tool's own plan. `app/ui/views/toolCheckCard.js` shows it, filtered by `app/ui/scope.js`.
 
 ## 6zj. Styles + Shakes (v0.59.0)

@@ -1,7 +1,7 @@
 'use strict';
 /**
  * v1.24 Tool Check card (docs/features/TOOL_CHECK.md — the design the owner approved on 2026-12-22): one plain line per
- * tool, a progress bar, Stop, and the result to copy. It shows only the tools this plugin holds (app/ui/scope.js).
+ * tool, a progress bar, Stop, and the result to send (problem.js) or copy. It shows only the tools this plugin holds (app/ui/scope.js).
  */
 const { h, icon } = require('../dom');
 const TC = require('../../../features/selftest/toolChecks');
@@ -51,7 +51,8 @@ function toolCheckCard(app) {
     h('div', { class: 'actions pad' },
       busy ? h('button', { class: 'btn', disabled: st.stop, onclick: () => { st.stop = true; app.scheduleRender(); } }, icon('x', 'sm'), st.stop ? 'Stopping after this tool' : 'Stop')
         : h('button', { class: `btn${rows.length ? '' : ' primary'}`, 'data-key': 'tc-run', disabled: !connected, title: connected ? 'Run the check in After Effects' : 'Connect to After Effects first', onclick: () => run(app) }, icon(rows.length ? 'refresh' : 'play', 'sm'), rows.length ? 'Check again' : `Check ${list.length} tools`),
-      !busy && rows.length ? h('button', { class: 'btn primary', 'data-key': 'tc-copy', title: 'Copy the result to send it to MOE', onclick: () => app.copy(JSON.stringify(r, null, 1)) }, icon('copy', 'sm'), 'Copy the result') : null,
+      !busy && rows.length ? h('button', { class: 'btn primary', 'data-key': 'tc-send', title: 'Send this result to MOE — you see what goes first', onclick: () => require('../problem').open(app, { kind: 'check', check: r }) }, icon('send', 'sm'), 'Send the result') : null,
+      !busy && rows.length ? h('button', { class: 'btn ghost', 'data-key': 'tc-copy', title: 'Copy the result', onclick: () => app.copy(JSON.stringify(r, null, 1)) }, icon('copy', 'sm'), 'Copy the result') : null,
       h('span', { class: 'spacer' }),
       busy ? h('span', { class: 'why', role: 'status' }, `${st.i + 1} of ${list.length}`)
         : rows.length ? h('span', { class: 'why' }, `${t.pass || 0} passed · ${t.fail || 0} failed${r.stopped ? ' · stopped' : ''}`) : null),

@@ -23,7 +23,7 @@ const MAP = {
   link: 'link', uiKit: 'app-window', gThirds: 'grid-3x3', gGolden: 'ratio', gCols: 'columns-4', gTv: 'tv', gMargin: 'square-dashed', gClear: 'eraser', gTiktok: 'eighth-note', gReels: 'clapperboard', gShorts: 'circle-play', gStories: 'circle-dashed', deliver: 'clapperboard', gPhone: 'smartphone', drop: 'droplet', palette: 'palette', type: 'type', target: 'crosshair', cursor: 'mouse-pointer-2',
   edit: 'pencil', sliders: 'sliders-horizontal', menu: 'menu', grip: 'grip-vertical', repeat: 'repeat',
   dots: 'ellipsis', code: 'code', expr: 'braces', zoom: 'zoom-in', contrast: 'contrast', presets: 'bookmark',
-  pulse: 'activity', layout: 'layout-template',
+  pulse: 'activity', layout: 'layout-template', send: 'send',
   // v0.30.1 Ease Copy (the old paste icon read as a bin)
   easeCopy: 'clipboard-copy', easePaste: 'clipboard-paste',
   // v1.12 MOE Quick: After Effects' own commands

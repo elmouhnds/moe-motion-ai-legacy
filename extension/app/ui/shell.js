@@ -65,7 +65,7 @@ function createApp(root, services, env = {}) {
       expr: { code: '', assist: { mode: 'generate', request: '', result: null } },
       factory: { description: '', draft: null, busy: false, error: null },
       copilot: { open: false, request: '', phase: 'idle', validated: null, progress: {}, run: null, error: null, thread: [], planEntry: null },
-      keyStatus: null, toast: null, toastKind: null, activity: null, modal: null, update: { phase: 'idle' }, compact: false, wide: false
+      keyStatus: null, toast: null, toastKind: null, problem: null, activity: null, modal: null, update: { phase: 'idle' }, compact: false, wide: false
     })
   };
 
@@ -176,6 +176,7 @@ function createApp(root, services, env = {}) {
 
   /** kind: 'ok' | 'err' | 'warn' | 'info' (optional; adds an icon and colour). */
   app.toast = (msg, ms = 2600, kind = null) => {
+    if (env.mode !== 'quick' && require('./problem').absorb(app, msg, kind)) return; // v1.24: the card of a failed run says it
     clearTimeout(toastTimer);
     app.state.set({ toast: msg, toastKind: kind });
     toastTimer = setTimeout(() => app.state.set({ toast: null, toastKind: null }), ms);
@@ -258,7 +259,7 @@ function createApp(root, services, env = {}) {
     setTimeout(() => { const el = root.querySelector(`[data-tool="${tool.id}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }, 0);
   };
 
-  const toastEl = (s) => (s.toast ? h('div', { class: `toast ${s.toastKind || ''}`, role: 'status', 'data-key': 'toast' }, s.toastKind ? h('span', { class: 'toast-ic' }, icon(TOAST_ICON[s.toastKind] || 'info', 'sm')) : null, h('span', {}, s.toast)) : null);
+  const toastEl = (s) => (s.problem && !s.toast ? require('./problem').card(app, s) : s.toast ? h('div', { class: `toast ${s.toastKind || ''}`, role: 'status', 'data-key': 'toast' }, s.toastKind ? h('span', { class: 'toast-ic' }, icon(TOAST_ICON[s.toastKind] || 'info', 'sm')) : null, h('span', {}, s.toast)) : null);
   /* v1.22 (the owner's screenshot: a message over the Mix's chips and Apply): where a page has a bar at the bottom, a
      message stands on top of that bar — whatever its height — never over it. */
   const bottomDock = (s, bottom) => h('div', { class: 'bot-dock', 'data-key': 'bot-dock' }, toastEl(s), bottom);
@@ -511,11 +512,12 @@ function createApp(root, services, env = {}) {
   /** Tools whose last successful run can be repeated (F4): anything that changes the comp. */
   const repeatable = (tool) => tool && (tool.permissions || []).some((p) => p !== 'read') && !(tool.ai === null && tool.destructive);
   require('./kitRun').bind(app); // v0.78: recipes of your own resolve as refs (Quick Bar, pie, Ctrl+K)
+  require('./problem').watch(app);
   app.runTool = async (toolId, args, { resultKey, label } = {}) => {
     const key = resultKey || toolId;
     app.lastStart = { toolId, at: Date.now() }; // v0.44: what the user just started (gridPanel's one-time scroll)
     const selBefore = ((app.state.get().ctx || {}).layers || []).map((l) => l.id);
-    app.state.set({ running: toolId });
+    app.state.set({ running: toolId, problem: null });
     try {
       let r = await services.executor.run(toolId, args, { origin: 'user' });
       if (r.status === 'needs-approval') {
@@ -529,6 +531,7 @@ function createApp(root, services, env = {}) {
       if ((r.status === 'success' || r.status === 'partial') && repeatable(services.registry.get(toolId))) {
         app.state.set({ last: { toolId, args: JSON.parse(JSON.stringify(args || {})), label: label || services.registry.get(toolId).name, at: Date.now() } });
       }
+      if (env.mode !== 'quick') require('./problem').after(app, toolId, args, label, r); // v1.24: Send the problem (docs/features/SEND_PROBLEM.md)
       require('./retune').remember(app, toolId, args, label, r, selBefore); // v0.79: the numbers stay within reach after a run
       if (r.status === 'success' && r.summary && r.checkpointId) app.toast(r.summary, 2600, 'ok');
       if (r.status === 'stopped') app.toast(r.summary, 5200, 'warn'); // v0.63: says what is left and how to remove it

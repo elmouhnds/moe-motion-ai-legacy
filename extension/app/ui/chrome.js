@@ -214,6 +214,8 @@ function sheet(app, kind) {
     const ph = (app.state.get().update || {}).phase;
     title = ph === 'scheduled' ? 'Update ready' : ph === 'downloading' ? 'Updating' : ph === 'error' ? 'The update did not finish' : 'An update is ready';
     body = require('./views/settings').updateCard(app, { window: true });
+  } else if (kind === 'report') {
+    [title, body] = require('./problem').sheet(app); // v1.24 (docs/features/SEND_PROBLEM.md)
   } else {
     title = 'Keyboard & mouse';
     body = h('div', { class: 'kb-list' }, SHORTCUTS.map(([keys, d]) => h('div', { class: 'kb-row' }, h('span', { class: 'kb-keys' }, keys.map((k) => h('kbd', {}, k))), h('span', {}, d))));

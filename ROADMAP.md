@@ -3,7 +3,7 @@
 ## The plan the owner approved (2026-12-22)
 1. **Prove**: [x] a check of the 21 tools made since v1.14 (docs/features/TOOL_CHECK.md) - [ ] its report from After Effects, then 1.24
 2. **Unify**: [x] one Text tab, Reveals, one Templates page, one header, working sliders on Look, one word Apply, Control only (docs/features/UNIFY.md, ONE_STYLE.md) - [ ] the dials as sliders (a new preview first)
-3. **Sell**: licence screen, *Send the problem*, code signing, a trial with designers
+3. **Sell**: [x] *Send the problem* in the panel and its server code (docs/features/SEND_PROBLEM.md) - [ ] its server online, before 1.24 - [ ] licence screen, code signing, a trial with designers
 4. **Future**: one tool on UXP, the Mac decision
 No new tools before step 1 is finished.
 

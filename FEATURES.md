@@ -1,5 +1,7 @@
 # Features (v0.26.0)
 
+**Send the problem** (next release): a tool that did not finish can be reported in one press, with names and paths covered; it reaches the owner by email (docs/features/SEND_PROBLEM.md).
+
 **One style** (next release): Control everywhere, *On This Layer* as its own page, Ctrl+1…9 in the plugins (docs/features/ONE_STYLE.md).
 
 **Unify** (next release): one Text tab, Reveals, one Templates page, one header, one word Apply, Look numbers as sliders that reach After Effects (docs/features/UNIFY.md).

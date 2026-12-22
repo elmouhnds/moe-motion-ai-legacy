@@ -42,6 +42,9 @@ const THEMES = ['dark', 'light'];
     await p.evaluate(() => window.__app.state.set({ modal: 'whatsnew' })); await p.waitForTimeout(400); await check('sheet', ['.sheet']); await close();
     p.evaluate(() => window.__app.dialog({ title: 'Remove?', body: ['Only the recipe is removed.'], okLabel: 'Remove' })); await p.waitForTimeout(300); await check('dialog', ['.overlay > .palette', '.overlay > div']); await close();
     await p.evaluate(() => window.__app.toast('Pop In — Animated 4 propert(ies)', 5000, 'ok')); await p.waitForTimeout(250); await check('toast', ['.toast']);
+    // v1.24 Send the problem: the card of a failed run and its sheet (a made-up failure; nothing is sent)
+    await p.evaluate(() => { const a = window.__app; a.state.set({ toast: null }); require('/extension/app/ui/problem.js').after(a, 'glass.thick', {}, 'Clear', { status: 'failed', code: 'HOST_EXCEPTION', errors: ['A made-up failure'] }); }); await p.waitForTimeout(250); await check('problem card', ['.toast.problem']);
+    await p.evaluate(() => window.__app.state.get().problem && document.querySelector('[data-key=problem-send]').click()); await p.waitForTimeout(400); await check('send the problem', ['.sheet-report']); await p.evaluate(() => window.__app.state.set({ modal: null, problem: null }));
     await check('assistant button', ['.as-core']);
     await p.keyboard.press('`'); await p.waitForTimeout(500); await check('assistant', ['.as-sheet']); await p.keyboard.press('`');
     await p.close();
