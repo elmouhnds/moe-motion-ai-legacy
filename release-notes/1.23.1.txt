@@ -1,0 +1,4 @@
+تحديث تجريبي: لو الرسالة دي وصلتلك جوه البلجن، يبقى نظام التحديث شغّال.
+A trial update: if you can read this inside the plugin, updates work.
+
+• When two MOE plugins update together, each one now shows its own news.

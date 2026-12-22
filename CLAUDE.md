@@ -167,6 +167,7 @@ Permanent rules for anyone (human or AI) working in this repository.
 
 ## Updates (v1.23, docs/features/UPDATES.md — the owner)
 - The update server is updates.moemotion.com (Vercel project `moe-updates`). **Only the owner publishes**: prepare (`npm run release:update`), push the files, deploy a PREVIEW, and promote it to production only after the owner says yes to THAT version. Never deploy with target `production`.
+- Every release names its plugins (`--for`, after `--suggest` and the owner's word); the rest is carried from `update-live`, which moves ONLY after a promotion (`--approved <commit>`). Releases are made from one session, never from side sessions.
 - `updater.js SERVER` is in every installed copy: never change it. Each product reads its own feed (`SUITE`); a new product is a new entry there.
 - A release needs `release-notes/<version>.txt` (customers read it — no team talk). Versions only go up.
 - The panel never installs without the user's press, and the installer it starts waits for After Effects to close.

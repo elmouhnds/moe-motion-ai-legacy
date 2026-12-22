@@ -1336,3 +1336,5 @@ div.upd-notes { white-space: normal; font: inherit; font-size: var(--fs-sm); lin
 .upd-h.ok .svg-i { color: var(--ok); }
 .icon-btn.has-dot { position: relative; }
 .icon-btn.has-dot::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+div.upd-notes p.upd-whose { margin: 10px 0 2px; color: var(--text); font-weight: 600; }
+div.upd-notes p.upd-whose:first-child { margin-top: 0; }

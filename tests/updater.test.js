@@ -269,7 +269,8 @@ test('A release needs words for customers; the server build copies only files th
   const { execFile } = require('child_process');
   const build = () => new Promise((r) => execFile(process.execPath, [path.join(dir, 'build.js')], { env: Object.assign({}, process.env, { NODE_USE_ENV_PROXY: '', HTTP_PROXY: '', http_proxy: '' }) }, (e, out, err) => r({ code: e ? e.code : 0, out: out + err })));
   fs.copyFileSync(path.join(__dirname, '../server/updates/build.js'), path.join(dir, 'build.js'));
-  const rel = S.manifestOf('2.0.0', files, `http://127.0.0.1:${http.address().port}`, 'New <b>things</b>', '2027-01-01T00:00:00Z');
+const rel = S.manifestOf({ version: '2.0.0', ids: S.PRODUCTS.map((p) => p.id), dir: files, published: '2027-01-01T00:00:00Z', notes: () => 'New <b>things</b>' });
+  rel.source = `http://127.0.0.1:${http.address().port}`;
   try {
     fs.writeFileSync(path.join(dir, 'release.json'), JSON.stringify(rel));
     const ok = await build(); assert.equal(ok.code, 0, ok.out);
@@ -289,4 +290,44 @@ test('The installer: a second copy leaves, an older one never goes over a newer,
   const src = fs.readFileSync(path.join(__dirname, '../installer/moe-motion-ai.nsi'), 'utf8');
   assert.match(src, /MOE-wait-\$\{BUNDLE\}-\$\{VERSION\}/); assert.match(src, /MOE-install-\$\{BUNDLE\}/);
   assert.match(src, /giveup:\n\s+Quit/); assert.match(src, /StrCmp \$R7 "waited" 0 \+2\n\s+Quit/);
+});
+
+/* ---------- v1.23.1: choose the plugins of every release ---------- */
+test('Who needs a release: the tool\'s plugin, MOE Quick (it runs every tool) and the full panel; shared files reach all', () => {
+  const R = require('../tools/release-scope');
+  const of = (...f) => R.affected(f).ids;
+  assert.deepEqual(of('extension/features/motion/keyPlan.js'), ['full', 'animate', 'quick']);
+  assert.deepEqual(of('extension/features/glass/thick.js', 'docs/a.md', 'tests/b.test.js'), ['full', 'look', 'quick']);
+  assert.deepEqual(of('extension/host/ops/glass.jsx'), ['full', 'look', 'quick'], 'a host file reaches the tools that use its ops');
+  assert.deepEqual(of('extension/app/ui/lookComposer.js'), ['full', 'look'], 'a page is one plugin\'s own');
+  assert.deepEqual(of('extension/app/ui/layoutBento.js'), ['full']);
+  for (const f of ['extension/app/ui/shell.js', 'extension/css/styles.css', 'extension/core/updater.js', 'installer/moe-motion-ai.nsi']) assert.deepEqual(of(f), R.IDS, f);
+  assert.deepEqual(of('CHANGELOG.md', 'tools/x.js', 'extension/features/selftest/runner.js'), []);
+  for (const list of Object.values(R.PAGES)) for (const p of list) assert.ok(fs.existsSync(path.join(__dirname, '../extension/app/ui', `${p}.js`)), p);
+  assert.deepEqual(R.parse('Look, animate'), ['full', 'animate', 'look']); assert.deepEqual(R.parse('all'), R.IDS);
+  assert.throws(() => R.parse(''), /Say who gets it/); assert.throws(() => R.parse('luck'), /Unknown: luck/);
+});
+
+test('A release changes only its own plugins: the rest stay exactly as approved, one never released stays absent', () => {
+  const S = require('../tools/stage-update');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-rel-'));
+  const exe = (id, v) => fs.writeFileSync(path.join(dir, `${S.PRODUCTS.find((p) => p.id === id).file}-Setup-${v}.exe`), `${id} ${v}`);
+  const make = (version, ids, live) => { ids.forEach((id) => exe(id, version)); return S.manifestOf({ version, ids, dir, live, published: `on ${version}`, code: `c${version}`, notes: (v, id) => `${id} news ${v}` }); };
+  const at = (r) => Object.fromEntries(r.products.map((p) => [p.name, `${p.version}${p.fresh ? '*' : ''}`]));
+  const one = make('1.0.0', ['full', 'animate']);
+  assert.deepEqual(at(one), { 'MOE Motion': '1.0.0*', 'MOE Animate': '1.0.0*' });
+  const two = make('1.1.0', ['full', 'look'], one);
+  assert.deepEqual(at(two), { 'MOE Motion': '1.1.0*', 'MOE Animate': '1.0.0', 'MOE Look': '1.1.0*' });
+  const A = (r) => { const p = Object.assign({}, r.products.find((x) => x.name === 'MOE Animate')); delete p.fresh; return p; };
+  assert.deepEqual(A(two), A(one), 'file, SHA-256, words and date untouched');
+  assert.equal(two.products.find((p) => p.name === 'MOE Look').notes, 'look news 1.1.0');
+  assert.throws(() => make('1.1.0', ['full', 'animate'], two), /MOE Motion is already at 1\.1\.0/);
+});
+
+test('The panel: someone with Animate and Look gets only the one that was released, with its own words', async () => {
+  const http = serverOf({ [ANIM]: '1.24.0', [LOOK]: '1.23.0' });
+  const r = await makeSuite({ http, system: suiteSystem([[ANIM, '1.23.0'], [LOOK, '1.23.0']]) }).checkAll();
+  assert.deepEqual(r.items.map((x) => x.name), ['MOE Animate']);
+  const src = fs.readFileSync(path.join(__dirname, '../extension/app/ui/views/settings.js'), 'utf8');
+  assert.match(src, /notesOf\(items, mine\)/);
 });

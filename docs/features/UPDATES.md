@@ -20,15 +20,36 @@ new version ready → PREVIEW on the server (only the owner sees it) → the own
 - **Installer** (`/WAITAE`): a second copy of the same update leaves; an older version never goes over a newer one; 24 hours
   without a close installs nothing, and the panel offers it again.
 
+## Who gets a release (v1.23.1)
+All six products are built from one source, so releases are made in **one place** and name their plugins.
+
+| What changed | Who gets it |
+|---|---|
+| A tool of one plugin | that plugin · MOE Quick (its search runs every tool) · MOE Motion |
+| A page only one plugin shows | that plugin · MOE Motion |
+| Shared: the shell, styles, updates, the installer | all six |
+
+- `--suggest` works this out from the files changed since each product's last approved release (`tools/release-scope.js`
+  reads `app/ui/scope.js`) and gives its reasons. The owner decides.
+- One version line: 1.24 for Animate leaves Look at 1.23; Look's next release is 1.25. A version always means one source.
+- The rest of the server is carried over from the branch `update-live` = the last release the owner APPROVED. A release that
+  was prepared but not approved never leaks into the next one.
+- Plugins of different versions share one data folder (`%APPDATA%\MOE Panels`): a new setting must have a default and an
+  old one must keep its meaning.
+- Side sessions are for building something long, each on its own branch. Releases come only from the main one: every
+  deployment replaces the whole server, so two sessions releasing would undo each other.
+
 ## Make a release
-1. Raise the version, write `release-notes/<version>.txt` (what customers read) and the CHANGELOG.
-2. `npm run release:update` → `dist/update/`. Nothing is published.
-3. Push `dist/update/files` as one commit to the branch `update-files`, then
-   `node tools/stage-update.js --commit <sha>` → `dist/update/vercel.json`.
+1. Raise the version, write `release-notes/<version>.txt` (or `<version>.<plugin>.txt` for one plugin's own words) and the
+   CHANGELOG; commit.
+2. `npm run release:update -- --suggest`, agree on the plugins with the owner, then `-- --for animate,look`.
+3. `npm run release:update -- --push` → one commit on `update-files` and `dist/update/vercel.json`.
 4. Deploy that one file to `moe-updates` as a **preview**. The build takes everything from that commit and checks each
    SHA-256.
-5. The owner looks at it and approves; promote that deployment.
-6. Stop a release: Instant Rollback in Vercel. Copies that already updated get the fix as a higher version.
+5. The owner looks at it and approves; promote that deployment, read the feeds back, then
+   `npm run release:update -- --approved <commit>`.
+6. Stop a release: Instant Rollback in Vercel, and `--approved` with the commit it went back to. Copies that already
+   updated get the fix as a higher version.
 
 ## Where it stands
 - 2026-12-22: the server is live and empty (production = "No release has been published here yet"; the feeds answer 404,

@@ -2,6 +2,16 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.23.1] — 2026-12-22 — Choose the plugins of every release
+The owner: how do we update each plugin on its own, and the full one?
+- **A release names its plugins** (`npm run release:update -- --for animate`). The full MOE Motion always goes along; every
+  other plugin keeps, byte for byte, the release the owner approved last. A plugin that was not released shows nothing.
+- `--suggest` says who needs what changed, and why, from the tools each file reaches. MOE Quick runs every tool from its
+  search, so a tool's change reaches it too. The owner decides.
+- One version line for all: a plugin left out of 1.24 goes from 1.23 to 1.25 later.
+- Each plugin can have its own words for customers (`release-notes/<version>.<plugin>.txt`); when two update together the
+  window says whose news is whose.
+
 ## [1.23.0] — 2026-12-22 — Updates reach everyone
 The owner: every release I approve goes straight to everyone who installed the plugin; one press on Update does the rest.
 Details: docs/features/UPDATES.md.

@@ -1,5 +1,11 @@
 # Test Report
 
+## 1.23.1 (2026-12-22) — Choose the plugins of every release
+
+- Mock: 870 pass. New: who a changed file reaches; a release leaves the other plugins' file, SHA-256, words and date
+  untouched; the panel offers only the product that was released.
+- A trial release for MOE Animate and MOE Motion only. Not yet run on Windows with After Effects.
+
 ## 1.23.0 (2026-12-22) — Updates reach everyone
 
 - Mock: 867 pass, ES3 and contrast clean. `tests/updater.test.js` has 7 new tests: every product against its own feed,

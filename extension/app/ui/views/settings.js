@@ -188,6 +188,14 @@ const KIND = {
   unknown: ['Preview / unknown', '']
 };
 
+/** v1.23.1: each plugin has its own news. The same words are shown once; different words say whose they are. */
+function notesOf(items, mine) {
+  const by = new Map();
+  for (const x of [mine, ...items.filter((i) => i !== mine)]) if (x.update.notes) by.set(x.update.notes, (by.get(x.update.notes) || []).concat(x.name));
+  if (!by.size) return null;
+  return h('div', { class: 'upd-notes' }, [...by].map(([t, names]) => [by.size > 1 ? h('p', { class: 'upd-whose' }, names.join(' · ')) : null, t.slice(0, 1600).split('\n').map((l) => h('p', { dir: 'auto' }, l || '\u00a0'))]));
+}
+
 /** What the update is and where it stands — the same card in Settings and in the window that offers it. */
 function updateCard(app, o = {}) {
   const u = app.state.get().update || { phase: 'idle' };
@@ -202,7 +210,7 @@ function updateCard(app, o = {}) {
     case 'none': return h('div', { class: 'upd-status' }, icon('info', 'sm'), 'No release has been published yet.');
     case 'available': return h('div', { class: 'upd-card' },
       list(),
-      mine.update.notes ? h('div', { class: 'upd-notes' }, mine.update.notes.slice(0, 1600).split('\n').map((l) => h('p', { dir: 'auto' }, l || '\u00a0'))) : null,
+      notesOf(items, mine),
       h('div', { class: 'why' }, `${(size / 1048576).toFixed(1)} MB · installs when you close After Effects · settings, presets and clients stay`),
       h('div', { class: 'actions' }, h('button', { class: 'btn primary', 'data-key': 'upd-go', onclick: () => app.updateNow() }, icon('download', 'sm'), 'Update'),
         o.window ? h('button', { class: 'btn ghost', 'data-key': 'upd-later', onclick: () => app.updateLater() }, 'Later') : null));
@@ -235,4 +243,4 @@ function updatesSection(app, st) {
       updateCard(app)));
 }
 
-module.exports = { render, updatesSection, updateCard };
+module.exports = { render, updatesSection, updateCard, notesOf };
