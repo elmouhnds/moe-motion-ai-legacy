@@ -1,6 +1,6 @@
 'use strict';
 /**
- * v1.24 (Tool Check, docs/features/TOOL_CHECK.md): what a text layer of the mock looks like, for sampleImage(). Each
+ * v1.24 (Tool Check, docs/features/TOOL_CHECK.md): what the text layers of a mock comp look like, for sampleImage() on a layer made of that comp. Each
  * character is a solid block (90 % of its advance wide, cap-height tall) in the text's own fill, moved by the layer's
  * text animators — Range Selectors (percent or index; Square and Ramp Up; Amount), Expression Selectors, and Fill
  * Colour, Opacity, Position, Scale and Tracking — and laid along Path Options when a mask is set. The metric is the
@@ -93,4 +93,13 @@ function at(glyphs, x, y) {
   }
   return [0, 0, 0, 0];
 }
-module.exports = { glyphsAt, at };
+/** The pixels of a comp at time t, from its text layers only (top first): what a layer made of that comp shows. */
+function compAt(comp, t) {
+  const X = require('./ae-expr');
+  const rows = comp._layers.filter((L) => L._measure && L.enabled).map((L) => ({ L, g: glyphsAt(L, t) }));
+  return (x, y) => {
+    for (const { L, g } of rows) { const p = X.fromCompPt(L, [x, y], t), c = at(g, p[0], p[1]); if (c[3] > 0) return c; }
+    return [0, 0, 0, 0];
+  };
+}
+module.exports = { glyphsAt, at, compAt };

@@ -76,7 +76,11 @@ function sampleable(layer) {
     width: layer.width, height: layer.height, name: layer.name,
     sampleImage(point, radius, postEffect, t) {
       layer._comp._sampleCalls = (layer._comp._sampleCalls || 0) + 1;
-      const glyphs = layer._measure ? require('./text-pixels').glyphsAt(layer, t) : null; // v1.24: a text layer's own pixels
+      /* v1.24 (Tool Check on After Effects 26.5.4x3): all five tools that were judged by sampleImage() on the TEXT layer
+         itself read as empty, whatever the tool. Inferred from that report, not probed alone: here a text layer
+         answers nothing, and a comp layer answers with the pixels of the comp inside it. */
+      if (layer._measure) return [0, 0, 0, 0];
+      const inner = layer.source instanceof CompItem ? require('./text-pixels').compAt(layer.source, t) : null;
       const px = layer._pixels;
       const acc = [0, 0, 0, 0];
       const N = 5;
@@ -84,7 +88,7 @@ function sampleable(layer) {
         for (let j = 0; j < N; j++) {
           const x = point[0] - radius[0] + (2 * radius[0] * (i + 0.5)) / N;
           const y = point[1] - radius[1] + (2 * radius[1] * (j + 0.5)) / N;
-          const c = glyphs ? require('./text-pixels').at(glyphs, x, y) : postEffect ? renderEffects(layer, px(x / layer.width, y / layer.height, t), x, y, t) : px(x / layer.width, y / layer.height, t);
+          const c = inner ? inner(x, y) : postEffect ? renderEffects(layer, px(x / layer.width, y / layer.height, t), x, y, t) : px(x / layer.width, y / layer.height, t);
           for (let k = 0; k < 3; k++) acc[k] += (c[k] * c[3]) / (N * N);
           acc[3] += c[3] / (N * N);
         }
@@ -385,6 +389,13 @@ class MockProperty {
     if (!(v >= 1 && v <= n)) throw new Error(`After Effects error: Unable to call "setValue" because of parameter 1. Value ${v} out of range 1 to ${n}.`);
   }
   _checkHidden() {
+    // v1.24 (Tool Check, After Effects 26.5.4x3: Highlight Word died on it): a Range Selector shows Start / End / Offset
+    // of the Units it is set to - percent ones are hidden while Units = Index, and the index ones while Units = Percentage
+    const unit = /^ADBE Text (Percent|Index) (Start|End|Offset)$/.exec(this.matchName || '');
+    if (unit) {
+      const adv = this.parentProperty.property('ADBE Text Range Advanced');
+      if (adv && (Number(adv.property('ADBE Text Range Units')._value) === 2) !== (unit[1] === 'Index')) throw new Error('After Effects error: Can not "set value" with this property, because the property or a parent property is hidden.');
+    }
     const L = this._hidden3D || /^ADBE (Rotate X|Rotate Y|Orientation)$/.test(this.matchName || '') ? this._layer() : null;
     if (L && !L.threeDLayer) throw new Error('After Effects error: Can not "set value" with this property, because the property or a parent property is hidden.');
   }
@@ -398,6 +409,7 @@ class MockProperty {
     this._value = clone(v);
   }
   setValueAtTime(t, v) {
+    this._checkHidden();
     this._checkMenu(v);
     this._checkRange(v, 1);
     const lt = t - this._layer().startTime;
@@ -528,11 +540,18 @@ class MockProperty {
           this.expressionError = 'Error: Layer named \'' + name + '\' is missing or does not exist.';
         }
       }
+      // v1.24 (Tool Check, After Effects 26.5.4x3: Word Rotator died on it): a text animator's Position and Scale have two
+      // dimensions in an expression unless the layer is per-character 3D, so value[2] is undefined there
+      if (FLAT_TEXT.test(this.matchName || '')) {
+        const out = evalExpression(this, this._layer()._comp.time || 0);
+        if (Array.isArray(out) && out.some((x) => x === undefined)) this.expressionError = 'Expression Disabled\nError at line 1 in property \u2018' + this.name + '\u2019 of layer ' + this._layer().index + ' (\u2018' + this._layer().name + '\u2019) in comp \u2018' + this._layer()._comp.name + '\u2019.\nUndefined value used in expression (could be an out of range array subscript?)';
+      }
     } catch (e) {
       this.expressionError = 'SyntaxError: ' + e.message;
     }
   }
 }
+const FLAT_TEXT = /^ADBE Text (Position|Scale) 3D$/;
 
 class MockGroup {
   constructor(spec, parent, index) {

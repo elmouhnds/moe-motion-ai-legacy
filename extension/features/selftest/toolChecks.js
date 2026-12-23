@@ -11,6 +11,8 @@
  *   2. Result    run it again, then read what After Effects computed — texts after expressions, boxes from
  *                sourceRectAtTime, keys, and the colours on screen through sampleImage — and compare it with what the
  *                tool promises (`what`, the line the card shows).
+ * The colours are read by a reader that is first tried on a plain white text (calibrate); if none can read, a tool judged
+ * by colours is "unread", never failed.
  * A press After Effects ignores is "Undo not measured", never a pass on Undo and never the tool's failure (v0.99.6).
  * The comp is removed whatever happened, and the user's comp is opened again.
  */
@@ -30,7 +32,7 @@ const bad = (detail, numbers) => ({ ok: false, detail, numbers });
 const judge = (problems, good, numbers) => { const p = problems.filter(Boolean); return p.length ? bad(p[0], numbers) : ok(good, numbers); };
 
 /* ---------- what a check can ask After Effects ---------- */
-function helper(services, compId) {
+function helper(services, compId, via) {
   const host = services.host;
   const T = {
     host, compId,
@@ -50,7 +52,7 @@ function helper(services, compId) {
     /** [{ address, time }] → the values After Effects computes there (after expressions). */
     async values(items) { const r = await host.call('props.values', { compId, items }); return r.items.map((x) => { if (x.error) throw new Error(x.error); return x.value; }); },
     async at(address, times) { return T.values(times.map((time) => ({ address, time }))); },
-    async read(layerId, times, points) { return (await host.call('selftest.readText', { compId, layerId, times, points: points || [] })).samples; },
+    async read(layerId, times, points) { return (await host.call('selftest.readText', { compId, layerId, times, points: points || [], via: via || 'comp' })).samples; },
     async box(layerId, time) { const r = await host.call('layers.bounds', { compId, layerIds: [].concat(layerId), times: [time === undefined ? T0 : time] }); return r.layers.map((l) => { if (l.error) throw new Error(`${l.name}: ${l.error}`); return l.boxes[0]; }); },
     async layers() { return (await host.call('layers.describe', { compId })).layers; },
     async snapshot(id, mn) { return (await host.call('keys.snapshot', { compId, items: [{ address: TF(id, mn) }] })).items[0].snapshot; }
@@ -78,7 +80,7 @@ const sameValues = (a, b) => (a.length !== b.length ? `${b.length} keys instead 
 /* ---------- the 21 ---------- */
 const CHECKS = [
   {
-    tool: 'text.title', label: 'Text Title', what: 'The title comes in, holds and leaves on the right frames',
+    tool: 'text.title', pixels: true, label: 'Text Title', what: 'The title comes in, holds and leaves on the right frames',
     args: { titleId: 'glide', reveal: 1.2, hold: 1, exit: 0.8 }, setup: words,
     async check(T, s, run, a) {
       const inT = T0 + a.reveal, out = inT + a.hold, end = out + a.exit;
@@ -116,7 +118,7 @@ const CHECKS = [
     }
   },
   {
-    tool: 'text.onPath', label: 'Text on Path', what: 'The text sits on the curve', args: { kind: 'arc', bend: 50, motion: 'none' },
+    tool: 'text.onPath', pixels: true, label: 'Text on Path', what: 'The text sits on the curve', args: { kind: 'arc', bend: 50, motion: 'none' },
     setup: async (T) => { const id = await T.text('HHHHHHHHHHHH', { fontSize: 90 }); await T.select([id]); const rect = (await T.read(id, [T0]))[0].rect; return { id, rect, select: () => T.select([id]) }; },
     async check(T, s, run, a) {
       const TP = require('../text/textPath'), [x, y, w, h] = s.rect;
@@ -127,7 +129,7 @@ const CHECKS = [
     }
   },
   {
-    tool: 'text.highlight', label: 'Highlight Word', what: 'Only the chosen word changes colour', args: { word: 2, count: 1, color: '#00C2FF', pop: 112, duration: 0.5 }, setup: words,
+    tool: 'text.highlight', pixels: true, label: 'Highlight Word', what: 'Only the chosen word changes colour', args: { word: 2, count: 1, color: '#00C2FF', pop: 112, duration: 0.5 }, setup: words,
     async check(T, s, run, a) {
       const rect = (await T.read(s.id, [T0]))[0].rect, c = (await T.read(s.id, [T0 + a.duration], [0, 1, 2].map((k) => part(rect, 3, k))))[0].cells;
       const on = c.map((x) => dist(x, hex(a.color)) < dist(x, [1, 1, 1]) && x[3] > 0.05);
@@ -155,7 +157,7 @@ const CHECKS = [
     }
   },
   {
-    tool: 'text.karaoke', label: 'Karaoke Words', what: 'The words light up in reading order', args: { mode: 'fill', color: '#FFB547', duration: 3 }, setup: words,
+    tool: 'text.karaoke', pixels: true, label: 'Karaoke Words', what: 'The words light up in reading order', args: { mode: 'fill', color: '#FFB547', duration: 3 }, setup: words,
     async check(T, s, run, a) {
       const rect = (await T.read(s.id, [T0]))[0].rect, times = [T0 + 1.04, T0 + 2.04, T0 + 3.04];
       const lit = (await T.read(s.id, times, [0, 1, 2].map((k) => part(rect, 3, k)))).map((x) => x.cells.map((c) => (dist(c, hex(a.color)) < dist(c, [1, 1, 1]) ? 1 : 0)).join(''));
@@ -164,7 +166,7 @@ const CHECKS = [
     }
   },
   {
-    tool: 'text.gradient', label: 'Gradient Text', what: 'Both colours are on the text, first to last letter', args: { from: '#8052FF', to: '#FF5A3C', motion: 'still' }, setup: one((T) => T.text(LETTERS)),
+    tool: 'text.gradient', pixels: true, label: 'Gradient Text', what: 'Both colours are on the text, first to last letter', args: { from: '#8052FF', to: '#FF5A3C', motion: 'still' }, setup: one((T) => T.text(LETTERS)),
     async check(T, s, run, a) {
       const rect = (await T.read(s.id, [T0]))[0].rect, box = (k) => { const p = part(rect, 9, k); return [p[0], p[1], rect[2] * 0.035, p[3]]; };
       const [f, m, l] = (await T.read(s.id, [T0], [box(0), box(4), box(8)]))[0].cells, A = hex(a.from), B = hex(a.to);
@@ -220,7 +222,7 @@ const CHECKS = [
     async check(T, s) { const t = (await T.read(s.id, [T0]))[0].text; return judge([t !== 'MAKE IT MOVE' && `it reads “${t}”`], `“${t}”`); }
   },
   {
-    tool: 'text.lens', label: 'Text Lens', what: 'The letters under the lens grow, the others stay', args: { motion: 'still', scale: 160, lift: 20 },
+    tool: 'text.lens', pixels: true, label: 'Text Lens', what: 'The letters under the lens grow, the others stay', args: { motion: 'still', scale: 160, lift: 20 },
     setup: async (T) => { const id = await T.text(LETTERS); await T.select([id]); const rect = (await T.read(id, [T0]))[0].rect; return { id, rect, select: () => T.select([id]) }; },
     async check(T, s) {
       const [x, y, w, h] = s.rect, up = (f) => [x + w * f, y - h * 0.25, w * 0.05, h * 0.08], a = (await T.read(s.id, [T0], [up(0.055), up(0.5), up(0.945)]))[0].cells.map((c) => c[3]);
@@ -287,6 +289,27 @@ const CHECKS = [
   }
 ];
 
+/* ---------- can the colours be read at all? ----------
+ * v1.24 (the owner's first report, After Effects 26.5.4x3): five tools failed at once because the READER came back empty,
+ * not because of them. So the reader is tried first on a plain white text, where the answer is known: white on each of the
+ * three words, nothing under them. A tool is judged by colours only with a reader that got this right. */
+const READERS = ['comp', 'layer'];
+async function calibrate(services) {
+  const host = services.host, tries = [];
+  const b = await host.call('selftest.begin', { name: COMP, width: SCENE.width, height: SCENE.height, duration: SCENE.duration, frameRate: SCENE.fps, time: SCENE.time });
+  try {
+    const id = await helper(services, b.compId).text(WORDS), rect = (await helper(services, b.compId).read(id, [T0]))[0].rect;
+    const pts = [0, 1, 2].map((k) => part(rect, 3, k)).concat([[rect[0] + rect[2] / 2, rect[1] + rect[3] * 3, rect[2] * 0.05, rect[3] * 0.35]]);
+    for (const via of READERS) {
+      try {
+        const cells = (await helper(services, b.compId, via).read(id, [T0], pts))[0].cells;
+        tries.push({ via, ok: cells.slice(0, 3).every((c) => c[3] > 0.1 && dist(c, [1, 1, 1]) < 0.1) && cells[3][3] < 0.05, cells });
+      } catch (e) { tries.push({ via, ok: false, error: String(e.message || e).slice(0, 200) }); }
+    }
+  } finally { await host.call('selftest.end', { compId: b.compId, previousId: b.previousId }); }
+  return { via: (tries.find((t) => t.ok) || {}).via || null, tries };
+}
+
 /* ---------- one tool ---------- */
 const same = (a, b) => a.items === b.items && a.layers.join('\n') === b.layers.join('\n');
 function changed(a, b) {
@@ -321,7 +344,7 @@ async function checkOne(services, c, opts) {
   let begin = null, T = null, state = null;
   const open = async () => {
     begin = await host.call('selftest.begin', { name: COMP, width: SCENE.width, height: SCENE.height, duration: SCENE.duration, frameRate: SCENE.fps, time: SCENE.time });
-    T = helper(services, begin.compId);
+    T = helper(services, begin.compId, opts.via);
     state = await c.setup(T);
   };
   // the comp the user had open is the one the FIRST begin saw; a second scene must hand that one back
@@ -339,11 +362,12 @@ async function checkOne(services, c, opts) {
     if (undo.back) await state.select(); else { await close(); await open(); }
     const again = await run();
     if (again.status !== 'success') { row.detail = `it ran once, then not again after Undo: ${why(again)}`; return row; }
-    const v = await c.check(T, state, again, args);
+    const blind = c.pixels && !opts.via;
+    const v = blind ? { detail: 'it ran, but After Effects gave no colours to read, so the picture was not judged' } : await c.check(T, state, again, args);
     row.detail = v.detail; row.numbers = v.numbers;
-    if (!v.ok) return row;
+    if (!blind && !v.ok) return row;
     if (undo.measured && !(undo.back && undo.presses === 1)) { row.detail = undo.back ? `it needs ${undo.presses} Ctrl+Z to come back` : `Ctrl+Z did not bring back: ${undo.left}`; return row; }
-    row.status = 'pass';
+    row.status = blind ? 'unread' : 'pass';
   } catch (e) { row.detail = `the check stopped: ${String(e.message || e)}`.slice(0, 400); } finally {
     try { await close(); } catch (e) { row.detail += ` · cleanup: ${e.message}`; }
     row.ms = Date.now() - s;
@@ -356,7 +380,8 @@ const checksFor = (has) => CHECKS.filter((c) => !has || has(c.tool));
 
 /**
  * Run them. opts: { checks, shouldStop(), onProgress(i, total, check, rows) }
- * → { moe, ae, startedAt, rows: [{ id, label, what, status, detail, numbers, undo, ms }], totals, stopped, ms }
+ * → { moe, ae, startedAt, reader: { via, tries }, rows: [{ id, label, what, status, detail, numbers, undo, ms }], totals, stopped, ms }
+ * status: pass · fail · unread (it ran, but the colours could not be read: neither a pass nor the tool's failure)
  */
 async function runToolChecks(services, opts = {}) {
   const started = Date.now(), list = opts.checks || CHECKS, batchId = `toolcheck-${started}`;
@@ -365,13 +390,16 @@ async function runToolChecks(services, opts = {}) {
   for (let i = 0; i < list.length; i++) {
     if (opts.shouldStop && opts.shouldStop()) { report.stopped = true; break; }
     if (opts.onProgress) opts.onProgress(i, list.length, list[i], report.rows);
-    const row = await checkOne(services, list[i], { batchId });
+    if (list[i].pixels && !report.reader) {
+      try { report.reader = await calibrate(services); } catch (e) { report.reader = { via: null, tries: [], error: String(e.message || e).slice(0, 200) }; }
+    }
+    const row = await checkOne(services, list[i], { batchId, via: report.reader && report.reader.via });
     if (row.status === 'fail') services.logger.warn('toolcheck', `${row.id} failed`, { detail: row.detail });
     report.rows.push(row);
   }
   report.ms = Date.now() - started;
   const n = (f) => report.rows.filter(f).length;
-  report.totals = { pass: n((r) => r.status === 'pass'), fail: n((r) => r.status === 'fail'), undoUnmeasured: n((r) => r.undo && !r.undo.measured) };
+  report.totals = { pass: n((r) => r.status === 'pass'), fail: n((r) => r.status === 'fail'), unread: n((r) => r.status === 'unread'), undoUnmeasured: n((r) => r.undo && !r.undo.measured) };
   return report;
 }
 

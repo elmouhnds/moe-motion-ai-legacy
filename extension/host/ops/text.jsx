@@ -220,7 +220,9 @@
                     }
                     /* v1.14 (Titles): a static Offset when the keys are elsewhere, and keys on Advanced > Amount (the
                        whole line drifts as one) as well as on the selector itself */
-                    if (spec.selector.offset !== undefined && spec.selector.offset !== null && (!spec.keys || spec.keys.matchName !== 'ADBE Text Percent Offset')) { sel.property('ADBE Text Percent Offset').setValue(spec.selector.offset); }
+                    /* v1.24 (Tool Check, After Effects 26.5.4x3): while Units = Index the percent Offset is hidden and setting it
+                       throws, so Highlight Word never ran. An index range has its own Start / End, set above. */
+                    if (spec.selector.indexStart === undefined && spec.selector.offset !== undefined && spec.selector.offset !== null && (!spec.keys || spec.keys.matchName !== 'ADBE Text Percent Offset')) { sel.property('ADBE Text Percent Offset').setValue(spec.selector.offset); }
                     /* v1.16: an animator with no keys (a still look: Gradient Text's base colour, Karaoke's range set by keys elsewhere) */
                     if (!spec.keys) { out.push({ layerId: layer.id, name: layer.name, animator: args.name, index: idx, replaced: replaced, keys: 0, props: setCount, wiggly: wig, hiddenSkipped: MOE.textHidden.slice(0) }); continue; }
                     keyProp = spec.keys.on === 'advanced' ? sel.property('ADBE Text Range Advanced').property(spec.keys.matchName) : sel.property(spec.keys.matchName);

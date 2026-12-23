@@ -48,7 +48,8 @@ const rotator = {
   SRC: ROT_SRC, word: ROT.word, amount: ROT.amount, sign: ROT.sign, words: rotWords, opts: rotOpts,
   sourceExpr: (o) => ['// MOE Rotator', ROT_SRC, rotObj(o), 'moeRotWord(o, time);'].join('\n'),
   amountExpr: (o) => ['// MOE Rotator', ROT_SRC, rotObj(o), 'moeRotAmount(o, time);'].join('\n'),
-  positionExpr: (o) => ['// MOE Rotator', ROT_SRC, rotObj(o), 'var s = moeRotSign(o, time);', '[value[0], value[1] * s, value[2]];'].join('\n')
+  // a text animator's Position is [x, y] in an expression unless the layer is per-character 3D (After Effects 26.5.4x3)
+  positionExpr: (o) => ['// MOE Rotator', ROT_SRC, rotObj(o), 'var s = moeRotSign(o, time);', 'value.length > 2 ? [value[0], value[1] * s, value[2]] : [value[0], value[1] * s];'].join('\n')
 };
 
 /* ---------------- Text Lens ---------------- */

@@ -2,6 +2,14 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.24.1] — 2026-12-23 — What the first check in After Effects found
+A second trial copy for the owner; not published yet.
+- **Highlight Word** runs: it wrote the percent Offset, which After Effects hides while the range counts words by index.
+- **Word Rotator** runs with Slide (its default): its Position expression asked for a third number that a normal text layer
+  does not have.
+- **The check of the 21 tools** tries its colour reader on a plain text first. When no reader works, a tool judged by colours
+  is *Not read*, never *Failed*. The email puts the failures first with their numbers, then the names of what passed.
+
 ## [1.24.0] — 2026-12-23 — Unify, and check the 21 new tools
 A trial copy for the owner; not published yet.
 - **One Text tab**: Animate, Tools, Numbers and My presets are four sides of one switch.

@@ -24,7 +24,7 @@ test('all 21 tools pass, each with one Ctrl+Z, in comps that are removed; the us
   const r = await TC.runToolChecks(services, { onProgress: (i, n, c) => seen.push(`${i}/${n} ${c.tool}`) });
   assert.deepEqual(r.rows.filter((x) => x.status !== 'pass').map((x) => `${x.id}: ${x.detail}`), []);
   assert.equal(r.rows.length, 21);
-  assert.deepEqual(r.totals, { pass: 21, fail: 0, undoUnmeasured: 0 });
+  assert.deepEqual(r.totals, { pass: 21, fail: 0, unread: 0, undoUnmeasured: 0 });
   assert.ok(r.rows.every((x) => x.undo.presses === 1 && x.undo.back && x.what && x.detail));
   assert.equal(seen.length, 21);
   assert.equal(env.undo.mismatch || 0, 0, 'no undo group inside another');
@@ -60,6 +60,27 @@ test('every check fails when its tool does something else, and says what is wron
   assert.deepEqual(r.rows.filter((x) => x.status !== 'fail').map((x) => x.id), [], 'every fault is caught');
   assert.ok(r.rows.every((x) => x.detail && !/^the check stopped/.test(x.detail)), r.rows.map((x) => `${x.id}: ${x.detail}`).join('\n'));
   assert.deepEqual(env.project._items.map((i) => i.name), ['My Comp']);
+});
+
+test('the first report from After Effects: the reader is tried on a plain text first, and a blind one judges nobody', async () => {
+  const { services, env } = await setup(), checks = TC.CHECKS.filter((c) => ['text.gradient', 'text.caseClean'].includes(c.tool));
+  const good = await TC.runToolChecks(services, { checks });
+  assert.equal(good.reader.via, 'comp');
+  assert.deepEqual(good.reader.tries.map((t) => [t.via, t.ok]), [['comp', true], ['layer', false]], 'the text layer itself reads as empty');
+  const real = services.host.call.bind(services.host);
+  services.host.call = async (op, a) => { const r = await real(op, a); if (op === 'selftest.readText') r.samples.forEach((s) => { s.cells = s.cells.map(() => [0, 0, 0, 0]); }); return r; };
+  let r;
+  try { r = await TC.runToolChecks(services, { checks }); } finally { services.host.call = real; }
+  assert.equal(r.reader.via, null);
+  assert.deepEqual(r.rows.map((x) => [x.id, x.status]), [['text.gradient', 'unread'], ['text.caseClean', 'pass']]);
+  assert.deepEqual([r.totals.pass, r.totals.fail, r.totals.unread], [1, 0, 1]);
+  assert.deepEqual(env.project._items.map((i) => i.name), ['My Comp'], 'the probe comp and its null are gone');
+  assert.equal(env.project.activeItem.name, 'My Comp');
+  // the email says it: neither a pass nor a failure
+  const R = require('../extension/core/report');
+  const text = R.asText(R.build({ id: 'MOE-ABC234', subject: { kind: 'check', check: r }, names: [], version: '1', product: 'MOE', ae: '26', system: 'W' }));
+  assert.match(text, /1 passed, 0 failed, 1 not read/);
+  assert.match(text, /NOT READ {2}text\.gradient[\s\S]*Passed: text\.caseClean\nColours read through: nothing worked/);
 });
 
 test('Undo: a press After Effects ignores is "not measured", a tool that needs two presses fails', async () => {

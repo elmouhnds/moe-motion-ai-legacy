@@ -34,7 +34,8 @@ Something a person can put right (a locked layer, nothing selected) shows the pl
   letters, or a check result) is copied: the email opens with a line that asks to paste it and as much as fits below.
 - Reports go to MOE's own address, `keyframe` at moemotion.com (the owner, 2026-12-23). The domain's mail is forwarded by ImprovMX
   (its MX records were read on that day); an email written by `report.mail` and sent from
-  Gmail reached the owner on 2026-12-23. One opened from inside After Effects has **not yet**.
+  Gmail reached the owner on 2026-12-23. The tool
+  check's result, sent from the panel in After Effects 26.5.4x3, arrived the same day.
 - The address is `TO` in `core/report.js`: in this repository and in every installed copy, seen by everyone who presses Send.
   Changing it later reaches people only with an update.
 

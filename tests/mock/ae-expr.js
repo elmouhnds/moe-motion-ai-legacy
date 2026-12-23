@@ -205,7 +205,7 @@ function evaluate(prop, t, extra = {}) {
     return { name: c.name, width: c.width, height: c.height, numLayers: c.numLayers, layer(k) { return exprLayer(typeof k === 'number' ? c.layer(k) : c._layers.find((x) => x.name === k), t); } };
   };
   const scope = Object.assign({}, vec, {
-    comp: compByName, thisComp, thisLayer, time: t, value: prop.valueAtTime(t, true), index: layer.index,
+    comp: compByName, thisComp, thisLayer, time: t, value: /^ADBE Text (Position|Scale) 3D$/.test(prop.matchName || '') && Array.isArray(prop.valueAtTime(t, true)) ? prop.valueAtTime(t, true).slice(0, 2) : prop.valueAtTime(t, true), index: layer.index,
     // AE: a property's own valueAtTime() inside its expression returns the pre-expression value.
     thisProperty: { numKeys: prop.numKeys, value: prop.valueAtTime(t, true), valueAtTime: (tt) => prop.valueAtTime(tt, true), key: (i) => ({ index: i, time: prop.keyTime(i), value: prop.keyValue(i) }) },
     effect: thisLayer.effect, transform: thisLayer.transform, toComp: thisLayer.toComp, fromComp: thisLayer.fromComp,

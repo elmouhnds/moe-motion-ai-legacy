@@ -1,9 +1,9 @@
 # Roadmap
 
 ## The plan the owner approved (2026-12-22)
-1. **Prove**: [x] a check of the 21 tools made since v1.14 (docs/features/TOOL_CHECK.md) - [ ] its report from After Effects, then 1.24
+1. **Prove**: [x] a check of the 21 tools made since v1.14 (docs/features/TOOL_CHECK.md) - [x] its first report from After Effects (14 of 21; two tools and the check's colour reader fixed in 1.24.1) - [ ] the second report, then 1.24
 2. **Unify**: [x] one Text tab, Reveals, one Templates page, one header, working sliders on Look, one word Apply, Control only (docs/features/UNIFY.md, ONE_STYLE.md) - [ ] the dials as sliders (a new preview first)
-3. **Sell**: [x] *Send the problem* through the person's own email (docs/features/SEND_PROBLEM.md) - [ ] one real report from After Effects, before 1.24 - [ ] licence screen, code signing, a trial with designers
+3. **Sell**: [x] *Send the problem* through the person's own email (docs/features/SEND_PROBLEM.md) - [x] one real report from After Effects (2026-12-23) - [ ] licence screen, code signing, a trial with designers
 4. **Future**: one tool on UXP, the Mac decision
 No new tools before step 1 is finished.
 

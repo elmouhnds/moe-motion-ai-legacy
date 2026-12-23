@@ -107,7 +107,7 @@ function build({ id, subject, note, names, version, product, ae, system, at }) {
   };
   if (out.kind === 'check') {
     const c = s.check || {};
-    const check = redactDeep({ ae: (c.ae && c.ae.appVersion) || '', totals: c.totals || {}, stopped: !!c.stopped, error: c.error || undefined,
+    const check = redactDeep({ ae: (c.ae && c.ae.appVersion) || '', totals: c.totals || {}, stopped: !!c.stopped, error: c.error || undefined, reader: c.reader || undefined,
       rows: (c.rows || []).map((r) => ({ id: r.id, status: r.status, detail: r.detail, undo: r.undo, numbers: r.numbers })) }, m);
     check.rows.forEach((r, i) => { r.id = String((c.rows[i] || {}).id || ''); }); // MOE's own tool id, also when a layer is called "Title"
     // a text too long to send keeps every row's result and drops only the numbers
@@ -130,8 +130,14 @@ function asText(r) {
   if (r.kind === 'check') {
     if (r.check.stopped) L.push('Stopped before the end');
     if (r.check.error) L.push(`Error: ${r.check.error}`);
-    const rows = r.check.rows || [];
-    for (const x of rows.filter((y) => y.status !== 'pass').concat(rows.filter((y) => y.status === 'pass'))) L.push(`${x.status === 'pass' ? 'pass' : 'FAIL'}  ${x.id}: ${x.detail || ''}`);
+    const rows = r.check.rows || [], of = (s) => rows.filter((y) => y.status === s), one = (s) => String(s || '').replace(/\s*[\r\n]+\s*/g, ' ').trim();
+    // what went wrong first, with the numbers After Effects gave: an email cut to a link's length still holds the point
+    for (const x of of('fail')) L.push(`FAIL  ${x.id}: ${one(x.detail)}${x.numbers ? `  ${JSON.stringify(x.numbers).slice(0, 260)}` : ''}`);
+    for (const x of of('unread')) L.push(`NOT READ  ${x.id}: ${one(x.detail)}`);
+    if (of('pass').length) L.push(`Passed: ${of('pass').map((x) => x.id).join(', ')}`);
+    if (r.check.reader) L.push(`Colours read through: ${r.check.reader.via || 'nothing worked'}  ${JSON.stringify(r.check.reader.tries).slice(0, 400)}`);
+    L.push('');
+    for (const x of of('pass')) L.push(`pass  ${x.id}: ${one(x.detail)}`);
   } else {
     L.push(`Tool: ${r.tool.name} (${r.tool.id})`, `Error: ${r.error.message}${r.error.code ? ` [${r.error.code}]` : ''}`, `Settings: ${JSON.stringify(r.settings)}`);
   }
@@ -139,7 +145,7 @@ function asText(r) {
 }
 const titleOf = (r) => {
   const t = (r.check && r.check.totals) || {};
-  return `${r.id} · ${r.kind === 'check' ? `Tool check: ${t.pass || 0} passed, ${t.fail || 0} failed` : `${r.tool.label || r.tool.name} did not finish`}`;
+  return `${r.id} · ${r.kind === 'check' ? `Tool check: ${t.pass || 0} passed, ${t.fail || 0} failed${t.unread ? `, ${t.unread} not read` : ''}` : `${r.tool.label || r.tool.name} did not finish`}`;
 };
 const versionsOf = (r) => `MOE ${r.versions.moe} (${r.versions.product}) · After Effects ${r.versions.afterEffects || 'not read'} · ${r.versions.system}`;
 

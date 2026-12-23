@@ -14,6 +14,11 @@ Where: **Diagnostics > Check the 21 new tools**, in the full panel and in MOE An
    colours on screen (`sampleImage`). It compares them with what the tool promises: the line under its name on the card.
 5. Removes the comp and opens the user's comp again, whatever happened.
 
+**Colours** are read in a temporary comp, `MOE Self-Test Probe`, that holds the test comp as a layer (v1.24.1). The reader is first
+tried on a plain white text where the answer is known; the older way (`sampleImage` on the text layer itself) is tried too, only
+to learn whether After Effects allows it. If neither works, a tool judged by colours is **Not read**: it is neither a pass nor
+the tool's failure. The result of this trial is in the report (*Colours read through*).
+
 A press that After Effects ignores is reported as **Undo not measured**. It is neither a pass on Undo nor the tool's failure.
 
 ## The 21

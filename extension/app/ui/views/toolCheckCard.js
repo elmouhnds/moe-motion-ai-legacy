@@ -28,10 +28,10 @@ async function run(app) {
   app.scheduleRender();
 }
 
-const RESULT = { pass: 'Passed', fail: 'Failed', now: 'Checking' };
+const RESULT = { pass: 'Passed', fail: 'Failed', unread: 'Not read', now: 'Checking' };
 function line(c, r, now) {
   const s = r ? r.status : now ? 'now' : '';
-  const note = r && r.status === 'fail' ? r.detail : c.what;
+  const note = r && (r.status === 'fail' || r.status === 'unread') ? r.detail : c.what;
   return h('div', { class: `tc-row ${s}`, 'data-key': `tc-${c.tool}` },
     h('span', { class: 'tc-dot', 'aria-hidden': 'true' }),
     h('span', { class: 'tc-t' }, h('b', {}, c.label), h('span', {}, note)),
@@ -55,7 +55,7 @@ function toolCheckCard(app) {
       !busy && rows.length ? h('button', { class: 'btn ghost', 'data-key': 'tc-copy', title: 'Copy the result', onclick: () => app.copy(JSON.stringify(r, null, 1)) }, icon('copy', 'sm'), 'Copy the result') : null,
       h('span', { class: 'spacer' }),
       busy ? h('span', { class: 'why', role: 'status' }, `${st.i + 1} of ${list.length}`)
-        : rows.length ? h('span', { class: 'why' }, `${t.pass || 0} passed · ${t.fail || 0} failed${r.stopped ? ' · stopped' : ''}`) : null),
+        : rows.length ? h('span', { class: 'why' }, `${t.pass || 0} passed · ${t.fail || 0} failed${t.unread ? ` · ${t.unread} not read` : ''}${r.stopped ? ' · stopped' : ''}`) : null),
     busy ? h('div', { class: 'tc-prog', 'data-key': 'tc-prog' }, h('i', { style: { width: `${Math.round((st.i / list.length) * 100)}%` } })) : null,
     !busy && t.undoUnmeasured ? h('div', { class: 'why pad', 'data-key': 'tc-undo' }, `Undo was not measured on ${t.undoUnmeasured}: After Effects ignored the press. Try Ctrl+Z on them by hand.`) : null,
     r && r.error ? h('div', { class: 'notice err' }, r.error) : null,

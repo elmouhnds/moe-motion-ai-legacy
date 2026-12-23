@@ -127,22 +127,34 @@
 
     /* v1.24 Tool Check: what After Effects shows on a text layer of the self-test comp - its text after expressions
        (Property.valueAtTime), its box (Layer.sourceRectAtTime) and, for each point, the colour and alpha that
-       sampleImage() reads there with animators and effects on (the same temporary probe as pixels.sample, removed in
-       finally). Points are in the layer's own space: [x, y, half width, half height].
-       args: { compId, layerId, times: [sec] (max 12), points: [[x, y, rx, ry]] (max 24) }
+       sampleImage() reads there with animators and effects on.
+       via 'comp' (the default): the test comp is placed in a temporary comp "MOE Self-Test Probe" and the probe reads THAT
+       layer, whose pixels are the frame itself. via 'layer': the text layer is read directly - on After Effects 26.5.4x3
+       every tool judged that way came back empty, so the check only uses it if the calibration says it works.
+       Points are in the layer's own space: [x, y, half width, half height]; the layer may be moved and scaled, not turned.
+       args: { compId, layerId, times: [sec] (max 12), points: [[x, y, rx, ry]] (max 24), via }
        -> { samples: [{ t, text, rect: [left, top, width, height], cells: [[r, g, b, a]] }] } */
     ops['selftest.readText'] = {
         mutates: true,
         run: function (args) {
-            var c = testComp(args.compId), pts = args.points || [], times = args.times || [c.time], fd = c.frameDuration;
+            var c = testComp(args.compId), pts = args.points || [], times = args.times || [c.time], fd = c.frameDuration, direct = args.via === 'layer';
             if (times.length > 12 || pts.length > 24) { U.fail('BAD_ARGS', 'At most 12 times and 24 points.'); }
             return U.withUndo('MOE: Read Text (temporary)', function () { return U.keepSelection(c, function () {
-                var L = U.findLayer(c, { layerId: args.layerId }), sp = L.property('ADBE Text Properties').property('ADBE Text Document'), out = [], probe = null, col = null, i, k, r, v, cells, P = [], T = [];
-                for (i = 0; i < pts.length; i++) { P.push('[' + r4(pts[i][0]) + ',' + r4(pts[i][1]) + ',' + r4(pts[i][2]) + ',' + r4(pts[i][3]) + ']'); }
+                var L = U.findLayer(c, { layerId: args.layerId }), sp = L.property('ADBE Text Properties').property('ADBE Text Document'), out = [], probe = null, pc = null, src = L, col = null, i, k, r, v, cells, q, P = [], T = [];
+                var tg = L.property('ADBE Transform Group'), pos = tg.property('ADBE Position').valueAtTime(num(times[0]), false), anc = tg.property('ADBE Anchor Point').valueAtTime(num(times[0]), false), scl = tg.property('ADBE Scale').valueAtTime(num(times[0]), false);
+                if (pts.length && !direct && (L.parent || num(tg.property('ADBE Rotate Z').value) !== 0)) { U.fail('BAD_ARGS', 'Only a layer that is not turned and has no parent is read.'); }
+                for (i = 0; i < pts.length; i++) {
+                    q = direct ? pts[i] : [pos[0] + (pts[i][0] - anc[0]) * scl[0] / 100, pos[1] + (pts[i][1] - anc[1]) * scl[1] / 100, pts[i][2] * scl[0] / 100, pts[i][3] * scl[1] / 100];
+                    P.push('[' + r4(q[0]) + ',' + r4(q[1]) + ',' + r4(q[2]) + ',' + r4(q[3]) + ']');
+                }
                 for (i = 0; i < times.length; i++) { T.push(num(times[i])); }
                 try {
                     if (pts.length) {
-                        probe = c.layers.addNull(c.duration);
+                        if (!direct) {
+                            pc = app.project.items.addComp(PREFIX + ' Probe', c.width, c.height, 1, c.duration, c.frameRate);
+                            src = pc.layers.add(c);
+                        }
+                        probe = (pc || c).layers.addNull(c.duration);
                         probe.name = 'MOE Probe (temporary)';
                         col = probe.property('ADBE Effect Parade').addProperty('ADBE Color Control').propertyIndex;
                         col = probe.property('ADBE Effect Parade').property(col).property('ADBE Color Control-0001');
@@ -150,7 +162,7 @@
                             'var P = [' + P.join(',') + '], T = [' + T.join(',') + '];',
                             'var k = Math.round(time / ' + fd + '); if (k > P.length * T.length - 1) { k = P.length * T.length - 1; } if (k < 0) { k = 0; }',
                             'var q = P[k % P.length];',
-                            'thisComp.layer(' + L.index + ').sampleImage([q[0], q[1]], [q[2], q[3]], true, T[Math.floor(k / P.length)]);'
+                            'thisComp.layer(' + src.index + ').sampleImage([q[0], q[1]], [q[2], q[3]], true, T[Math.floor(k / P.length)]);'
                         ].join('\n');
                         if (col.expressionError) { U.fail('SAMPLE_FAILED', 'Pixel sampling failed: ' + col.expressionError); }
                     }
@@ -160,7 +172,11 @@
                         r = L.sourceRectAtTime(num(times[i]), false);
                         out.push({ t: num(times[i]), text: String(sp.valueAtTime(num(times[i]), false).text), rect: [num(r.left), num(r.top), num(r.width), num(r.height)], cells: cells });
                     }
-                } finally { U.dropProbe(probe); }
+                } finally {
+                    U.dropProbe(probe);
+                    if (pc) { try { pc.remove(); } catch (ePc) { /* already gone */ } }
+                    if (app.project.activeItem !== c) { c.openInViewer(); }
+                }
                 return { samples: out };
             }); });
         }

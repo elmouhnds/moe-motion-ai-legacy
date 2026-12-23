@@ -1,5 +1,18 @@
 # Test Report
 
+## 1.24.1 - after the first Tool Check in After Effects (2026-12-23)
+**In After Effects** (the owner's report MOE-GMMXUD: MOE Animate 1.24.0, After Effects 26.5.4x3, Windows): 14 passed, 7 failed.
+- Passed: Split Text (0.7 px off), Kashida, Caption Box, Outline Draw, and the ten that are not in the list of failures (Fit to
+  Frame, Echo Stack, Line Bars, Case & Clean, Release Null, Follow Position, Keys to Playhead, Space Keys Evenly, Offset Keys,
+  Random Timing; the pasted text was cut before their own lines).
+- Failed because of the tool: Highlight Word (a hidden property), Word Rotator (`value[2]` on a 2D text). Both never ran.
+- Failed because of the CHECK, very likely: Text Title, Text on Path, Karaoke, Gradient Text, Text Lens. All five, and only
+  they, were judged by `sampleImage()` on the text layer. **They are not proven either way.**
+- The report reached the owner's inbox from the panel, so *Send the result* works from After Effects.
+
+**On the mock** (rehearsal): made as strict as the report, the old code gives the same seven messages, word for word; the new code
+passes 21 of 21. 865 tests pass. **1.24.1 has not run in After Effects yet**: the colour reader through a temporary comp is new.
+
 ## 1.24.0 - trial copy for the owner (2026-12-23)
 - Installers of MOE Motion and MOE Animate built from this commit; mock, lint and contrast green. **Not yet run in After Effects.**
 - Asked of the owner: *Check the 21 new tools*, then *Send the result* (this also proves that Send opens an email from inside

@@ -353,6 +353,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .tc-row.now .tc-dot { border-color: var(--accent); background: var(--accent-soft); }
 .tc-s { font-size: 11px; color: var(--text-3); }
 .tc-row.pass .tc-s { color: var(--ok); }
+.tc-row.unread .tc-dot { background: var(--warn); border-color: var(--warn); }
 .tc-row.fail .tc-s, .tc-row.fail .tc-t span { color: var(--err); }
 .selftest-list { display: grid; gap: 4px; padding: 0 var(--pad, 12px) 8px; }
 .selftest-check { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-sunken); }
