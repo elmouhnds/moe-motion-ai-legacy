@@ -186,6 +186,7 @@ function createApp(root, services, env = {}) {
   app.boot = () => {
     const ui = services.settings.get().ui;
     app.startUpdates(); // v1.23: every MOE panel looks for an approved release (docs/features/UPDATES.md)
+    if (env.mode !== 'quick' && env.mode !== 'kit') setTimeout(() => require('./licenceSheet').start(app, whenFree), 1200);
     if (env.mode === 'panel') return; // MOE Panels: a one-job panel opens straight on its tools
     const next = () => { if (ui.seenVersion !== services.version) { app.state.set({ modal: 'whatsnew' }); services.settings.update({ ui: { seenVersion: services.version } }); } };
     if (ui.splash !== false) document.body.appendChild(chrome.splash(next)); else next();
@@ -520,6 +521,8 @@ function createApp(root, services, env = {}) {
     app.state.set({ running: toolId, problem: null });
     try {
       let r = await services.executor.run(toolId, args, { origin: 'user' });
+      if (r.stage === 'licence' && env.mode === 'kit') app.toast(r.errors[0], 5000, 'warn'); // no windows in the docked kit
+      if (r.stage === 'licence' && env.mode !== 'quick' && env.mode !== 'kit') { require('./licenceSheet').open(app); return r; }
       if (r.status === 'needs-approval') {
         app.state.set({ running: null });
         const ok = await app.dialog({ title: r.preview.summary, body: [...r.preview.items.slice(0, 8), ...r.reasons], okLabel: 'Apply' });
@@ -740,6 +743,12 @@ function createApp(root, services, env = {}) {
     services.updater.shown(items);
     const r = await app.updateNow();
     if (r && r.ok) app.toast(`Trial ${items[0].update.version} is ready. It installs when you close After Effects.`, 8000, 'ok');
+  }
+  /** Run fn when nothing else is on the screen; look again shortly when something is. */
+  function whenFree(fn, tries = 0) {
+    const s = app.state.get();
+    if (s.modal || s.running || app.paletteOpen || document.querySelector('.overlay')) { if (tries < 240) { const t = setTimeout(() => whenFree(fn, tries + 1), 3e3); if (t && t.unref) t.unref(); } return; }
+    fn();
   }
   /** Open the offer when nothing else is on the screen; try again shortly when something is. */
   function offerWhenFree(items, tries = 0) {

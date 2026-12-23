@@ -130,6 +130,9 @@ function createExecutor({ registry, host, store, logger, getSettings, services }
     const release = host.hold ? host.hold() : null;
     emit({ type: 'start', toolId });
     try {
+      // v1.25 (docs/features/LICENCE.md): off until a store is chosen; Restore and Ctrl+Z are never refused
+      const no = services && services.licence ? services.licence.refuses(toolId) : '';
+      if (no) return { ok: false, status: 'blocked', stage: 'licence', code: 'LICENCE', errors: [no] };
       const c = await check(toolId, args, { origin });
       if (!c.ok) {
         logger.warn('exec', `${toolId} blocked at ${c.stage}`, { errors: c.errors });

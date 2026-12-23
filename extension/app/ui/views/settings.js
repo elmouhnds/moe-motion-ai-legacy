@@ -30,6 +30,7 @@ function render(app) {
   const SC = require('../scope'), P = SC.pluginOf(app);
   if (P) return pluginSettings(app, st, P, SC, keyInput, key);
   return h('div', { class: 'view' },
+    require('../licenceSheet').row(app),
     updatesSection(app, st),
     h('div', { class: 'section-h' }, 'Appearance'),
     h('div', { class: 'set-group' },
@@ -90,6 +91,7 @@ function pluginSettings(app, st, P, SC, keyInput, key) {
   const setPie = (patch) => upd({ ui: { pie: Object.assign({}, pie, patch) } });
   const mine = app.services.presets.list().filter((x) => SC.hasTool(P, x.toolId || x.tool));
   return h('div', { class: 'view' },
+    require('../licenceSheet').row(app),
     updatesSection(app, st),
     h('div', { class: 'section-h' }, 'Appearance'),
     h('div', { class: 'set-group' },

@@ -1108,3 +1108,31 @@ div.upd-notes p.upd-whose:first-child { margin-top: 0; }
 .pb-form .notice { margin: 0; }
 .pb-form .actions { flex-wrap: wrap; }
 @media (max-width: 460px) { .toast.problem { flex-wrap: wrap; } .toast.problem .pb-t { flex-basis: calc(100% - 80px); } .toast.problem .icon-btn { order: 1; } .toast.problem .btn { order: 2; flex: 1 1 100%; justify-content: center; } }
+
+/* the licence window (docs/features/LICENCE.md) */
+.lic-form { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.lic-l { color: var(--text-2); font-size: var(--fs-sm); margin-bottom: -6px; }
+.lic-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.lic-key { height: var(--h-l); font-family: var(--mono); text-transform: uppercase; }
+.lic-key::placeholder { font-family: var(--font); text-transform: none; }
+.lic-row .btn { height: var(--h-l); }
+.lic-trial { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 0; border-radius: var(--r-lg); background: var(--accent); color: var(--accent-ink); font: inherit; text-align: start; cursor: pointer; }
+.lic-trial b { font-size: 15px; }
+.lic-trial:hover { background: var(--accent-hover); }
+.lic-or { display: flex; align-items: center; gap: 10px; color: var(--text-3); font-size: var(--fs-sm); }
+.lic-or::before, .lic-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.lic-ok { display: flex; align-items: center; gap: 12px; }
+.lic-ok > span:last-child { display: flex; flex-direction: column; }
+.lic-ok b, .lic-pc b { color: var(--text); }
+.lic-ok-i { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); }
+.lic-pcs { display: grid; gap: 6px; }
+.lic-pc { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 6px 0 10px; border: 1px solid transparent; border-radius: var(--r-lg); background: var(--bg-sunken); color: var(--text-2); }
+.lic-pc .btn { margin-inline-start: auto; }
+.lic-pc.free { background: none; border: 1px dashed var(--line-strong); }
+.lic-f.field { grid-template-columns: 1fr auto; }
+.lic-pill { padding: 3px 8px; border-radius: 999px; font-size: var(--fs-sm); }
+.lic-pill.ok { background: var(--ok-soft); color: var(--ok); }
+.lic-pill.warn { background: var(--warn-soft); color: var(--warn); }
+.lic-pill.err { background: var(--err-soft); color: var(--err); }
+.lic-form .notice { margin: 0; }
+.lic-pill { display: inline-block; line-height: 16px; }

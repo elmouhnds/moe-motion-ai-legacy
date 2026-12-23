@@ -200,6 +200,11 @@ Permanent rules for anyone (human or AI) working in this repository.
 - Every link goes through `report.mail` (under `MAX_URL`; a longer report is copied and the email asks to paste it).
 - A refusal a person can put right gets a code from `EXPECTED`, so it never offers *Send the problem*.
 
+## Licence (docs/features/LICENCE.md - the owner approved 14 days, 2 computers, 30 days offline)
+- It is OFF (`licence.js LIVE`). Switch it on only on the owner's word, after the store, the server, a private repository and a trial version.
+- The panel talks to MOE's address, never to a store; it holds only the public key. The private key never enters this repository.
+- One gate: `executor.run`. Never refuse Restore, or a tool in `licence.FREE`; never add a second check anywhere else.
+
 ## MOE Sign (v1.21, docs/features/SIGN_FONT.md — the owner)
 - The Counter's riyal / dirham sign is written in MOE Sign (`assets/fonts/moe-sign`, built ONLY by `tools/build-sign-fonts.py` — never hand-edit the TTFs; the panel's CSS uses the same files) by the expression's per-character `setFont(f, k, 1)` (After Effects 25.0), the weight from the `MOE Sign` menu; the digits keep the layer's font. Read `fonts.check` first and refuse before writing when After Effects < 25 or the font is missing — never an empty space where the sign should be. The installer installs the fonts per-user and keeps them on uninstall.
 

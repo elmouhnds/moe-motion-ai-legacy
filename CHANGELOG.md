@@ -2,6 +2,10 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [Unreleased]
+- The licence is built and **switched off**: trial, key, two computers, 30 days with no internet, a row in Settings and the
+  server's logic (docs/features/LICENCE.md). Nothing changes for anyone until a store is chosen.
+
 ## [1.24.3] — 2026-12-23 — Where did Text on Path go?
 A trial for the owner; not published. After Effects 26.5.4x3 passed 20 of the 21 tools with 1.24.2.
 - Tool Check: when Text on Path is not on its curve, the check looks for the text over the whole comp and tries each of

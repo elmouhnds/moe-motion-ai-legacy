@@ -169,7 +169,23 @@ function siblings(root) {
   } catch (e) { return []; }
 }
 
+/** This computer as a one-way code (v1.25, docs/features/LICENCE.md): Windows' own MachineGuid, hashed. '' when it cannot be read. */
+function machineId() {
+  if (process.platform !== 'win32') return '';
+  try {
+    const out = require('child_process').execFileSync('reg.exe', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid', '/reg:64'], { encoding: 'utf8', timeout: 4000, windowsHide: true });
+    const m = /MachineGuid\s+REG_SZ\s+([0-9a-f-]{20,})/i.exec(out);
+    return m ? crypto.createHash('sha256').update(`moe-licence:${m[1].toLowerCase()}`).digest('hex') : '';
+  } catch (e) { return ''; }
+}
+/** Is `sig` (base64url) MOE's signature of `data`? */
+function verifyEd25519(publicPem, data, sig) {
+  try { return crypto.verify(null, Buffer.from(data), publicPem, Buffer.from(String(sig).replace(/-/g, '+').replace(/_/g, '/'), 'base64')); } catch (e) { return false; }
+}
+
 const system = {
+  machineId,
+  verifyEd25519,
   siblings,
   download,
   sha256File,

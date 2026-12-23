@@ -1,5 +1,11 @@
 # Test Report
 
+## The licence, switched off (2026-12-23)
+**Node, jsdom and Chromium on the mock; nothing in After Effects or on Windows.** The real panel code against the real server handler with
+real Ed25519 signatures and a store made for the test: trial and its end, a clock set back, three computers on one key,
+Remove, no internet, renewal, refund, a store that is down, edited and copied passes. The window was looked at in seven
+states. **Not verified**: reading MachineGuid on Windows, CEP's own Node.js, a real store, a deployed server.
+
 ## 1.24.2 in After Effects: the second Tool Check (2026-12-23)
 **In After Effects** (the owner's report MOE-AVJND5: MOE Animate 1.24.2, After Effects 26.5.4x3, Windows): **20 passed, 1 failed.**
 - Highlight Word and Word Rotator, fixed in 1.24.1, run and are right. Text Title, Karaoke, Gradient Text and Text Lens pass: their

@@ -1,5 +1,7 @@
 # Features (v0.26.0)
 
+**Licence** (built, switched off): a 14-day trial or a key on 2 computers, 30 days with no internet (docs/features/LICENCE.md).
+
 **Send the problem** (next release): a tool that did not finish can be reported: Send opens the person's own email with the problem written in it, names and paths left out (docs/features/SEND_PROBLEM.md).
 
 **One style** (next release): Control everywhere, *On This Layer* as its own page, Ctrl+1…9 in the plugins (docs/features/ONE_STYLE.md).
