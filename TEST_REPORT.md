@@ -1,5 +1,10 @@
 # Test Report
 
+## 1.24.0 - trial copy for the owner (2026-12-23)
+- Installers of MOE Motion and MOE Animate built from this commit; mock, lint and contrast green. **Not yet run in After Effects.**
+- Asked of the owner: *Check the 21 new tools*, then *Send the result* (this also proves that Send opens an email from inside
+  After Effects). The address itself works: an email written by the panel's own code arrived on 2026-12-23.
+
 ## Unreleased - Send the problem
 Mock and Chromium only; **not After Effects, and no email program was opened**.
 - `tests/sendproblem.test.js` (6 tests): what is covered, which failures count, the email's address, subject and text read back

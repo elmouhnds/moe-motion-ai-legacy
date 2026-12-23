@@ -2,7 +2,8 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
-## [Unreleased] - Unify, and check the 21 new tools
+## [1.24.0] — 2026-12-23 — Unify, and check the 21 new tools
+A trial copy for the owner; not published yet.
 - **One Text tab**: Animate, Tools, Numbers and My presets are four sides of one switch.
 - **Reveals** replaces Presets: Organic, Shapes, Wipe, Draw On, Depth, Shake. The In and Out moves are in Entry.
 - **One Templates page**, with a template's words, colours and times under its picture, and your saved templates.

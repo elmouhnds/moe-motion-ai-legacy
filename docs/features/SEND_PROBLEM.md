@@ -33,8 +33,8 @@ Something a person can put right (a locked layer, nothing selected) shows the pl
 - Windows opens links of about 2,000 characters, and an Arabic letter is six of them. A longer report (about 250 Arabic
   letters, or a check result) is copied: the email opens with a line that asks to paste it and as much as fits below.
 - Reports go to MOE's own address, `keyframe` at moemotion.com (the owner, 2026-12-23). The domain's mail is forwarded by ImprovMX
-  (its MX records were read on that day); ImprovMX's own test reached the owner's inbox on
-  2026-12-23. A real report from a panel has **not yet**.
+  (its MX records were read on that day); an email written by `report.mail` and sent from
+  Gmail reached the owner on 2026-12-23. One opened from inside After Effects has **not yet**.
 - The address is `TO` in `core/report.js`: in this repository and in every installed copy, seen by everyone who presses Send.
   Changing it later reaches people only with an update.
 

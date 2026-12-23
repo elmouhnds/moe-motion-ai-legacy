@@ -11,6 +11,8 @@ const theme = require('./theme');
 /* v1.12: each MOE plugin tells only its own news (app/ui/scope.js) */
 const PLUGIN_NEWS = {
   animate: [
+    ['send', 'Send the problem', 'When a tool does not finish, a new email opens in your own email with the problem written in it. Your layer, comp and file names are never in it.'],
+    ['type', 'One Text tab, and Reveals', 'Animate, Tools, Numbers and My presets are four sides of one Text tab. Reveals is one page: Organic, Shapes, Wipe, Draw On, Depth and Shake.'],
     ['check', 'Tools that know what they were given', 'Loop works on a Mask Path, a wiggle can sit on top of your own expression, Slide In works under a null, and one layer a tool cannot use never stops the others.'],
     ['fadeIn', 'Entry is an instrument', 'In / Out on the stage, the arrow on the edge a slide comes from, the dials under it, the cascade beside it — what plays is what Apply writes.'],
     ['type', 'Text and the Number Counter', 'Text presets in and out, the Typewriter, and one big Number Counter button (riyal, dirham, ألف, Arabic digits).'],
@@ -40,6 +42,8 @@ const PLUGIN_NEWS = {
 };
 
 const WHATS_NEW = [
+  ['check', 'One panel, one way (1.24)', 'One style, the same header on every page, and one word, Apply. Text is one tab with four sides, Reveals and Templates are one page each, and the numbers of Glass and Styles are sliders that reach After Effects.'],
+  ['send', 'Send the problem (1.24)', 'When a tool does not finish, press Send the problem: a new email opens in your own email with the problem written in it. Your layer, comp and file names are never in it.'],
   ['check', 'Tools that know what they were given (1.22)', 'Loop works on a Mask Path. One layer a tool cannot use never stops the others: it is left alone and named. A wiggle can sit on top of your own expression (On top of mine). Slide In works on layers under a null. With keys selected, Copy ease and the key jobs are right under the graph.'],
   ['search', 'Search After Effects from the pie (1.0)', 'Type in the centre of the pie: MOE tools and presets, After Effects effects, animation presets and menu commands. Enter applies to the selection, Ctrl+Enter puts an effect on a new adjustment layer; ✕ or Esc cancels — nothing is forced. MOE Quick opens the same pie over the timeline or viewer: Ctrl+Alt+Space (Settings › Pie menu), or Window › Extensions › MOE Quick.'],
   ['check', 'Tested by hand in After Effects (1.0)', '352 of 353 tiles run in After Effects 26.5 after a full hand test, group by group: the Cloner and Effectors, Thick Glass, the Counter, Brand and Style Kits, Matte FX edges and Bake Restore are fixed, and MOE no longer leaves solids in your project.'],
