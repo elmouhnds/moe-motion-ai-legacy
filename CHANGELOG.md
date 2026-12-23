@@ -2,6 +2,9 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [Unreleased]
+- Settings › Updates: the line under *Trial versions* has its own row.
+
 ## [1.24.2] — 2026-12-23 — Trial versions install by themselves
 The owner: installing by hand every time is not workable. This is the last trial installed by hand; not published.
 - A trial copy looks for the next trial by itself (at start, then every 15 minutes), downloads and verifies it, and installs
