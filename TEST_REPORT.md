@@ -1,5 +1,14 @@
 # Test Report
 
+## 1.24.2 in After Effects: the second Tool Check (2026-12-23)
+**In After Effects** (the owner's report MOE-AVJND5: MOE Animate 1.24.2, After Effects 26.5.4x3, Windows): **20 passed, 1 failed.**
+- Highlight Word and Word Rotator, fixed in 1.24.1, run and are right. Text Title, Karaoke, Gradient Text and Text Lens pass: their
+  first failure was the check's colour reader.
+- The reader: through a comp it reads white with alpha 0.34 to 0.37 on the words and 0 beside them; on the text layer itself, 0
+  everywhere. `sampleImage` on a text layer reads as empty: proven.
+- **Text on Path fails**: After Effects takes the path, but there is no letter at any of the 5 places. Cause not known yet;
+  1.24.3 measures it.
+
 ## 1.24.2 - trial versions install by themselves (2026-12-23)
 Tested on the mock and in jsdom (`tests/trial.test.js`, `tests/updater.test.js`): a trial copy joins, downloads and starts the
 installer with no press and once only; a released copy never reads the trial address and still asks. **Not yet seen on Windows.**

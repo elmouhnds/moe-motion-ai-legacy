@@ -77,7 +77,7 @@ function sampleable(layer) {
     sampleImage(point, radius, postEffect, t) {
       layer._comp._sampleCalls = (layer._comp._sampleCalls || 0) + 1;
       /* v1.24 (Tool Check on After Effects 26.5.4x3): all five tools that were judged by sampleImage() on the TEXT layer
-         itself read as empty, whatever the tool. Inferred from that report, not probed alone: here a text layer
+         itself read as empty, whatever the tool; the second report's calibration read it alone and proved it. A text layer
          answers nothing, and a comp layer answers with the pixels of the comp inside it. */
       if (layer._measure) return [0, 0, 0, 0];
       const inner = layer.source instanceof CompItem ? require('./text-pixels').compAt(layer.source, t) : null;

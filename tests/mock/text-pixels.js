@@ -96,7 +96,7 @@ function at(glyphs, x, y) {
 /** The pixels of a comp at time t, from its text layers only (top first): what a layer made of that comp shows. */
 function compAt(comp, t) {
   const X = require('./ae-expr');
-  const rows = comp._layers.filter((L) => L._measure && L.enabled).map((L) => ({ L, g: glyphsAt(L, t) }));
+  const rows = comp._layers.filter((L) => L._measure && L.enabled).map((L) => ({ L, g: module.exports.glyphsAt(L, t) }));
   return (x, y) => {
     for (const { L, g } of rows) { const p = X.fromCompPt(L, [x, y], t), c = at(g, p[0], p[1]); if (c[3] > 0) return c; }
     return [0, 0, 0, 0];

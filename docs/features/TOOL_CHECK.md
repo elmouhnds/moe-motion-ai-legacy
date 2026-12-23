@@ -19,6 +19,10 @@ tried on a plain white text where the answer is known; the older way (`sampleIma
 to learn whether After Effects allows it. If neither works, a tool judged by colours is **Not read**: it is neither a pass nor
 the tool's failure. The result of this trial is in the report (*Colours read through*).
 
+**Text on Path** (v1.24.3): when it fails, `findOnPath` reads the whole comp on a grid and repeats that with Reverse Path, First
+Margin 0, Perpendicular off and centre / right alignment (`selftest.pathOptions`, test comp only). `above` / `below` = the five
+places on each side of the curve in percent; `at` = the box that holds text, in comp pixels.
+
 A press that After Effects ignores is reported as **Undo not measured**. It is neither a pass on Undo nor the tool's failure.
 
 ## The 21

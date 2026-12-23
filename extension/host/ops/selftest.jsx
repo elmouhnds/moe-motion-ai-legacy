@@ -182,6 +182,40 @@
         }
     };
 
+    /* v1.24.3 Tool Check: Text on Path was laid somewhere the check did not expect. This changes ONE of After Effects' own
+       Path Options on a text of the self-test comp and reads them all back, so the check can see which one moves the text.
+       args: { compId, layerId, set?: { reverse, perpendicular, force, first, last, justify: 'left'|'center'|'right' } }
+       -> { path, reverse, perpendicular, force, first, last, justify, mask: { n, closed, a: [x, y], z: [x, y] }, hidden: [names] } */
+    ops['selftest.pathOptions'] = {
+        mutates: true,
+        run: function (args) {
+            var c = testComp(args.compId), s = args.set || {};
+            return U.withUndo('MOE: Self-Test Path', function () {
+                var L = U.findLayer(c, { layerId: args.layerId }), tp = L.property('ADBE Text Properties'), sp = tp.property('ADBE Text Document'), d;
+                var N = [['reverse', 'ADBE Text Reverse Path'], ['perpendicular', 'ADBE Text Perpendicular To Path'], ['force', 'ADBE Text Force Align Path'], ['first', 'ADBE Text First Margin'], ['last', 'ADBE Text Last Margin']];
+                var out = { hidden: [] }, i, M, v, po;
+                if (s.justify) {
+                    d = sp.value;
+                    d.justification = s.justify === 'right' ? ParagraphJustification.RIGHT_JUSTIFY : s.justify === 'center' ? ParagraphJustification.CENTER_JUSTIFY : ParagraphJustification.LEFT_JUSTIFY;
+                    sp.setValue(d);
+                }
+                for (i = 0; i < N.length; i++) {
+                    po = tp.property('ADBE Text Path Options');
+                    if (s[N[i][0]] !== undefined) { try { po.property(N[i][1]).setValue(num(s[N[i][0]])); } catch (eS) { out.hidden.push(N[i][0]); } }
+                    out[N[i][0]] = r4(po.property(N[i][1]).value);
+                }
+                out.path = num(tp.property('ADBE Text Path Options').property('ADBE Text Path').value);
+                out.justify = String(sp.value.justification);
+                M = L.property('ADBE Mask Parade');
+                if (out.path > 0 && out.path <= M.numProperties) {
+                    v = M.property(out.path).property('ADBE Mask Shape').value;
+                    out.mask = { n: v.vertices.length, closed: !!v.closed, a: [r4(v.vertices[0][0]), r4(v.vertices[0][1])], z: [r4(v.vertices[v.vertices.length - 1][0]), r4(v.vertices[v.vertices.length - 1][1])] };
+                }
+                return out;
+            });
+        }
+    };
+
     /* v0.98.2 tile test: Edit > Undo of the newest MOE group (found by its menu text, never a numeric id), only in the
        self-test comp. args: {} -> { found, label } */
     ops['selftest.undoLast'] = {

@@ -296,7 +296,7 @@ Permanent rules for anyone (human or AI) working in this repository.
 - (26.5.4x3, Tool Check) A Range Selector hides its percent Start / End / Offset while Units = Index (and the index ones while
   Units = Percentage): never set one of the other unit. A text animator's Position / Scale has TWO dimensions in an expression
   unless the layer is per-character 3D: test `value.length` before `value[2]`.
-- (26.5.4x3, inferred from that report) `sampleImage()` on a text layer itself reads as empty: read a text's pixels through a comp
+- (26.5.4x3, read by the Tool Check's calibration) `sampleImage()` on a text layer itself reads as empty: read a text's pixels through a comp
   layer (`selftest.readText`), and try a new measuring method on a known picture before it may judge a tool.
 - Never trust a mock that is more lenient than After Effects: every After Effects error found goes into `tests/mock/ae-mock.js` with its exact message, and a test fails on the old code.
 - (1.0, manual test) An expression on Gradient Wipe's Completion / Softness answers in PERCENT, while a script's setValue takes 0–1. CC Glass Roughness is 0–0.5. A newly made layer takes the selection — tools that measure with a temporary layer put the user's selection back.

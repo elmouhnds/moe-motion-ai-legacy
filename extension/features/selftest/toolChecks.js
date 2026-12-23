@@ -123,9 +123,9 @@ const CHECKS = [
     async check(T, s, run, a) {
       const TP = require('../text/textPath'), [x, y, w, h] = s.rect;
       const sh = TP.shape(a.kind, { left: x, top: y, width: w, height: h }, { bend: a.bend, cycles: a.cycles }), S = TP.samples(sh), L = S[S.length - 1].d;
-      const pts = [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => { const p = TP.pointAt(sh, (L - w) / 2 + w * f, S); return [p.x + Math.sin(p.angle) * h * 0.5, p.y - Math.cos(p.angle) * h * 0.5, h * 0.35, h * 0.35]; });
-      const alpha = (await T.read(s.id, [T0], pts))[0].cells.map((c) => c[3]), on = alpha.filter((v) => v > 0.1).length;
-      return judge([!(run.result.items[0].made.path > 0) && 'After Effects did not take the path', on < 5 && `the letters are on the curve at ${on} of 5 places`], 'on the curve at 5 of 5 places', { alpha });
+      const want = (side) => [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => { const p = TP.pointAt(sh, (L - w) / 2 + w * f, S); return [p.x + side * Math.sin(p.angle) * h * 0.5, p.y - side * Math.cos(p.angle) * h * 0.5, h * 0.35, h * 0.35]; });
+      const alpha = (await T.read(s.id, [T0], want(1)))[0].cells.map((c) => c[3]), on = alpha.filter((v) => v > 0.1).length;
+      return judge([!(run.result.items[0].made.path > 0) && 'After Effects did not take the path', on < 5 && `the letters are on the curve at ${on} of 5 places`], 'on the curve at 5 of 5 places', on < 5 ? { rect: s.rect, found: await findOnPath(T, s, sh, want) } : { alpha });
     }
   },
   {
@@ -288,6 +288,30 @@ const CHECKS = [
     }
   }
 ];
+
+/**
+ * Text on Path is not where it should be: find it. Every state is read on a 12 x 9 grid over the whole comp (each cell is
+ * the mean alpha there, so nothing can hide between points) → `at`: the box of the cells that hold text, in comp pixels.
+ */
+async function findOnPath(T, s, sh, want) {
+  const { width: W, height: H } = SCENE, cw = W / 12, ch = H / 9, grid = [];
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 12; c++) grid.push([(c + 0.5) * cw - CX, (r + 0.5) * ch - CY, cw / 2, ch / 2]);
+  const seen = async () => {
+    const a = [];
+    for (let i = 0; i < grid.length; i += 24) a.push(...(await T.read(s.id, [T0], grid.slice(i, i + 24)))[0].cells.map((x) => x[3]));
+    const on = grid.filter((g, i) => a[i] > 0.004);
+    return on.length ? [Math.min(...on.map((g) => g[0] + CX - cw / 2)), Math.min(...on.map((g) => g[1] + CY - ch / 2)), Math.max(...on.map((g) => g[0] + CX + cw / 2)), Math.max(...on.map((g) => g[1] + CY + ch / 2))] : null;
+  };
+  const opt = (set) => T.host.call('selftest.pathOptions', { compId: T.compId, layerId: s.id, set });
+  const on = async (pts) => (await T.read(s.id, [T0], pts))[0].cells.map((x) => r1(x[3] * 100)).join(' ');
+  const was = await opt({}), out = { above: await on(want(1)), below: await on(want(-1)), at: await seen(), ae: was, wanted: { a: sh.vertices[0], z: sh.vertices[sh.vertices.length - 1] } };
+  const tries = { reverse: { reverse: 1 }, first0: { first: 0 }, flat: { perpendicular: 0 }, center: { justify: 'center' }, right: { justify: 'right' } };
+  const back = { reverse: was.reverse, first: was.first, perpendicular: was.perpendicular, justify: 'left' };
+  for (const [k, set] of Object.entries(tries)) {
+    try { const o = await opt(set); out[k] = { above: await on(want(1)), below: await on(want(-1)), at: await seen(), hidden: o.hidden.length ? o.hidden : undefined }; await opt(back); } catch (e) { out[k] = String(e.message || e).slice(0, 80); }
+  }
+  return out;
+}
 
 /* ---------- can the colours be read at all? ----------
  * v1.24 (the owner's first report, After Effects 26.5.4x3): five tools failed at once because the READER came back empty,

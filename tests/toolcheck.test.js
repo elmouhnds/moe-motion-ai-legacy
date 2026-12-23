@@ -83,6 +83,19 @@ test('the first report from After Effects: the reader is tried on a plain text f
   assert.match(text, /NOT READ {2}text\.gradient[\s\S]*Passed: text\.caseClean\nColours read through: nothing worked/);
 });
 
+test('Text on Path in the wrong place: the check finds where the letters are, and which option moves them', async () => {
+  const { services } = await setup(), P = require('./mock/text-pixels'), real = P.glyphsAt;
+  // letters hanging under the path unless Reverse Path is on
+  P.glyphsAt = (L, t) => { const po = L.property('ADBE Text Properties').property('ADBE Text Path Options'), g = real(L, t); if (po.property('ADBE Text Path')._value && !po.property('ADBE Text Reverse Path')._value) g.forEach((c) => { c.at = [c.at[0] - Math.sin(c.ang) * c.h, c.at[1] + Math.cos(c.ang) * c.h]; }); return g; };
+  let r;
+  try { r = await TC.runToolChecks(services, { checks: TC.CHECKS.filter((c) => c.tool === 'text.onPath') }); } finally { P.glyphsAt = real; }
+  const x = r.rows[0], f = x.numbers.found, n = (s) => s.split(' ').filter((v) => Number(v) > 10).length;
+  assert.equal(x.status, 'fail');
+  assert.deepEqual([n(f.above), n(f.below), n(f.reverse.above)], [0, 5, 5]);
+  assert.equal(f.at.length, 4); assert.equal(f.ae.path, 1); assert.deepEqual(f.ae.mask.a, f.wanted.a);
+  assert.ok(JSON.stringify(x.numbers).length < 1500, `${JSON.stringify(x.numbers).length} characters: the report cuts at 1500`);
+});
+
 test('Undo: a press After Effects ignores is "not measured", a tool that needs two presses fails', async () => {
   const pick = (id) => ({ checks: TC.CHECKS.filter((c) => c.tool === id) });
   const no = await setup({ refuse: true });

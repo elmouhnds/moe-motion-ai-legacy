@@ -2,7 +2,10 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
-## [Unreleased]
+## [1.24.3] — 2026-12-23 — Where did Text on Path go?
+A trial for the owner; not published. After Effects 26.5.4x3 passed 20 of the 21 tools with 1.24.2.
+- Tool Check: when Text on Path is not on its curve, the check looks for the text over the whole comp and tries each of
+  After Effects' Path Options, so one report says which of them moves it. The tool itself is unchanged.
 - Settings › Updates: the line under *Trial versions* has its own row.
 
 ## [1.24.2] — 2026-12-23 — Trial versions install by themselves

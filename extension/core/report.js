@@ -132,7 +132,7 @@ function asText(r) {
     if (r.check.error) L.push(`Error: ${r.check.error}`);
     const rows = r.check.rows || [], of = (s) => rows.filter((y) => y.status === s), one = (s) => String(s || '').replace(/\s*[\r\n]+\s*/g, ' ').trim();
     // what went wrong first, with the numbers After Effects gave: an email cut to a link's length still holds the point
-    for (const x of of('fail')) L.push(`FAIL  ${x.id}: ${one(x.detail)}${x.numbers ? `  ${JSON.stringify(x.numbers).slice(0, 260)}` : ''}`);
+    for (const x of of('fail')) L.push(`FAIL  ${x.id}: ${one(x.detail)}${x.numbers ? `  ${JSON.stringify(x.numbers).slice(0, 1500)}` : ''}`);
     for (const x of of('unread')) L.push(`NOT READ  ${x.id}: ${one(x.detail)}`);
     if (of('pass').length) L.push(`Passed: ${of('pass').map((x) => x.id).join(', ')}`);
     if (r.check.reader) L.push(`Colours read through: ${r.check.reader.via || 'nothing worked'}  ${JSON.stringify(r.check.reader.tries).slice(0, 400)}`);
