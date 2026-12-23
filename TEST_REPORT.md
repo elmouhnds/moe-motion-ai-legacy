@@ -1,5 +1,11 @@
 # Test Report
 
+## 1.24.2 - trial versions install by themselves (2026-12-23)
+Tested on the mock and in jsdom (`tests/trial.test.js`, `tests/updater.test.js`): a trial copy joins, downloads and starts the
+installer with no press and once only; a released copy never reads the trial address and still asks. **Not yet seen on Windows.**
+The same test found that the full panel's page threw while an update was waiting. Reproduced on the released 1.23.1 source
+(jsdom): the full panel draws no offer, MOE Animate does. Fixed and tested here.
+
 ## 1.24.1 - after the first Tool Check in After Effects (2026-12-23)
 **In After Effects** (the owner's report MOE-GMMXUD: MOE Animate 1.24.0, After Effects 26.5.4x3, Windows): 14 passed, 7 failed.
 - Passed: Split Text (0.7 px off), Kashida, Caption Box, Outline Draw, and the ten that are not in the list of failures (Fit to

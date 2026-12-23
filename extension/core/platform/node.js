@@ -153,6 +153,7 @@ function extensionInfo(root) {
   const out = { root, linked: false, install: null };
   try { out.linked = fs.lstatSync(root).isSymbolicLink(); } catch (e) { /* unknown */ }
   try { out.install = JSON.parse(fs.readFileSync(path.join(root, 'install.json'), 'utf8')); } catch (e) { out.install = null; }
+  out.trial = fs.existsSync(path.join(root, 'trial.json')); // v1.24.2: only a copy built with --trial has it
   return out;
 }
 

@@ -292,6 +292,37 @@ test('The installer: a second copy leaves, an older one never goes over a newer,
   assert.match(src, /giveup:\n\s+Quit/); assert.match(src, /StrCmp \$R7 "waited" 0 \+2\n\s+Quit/);
 });
 
+/* ---------- v1.24.2: trial versions reach the owner's computer by themselves, and nobody else's ---------- */
+test('Trial: only a computer on trial versions reads the trial address; the newer of trial and released wins', async () => {
+  const at = (trial, trialV, liveV) => {
+    const asked = [];
+    const http = { get: async (url) => {
+      asked.push(url);
+      const v = url.startsWith(U.TRIAL) ? trialV : liveV;
+      return v ? { status: 200, body: JSON.stringify(feed({ release: { version: v }, installer: { url: `MOE-Motion-AI-Setup-${v}.exe`, sha256: SHA, size: 1000 } })) } : { status: 404, body: '' };
+    } };
+    return U.createUpdater({ http, system: suiteSystem([]), current: '1.24.2', store: memStore(), getSettings: () => ({ updates: { server: SERVER, trial } }), root: '/ext' }).checkAll().then((r) => ({ asked, r, url: r.items[0] && r.items[0].update.url }));
+  };
+  const customer = await at(undefined, '1.24.9', '1.23.1');
+  assert.deepEqual([customer.r.items.length, customer.asked.some((u) => u.startsWith(U.TRIAL))], [0, false]);
+  assert.equal((await at(true, '1.24.3', '1.23.1')).url, `${U.TRIAL}MOE-Motion-AI-Setup-1.24.3.exe`);
+  assert.equal((await at(true, null, '1.25.0')).url, `${SERVER}MOE-Motion-AI-Setup-1.25.0.exe`, 'a release reaches the trial computer too');
+  assert.equal((await at(true, '1.24.9', '1.25.0')).url, `${SERVER}MOE-Motion-AI-Setup-1.25.0.exe`);
+  assert.equal((await at(true, '1.24.3', null)).r.ok, true);
+});
+
+test('Trial: the mark is only in a trial build, a release refuses it, and a trial must go up', () => {
+  process.env.MOE_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-data-'));
+  const sys = require('../extension/core/platform/node').createNodePlatform().system, ext = path.join(__dirname, '../extension');
+  assert.equal(sys.extensionInfo(ext).trial, false, 'the source has no trial.json');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-tr-')); fs.writeFileSync(path.join(dir, 'trial.json'), '{}');
+  assert.equal(sys.extensionInfo(dir).trial, true);
+  assert.match(fs.readFileSync(path.join(__dirname, '../tools/stage-update.js'), 'utf8'), /This is a trial build/);
+  const T = require('../tools/trial'), was = (f) => (f === 'latest.json' ? { release: { version: '1.24.2' } } : null);
+  assert.throws(() => T.checkNewer('1.24.2', ['full'], was), /already on trial/);
+  T.checkNewer('1.24.3', ['full', 'animate'], was);
+});
+
 /* ---------- v1.23.1: choose the plugins of every release ---------- */
 test('Who needs a release: the tool\'s plugin, MOE Quick (it runs every tool) and the full panel; shared files reach all', () => {
   const R = require('../tools/release-scope');

@@ -2,6 +2,15 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.24.2] — 2026-12-23 — Trial versions install by themselves
+The owner: installing by hand every time is not workable. This is the last trial installed by hand; not published.
+- A trial copy looks for the next trial by itself (at start, then every 15 minutes), downloads and verifies it, and installs
+  it when After Effects closes, with no press. The MOE products installed beside it follow.
+- Released copies never read the trial address and still ask before an update.
+- **Fixed: the full panel stopped drawing when an update was waiting** (its header read a field gone since 1.23), so its offer
+  never showed. MOE Animate was not affected. The published 1.23.1 of the full panel has this fault.
+- Settings › Updates › *Trial versions* (only on a computer that had a trial copy) switches it off.
+
 ## [1.24.1] — 2026-12-23 — What the first check in After Effects found
 A second trial copy for the owner; not published yet.
 - **Highlight Word** runs: it wrote the percent Offset, which After Effects hides while the range counts words by index.

@@ -726,13 +726,21 @@ function createApp(root, services, env = {}) {
       if (r.items.length) {
         const waiting = services.updater.waiting(r.items, bornAt - 30 * 60e3);
         setU({ phase: waiting ? 'scheduled' : 'available', items: r.items, error: null });
-        if (!waiting && !manual) offerWhenFree(r.items);
+        if (!waiting && services.updater.trial) await trialUpdate(r.items, manual);
+        else if (!waiting && !manual) offerWhenFree(r.items);
       } else if (!r.ok) setU({ phase: manual ? (r.none ? 'none' : 'error') : 'idle', error: r.error, items: [] });
       else setU({ phase: 'current', items: [], error: null });
       return r;
     })().finally(() => { checking = null; });
     return checking;
   };
+  /** v1.24.2: a computer on trial versions asked for this once - no press: download, verify, install when After Effects closes. */
+  async function trialUpdate(items, manual) {
+    if (!manual && !services.updater.mayPrompt(items)) return; // another MOE panel is already on it
+    services.updater.shown(items);
+    const r = await app.updateNow();
+    if (r && r.ok) app.toast(`Trial ${items[0].update.version} is ready. It installs when you close After Effects.`, 8000, 'ok');
+  }
   /** Open the offer when nothing else is on the screen; try again shortly when something is. */
   function offerWhenFree(items, tries = 0) {
     const s = app.state.get();
@@ -747,11 +755,12 @@ function createApp(root, services, env = {}) {
     const info = services.updater.installInfo();
     const now = services.updater.arrived();
     if (now) setTimeout(() => app.toast(`Updated to ${now}`, 5000, 'ok'), 1500);
+    if (info.trial && typeof (services.settings.get().updates || {}).trial !== 'boolean') services.settings.update({ updates: { trial: true } });
     const auto = () => (services.settings.get().updates || {}).autoCheck !== false;
     if (info.kind !== 'installer' && info.kind !== 'manual') return; // a developer link follows git; a preview has nothing to update
     const quiet = () => { if (auto()) app.checkUpdates(false).catch(() => {}); };
     setTimeout(quiet, 4000);
-    const t = setInterval(quiet, 4 * 3600e3);
+    const t = setInterval(quiet, services.updater.trial ? 15 * 60e3 : 4 * 3600e3);
     if (t && t.unref) t.unref();
   };
   /** The one press: download + verify every MOE product that has a newer release, then they wait for After Effects to close. */

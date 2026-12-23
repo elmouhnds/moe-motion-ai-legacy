@@ -53,6 +53,21 @@ All six products are built from one source, so releases are made in **one place*
 6. Stop a release: Instant Rollback in Vercel, and `--approved` with the commit it went back to. Copies that already
    updated get the fix as a higher version.
 
+## Trial versions (v1.24.2)
+For the owner's own computer, so a trial needs no manual install:
+```
+commit → npm run trial -- --for full,animate --push → branch "trial" → the owner's panel finds it (at start, then every
+15 min) → downloaded and verified → After Effects closes → installed → next start = the new trial
+```
+- Only a copy built by `tools/trial.js` carries `trial.json`. It sets `updates.trial` once; *Settings › Updates › Trial
+  versions* turns it off, and it then stays off. A release build that has the mark is refused (`stage-update.js`).
+- Nothing is pressed because the owner asked for that on their own computer. Everyone else still presses *Update*.
+- It reads both addresses and takes the newer, so an approved release reaches this computer too.
+- Same checks as any update: product, version, size, SHA-256, HTTPS. Whoever can push to the repository can reach this computer.
+- A trial is not a release: `updates.moemotion.com` and `update-live` do not move, and no approval is needed. If the
+  repository becomes private, move the `TRIAL` address first, with one last trial.
+- Raise the version for every trial; the installed copy only goes up.
+
 ## Where it stands
 - 2026-12-22: **1.23.1 is published** for MOE Animate + MOE Motion, on the owner's word (commit `e570e9e7`, production
   deployment `dpl_Ebq3pxtXA2gySP4gPKHDUzujxevv`). Both feeds were read back from updates.moemotion.com; MOE Look's feed
@@ -62,6 +77,9 @@ All six products are built from one source, so releases are made in **one place*
   empty page before the domain was connected. Check `target` in the answer of every deployment: a release must say `null`.
 
 ## Good to know
+- **The full panel 1.23.1 cannot take an update by itself**: when its feed offers a newer version its page stops drawing and
+  the offer never shows (reproduced on the released source, mock + jsdom, 2026-12-23; fixed in 1.24.2). Before 1.24 is released
+  for the full panel, decide with the owner: those copies need one manual install, or a MOE Animate beside them updates both.
 - Copies older than 1.23.0 do not know the server: 1.23.0 is the last one installed by hand.
 - The address is built into every copy. Keep the domain and its renewal; the host behind it may change.
 - The installers are not code-signed, and their links are not protected: anyone who has a link can download one.

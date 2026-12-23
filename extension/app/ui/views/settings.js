@@ -227,6 +227,8 @@ function updatesSection(app, st) {
       kindNote ? h('div', { class: 'why' }, kindNote) : null,
       h('div', { class: 'field' }, h('label', {}, 'Check on start'), h('button', { class: 'toggle', role: 'switch', 'aria-label': 'Check on start', 'aria-checked': String(up.autoCheck !== false), title: `New releases come from ${app.services.updater.server.replace(/^https:\/\/|\/$/g, '')}`, onclick: () => { app.services.settings.update({ updates: { autoCheck: up.autoCheck === false } }); app.render(); } }),
         up.lastCheck ? h('span', { class: 'why' }, `last checked ${new Date(up.lastCheck).toLocaleString()}`) : null),
+      typeof up.trial === 'boolean' ? h('div', { class: 'field', 'data-key': 'upd-trial' }, h('label', {}, 'Trial versions'), h('button', { class: 'toggle', role: 'switch', 'aria-label': 'Trial versions', 'aria-checked': String(up.trial), title: 'New trial versions download by themselves and install when you close After Effects', onclick: () => { app.services.settings.update({ updates: { trial: !up.trial } }); app.render(); } }),
+        h('span', { class: 'why' }, up.trial ? 'installed by themselves when you close After Effects' : 'off: released versions only')) : null,
       h('div', { class: 'actions', style: { marginTop: '6px' } },
         h('button', { class: 'btn', disabled: busy || info.kind === 'dev-link' || u.phase === 'scheduled', onclick: () => app.checkUpdates(true) }, icon('refresh', 'sm'), 'Check now'),
         h('button', { class: 'btn ghost', disabled: info.kind === 'dev-link', onclick: () => app.installFromFile() }, icon('import', 'sm'), 'Install from file…')),

@@ -107,6 +107,8 @@ function prepare(ids) {
   fs.rmSync(KEEP, { recursive: true, force: true }); fs.mkdirSync(KEEP);
   for (const id of ids) { // each build empties dist/
     execFileSync('node', [path.join(__dirname, 'build-release.js'), '--skip-check', ...(id === 'full' ? [] : ['--edition', id])], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+    const marked = path.join(DIST, id === 'full' ? 'stage' : `stage-${id}`, 'extension/trial.json');
+    if (fs.existsSync(marked)) throw new Error('This is a trial build. People must never get one');
     for (const f of fs.readdirSync(DIST)) if (/-Setup-.*\.exe$/.test(f)) fs.copyFileSync(path.join(DIST, f), path.join(KEEP, f));
   }
   const rel = manifestOf({ version, ids, dir: KEEP, live, published: new Date().toISOString(), code: text(['rev-parse', 'HEAD']) });

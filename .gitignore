@@ -8,3 +8,4 @@ dist/
 /moe-*.png
 
 .update-stage/
+.trial-stage/

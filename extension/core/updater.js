@@ -17,6 +17,12 @@
 
 const PRODUCT = 'tv.madtomato.moe.motionai';
 const SERVER = 'https://updates.moemotion.com/';
+/**
+ * v1.24.2 - the owner: "I can't install by hand every time". Trial versions, for the owner's own computer only: a trial
+ * copy (built with --trial, it carries trial.json) also looks here, downloads by itself and installs when After Effects
+ * closes. A released copy never carries trial.json, so a customer's panel never reads this address.
+ */
+const TRIAL = 'https://raw.githubusercontent.com/elmouhnds/moe-motion-ai-legacy/trial/';
 /** Every MOE product: its bundle id (= its extension folder) → name and feed file (tools/build-release.js writes them). */
 const SUITE = {
   'tv.madtomato.moe.motionai': { name: 'MOE Motion', feed: 'latest.json', file: 'MOE-Motion-AI' },
@@ -101,6 +107,8 @@ function createUpdater({ http, system, getSettings, current, logger, root, store
   const U = {
     current, product: PRODUCT,
     get server() { return server(); },
+    /** Is this computer on trial versions? (settings.updates.trial - set by the first trial copy, switched off in Settings) */
+    get trial() { return (getSettings().updates || {}).trial === true; },
     installInfo() {
       const info = system && system.extensionInfo ? system.extensionInfo(root) : null;
       return Object.assign({ kind: installKind(info) }, info || {});
@@ -121,7 +129,12 @@ function createUpdater({ http, system, getSettings, current, logger, root, store
     /** Every installed MOE product: { ok, error?, items: [{ product, name, from, update }] } - items = the newer ones. */
     async checkAll() {
       const list = U.installed();
-      const got = await Promise.all(list.map((x) => read(server() + SUITE[x.product].feed, x.product, x.version)));
+      const got = await Promise.all(list.map(async (x) => {
+        const feed = SUITE[x.product].feed, live = read(server() + feed, x.product, x.version);
+        if (!U.trial) return live;
+        const [a, b] = await Promise.all([live, read(TRIAL + feed, x.product, x.version)]);
+        return b.ok && (!a.ok || compare(b.update.version, a.update.version) > 0) ? b : a; // the newer of released and trial
+      }));
       const items = list.map((x, i) => ({ product: x.product, name: SUITE[x.product].name, from: x.version, update: got[i].update, newer: got[i].ok && got[i].newer })).filter((x) => x.newer);
       log('checked all', { products: list.length, newer: items.map((x) => `${x.name} ${x.update.version}`).join(', ') });
       return { ok: got[0].ok || items.length > 0, error: got[0].error, none: got[0].none, offline: got[0].offline, latest: got[0].update || null, items };
@@ -206,4 +219,4 @@ function createUpdater({ http, system, getSettings, current, logger, root, store
   return U;
 }
 
-module.exports = { createUpdater, parseFeed, compare, installKind, PRODUCT, SERVER, SUITE, MAX_SIZE };
+module.exports = { createUpdater, parseFeed, compare, installKind, PRODUCT, SERVER, TRIAL, SUITE, MAX_SIZE };

@@ -19,6 +19,7 @@ const { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 const EXT = path.join(ROOT, 'extension');
+const TRIAL = process.argv.includes('--trial');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 function versions() {
@@ -66,7 +67,8 @@ function buildOne(version, E, ED) {
   const stageRoot = path.join(DIST, E ? `stage-${E.id}` : 'stage');
   const stage = path.join(stageRoot, 'extension');
   // .debug opens a remote-debugging port — development only.
-  copyDir(EXT, stage, (name) => name === '.debug' || name === '.DS_Store' || name === 'install.json');
+  copyDir(EXT, stage, (name) => name === '.debug' || name === '.DS_Store' || name === 'install.json' || name === 'trial.json');
+  if (TRIAL) fs.writeFileSync(path.join(stage, 'trial.json'), '{"trial":true}'); // tools/trial.js only: never in a release
   let nsiPath = path.join(ROOT, 'installer/moe-motion-ai.nsi');
   if (E) {
     console.log(`${E.name}: ${ED.apply(stage, version, E).length} files rewritten`);

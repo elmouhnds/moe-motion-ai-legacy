@@ -13,6 +13,11 @@ const STYLE = 'control';
 const RETIRED = ['ae', 'studio', 'hub', 'bar', 'workspace', 'apple', 'bento', 'glass', 'moe'];
 
 /* ---------- pieces ---------- */
+/** v1.24.2: this read `update.info`, gone since v1.23 - with an update waiting, the full panel could not draw at all. */
+function updateChip(app, s) {
+  const items = (s.update || {}).phase === 'available' ? s.update.items || [] : [], x = items.find((i) => i.product === app.services.updater.product) || items[0];
+  return x ? h('button', { class: 'hdr-update', title: `Update ${x.name} to ${x.update.version}`, onclick: () => app.go('settings') }, icon('download', 'sm'), h('span', { class: 'label' }, x.update.version)) : null;
+}
 function header(app, title, extra, menuBtn) {
   const s = app.state.get();
   const seen = app.services.settings.get().ui.seenVersion === app.services.version;
@@ -22,7 +27,7 @@ function header(app, title, extra, menuBtn) {
     return h('div', { class: 'hdr lay-hdr ae-hdr' },
       h('button', { class: 'lay-logo', title: `MOE Motion AI ${app.services.version} — About`, 'aria-label': 'About MOE Motion AI', onclick: () => app.state.set({ modal: 'about' }), html: art.logo(18) }),
       h('div', { class: 'title' }, title), extra || null, h('span', { class: 'spacer' }),
-      ['available', 'ready'].includes(s.update.phase) ? h('button', { class: 'hdr-update', title: `Update to ${s.update.info.version}`, onclick: () => app.go('settings') }, icon('download', 'sm'), h('span', { class: 'label' }, s.update.info.version)) : null,
+      updateChip(app, s),
       h('button', { class: 'icon-btn', title: 'History (undo MOE changes)', 'aria-label': 'History', 'aria-pressed': String(s.view === 'history'), onclick: () => app.go('history') }, icon('history', 'sm')),
       menuBtn);
   }
@@ -31,7 +36,7 @@ function header(app, title, extra, menuBtn) {
     h('div', { class: 'title' }, title),
     extra || null,
     h('span', { class: 'spacer' }),
-    ['available', 'ready'].includes(s.update.phase) ? h('button', { class: 'hdr-update', title: `Update to ${s.update.info.version}`, onclick: () => app.go('settings') }, icon('download', 'sm'), h('span', { class: 'label' }, s.update.info.version)) : null,
+    updateChip(app, s),
     h('button', { class: `icon-btn hdr-new ${seen ? '' : 'dot'}`, title: "What's new", 'aria-label': "What's new", onclick: () => app.state.set({ modal: 'whatsnew' }) }, icon('gift', 'sm')),
     h('button', { class: 'icon-btn', title: 'History', 'aria-label': 'History', 'aria-pressed': String(s.view === 'history'), onclick: () => app.go('history') }, icon('history', 'sm')),
     h('button', { class: `icon-btn ${(s.update || {}).phase === 'available' ? 'has-dot' : ''}`, title: 'Settings', 'aria-label': 'Settings', 'aria-pressed': String(s.view === 'settings'), onclick: () => app.go('settings') }, icon('gear', 'sm')),
