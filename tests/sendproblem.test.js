@@ -54,7 +54,7 @@ test('the check result keeps every row, redacted, and is cut to fit', () => {
 const read = (url) => { const u = new URL(url); return { to: u.protocol === 'mailto:' ? u.pathname : u.searchParams.get('to'), subject: u.searchParams.get('subject') || u.searchParams.get('su'), body: u.searchParams.get('body').replace(/\r\n/g, '\n') }; };
 
 test('Send is a new email to the owner with the whole report in it, in an email program or in Gmail', () => {
-  assert.equal(R.TO, ["hello", "moemotion.com"].join("@"));
+  assert.equal(R.TO, ["keyframe", "moemotion.com"].join("@"));
   const r = problem({ error: 'A & B = 50% + ? #1' });
   for (const way of ['app', 'gmail']) {
     const m = R.mail(r, way), got = read(m.url);

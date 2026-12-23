@@ -32,8 +32,9 @@ Something a person can put right (a locked layer, nothing selected) shows the pl
   `openURLInDefaultBrowser`, which takes `mailto` (`extension/lib/CSInterface.js`).
 - Windows opens links of about 2,000 characters, and an Arabic letter is six of them. A longer report (about 250 Arabic
   letters, or a check result) is copied: the email opens with a line that asks to paste it and as much as fits below.
-- Reports go to MOE's own address, `hello` at moemotion.com (the owner, 2026-12-23). The domain's mail is forwarded by ImprovMX
-  (its MX records were read on that day); that `hello` forwards to the owner is **not yet** seen with a real email.
+- Reports go to MOE's own address, `keyframe` at moemotion.com (the owner, 2026-12-23). The domain's mail is forwarded by ImprovMX
+  (its MX records were read on that day); that `keyframe` forwards to the owner is **not yet** seen with a real email
+  (a test to `hello`, the first choice, did not arrive).
 - The address is `TO` in `core/report.js`: in this repository and in every installed copy, seen by everyone who presses Send.
   Changing it later reaches people only with an update.
 
