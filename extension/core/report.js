@@ -10,7 +10,7 @@
 const { scrub } = require('./logger');
 
 /* Where reports go. Everyone who presses Send sees it; it is written in parts so that harvesters of public code miss it. */
-const TO = ['elmouhnds', 'gmail.com'].join('\u0040');
+const TO = ['hello', 'moemotion.com'].join('\u0040');
 /* Windows opens links of about 2,000 characters at most, and one Arabic letter is six of them in a link */
 const MAX_URL = 1900;
 const MAX_NOTE = 2000, MAX_ERROR = 1200, MAX_CHECK = 60000;
