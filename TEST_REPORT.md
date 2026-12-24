@@ -1,5 +1,8 @@
 # Test Report
 
+## UXP test panel (2026-12-24)
+- Mock only: Smart Null and the 21 tools pass through the UXP layer (`tests/uxp.test.js`). Not run in After Effects (Beta) yet.
+
 ## 1.24.11 for customers - published (2026-12-24)
 - Both feeds read back from updates.moemotion.com: version, size and SHA-256 as built. No customer computer has been seen updating yet.
 - `tools/test-installer.sh` in Wine from the released 1.23.1: 8 of 9. `/WAITAE` (the way 1.23.1 updates) passes. The one that failed: a `/LIVE` stopped by a held

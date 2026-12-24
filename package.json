@@ -12,6 +12,7 @@
     "release:update": "node tools/stage-update.js",
     "trial": "node tools/trial.js",
     "release": "node tools/build-release.js",
+    "uxp": "node tools/build-uxp.js",
     "stress": "node tools/stress-ui.js",
     "preview:web": "node tools/build-web-preview.js",
     "audit": "node tools/audit-ui.js && node tools/audit-summary.js",

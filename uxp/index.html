@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>MOE UXP Test</title>
+<style>
+/* UXP has no flex gap, no font shorthand, no transitions (AdobeDocs/uxp known-issues.md): margins and plain rules only */
+body { margin: 0; padding: 14px; background: #17171a; color: #e9e7e4; font-family: "Segoe UI", sans-serif; font-size: 13px; }
+h1 { font-size: 15px; font-weight: 600; margin: 0 0 2px 0; color: #ffffff; }
+h2 { font-size: 13px; font-weight: 600; margin: 0 0 4px 0; color: #ffffff; }
+.dim { color: #a3a0aa; font-size: 12px; margin: 0 0 10px 0; }
+.box { border: 1px solid #34343b; border-radius: 8px; padding: 12px; margin: 0 0 12px 0; background: #1f1f23; }
+.b { display: flex; align-items: center; justify-content: center; height: 32px; border-radius: 6px; background: #8052ff; color: #ffffff; font-weight: 600; cursor: pointer; margin: 0 0 8px 0; }
+.b.quiet { background: #34343b; }
+.b.off { opacity: 0.45; }
+.out { font-size: 12px; color: #d2cfd8; white-space: pre-wrap; }
+.out.bad { color: #ff9a8a; }
+.out.good { color: #8ee0a8; }
+.row { border-top: 1px solid #2d2d33; padding: 6px 0; font-size: 12px; }
+.row b { color: #ffffff; }
+.row.pass b { color: #8ee0a8; }
+.row.fail b { color: #ff9a8a; }
+</style>
+</head>
+<body>
+<h1>MOE UXP Test</h1>
+<p class="dim" id="where">Connecting to After Effects</p>
+<div class="box">
+  <h2>Smart Null</h2>
+  <p class="dim">Select layers, then Apply. One Ctrl+Z brings everything back.</p>
+  <div class="b" id="apply">Apply</div>
+  <div class="out" id="applied"></div>
+</div>
+<div class="box">
+  <h2>Check the 21 tools</h2>
+  <p class="dim">Runs in its own test comp and deletes it. Your comps are not touched. Do not use After Effects until it ends.</p>
+  <div class="b" id="check">Check 21 tools</div>
+  <div class="b quiet off" id="copy">Copy the result</div>
+  <div class="out" id="state"></div>
+  <div id="rows"></div>
+</div>
+<script src="main.js"></script>
+</body>
+</html>

@@ -4,6 +4,8 @@
 
 **Send the problem** (next release): a tool that did not finish can be reported: Send opens the person's own email with the problem written in it, names and paths left out (docs/features/SEND_PROBLEM.md).
 
+**UXP test panel** (separate, not in the plugin): Smart Null and the Tool Check on After Effects' UXP beta (docs/features/UXP_TEST.md). Not run in After Effects yet.
+
 **One style** (next release): Control everywhere, *On This Layer* as its own page, Ctrl+1…9 in the plugins (docs/features/ONE_STYLE.md).
 
 **Unify** (next release): one Text tab, Reveals, one Templates page, one header, one word Apply, Look numbers as sliders that reach After Effects (docs/features/UNIFY.md).

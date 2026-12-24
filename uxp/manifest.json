@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 5,
+  "id": "tv.madtomato.moe.uxptest",
+  "name": "MOE UXP Test",
+  "version": "0.1.0",
+  "main": "index.html",
+  "host": { "app": "aftereffects", "minVersion": "27.1.0" },
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "moeUxpTest",
+      "label": { "default": "MOE UXP Test" },
+      "minimumSize": { "width": 280, "height": 320 },
+      "maximumSize": { "width": 2000, "height": 2000 },
+      "preferredDockedSize": { "width": 320, "height": 560 },
+      "preferredFloatingSize": { "width": 360, "height": 640 }
+    }
+  ],
+  "requiredPermissions": { "clipboard": "readAndWrite" }
+}

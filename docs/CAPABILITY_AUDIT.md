@@ -8,7 +8,7 @@ Date: 2026-10-19. Environment of this audit: a Linux cloud sandbox **without Aft
 |---|---|---|---|
 | **CEP 12** HTML panels | Yes. CEP 12 lists After Effects 25.0. Runtime: CEF 99 / Chromium 99, Node.js 17.7.1, NW 0.62.1 | **Primary UI runtime** | Adobe CEP-Resources, *CEP 12 HTML Extension Cookbook* |
 | **ExtendScript** (AE Scripting DOM) | Yes (ES3 engine) | **Host access layer** | After Effects Scripting Guide (docsforadobe.dev) |
-| UXP | No for AE 2025. Adobe's Sept 2026 developer-blog post announces a UXP public beta for After Effects "by November 2026" and CEP retirement at end of 2029 | Not used. Architecture keeps host access isolated so a UXP host adapter can be added later | Adobe Developer Blog, 2026-09 (fetched via search summary; full page not reachable from sandbox) |
+| UXP | No for AE 2025. Adobe's Sept 2026 developer-blog post announces a UXP public beta for After Effects "by November 2026" and CEP retirement at end of 2029 | Public beta since November 2026 in After Effects (Beta) 27.1; a separate test panel is in docs/features/UXP_TEST.md. The plugin does not use it. Architecture keeps host access isolated so a UXP host adapter can be added later | Adobe Developer Blog, 2026-09 (fetched via search summary; full page not reachable from sandbox) |
 | C++ AEGP / Effects SDK | Yes | Not needed for v1 (no custom effects/renderers) | AE SDK |
 
 ## CEP 12 facts used

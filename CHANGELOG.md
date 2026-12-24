@@ -3,6 +3,7 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
+- A separate UXP test panel (`npm run uxp`, docs/features/UXP_TEST.md): Smart Null and the Tool Check on After Effects' UXP beta with the same host files. Not part of the plugin.
 - The licence (still switched off): the store is Polar, and the server's part that talks to it is written (docs/features/LICENCE.md).
   Nothing in the panel changes.
 

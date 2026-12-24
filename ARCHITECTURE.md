@@ -447,3 +447,6 @@ One source, several products (`tools/edition.js`, docs/features/PANELS_EDITION.m
 MOE plugins — each a staged copy with its own bundle id, host global (`MOEP<letter>`, renamed by `hostRename`),
 manifest and installer, sharing the data folder `%APPDATA%\MOE Panels`. A plugin is `mode: 'panel'` drawn by
 `app/ui/layoutPanel.js` from the Control style's parts; MOE Quick's window is one extension every plugin opens.
+
+## UXP test (`uxp/`)
+`uxp/src/host.js` runs the same `extension/host/*.jsx` on `require("aftereffects")`; `tools/build-uxp.js` bundles it with the core and the tools. See docs/features/UXP_TEST.md.
