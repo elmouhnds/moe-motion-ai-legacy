@@ -64,6 +64,7 @@ test('Node: run() answers the exit code and never throws; forget() drops only th
 
 test('The installer: /LIVE saves the old copy, writes each file and reads the answer, puts the old one back on a failure', () => {
   const src = fs.readFileSync(path.join(__dirname, '../installer/moe-motion-ai.nsi'), 'utf8'), live = src.slice(src.indexOf('Function LiveCopyOne'), src.indexOf('Function .onInit'));
+  assert.match(live, /Function LiveFail[\s\S]*?"LiveExtra"[\s\S]*?SetErrorLevel 3/, 'and takes away what the new version had added');
   assert.match(live, /CopyFileW\(w R9/); assert.match(live, /SetErrorLevel 3/); assert.doesNotMatch(live, /CopyFiles|RMDir/);
   assert.match(src, /\$\{If\} \$Live == "1"\s+Call LiveFail/, 'the read-back after copying also puts the old copy back');
 });

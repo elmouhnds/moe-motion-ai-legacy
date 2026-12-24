@@ -6,6 +6,9 @@ All notable changes. Versioning: semver, independent of other MOE products.
 - The licence (still switched off): the store is Polar, and the server's part that talks to it is written (docs/features/LICENCE.md).
   Nothing in the panel changes.
 
+## [Unreleased]
+- Installer: when a live update fails halfway, the files the new version had already added are removed too (they were left beside the old copy, unused).
+
 ## [1.24.11] — 2026-12-24 — The check's result says if the live update happened
 A trial for the owner; not published. The first one a 1.24.10 copy installs with After Effects open.
 - The Tool Check's copied result has `liveUpdate`: the version this panel loaded again as, and when (null = never).

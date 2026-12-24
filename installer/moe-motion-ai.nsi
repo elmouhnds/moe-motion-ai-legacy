@@ -375,11 +375,23 @@ Function LiveCopy
   ${Locate} "$R0" "/L=F /G=1" "LiveCopyOne"
 FunctionEnd
 
+; after a failure: one file of the new version that the saved copy does not have is removed
+Function LiveExtra
+  StrLen $R5 $R0
+  StrCpy $R5 $R9 "" $R5
+  ${IfNot} ${FileExists} "$PLUGINSDIR\old$R5"
+    Delete "$INSTDIR$R5"
+  ${EndIf}
+  Push ""
+FunctionEnd
+
 Function LiveFail
   StrCpy $R0 "$PLUGINSDIR\old"
   StrCpy $R1 "$INSTDIR"
   StrCpy $R3 "0"
   Call LiveCopy
+  StrCpy $R0 "$PLUGINSDIR\new"
+  ${Locate} "$PLUGINSDIR\new" "/L=F /G=1" "LiveExtra"
   SetErrorLevel 3
   Quit
 FunctionEnd

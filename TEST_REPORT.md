@@ -1,5 +1,9 @@
 # Test Report
 
+## 1.24.11 for customers - prepared (2026-12-24)
+- `tools/test-installer.sh` in Wine from the released 1.23.1: 8 of 9. `/WAITAE` (the way 1.23.1 updates) passes. The one that failed: a `/LIVE` stopped by a held
+  file gave every old file back but left 3 unused new ones. 1.23.1 never uses `/LIVE`; fixed in the installer after 1.24.11 was built.
+
 ## 1.24.11 - The live update leaves a proof (2026-12-24)
 - **The live update worked on the owner's computer**: the copied result says `liveUpdate` 1.24.11, reached, 2026-12-24 14:44:15 UTC, nine minutes after the
   trial was pushed: the panel was replaced and loaded again as the new version by itself. (After Effects' own version at that moment is not in it.)
