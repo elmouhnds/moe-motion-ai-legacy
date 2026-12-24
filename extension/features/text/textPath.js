@@ -9,9 +9,12 @@
  *                            text's measured box (sourceRectAtTime, read by After Effects) and sat on its baseline
  *   length(shape)          → the path's length (sampled, the same for a shape MOE draws and a mask the user drew)
  *   pointAt(shape, d)      → where a distance along it lands, and the tangent there (the preview lays glyphs on it)
- *   margins(o)             → the margin that centres the text on the path, and the keys of a travel
+ *   margins(o)             → where the centred text starts on the path, and the First Margin keys of a travel
  *
- * Left-to-right text is laid from the path's start (First Margin); right-to-left text from its end (Last Margin).
+ * The paragraph is centred, for every language: After Effects then sits the text in the middle of the path, and the First
+ * Margin moves it along by exactly its value (read in After Effects 26.5.4x3). "Left" is not safe there: a paragraph reads
+ * right-to-left unless a script gave it a direction, even in English, so its END sat at the margin and the letters ran off
+ * before the path's start.
  */
 
 const KINDS = [
@@ -127,22 +130,22 @@ function pointAt(sh, d, S) {
 }
 
 /**
- * The margin that sits the text in the middle of the path, and a travel's keys (relative to the start):
- * o: { pathLength, textWidth, motion: 'none'|'travel'|'pingpong', duration, rtl }
- * → { prop: 'ADBE Text First Margin' | 'ADBE Text Last Margin', rest, keys }
+ * A centred text's place on the path, and a travel's First Margin keys (times relative to the start):
+ * o: { pathLength, textWidth, motion: 'none'|'travel'|'pingpong', duration }
+ * → { centre, keys } — centre: the distance where the text starts when the margin is 0; keys: margins from there
  */
 function margins(o) {
   const L = Math.max(1, Number(o.pathLength) || 1), W = Math.max(1, Number(o.textWidth) || 1);
-  const rest = r3((L - W) / 2);
-  const prop = o.rtl ? 'ADBE Text Last Margin' : 'ADBE Text First Margin';
+  const centre = r3((L - W) / 2);
   const d = Math.max(0.1, Number(o.duration) || 3);
   const e = { easeIn: { speed: 0, influence: 50 }, easeOut: { speed: 0, influence: 50 } };
-  const k = (t, v) => Object.assign({ t: r3(t), v: r3(v) }, e);
+  const k = (t, v) => Object.assign({ t: r3(t), v: r3(v - centre) }, e);
   let keys = [];
+  // k(time, where the text starts on the path)
   // travel: the whole text comes on at the start of the path and leaves at its end
   if (o.motion === 'travel') keys = [k(0, -W), k(d, L)];
   else if (o.motion === 'pingpong') keys = [k(0, 0), k(d / 2, Math.max(0, L - W)), k(d, 0)];
-  return { prop, rest, keys };
+  return { centre, keys };
 }
 
 module.exports = { KINDS, shape, length, pointAt, samples, margins };

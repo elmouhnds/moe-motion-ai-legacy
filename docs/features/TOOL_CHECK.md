@@ -20,8 +20,10 @@ to learn whether After Effects allows it. If neither works, a tool judged by col
 the tool's failure. The result of this trial is in the report (*Colours read through*).
 
 **Text on Path** (v1.24.3): when it fails, `findOnPath` reads the whole comp on a grid and repeats that with Reverse Path, First
-Margin 0, Perpendicular off and centre / right alignment (`selftest.pathOptions`, test comp only). `above` / `below` = the five
+Margin + 100, Perpendicular off and left / right alignment (`selftest.pathOptions`, test comp only). `above` / `below` = the five
 places on each side of the curve in percent; `at` = the box that holds text, in comp pixels.
+That report found the cause (v1.24.5): "left" laid the text off the start of its path. The check now reads three states, each at
+5 places on the letters and one empty place past each end: as the tool left it, moved along by a First Margin, and on a circle.
 
 **Only what is left** (v1.24.4, the owner: testing 21 tools again for the one that failed is not workable). A pass is kept with the MOE
 and After Effects it came from, also after an update. The first button runs only the tools that have not passed (*Check Text on

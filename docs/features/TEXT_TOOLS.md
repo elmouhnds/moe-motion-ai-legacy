@@ -62,8 +62,9 @@ hero, and the page's sticky bar applies it. Every tool is ONE plan (one Ctrl+Z) 
   - **S-curve**;
   - **Slope**: −30°…30°, by Bend;
   - **My mask**: the first mask you drew on the text layer with the Pen tool, so **any path**.
-- The text sits in the middle of the path. Left-to-right text is laid from the path's start (First Margin);
-  right-to-left text from its end (Last Margin).
+- The text sits in the middle of the path: the paragraph is centred, in every language, and the First Margin moves it
+  along (v1.24.5). Before, it was "left" with a margin. After Effects reads a paragraph right-to-left unless a script gave
+  it a direction, even in English, so the text ended where it should have started and ran off the frame.
 - Motion: **Still**, **Travel along** (the whole text comes on at the path's start and leaves at its end), or
   **Back & forth**. These are margin keys on the frame grid.
 - *Letters stand on the path* = Perpendicular To Path.

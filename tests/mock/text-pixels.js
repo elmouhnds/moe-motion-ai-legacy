@@ -76,10 +76,18 @@ function glyphsAt(layer, t) {
   for (const line of lines) {
     const row = chars.filter((c) => c.line === line), W = row.reduce((a, c) => a + adv(c.ch, fs) + c.track, 0);
     const J = doc.justification, x0 = J === 7415 ? -W / 2 : J === 7414 ? -W : 0;
-    let x = shape ? 0 : x0;
+    // Measured in After Effects 26.5.4x3 (Tool Check, 2026-12-23): a paragraph reads right-to-left unless a script gave it
+    // a direction, so on a path "left" puts the text's END at the First Margin and the letters run off before the path's
+    // start; "center" sits in the middle of the path and the First Margin moves it by all of itself; "right" ends at the
+    // path's end (First Margin does nothing).
+    let x = x0;
+    if (shape) {
+      const len = S[S.length - 1].d, first = po.property('ADBE Text First Margin').valueAtTime(t, false), last = po.property('ADBE Text Last Margin').valueAtTime(t, false);
+      x = J === 7415 ? (len - W) / 2 + first : J === 7414 ? len - W + last : doc.direction === 1 ? first : first - W;
+    }
     for (const c of row) {
       const w = adv(c.ch, fs);
-      if (shape) { const p = TP.pointAt(shape, po.property('ADBE Text First Margin').valueAtTime(t, false) + x + w / 2, S); c.at = [p.x, p.y]; c.ang = p.angle; } else { c.at = [x + w / 2, line * lead]; c.ang = 0; }
+      if (shape) { const p = TP.pointAt(shape, x + w / 2, S); c.at = [p.x, p.y]; c.ang = p.angle; } else { c.at = [x + w / 2, line * lead]; c.ang = 0; }
       c.w = w * 0.9; c.h = fs * CAP; x += w + c.track;
     }
   }

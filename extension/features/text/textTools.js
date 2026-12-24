@@ -152,7 +152,7 @@ const kashida = {
 
 /* ---------------- Text on Path ---------------- */
 const onPath = {
-  id: 'text.onPath', version: '1.0.0', category: 'text', group: 'Text', name: 'Text on Path',
+  id: 'text.onPath', version: '1.1.0', category: 'text', group: 'Text', name: 'Text on Path',
   description: 'The text follows a path with After Effects\' own Path Options: an arc, a wave, a circle, an S-curve or a slope MOE draws to fit your text — or a mask you drew on the text layer with the Pen tool — and it can travel along it. Arabic stays joined: After Effects lays every glyph.',
   keywords: ['path', 'text on path', 'arc', 'wave', 'circle', 'curve', 'follow path', 'along path', 'mask', 'مسار', 'قوس', 'موجة', 'دائرة', 'نص على مسار'],
   icon: 'spline',
@@ -185,7 +185,7 @@ const onPath = {
     for (const l of prepared.layers) infos.push(Object.assign({ layer: l }, await host.call('text.pathInfo', { compId: ctx.comp.id, layerId: l.id })));
     const work = [];
     for (const inf of infos) {
-      if (args.motion !== 'none' && inf.keyed) throw Object.assign(new Error(`${inf.layerName}: its path margins already have keyframes — remove them first`), { code: 'KEYED' });
+      if (inf.keyed) throw Object.assign(new Error(`${inf.layerName}: its path margins already have keyframes — remove them first`), { code: 'KEYED' });
       let shape = null, maskIndex = 0;
       if (args.kind === 'mask') {
         const own = inf.masks.find((m) => m.name !== 'MOE Path') || inf.masks[0];
@@ -194,16 +194,16 @@ const onPath = {
         inf.pathShape = own.shape;
       } else { shape = TP.shape(args.kind, inf.rect, { bend: args.bend, cycles: args.cycles }); inf.pathShape = shape; }
       const len = TP.length(inf.pathShape);
-      const m = TP.margins({ pathLength: len, textWidth: inf.rect.width, motion: args.motion, duration: args.duration, rtl: inf.rtl });
+      const m = TP.margins({ pathLength: len, textWidth: inf.rect.width, motion: args.motion, duration: args.duration });
       work.push({ inf, shape, maskIndex, len, m });
     }
     const P = plan(host, 'MOE: Text on Path');
-    const refs = work.map((w) => P.add('text.pathApply', { compId: ctx.comp.id, layerId: w.inf.layer.id, shape: w.shape, maskIndex: w.maskIndex, rtl: w.inf.rtl, marginProp: w.m.prop, rest: w.m.rest, perpendicular: args.perpendicular }));
+    const refs = work.map((w) => P.add('text.pathApply', { compId: ctx.comp.id, layerId: w.inf.layer.id, shape: w.shape, maskIndex: w.maskIndex, perpendicular: args.perpendicular }));
     let keysRef = null;
     const moving = work.filter((w) => w.m.keys.length);
-    if (moving.length) keysRef = P.add('keys.write', { compId: ctx.comp.id, label: 'MOE: Text on Path', items: moving.map((w) => ({ address: { layerId: w.inf.layer.id, matchNames: ['ADBE Text Properties', 'ADBE Text Path Options', w.m.prop] }, keys: w.m.keys.map((k) => Object.assign({}, k, { t: k.t + prepared.start })) })) });
+    if (moving.length) keysRef = P.add('keys.write', { compId: ctx.comp.id, label: 'MOE: Text on Path', items: moving.map((w) => ({ address: { layerId: w.inf.layer.id, matchNames: ['ADBE Text Properties', 'ADBE Text Path Options', 'ADBE Text First Margin'] }, keys: w.m.keys.map((k) => Object.assign({}, k, { t: k.t + prepared.start })) })) });
     await P.commit();
-    return { items: work.map((w, i) => ({ layerId: w.inf.layer.id, name: w.inf.layerName, made: refs[i].value(), length: w.len, rest: w.m.rest, keys: w.m.keys.length, removeMask: !!w.shape })), keys: keysRef ? keysRef.value() : null };
+    return { items: work.map((w, i) => ({ layerId: w.inf.layer.id, name: w.inf.layerName, made: refs[i].value(), length: w.len, keys: w.m.keys.length, removeMask: !!w.shape })), keys: keysRef ? keysRef.value() : null };
   },
   verify({ result }) {
     const checks = result.items.map((it) => {

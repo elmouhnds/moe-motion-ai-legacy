@@ -4,6 +4,15 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.24.5] — 2026-12-24 — Text on Path sits on its path
+A trial for the owner; not published.
+- **Fixed: Text on Path put the letters off the frame.** After Effects reads a paragraph right-to-left unless a script gave it
+  a direction, even in English. "Left" with a margin then ended the text where it should have started, so every letter ran off
+  before the path. The paragraph is now centred, in every language, and the margin only moves it along. *Travel along* and
+  *Back & forth* had the same fault.
+- A text whose path margins already have keyframes is refused before anything is written, also for *Still*.
+- Tool Check reads this tool in three states: still, moved along the arc, and on a circle.
+
 ## [1.24.4] — 2026-12-24 — Check only the tool that failed
 A trial for the owner; not published.
 - Tool Check keeps every pass, also after an update. Its first button runs only what has not passed (*Check Text on Path*), each

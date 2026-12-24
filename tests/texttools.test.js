@@ -124,12 +124,15 @@ test('Text on Path maths: each shape is sized from the text, the text sits in th
     assert.ok(L > 400, `${k}: longer than the text (${L})`);
     assert.equal(s.closed, k === 'circle');
     const m = TP.margins({ pathLength: L, textWidth: 400, motion: 'none' });
-    assert.ok(Math.abs(m.rest - (L - 400) / 2) < 0.01, 'centred');
+    assert.ok(Math.abs(m.centre - (L - 400) / 2) < 0.01, 'centred');
+    assert.deepEqual(m.keys, []);
   }
   assert.ok(Math.abs(TP.length(TP.shape('circle', rect)) - 400 * 1.18) < 1, 'a circle a little longer than the text');
   const t = TP.margins({ pathLength: 600, textWidth: 400, motion: 'travel', duration: 2 });
-  assert.deepEqual(t.keys.map((k) => [k.t, k.v]), [[0, -400], [2, 600]]);
-  assert.equal(TP.margins({ pathLength: 600, textWidth: 400, rtl: true }).prop, 'ADBE Text Last Margin', 'Arabic is laid from the path\'s end');
+  // margins from the centred place (100): the text starts at -400 (all of it before the path) and ends at 600 (all of it after)
+  assert.deepEqual(t.keys.map((k) => [k.t, t.centre + k.v]), [[0, -400], [2, 600]]);
+  const b = TP.margins({ pathLength: 600, textWidth: 400, motion: 'pingpong', duration: 2 });
+  assert.deepEqual(b.keys.map((k) => b.centre + k.v), [0, 200, 0]);
 });
 
 test('Text on Path on the mock: a MOE Path mask (mode None), Path Options › Path points at it, margin keys for a travel; your own mask; Restore', async () => {
@@ -150,6 +153,24 @@ test('Text on Path on the mock: a MOE Path mask (mode None), Path Options › Pa
   const r2 = await services.executor.run('text.onPath', defs(TT.onPath, { kind: 'mask' }));
   assert.notEqual(r2.status, 'success');
   assert.match(JSON.stringify(r2.errors || r2), /no mask/);
+});
+
+test('Text on Path: the letters are on the curve in English and Arabic, still and at the middle of a travel (After Effects 26.5.4x3 laid a "left" text off its start)', async () => {
+  const P = require('./mock/text-pixels');
+  for (const text of ['Motion on a path', 'حركة على مسار']) for (const motion of ['none', 'travel']) {
+    const { services, comp: c } = await createTestServices(comp(text)), L = c._layers.find((l) => l.name === 'Title');
+    const doc = L.property('ADBE Text Properties').property('ADBE Text Document'), just = doc.value.justification;
+    const r = await services.executor.run('text.onPath', defs(TT.onPath, { kind: 'arc', motion, duration: 2 }));
+    assert.equal(r.status, 'success', JSON.stringify(r.errors));
+    const sh = L.property('ADBE Mask Parade').property(1).property('ADBE Mask Shape').value, Sm = TP.samples(sh), len = Sm[Sm.length - 1].d;
+    const at = (t) => P.glyphsAt(L, t).map((g) => Sm.reduce((b, q) => { const d = Math.hypot(q.p[0] - g.at[0], q.p[1] - g.at[1]); return d < b.off ? { off: d, d: q.d } : b; }, { off: 1e9 }));
+    const g = at(motion === 'none' ? 1 : 2);
+    assert.ok(g.every((x) => x.off < len / 90), `${text} ${motion}: every letter is on the path (${Math.max(...g.map((x) => x.off))})`);
+    assert.ok(Math.abs((g[0].d + g[g.length - 1].d) / 2 - len / 2) < len * 0.04, `${text} ${motion}: in its middle`);
+    if (motion === 'travel') { assert.ok(at(1).slice(0, -1).every((x) => x.off > 1), 'before the path when the travel starts'); assert.ok(at(3).slice(1).every((x) => x.off > 1), 'after it when it ends'); }
+    assert.ok((await services.executor.restore(r.checkpointId)).ok);
+    assert.equal(doc.value.justification, just, 'Restore gives the paragraph back');
+  }
 });
 
 test('Highlight Word on the mock: a MOE Highlight animator by words (Units = Index), the colour, Amount 0 → 100 %', async () => {

@@ -120,14 +120,27 @@ const CHECKS = [
     }
   },
   {
-    tool: 'text.onPath', pixels: true, label: 'Text on Path', what: 'The text sits on the curve', args: { kind: 'arc', bend: 50, motion: 'none' },
+    tool: 'text.onPath', pixels: true, label: 'Text on Path', what: 'The text sits on the curve and moves along it', args: { kind: 'arc', bend: 50, motion: 'none' },
     setup: async (T) => { const id = await T.text('HHHHHHHHHHHH', { fontSize: 90 }); await T.select([id]); const rect = (await T.read(id, [T0]))[0].rect; return { id, rect, select: () => T.select([id]) }; },
     async check(T, s, run, a) {
-      const TP = require('../text/textPath'), [x, y, w, h] = s.rect;
-      const sh = TP.shape(a.kind, { left: x, top: y, width: w, height: h }, { bend: a.bend, cycles: a.cycles }), S = TP.samples(sh), L = S[S.length - 1].d;
-      const want = (side) => [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => { const p = TP.pointAt(sh, (L - w) / 2 + w * f, S); return [p.x + side * Math.sin(p.angle) * h * 0.5, p.y - side * Math.cos(p.angle) * h * 0.5, h * 0.35, h * 0.35]; });
-      const alpha = (await T.read(s.id, [T0], want(1)))[0].cells.map((c) => c[3]), on = alpha.filter((v) => v > 0.1).length;
-      return judge([!(run.result.items[0].made.path > 0) && 'After Effects did not take the path', on < 5 && `the letters are on the curve at ${on} of 5 places`], 'on the curve at 5 of 5 places', on < 5 ? { rect: s.rect, found: await findOnPath(T, s, sh, want) } : { alpha });
+      const TP = require('../text/textPath'), [x, y, w, h] = s.rect, box = { left: x, top: y, width: w, height: h };
+      const opt = (set) => T.host.call('selftest.pathOptions', { compId: T.compId, layerId: s.id, set });
+      if (!(run.result.items[0].made.path > 0)) return bad('After Effects did not take the path');
+      // as the tool left it · moved along by the margin a travel keys · the same text on a closed path (the circle)
+      const arc = TP.shape(a.kind, box, { bend: a.bend, cycles: a.cycles }), circle = TP.shape('circle', box), move = w * 0.1;
+      const alpha = {};
+      for (const [k, where, sh, by, set] of [['still', 'on the curve', arc, 0, null], ['along', 'on the curve after it moved along', arc, move, { first: move }], ['circle', 'on the circle', circle, 0, { first: 0, shape: circle }]]) {
+        if (set) await opt(set);
+        const S = TP.samples(sh), L = S[S.length - 1].d;
+        const want = (side) => [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => { const p = TP.pointAt(sh, (L - w) / 2 + by + w * f, S); return [p.x + side * Math.sin(p.angle) * h * 0.5, p.y - side * Math.cos(p.angle) * h * 0.5, h * 0.35, h * 0.35]; });
+        // the ends too: a box just before the first letter and just after the last one is empty
+        const past = [-0.04, 1.04].map((f) => { const p = TP.pointAt(sh, (L - w) / 2 + by + w * f, S); return [p.x + Math.sin(p.angle) * h * 0.5, p.y - Math.cos(p.angle) * h * 0.5, h * 0.2, h * 0.2]; });
+        const c = (await T.read(s.id, [T0], want(1).concat(past)))[0].cells.map((v) => v[3]), on = c.slice(0, 5).filter((v) => v > 0.1).length;
+        alpha[k] = c.map((v) => Math.round(v * 100)).join(' ');
+        if (on < 5) return bad(`the letters are ${where} at ${on} of 5 places`, { rect: s.rect.map(r1), alpha, found: await findOnPath(T, s, sh, want) });
+        if (Math.max(c[5], c[6]) > 0.1) return bad(`the text is ${where} but not in its place along it`, { rect: s.rect.map(r1), alpha });
+      }
+      return ok('on the curve, moving along it and on a circle, at 5 of 5 places each', { alpha });
     }
   },
   {
@@ -307,8 +320,8 @@ async function findOnPath(T, s, sh, want) {
   const opt = (set) => T.host.call('selftest.pathOptions', { compId: T.compId, layerId: s.id, set });
   const on = async (pts) => (await T.read(s.id, [T0], pts))[0].cells.map((x) => r1(x[3] * 100)).join(' ');
   const was = await opt({}), out = { above: await on(want(1)), below: await on(want(-1)), at: await seen(), ae: was, wanted: { a: sh.vertices[0], z: sh.vertices[sh.vertices.length - 1] } };
-  const tries = { reverse: { reverse: 1 }, first0: { first: 0 }, flat: { perpendicular: 0 }, center: { justify: 'center' }, right: { justify: 'right' } };
-  const back = { reverse: was.reverse, first: was.first, perpendicular: was.perpendicular, justify: 'left' };
+  const tries = { reverse: { reverse: 1 }, first100: { first: was.first + 100 }, flat: { perpendicular: 0 }, left: { justify: 'left' }, right: { justify: 'right' } };
+  const back = { reverse: was.reverse, first: was.first, perpendicular: was.perpendicular, justify: 'center' };
   for (const [k, set] of Object.entries(tries)) {
     try { const o = await opt(set); out[k] = { above: await on(want(1)), below: await on(want(-1)), at: await seen(), hidden: o.hidden.length ? o.hidden : undefined }; await opt(back); } catch (e) { out[k] = String(e.message || e).slice(0, 80); }
   }

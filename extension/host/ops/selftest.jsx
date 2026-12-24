@@ -184,14 +184,14 @@
 
     /* v1.24.3 Tool Check: Text on Path was laid somewhere the check did not expect. This changes ONE of After Effects' own
        Path Options on a text of the self-test comp and reads them all back, so the check can see which one moves the text.
-       args: { compId, layerId, set?: { reverse, perpendicular, force, first, last, justify: 'left'|'center'|'right' } }
+       args: { compId, layerId, set?: { reverse, perpendicular, force, first, last, justify: 'left'|'center'|'right', shape: { vertices, inTangents, outTangents, closed } } }
        -> { path, reverse, perpendicular, force, first, last, justify, mask: { n, closed, a: [x, y], z: [x, y] }, hidden: [names] } */
     ops['selftest.pathOptions'] = {
         mutates: true,
         run: function (args) {
             var c = testComp(args.compId), s = args.set || {};
             return U.withUndo('MOE: Self-Test Path', function () {
-                var L = U.findLayer(c, { layerId: args.layerId }), tp = L.property('ADBE Text Properties'), sp = tp.property('ADBE Text Document'), d;
+                var L = U.findLayer(c, { layerId: args.layerId }), tp = L.property('ADBE Text Properties'), sp = tp.property('ADBE Text Document'), d, S;
                 var N = [['reverse', 'ADBE Text Reverse Path'], ['perpendicular', 'ADBE Text Perpendicular To Path'], ['force', 'ADBE Text Force Align Path'], ['first', 'ADBE Text First Margin'], ['last', 'ADBE Text Last Margin']];
                 var out = { hidden: [] }, i, M, v, po;
                 if (s.justify) {
@@ -208,6 +208,11 @@
                 out.justify = String(sp.value.justification);
                 M = L.property('ADBE Mask Parade');
                 if (out.path > 0 && out.path <= M.numProperties) {
+                    if (s.shape) {
+                        S = new Shape();
+                        S.vertices = s.shape.vertices; S.inTangents = s.shape.inTangents; S.outTangents = s.shape.outTangents; S.closed = !!s.shape.closed;
+                        M.property(out.path).property('ADBE Mask Shape').setValue(S);
+                    }
                     v = M.property(out.path).property('ADBE Mask Shape').value;
                     out.mask = { n: v.vertices.length, closed: !!v.closed, a: [r4(v.vertices[0][0]), r4(v.vertices[0][1])], z: [r4(v.vertices[v.vertices.length - 1][0]), r4(v.vertices[v.vertices.length - 1][1])] };
                 }

@@ -785,7 +785,7 @@
         }
     };
 
-    /* args: { compId, layerId, shape? | maskIndex?, rtl, marginProp, rest, perpendicular }
+    /* args: { compId, layerId, shape? | maskIndex?, perpendicular }
        -> { maskIndex, made, before: { path, justification, first, last } }
        A shape becomes the mask "MOE Path" (made, or replaced in place) with mode None, so nothing is cut away. */
     ops['text.pathApply'] = {
@@ -795,7 +795,7 @@
             return U.withUndo('MOE: Text on Path', function () {
                 var L = U.findLayer(comp, { layerId: args.layerId }), M = L.property('ADBE Mask Parade'), sp = textProp(L), d = sp.value, po = pathOpts(L);
                 var before = { path: num(po.property('ADBE Text Path').value), justification: num(d.justification), first: num(po.property('ADBE Text First Margin').value), last: num(po.property('ADBE Text Last Margin').value) };
-                var idx = 0, made = false, m, i, S, want;
+                var idx = 0, made = false, m, i, S;
                 if (args.shape) {
                     for (i = 1; i <= M.numProperties; i++) { if (M.property(i).name === 'MOE Path') { idx = i; } }
                     if (!idx) { m = M.addProperty('ADBE Mask Atom'); idx = m.propertyIndex; made = true; }
@@ -809,16 +809,17 @@
                     idx = num(args.maskIndex);
                     if (idx < 1 || idx > M.numProperties) { U.fail('NO_MASK', '"' + L.name + '" has no mask ' + idx + ' - draw one with the Pen tool on the text layer.'); }
                 }
-                /* left-to-right text is laid from the path's start, right-to-left from its end */
-                want = args.rtl ? ParagraphJustification.RIGHT_JUSTIFY : ParagraphJustification.LEFT_JUSTIFY;
-                if (d.justification !== want) { d = sp.value; d.justification = want; sp.setValue(d); }
+                /* v1.24.5 (After Effects 26.5.4x3): centred, the text sits in the middle of the path in any language. Left was
+                   read as "the end of the text is here", because a paragraph reads right-to-left unless it was told otherwise. */
+                if (d.justification !== ParagraphJustification.CENTER_JUSTIFY) { d = sp.value; d.justification = ParagraphJustification.CENTER_JUSTIFY; sp.setValue(d); }
                 po = pathOpts(L);
                 po.property('ADBE Text Path').setValue(idx);
                 po = pathOpts(L);
                 MOE.textHidden = [];
                 setShown(po.property('ADBE Text Perpendicular To Path'), args.perpendicular === false ? 0 : 1, 'Perpendicular To Path');
                 setShown(po.property('ADBE Text Force Align Path'), 0, 'Force Alignment');
-                setShown(po.property(args.marginProp === 'ADBE Text Last Margin' ? 'ADBE Text Last Margin' : 'ADBE Text First Margin'), num(args.rest), 'Margin');
+                setShown(po.property('ADBE Text First Margin'), 0, 'First Margin');
+                setShown(po.property('ADBE Text Last Margin'), 0, 'Last Margin');
                 return { maskIndex: idx, made: made, before: before, hidden: MOE.textHidden.slice(0), path: num(pathOpts(L).property('ADBE Text Path').value) };
             });
         }

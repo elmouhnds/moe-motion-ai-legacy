@@ -1,5 +1,16 @@
 # Test Report
 
+## 1.24.5 - Text on Path (2026-12-24)
+**In After Effects** (the owner's Tool Check with 1.24.3, After Effects 26.5.4x3, Windows): 20 passed, Text on Path failed, and the
+report says why. The letters were seen only in x 320-640, y 720-1080: before the start of the arc, running out of the frame.
+With the same text centred they were on the arc at 4 of 5 places, too far along by exactly the margin MOE had written; right
+alignment gave the same numbers. So a "left" paragraph ends at the First Margin (it reads right-to-left), and a centred one sits in
+the middle of the path plus the First Margin.
+**On the mock**, which now lays text on a path that way: the old tool fails with the report's own message and the same pattern in
+every state; the new one passes in English and Arabic, still and travelling, and Restore gives the paragraph back. 880 tests pass.
+**Not in After Effects yet**: the fix, a travel, a circle, Arabic, and a path you drew yourself.
+Undo: After Effects ignored the script's Ctrl+Z for 20 of the 21 tools, so Undo is still not measured for them.
+
 ## The licence, switched off (2026-12-23)
 **Node, jsdom and Chromium on the mock; nothing in After Effects or on Windows.** The real panel code against the real server handler with
 real Ed25519 signatures and a store made for the test: trial and its end, a clock set back, three computers on one key,

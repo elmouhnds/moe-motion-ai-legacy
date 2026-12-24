@@ -298,6 +298,9 @@ Permanent rules for anyone (human or AI) working in this repository.
 - A new null has Opacity 0 % — never test an opacity expression on a null.
 - After Effects hides some text-selector settings by context: write them through `setShown` (skip + name), never let one hidden setting fail a tool.
 - A tile "pass" means the tool ran without an error; correctness is the Self-Test's job (it compares After Effects' output with MOE's maths). Report them separately.
+- (26.5.4x3, Tool Check) Text on a path: a paragraph reads right-to-left unless a script gave it a direction, even in English, so
+  LEFT_JUSTIFY puts the text's END at the First Margin and the letters run off before the path. CENTER_JUSTIFY sits it in the middle of
+  the path and the First Margin moves it by exactly its value: use that, never left / right (`textPath.margins`, `text.pathApply`).
 - (26.5.4x3, Tool Check) A Range Selector hides its percent Start / End / Offset while Units = Index (and the index ones while
   Units = Percentage): never set one of the other unit. A text animator's Position / Scale has TWO dimensions in an expression
   unless the layer is per-character 3D: test `value.length` before `value[2]`.

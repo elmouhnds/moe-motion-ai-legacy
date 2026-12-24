@@ -144,7 +144,7 @@ const DRAW = {
     c.beginPath(); Sm.forEach((q, i) => (i ? c.lineTo(q.p[0], q.p[1]) : c.moveTo(q.p[0], q.p[1]))); if (sh.closed) c.closePath(); c.stroke();
     c.setLineDash([]); c.globalAlpha = 1;
     const m = TP.margins({ pathLength: L, textWidth: tw, motion: a.motion, duration: a.duration });
-    const start = a.motion === 'none' || t === null ? m.rest : PLAN.valueAt(m.keys, t % (a.duration + 0.5));
+    const start = m.centre + (a.motion === 'none' || t === null ? 0 : PLAN.valueAt(m.keys, t % (a.duration + 0.5)));
     c.fillStyle = css('--text', '#eee'); c.textBaseline = 'alphabetic'; c.textAlign = 'center'; c.direction = 'ltr';
     let d = start;
     for (const ch of s) {

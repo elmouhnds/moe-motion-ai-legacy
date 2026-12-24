@@ -10,7 +10,7 @@
     if (!root) { throw new Error('MOE_ROOT is not set'); }
 
     G.MOE = G.MOE || {};
-    G.MOE.version = '1.24.4';
+    G.MOE.version = '1.24.5';
     G.MOE.ops = {};
 
     var files = [
