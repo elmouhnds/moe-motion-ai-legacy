@@ -5,6 +5,8 @@
 - **In After Effects 25.6.6x4** (the owner's report, MOE 1.24.10, 14:32 UTC): Split Text 0 px off, Text on Path on the curve at 5 of 5 places (still, moving,
   circle), Line Bars 0 px off. With the earlier 18 (MOE 1.24.3, After Effects 26.5.4x3) all 21 have passed, **in two different versions**: these three
   failed in 26.5.4 and have not been checked there since their fixes. Ctrl+Z was measured for 1 of 21 only.
+- Click audit (browser preview + mock, spread over 1.24.9 to 1.24.11): every page but two in full; **Shapes and Backgrounds stopped at the 2 h limit** after
+  1400 and 800 clicks. No JavaScript error; the 404s are preview pictures the browser preview looks for in another folder (all of them are in the extension).
 - `liveUpdate` in the Tool Check's result: mock + jsdom only.
 
 ## 1.24.10 - A trial that did not arrive (2026-12-24)
