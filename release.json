@@ -1,0 +1,32 @@
+{
+  "version": "1.24.11",
+  "published": "2026-12-24T15:23:25.896Z",
+  "products": [
+    {
+      "product": "tv.madtomato.moe.motionai",
+      "name": "MOE Motion",
+      "feed": "latest.json",
+      "setup": "MOE-Motion-AI-Setup-1.24.11.exe",
+      "size": 3721301,
+      "sha256": "e50ba2c278a0192ebfb99d98a90cd14e7fcfc78bf2ec7371903aba876e783d24",
+      "version": "1.24.11",
+      "notes": "واجهة واحدة أوضح، والأدوات اللي شبه بعض بقت في مكان واحد.\nOne clearer panel: tools that belong together are now in one place.\n\n• Text is one tab: Animate, Tools, Numbers and My presets.\n• Reveals is one page: Organic, Shapes, Wipe, Draw On, Depth and Shake.\n• Every page has the same header, and the button is always Apply.\n• When a tool does not finish, Send the problem opens an email with the problem written in it. Your layer, comp and file names are never in it.\n• Every number is now one slider: a big value and a keyframe you drag. Double-click puts it back.\n• Split Text and the Text Cloner sit exactly on centred and right-aligned text, with every font.\n• Text on Path sits on its path.\n• Line Bars puts one bar behind each line now.\n• A waiting update installs the moment you close After Effects, even if you open it again at once.\n• Updates after this one install in a few seconds, and After Effects stays open.",
+      "published": "2026-12-24T15:23:25.896Z",
+      "code": "0b17f255aee988170d81ac10f6393e7f8ffb2de9",
+      "fresh": true
+    },
+    {
+      "product": "tv.madtomato.moe.animate",
+      "name": "MOE Animate",
+      "feed": "MOE-Animate-latest.json",
+      "setup": "MOE-Animate-Setup-1.24.11.exe",
+      "size": 3545878,
+      "sha256": "ec1c7ec20e7317d8561d7754da441b5d54518a1f5bfd9cae14bf1ba48f7c3a3d",
+      "version": "1.24.11",
+      "notes": "واجهة واحدة أوضح، والأدوات اللي شبه بعض بقت في مكان واحد.\nOne clearer panel: tools that belong together are now in one place.\n\n• Text is one tab: Animate, Tools, Numbers and My presets.\n• Reveals is one page: Organic, Shapes, Wipe, Draw On, Depth and Shake.\n• Every page has the same header, and the button is always Apply.\n• When a tool does not finish, Send the problem opens an email with the problem written in it. Your layer, comp and file names are never in it.\n• Every number is now one slider: a big value and a keyframe you drag. Double-click puts it back.\n• Split Text and the Text Cloner sit exactly on centred and right-aligned text, with every font.\n• Text on Path sits on its path.\n• Line Bars puts one bar behind each line now.\n• A waiting update installs the moment you close After Effects, even if you open it again at once.\n• Updates after this one install in a few seconds, and After Effects stays open.",
+      "published": "2026-12-24T15:23:25.896Z",
+      "code": "0b17f255aee988170d81ac10f6393e7f8ffb2de9",
+      "fresh": true
+    }
+  ]
+}
