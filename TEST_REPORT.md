@@ -1,8 +1,10 @@
 # Test Report
 
 ## 1.24.10 - A trial that did not arrive (2026-12-24)
-- **On the owner's computer**: 1.24.9 installed by hand, then the panel updated to 1.24.10 (the owner's word, 2026-12-24; no log or timing was read,
-  and a failed replacement falling back to the close was not seen there).
+- **The live update is still not seen working on the owner's computer.** The owner said it updated to 1.24.10 (14:18 UTC), but the Tool Check started a
+  minute later (14:19:09) was run by a panel still on **1.24.4**: that panel can only wait for After Effects to close.
+- That report (After Effects 26.5.4x3): Split Text 2.5 px off and Text on Path 0 of 5 - the 1.24.4 code, before their fixes (1.24.7, 1.24.5).
+  It says nothing about the fixed tools; Split Text, Text on Path and Line Bars are still to be checked with 1.24.7 or newer.
 - The owner: 1.24.9 did not arrive. Not seen on the owner's computer; found here by running the 1.24.3, 1.24.6 and 1.24.8 updaters on the real trial address:
   one alone downloads and starts both installers; three at once into one folder spoiled each other's file (ENOENT).
 - Read in the code of 1.24.3 to 1.24.7: with an update waiting they stop looking until After Effects closes.
