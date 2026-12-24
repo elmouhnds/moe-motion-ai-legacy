@@ -9,6 +9,8 @@ All notable changes. Versioning: semver, independent of other MOE products.
 ## [Unreleased]
 - Installer: when a live update fails halfway, the files the new version had already added are removed too (they were left beside the old copy, unused).
 
+**1.24.11 was published on 2026-12-24 for the full panel and Animate (with everything from 1.24.0 on).**
+
 ## [1.24.11] — 2026-12-24 — The check's result says if the live update happened
 A trial for the owner; not published. The first one a 1.24.10 copy installs with After Effects open.
 - The Tool Check's copied result has `liveUpdate`: the version this panel loaded again as, and when (null = never).

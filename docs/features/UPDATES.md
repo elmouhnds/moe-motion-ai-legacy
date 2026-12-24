@@ -92,6 +92,9 @@ Update (or a trial, when nobody is at the panel) → downloaded and verified →
 - While one version waits, the panel keeps looking. A newer one starts its own installer; the older one leaves by itself.
 
 ## Where it stands
+- **1.24.11 is live for the full MOE Motion and MOE Animate** (approved by the owner 2026-12-24; files `434b0f1`, preview `dpl_AQtdUA96rPLrs3NLaDSyHyjqXLk8`,
+  production `dpl_6s7h4tvBGGXkqgK8nPyTsRGvfaf3`). Both feeds were read back from updates.moemotion.com. Copies of the full panel at 1.23.1 cannot draw the offer:
+  they install 1.24.11 by hand once.
 - 2026-12-22: **1.23.1 is published** for MOE Animate + MOE Motion, on the owner's word (commit `e570e9e7`, production
   deployment `dpl_Ebq3pxtXA2gySP4gPKHDUzujxevv`). Both feeds were read back from updates.moemotion.com; MOE Look's feed
   answers 404, as meant. The owner reports it arrived in

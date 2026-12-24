@@ -1,6 +1,7 @@
 # Test Report
 
-## 1.24.11 for customers - prepared (2026-12-24)
+## 1.24.11 for customers - published (2026-12-24)
+- Both feeds read back from updates.moemotion.com: version, size and SHA-256 as built. No customer computer has been seen updating yet.
 - `tools/test-installer.sh` in Wine from the released 1.23.1: 8 of 9. `/WAITAE` (the way 1.23.1 updates) passes. The one that failed: a `/LIVE` stopped by a held
   file gave every old file back but left 3 unused new ones. 1.23.1 never uses `/LIVE`; fixed in the installer after 1.24.11 was built.
 
