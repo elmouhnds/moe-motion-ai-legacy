@@ -190,22 +190,49 @@ Function IsAERunning
   ${EndIf}
 FunctionEnd
 
-; /WAITAE: poll every 3 s until After Effects has closed. After 24 h it gives up and installs NOTHING (v1.23: it used to
-; go on and replace the files under a running After Effects) - the panel offers the update again.
+; $4 = After Effects' process id (0 when it is not running)
+Function AEProcess
+  nsExec::ExecToStack '"$SYSDIR\cmd.exe" /c tasklist /FI "IMAGENAME eq AfterFX.exe" /NH /FO CSV'
+  Pop $1
+  Pop $2
+  StrCpy $4 0
+  ${StrStr} $3 $2 'AfterFX.exe","'
+  ${If} $3 != ""
+    StrCpy $4 $3 "" 14
+    IntOp $4 $4 + 0
+  ${EndIf}
+FunctionEnd
+
+; /WAITAE: wait on After Effects' own process, so the install starts the moment it closes. v1.24.8: it used to look every
+; 3 s and then wait 2.5 s more; closing and opening After Effects again quickly fell between two looks and nothing was
+; installed. After 24 h it gives up and installs NOTHING (v1.23: it used to go on and replace the files under a running
+; After Effects) - the panel offers the update again. $R9 counts the seconds.
 Function WaitForAE
   StrCpy $R9 0
   loop:
-    Call IsAERunning
-    StrCmp $0 "0" done
-    Sleep 3000
+    Call AEProcess
+    IntCmp $4 0 check
+    System::Call 'kernel32::OpenProcess(i 0x100000, i 0, i r4) p .r5'
+    IntCmp $5 0 poll
+    System::Call 'kernel32::WaitForSingleObject(p r5, i 60000) i .r6'
+    System::Call 'kernel32::CloseHandle(p r5)'
+    IntCmp $6 0 done
+    IntOp $R9 $R9 + 60
+    Goto again
+  poll:
+    Sleep 1000
     IntOp $R9 $R9 + 1
-    IntCmp $R9 28800 giveup
-    Goto loop
+  again:
+    IntCmp $R9 86400 giveup loop giveup
+  check:
+    ; the list without its CSV form, in case this Windows writes it another way
+    Call IsAERunning
+    StrCmp $0 "0" done poll
   giveup:
     Quit
   done:
-    ; let After Effects' own helper processes let go of the panel's files
-    Sleep 2500
+    ; let After Effects' own helper processes let go of the panel's files; a new After Effects reads them later than this
+    Sleep 1000
 FunctionEnd
 
 ; Remove one legacy folder $R0 (only if it is an MOE copy: CSXS\manifest.xml mentions our bundle id).

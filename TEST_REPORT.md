@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.24.8 - Updates are not missed (2026-12-24)
+- **The real installer, run in Wine 9** (a Windows stand-in, not Windows; AfterFX.exe is a dummy program of that name). `/WAITAE` waiting,
+  After Effects killed and opened again after 1 s, four phases of the wait: 1.24.7 installed 1 of 4 within 8 s; 1.24.8 installed 4 of 4
+  (1.61 to 1.72 s after the close). It never installed while the program was running.
+- Mock + jsdom: a panel with an update waiting downloads a newer one and starts its installer once; *Check now* with nothing newer
+  keeps the waiting one.
+- **Not verified on Windows**: the wait on the process handle with the real After Effects.
+
 ## 1.24.7 - Split words on the text (2026-12-24)
 **In After Effects 26.5.4x3 with MOE 1.24.3 (the owner's Tool Check, 09:34 UTC): 19 of 21 passed.** Two failed:
 - Split Text, 2.5 px off (it had passed at 0.7 px with another font). Fixed here.

@@ -14,6 +14,7 @@
 
 **Number Counter v2** (v1.6.0): number / short / minutes / hours, grouping, mark, sign, zeros, Arabic-Indic digits, symbols ($, the new riyal and dirham signs, ر.س, د.إ, €, £, %), settle — one code for the preview and After Effects, its own composer (docs/features/COUNTER.md).
 
+**Updates that are not missed** (v1.24.8): the installer waits on After Effects' own process, and a newer version replaces the one that waits.
 **Text pieces where the text is** (v1.24.7): Split Text, Line Bars and the Text Cloner are placed by After Effects' own measurement, with every font and justification.
 
 **Shaped controls** (v1.5.0): Control's controls take the shape of their job — keyframe sliders for every number (v1.24.6, docs/features/KEYFRAME_SLIDER.md), a d-pad, switches, and chips that draw the ease curve, the cascade order and its gaps (docs/features/CONTROL_STYLE.md). Styles and Looks are separate pages again.

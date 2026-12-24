@@ -232,7 +232,7 @@ function updatesSection(app, st) {
       typeof up.trial === 'boolean' ? h('div', { class: 'field', 'data-key': 'upd-trial' }, h('label', {}, 'Trial versions'), h('button', { class: 'toggle', role: 'switch', 'aria-label': 'Trial versions', 'aria-checked': String(up.trial), title: 'New trial versions download by themselves and install when you close After Effects', onclick: () => { app.services.settings.update({ updates: { trial: !up.trial } }); app.render(); } })) : null,
       typeof up.trial === 'boolean' ? h('div', { class: 'why', 'data-key': 'upd-trial-why' }, up.trial ? 'New trials install by themselves when you close After Effects.' : 'Off: this computer gets released versions only.') : null,
       h('div', { class: 'actions', style: { marginTop: '6px' } },
-        h('button', { class: 'btn', disabled: busy || info.kind === 'dev-link' || u.phase === 'scheduled', onclick: () => app.checkUpdates(true) }, icon('refresh', 'sm'), 'Check now'),
+        h('button', { class: 'btn', disabled: busy || info.kind === 'dev-link', onclick: () => app.checkUpdates(true) }, icon('refresh', 'sm'), 'Check now'),
         h('button', { class: 'btn ghost', disabled: info.kind === 'dev-link', onclick: () => app.installFromFile() }, icon('import', 'sm'), 'Install from file…')),
       updateCard(app)));
 }

@@ -6,6 +6,15 @@ All notable changes. Versioning: semver, independent of other MOE products.
 - The licence (still switched off): the store is Polar, and the server's part that talks to it is written (docs/features/LICENCE.md).
   Nothing in the panel changes.
 
+## [1.24.8] — 2026-12-24 — A waiting update is not missed
+A trial for the owner ("the update does not arrive easily"); not published.
+- **Fixed: closing After Effects and opening it again quickly could install nothing.** The installer looked every 3 seconds and then
+  waited 2.5 more. It now waits on After Effects' own process and starts one second after it closes. The released installer, run
+  in Wine with a stand-in AfterFX.exe opened again after 1 s: the old one missed 3 of 4, the new one installed 4 of 4 in about 1.6 s.
+- **Fixed: the panel was always one version behind.** While an update waited for After Effects to close, the panel stopped looking,
+  so a newer one was seen only after the older one was in. It keeps looking, and the newest one wins.
+- *Check now* works while an update waits, and says when there is nothing newer.
+
 ## [1.24.7] — 2026-12-24 — Split words sit exactly on the text
 A trial for the owner; not published.
 - **Fixed: Split Text put the pieces of a centred or right-aligned text up to a few pixels beside it** (2.5 px in After Effects

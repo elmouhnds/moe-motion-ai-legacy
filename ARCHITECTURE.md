@@ -234,6 +234,7 @@ See `docs/features/STUDIO_v0.4.md`.
 - v0.82: `tools/audit-size.js` (text ≥ 10 px, click-probed 24 px targets, per-style WAITING list); hit-area `::before` rules + real 24 px sizes scoped `.app:not(.layout-glass)` in `css/app.css`; sidebar captions in `layouts.moeRail` (not Glass).
 - v0.81: `layoutBento` fold default (`FOLDED_BY_DEFAULT`) + compact Power cards (`state.pwOpen`); `layoutAE.placeToggle / placeHidden` (store `mc-place-keys`); `layoutControl.keyRow`; `kit:` refs (`quickbar.kitAction`, `actions.resolve`); `layoutGlass.GLASS_LABEL`.
 - v0.80: `features/scene/` (`plan.js` pure: summarise / suggest / timeline / check / scenes / board / boardHtml; `tools.js`: scene.read, scene.measure), host `markers.list`, `views/scene.js` (results `scene`, `scene:measure`).
+- v1.24.8: `installer/moe-motion-ai.nsi` `WaitForAE` waits on the AfterFX.exe process handle; `shell.js checkUpdates` keeps looking while an update is `scheduled`.
 - v1.24.7: `text.jsx` `lineShift` + `alignToSource` place `text.split` / `text.lineRects` by measurement (docs/features/TEXT_TOOLS.md).
 - v1.24.6: `ccControls.slider` (+ `curveOf`) draws every page number; `scrub.js` takes the same `curve` and measures the travel on `[data-groove]` (docs/features/KEYFRAME_SLIDER.md).
 - v0.79.1: `scrub.js` rebuilt — `track` (one drag tracker), `engine` (maths bound to the live number), delegated surfaces (`data-scrub` → `SURFACES`), `guard` for canvases.

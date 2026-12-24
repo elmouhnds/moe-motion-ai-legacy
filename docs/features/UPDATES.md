@@ -68,6 +68,10 @@ commit → npm run trial -- --for full,animate --push → branch "trial" → the
   repository becomes private, move the `TRIAL` address first, with one last trial.
 - Raise the version for every trial; the installed copy only goes up.
 
+## Not missed (v1.24.8)
+- The installer waits on After Effects' process (`OpenProcess` + `WaitForSingleObject`), not on a look every 3 seconds.
+- While one version waits, the panel keeps looking. A newer one starts its own installer; the older one leaves by itself.
+
 ## Where it stands
 - 2026-12-22: **1.23.1 is published** for MOE Animate + MOE Motion, on the owner's word (commit `e570e9e7`, production
   deployment `dpl_Ebq3pxtXA2gySP4gPKHDUzujxevv`). Both feeds were read back from updates.moemotion.com; MOE Look's feed

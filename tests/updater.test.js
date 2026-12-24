@@ -290,6 +290,10 @@ test('The installer: a second copy leaves, an older one never goes over a newer,
   const src = fs.readFileSync(path.join(__dirname, '../installer/moe-motion-ai.nsi'), 'utf8');
   assert.match(src, /MOE-wait-\$\{BUNDLE\}-\$\{VERSION\}/); assert.match(src, /MOE-install-\$\{BUNDLE\}/);
   assert.match(src, /giveup:\n\s+Quit/); assert.match(src, /StrCmp \$R7 "waited" 0 \+2\n\s+Quit/);
+  // v1.24.8: it waits on After Effects' own process; a look every 3 s missed a quick close-and-open and installed nothing
+  const wait = src.slice(src.indexOf('Function WaitForAE'), src.indexOf('; Remove one legacy folder'));
+  assert.match(wait, /OpenProcess\(i 0x100000, i 0, i r4\)/); assert.match(wait, /WaitForSingleObject\(p r5, i 60000\) i \.r6/);
+  assert.doesNotMatch(wait, /Sleep (?!1000\b)\d+/, 'nothing in the wait is longer than a second');
 });
 
 /* ---------- v1.24.2: trial versions reach the owner's computer by themselves, and nobody else's ---------- */

@@ -721,11 +721,18 @@ function createApp(root, services, env = {}) {
   app.checkUpdates = (manual = true) => {
     if (checking) return checking;
     const ph = app.state.get().update.phase;
-    if (ph === 'downloading' || ph === 'scheduled') return Promise.resolve(null);
+    if (ph === 'downloading') return Promise.resolve(null);
+    // v1.24.8: an update that waits for After Effects to close must not hide a newer one. It used to stop the looking, so a
+    // panel left open installed the old one and was always one version behind
+    const ready = ph === 'scheduled';
     checking = (async () => {
-      if (manual) setU({ phase: 'checking', error: null });
+      if (manual && !ready) setU({ phase: 'checking', error: null });
       const r = await services.updater.checkAll();
       services.settings.update({ updates: { lastCheck: new Date().toISOString() } });
+      if (ready && (!r.items.length || services.updater.waiting(r.items, bornAt - 30 * 60e3))) { // nothing newer than what waits
+        if (manual) app.toast(r.ok ? 'Nothing newer. The update that is ready installs when you close After Effects.' : r.error, 5000, r.ok ? 'ok' : 'err');
+        return r;
+      }
       if (r.items.length) {
         const waiting = services.updater.waiting(r.items, bornAt - 30 * 60e3);
         setU({ phase: waiting ? 'scheduled' : 'available', items: r.items, error: null });
