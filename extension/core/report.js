@@ -108,10 +108,10 @@ function build({ id, subject, note, names, version, product, ae, system, at }) {
   if (out.kind === 'check') {
     const c = s.check || {};
     const check = redactDeep({ ae: (c.ae && c.ae.appVersion) || '', totals: c.totals || {}, stopped: !!c.stopped, error: c.error || undefined, reader: c.reader || undefined,
-      rows: (c.rows || []).map((r) => ({ id: r.id, status: r.status, detail: r.detail, undo: r.undo, numbers: r.numbers })) }, m);
+      rows: (c.rows || []).map((r) => Object.assign({ id: r.id, status: r.status, detail: r.detail, undo: r.undo, numbers: r.numbers }, r.moe ? { moe: String(r.moe) } : {})) }, m);
     check.rows.forEach((r, i) => { r.id = String((c.rows[i] || {}).id || ''); }); // MOE's own tool id, also when a layer is called "Title"
     // a text too long to send keeps every row's result and drops only the numbers
-    if (JSON.stringify(check).length > MAX_CHECK) check.rows = check.rows.map((r) => ({ id: r.id, status: r.status, detail: String(r.detail || '').slice(0, 200) }));
+    if (JSON.stringify(check).length > MAX_CHECK) check.rows = check.rows.map((r) => ({ id: r.id, status: r.status, detail: String(r.detail || '').slice(0, 200), moe: r.moe }));
     out.check = check;
   } else {
     // label = the tile's or button's own name in MOE; a preset the user named themselves is redacted like any name
@@ -131,10 +131,11 @@ function asText(r) {
     if (r.check.stopped) L.push('Stopped before the end');
     if (r.check.error) L.push(`Error: ${r.check.error}`);
     const rows = r.check.rows || [], of = (s) => rows.filter((y) => y.status === s), one = (s) => String(s || '').replace(/\s*[\r\n]+\s*/g, ' ').trim();
+    const older = (x) => (x.moe && x.moe !== r.versions.moe ? ` (MOE ${x.moe})` : ''); // v1.24.4: a kept result says which MOE it is from
     // what went wrong first, with the numbers After Effects gave: an email cut to a link's length still holds the point
-    for (const x of of('fail')) L.push(`FAIL  ${x.id}: ${one(x.detail)}${x.numbers ? `  ${JSON.stringify(x.numbers).slice(0, 1500)}` : ''}`);
-    for (const x of of('unread')) L.push(`NOT READ  ${x.id}: ${one(x.detail)}`);
-    if (of('pass').length) L.push(`Passed: ${of('pass').map((x) => x.id).join(', ')}`);
+    for (const x of of('fail')) L.push(`FAIL  ${x.id}${older(x)}: ${one(x.detail)}${x.numbers ? `  ${JSON.stringify(x.numbers).slice(0, 1500)}` : ''}`);
+    for (const x of of('unread')) L.push(`NOT READ  ${x.id}${older(x)}: ${one(x.detail)}`);
+    if (of('pass').length) L.push(`Passed: ${of('pass').map((x) => x.id + older(x)).join(', ')}`);
     if (r.check.reader) L.push(`Colours read through: ${r.check.reader.via || 'nothing worked'}  ${JSON.stringify(r.check.reader.tries).slice(0, 400)}`);
     L.push('');
     for (const x of of('pass')) L.push(`pass  ${x.id}: ${one(x.detail)}`);

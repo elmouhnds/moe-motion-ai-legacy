@@ -10,7 +10,7 @@
 
 **Trial versions** (the owner's computer only): a trial copy finds, verifies and installs the next trial when After Effects closes.
 
-**Tool Check** (next release): Diagnostics runs the 21 tools made since v1.14 in a test comp, reads the results back from After Effects, presses Ctrl+Z and reports each in plain words (docs/features/TOOL_CHECK.md).
+**Tool Check** (next release; since 1.24.4 it runs again only what has not passed): Diagnostics runs the 21 tools made since v1.14 in a test comp, reads the results back from After Effects, presses Ctrl+Z and reports each in plain words (docs/features/TOOL_CHECK.md).
 
 **Number Counter v2** (v1.6.0): number / short / minutes / hours, grouping, mark, sign, zeros, Arabic-Indic digits, symbols ($, the new riyal and dirham signs, ر.س, د.إ, €, £, %), settle — one code for the preview and After Effects, its own composer (docs/features/COUNTER.md).
 

@@ -6,6 +6,10 @@ real Ed25519 signatures and a store made for the test: trial and its end, a cloc
 Remove, no internet, renewal, refund, a store that is down, edited and copied passes. The window was looked at in seven
 states. **Not verified**: reading MachineGuid on Windows, CEP's own Node.js, a real store, a deployed server.
 
+## 1.24.4 - check only the tool that failed (2026-12-24)
+On the mock and in Chromium, **not in After Effects**: 879 tests pass; the first button ran Text on Path alone and kept the 20 other
+results, looked at in the panel. Whether Text on Path passes in After Effects is still open: the 1.24.3 result was not read yet.
+
 ## 1.24.2 in After Effects: the second Tool Check (2026-12-23)
 **In After Effects** (the owner's report MOE-AVJND5: MOE Animate 1.24.2, After Effects 26.5.4x3, Windows): **20 passed, 1 failed.**
 - Highlight Word and Word Rotator, fixed in 1.24.1, run and are right. Text Title, Karaoke, Gradient Text and Text Lens pass: their

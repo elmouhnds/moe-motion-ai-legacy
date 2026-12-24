@@ -23,6 +23,12 @@ the tool's failure. The result of this trial is in the report (*Colours read thr
 Margin 0, Perpendicular off and centre / right alignment (`selftest.pathOptions`, test comp only). `above` / `below` = the five
 places on each side of the curve in percent; `at` = the box that holds text, in comp pixels.
 
+**Only what is left** (v1.24.4, the owner: testing 21 tools again for the one that failed is not workable). A pass is kept with the MOE
+and After Effects it came from, also after an update. The first button runs only the tools that have not passed (*Check Text on
+Path*, *Check the 3 left*); the button on a row runs that tool alone; *All 21* is there for a full run. When a tool or its check
+changes after it passed, give its entry in `CHECKS` `since: '<version>'`: an older pass then no longer counts. The result is in
+the shared data folder, so MOE Motion and MOE Animate on one computer read the same one.
+
 A press that After Effects ignores is reported as **Undo not measured**. It is neither a pass on Undo nor the tool's failure.
 
 ## The 21

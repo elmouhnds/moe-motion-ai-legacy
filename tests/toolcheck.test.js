@@ -78,7 +78,7 @@ test('the first report from After Effects: the reader is tried on a plain text f
   assert.equal(env.project.activeItem.name, 'My Comp');
   // the email says it: neither a pass nor a failure
   const R = require('../extension/core/report');
-  const text = R.asText(R.build({ id: 'MOE-ABC234', subject: { kind: 'check', check: r }, names: [], version: '1', product: 'MOE', ae: '26', system: 'W' }));
+  const text = R.asText(R.build({ id: 'MOE-ABC234', subject: { kind: 'check', check: r }, names: [], version: services.version, product: 'MOE', ae: '26', system: 'W' }));
   assert.match(text, /1 passed, 0 failed, 1 not read/);
   assert.match(text, /NOT READ {2}text\.gradient[\s\S]*Passed: text\.caseClean\nColours read through: nothing worked/);
 });
@@ -126,6 +126,54 @@ test('a tool that fails says so, the others still run; Stop works between tools'
   const s = await TC.runToolChecks(services, { shouldStop: () => n++ >= 2 });
   assert.equal(s.rows.length, 2); assert.equal(s.stopped, true);
   assert.deepEqual(env.project._items.map((i) => i.name), ['My Comp']);
+});
+
+test('only what has not passed is run again; a pass is kept across updates until its tool changes', async () => {
+  const { services, env } = await setup(), real = services.executor.run;
+  services.executor.run = async (id, ...a) => (id === 'text.onPath' ? { status: 'failed', errors: ['simulated'] } : real(id, ...a));
+  let was;
+  try { was = await TC.runToolChecks(services); } finally { services.executor.run = real; }
+  was.moe = '1.24.3'; was.rows.forEach((r) => { delete r.moe; delete r.ae; }); // a result kept by 1.24.3, before rows said where they came from
+  const left = TC.leftOf(TC.CHECKS, was);
+  assert.deepEqual(left.map((c) => c.tool), ['text.onPath']);
+  const seen = [], now = await TC.runToolChecks(services, { checks: left, onProgress: (i, n, c) => seen.push(c.tool) });
+  assert.deepEqual(seen, ['text.onPath'], 'the 20 others are not touched');
+  const all = TC.mergeReport(was, now);
+  assert.deepEqual(all.totals, { pass: 21, fail: 0, unread: 0, undoUnmeasured: 0 });
+  assert.deepEqual(all.rows.map((r) => r.id), TC.CHECKS.map((c) => c.tool));
+  assert.deepEqual([all.rows.find((r) => r.id === 'text.onPath').moe, all.rows[0].moe], [services.version, '1.24.3']);
+  assert.deepEqual(TC.leftOf(TC.CHECKS, all), []);
+  // a tool changed after it passed is left again, until it passes in that version or a later one
+  const changed = TC.CHECKS.map((c) => (c.tool === 'text.title' ? Object.assign({}, c, { since: '1.24.4' }) : c));
+  assert.deepEqual(TC.leftOf(changed, all).map((c) => c.tool), ['text.title']);
+  assert.equal(TC.leftOf(TC.CHECKS, null).length, 21, 'a new computer has everything left');
+  // the email says which MOE a kept pass is from
+  const R = require('../extension/core/report');
+  const text = R.asText(R.build({ id: 'MOE-ABC234', subject: { kind: 'check', check: all }, names: [], version: services.version, product: 'MOE', ae: '26', system: 'W' }));
+  assert.match(text, /text\.title \(MOE 1\.24\.3\)/); assert.ok(!/text\.onPath \(MOE/.test(text));
+  assert.deepEqual(env.project._items.map((i) => i.name), ['My Comp']);
+});
+
+test('the card\'s first button runs only the failed tool, and each row runs its own', async () => {
+  const { JSDOM } = require('jsdom'), dom = new JSDOM('<!doctype html><body></body>');
+  const keep = { document: global.document, window: global.window, Node: global.Node, HTMLElement: global.HTMLElement };
+  Object.assign(global, { document: dom.window.document, window: dom.window, Node: dom.window.Node, HTMLElement: dom.window.HTMLElement });
+  const C = require('../extension/app/ui/views/toolCheckCard'), real = TC.runToolChecks, asked = [];
+  TC.runToolChecks = async (s, o) => { asked.push(o.checks.map((c) => c.tool)); return { moe: '1.24.4', ae: {}, startedAt: '2026-12-24T10:00:00Z', totals: {}, rows: o.checks.map((c) => ({ id: c.tool, status: 'pass', moe: '1.24.4' })) }; };
+  try {
+    let kept = { moe: '1.24.3', ae: { appVersion: '26.5' }, startedAt: '2026-12-23T10:00:00Z', totals: { pass: 20, fail: 1 }, rows: TC.CHECKS.map((c) => ({ id: c.tool, status: c.tool === 'text.onPath' ? 'fail' : 'pass', detail: 'x' })) };
+    const app = { env: { mode: 'panel', panel: 'animate' }, state: { get: () => ({ hostInfo: {} }) }, copy() {}, scheduleRender() {}, refreshContext: async () => {}, services: { store: { get: () => kept, set: (k, v) => { kept = v; } }, host: {} } };
+    Object.assign(C.st, { step: 'idle', report: null, rows: [] });
+    const btn = (key) => C.toolCheckCard(app).querySelector(`[data-key="${key}"]`), tick = () => new Promise((r) => setTimeout(r, 5));
+    assert.match(btn('tc-left').textContent, /^Check Text on Path$/);
+    assert.match(btn('tc-run').textContent, /All 21/);
+    btn('tc-left').click(); await tick();
+    assert.deepEqual(asked, [['text.onPath']]);
+    assert.equal(kept.rows.filter((r) => r.status === 'pass').length, 21, 'the new result is kept with the 20 before it');
+    assert.equal(btn('tc-left'), null); assert.match(btn('tc-run').textContent, /Check all 21 again/);
+    btn('tc-one-text.echo').click(); await tick();
+    assert.deepEqual(asked[1], ['text.echo']);
+  } finally { TC.runToolChecks = real; Object.assign(C.st, { step: 'idle', report: null, rows: [], list: [] }); Object.assign(global, keep); }
 });
 
 test('each plugin checks only its own tools: all 21 are MOE Animate\'s; the full panel has them all', () => {

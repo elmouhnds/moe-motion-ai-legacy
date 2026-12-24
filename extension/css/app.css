@@ -342,7 +342,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .set-group > .actions, .actions.pad { flex-wrap: wrap; }
 .toolcheck .actions { flex-wrap: wrap; } .toolcheck .actions .why { white-space: nowrap; }
 .tc-rows { margin: 4px 12px 10px; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
-.tc-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--line); }
+.tc-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 28px; gap: 10px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--line); }
 .tc-row:first-child { border-top: 0; }
 .tc-t { display: flex; flex-direction: column; min-width: 0; }
 .tc-t b { color: var(--text); font-weight: 600; font-size: 12px; }

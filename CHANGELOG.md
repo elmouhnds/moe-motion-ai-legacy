@@ -3,6 +3,12 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
+
+## [1.24.4] — 2026-12-24 — Check only the tool that failed
+A trial for the owner; not published.
+- Tool Check keeps every pass, also after an update. Its first button runs only what has not passed (*Check Text on Path*), each
+  row has its own button, and *All 21* is the full run. A tool that changes after it passed is asked for again by itself.
+- The report says which MOE version a kept result came from.
 - The licence is built and **switched off**: trial, key, two computers, 30 days with no internet, a row in Settings and the
   server's logic (docs/features/LICENCE.md). Nothing changes for anyone until a store is chosen.
 

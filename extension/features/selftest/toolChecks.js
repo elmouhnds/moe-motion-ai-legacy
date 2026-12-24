@@ -16,6 +16,8 @@
  * A press After Effects ignores is "Undo not measured", never a pass on Undo and never the tool's failure (v0.99.6).
  * The comp is removed whatever happened, and the user's comp is opened again.
  */
+const { compare } = require('../../core/updater');
+
 const SCENE = { width: 1920, height: 1080, fps: 25, duration: 8, time: 1 };
 const FD = 1 / SCENE.fps, T0 = SCENE.time, CX = SCENE.width / 2, CY = SCENE.height / 2;
 const COMP = 'MOE Self-Test Tools', MAX_UNDO = 4;
@@ -419,12 +421,39 @@ async function runToolChecks(services, opts = {}) {
     }
     const row = await checkOne(services, list[i], { batchId, via: report.reader && report.reader.via });
     if (row.status === 'fail') services.logger.warn('toolcheck', `${row.id} failed`, { detail: row.detail });
-    report.rows.push(row);
+    report.rows.push(Object.assign(row, { moe: report.moe, ae: report.ae.appVersion || '' }));
   }
   report.ms = Date.now() - started;
-  const n = (f) => report.rows.filter(f).length;
-  report.totals = { pass: n((r) => r.status === 'pass'), fail: n((r) => r.status === 'fail'), unread: n((r) => r.status === 'unread'), undoUnmeasured: n((r) => r.undo && !r.undo.measured) };
+  report.totals = totalsOf(report.rows);
   return report;
 }
 
-module.exports = { CHECKS, SCENE, COMP, checksFor, runToolChecks };
+const totalsOf = (rows) => {
+  const n = (f) => rows.filter(f).length;
+  return { pass: n((r) => r.status === 'pass'), fail: n((r) => r.status === 'fail'), unread: n((r) => r.status === 'unread'), undoUnmeasured: n((r) => r.undo && !r.undo.measured) };
+};
+
+/**
+ * v1.24.4 - the owner: "20 of 21 pass and each update makes me test all 21 again". A pass is kept, also across updates:
+ * only what has not passed is left. A tool (or its check) that changes after it passed gets `since: '<version>'` in CHECKS,
+ * and a pass from an older version no longer counts.
+ */
+function leftOf(list, report) {
+  const by = new Map(((report && report.rows) || []).map((r) => [r.id, r]));
+  return list.filter((c) => {
+    const r = by.get(c.tool);
+    if (!r || r.status !== 'pass') return true;
+    return !!c.since && compare(r.moe || report.moe || '0.0.0', c.since) < 0;
+  });
+}
+
+/** The kept result with the rows just run put in: each row says which MOE and After Effects it came from. */
+function mergeReport(was, now) {
+  if (!was || !(was.rows || []).length) return now;
+  const by = new Map(was.rows.map((r) => [r.id, Object.assign({ moe: was.moe, ae: (was.ae && was.ae.appVersion) || '' }, r)]));
+  now.rows.forEach((r) => by.set(r.id, r));
+  const order = CHECKS.map((c) => c.tool), rows = [...by.values()].filter((r) => order.includes(r.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  return Object.assign({}, now, { rows, totals: totalsOf(rows), reader: now.reader || was.reader });
+}
+
+module.exports = { CHECKS, SCENE, COMP, checksFor, runToolChecks, leftOf, mergeReport };
