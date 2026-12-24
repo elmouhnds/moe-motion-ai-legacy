@@ -190,7 +190,8 @@ const system = {
   download,
   sha256File,
   extensionInfo,
-  tempPath: (name) => path.join(os.tmpdir(), 'MOE Motion AI', path.basename(name)),
+  // v1.24.10: a folder of its own for each panel - two MOE panels that update together wrote the same file and spoiled it for both
+  tempPath: (name) => path.join(os.tmpdir(), 'MOE Motion AI', String(process.pid), path.basename(name)),
   fileSize: (p) => { try { return fs.statSync(p).size; } catch (e) { return -1; } },
   removeFile: (p) => { try { fs.unlinkSync(p); } catch (e) { /* already gone */ } },
   /** Start a program detached from After Effects (it keeps running after AE quits). */

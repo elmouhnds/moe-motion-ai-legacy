@@ -81,6 +81,8 @@ Update (or a trial, when nobody is at the panel) → downloaded and verified →
 - **Quiet** (no press): no tool or job running, no window open, no field in edit, Test Bridge off, 8 s without input; 30 min at most, then `/WAITAE`.
 - **After it** the panel calls After Effects only with the focus: the user may be in a text edit (docs/features/FOCUS_GATE.md).
 - If the page still shows the old version after loading again, it says to close and open After Effects, and does not try again.
+- v1.24.10: each panel downloads into its own folder (`<temp>/MOE Motion AI/<process id>`); a trial that fails says why.
+- Copies 1.24.3 to 1.24.7 with an update waiting do not look again until After Effects closes: they need two closes to reach a newer trial.
 - Needs a restart anyway: a new panel in the Window menu, new fonts.
 - Test: `tools/test-installer.sh <older> <newer>` runs the real installer in Wine.
 

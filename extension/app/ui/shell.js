@@ -750,6 +750,7 @@ function createApp(root, services, env = {}) {
     services.updater.shown(items);
     const r = await app.updateNow({ auto: !manual });
     if (r && r.ok && r.waiting.length) app.toast(`Trial ${items[0].update.version} is ready. It installs when you close After Effects.`, 8000, 'ok');
+    else if (r && !r.ok) app.toast(`Trial ${items[0].update.version} did not arrive: ${r.error}. It tries again in 15 minutes.`, 12000, 'error'); // v1.24.10: never silent
   }
   /** Run fn when nothing else is on the screen; look again shortly when something is. */
   function whenFree(fn, tries = 0) {

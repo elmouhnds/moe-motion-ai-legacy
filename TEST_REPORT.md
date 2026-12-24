@@ -1,5 +1,10 @@
 # Test Report
 
+## 1.24.10 - A trial that did not arrive (2026-12-24)
+- The owner: 1.24.9 did not arrive. Not seen on the owner's computer; found here by running the 1.24.3, 1.24.6 and 1.24.8 updaters on the real trial address:
+  one alone downloads and starts both installers; three at once into one folder spoiled each other's file (ENOENT).
+- Read in the code of 1.24.3 to 1.24.7: with an update waiting they stop looking until After Effects closes.
+
 ## 1.24.9 - Live update (2026-12-24)
 - **The real installer in Wine 9** (not Windows; `tools/test-installer.sh`, 1.24.8 to 1.24.9, 9 of 9): `/LIVE` with a program named AfterFX.exe
   open gives exactly the new files, stale ones removed (about 1.6 s in a separate run); a file held against writing gives exit 3 and the old copy byte for

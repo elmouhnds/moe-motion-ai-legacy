@@ -54,6 +54,7 @@ test('Node: run() answers the exit code and never throws; forget() drops only th
   const sys = require('../extension/core/platform/node').createNodePlatform().system;
   assert.deepEqual([await sys.run(process.execPath, ['-e', 'process.exit(3)']), await sys.run('/no/such.exe', [])], [{ code: 3 }, { code: null }]);
   assert.deepEqual(await sys.run(process.execPath, ['-e', 'setTimeout(()=>{},1500)'], { timeoutMs: 100 }), { code: null });
+  assert.ok(sys.tempPath('a.exe').includes(`${path.sep}${process.pid}${path.sep}`), 'two panels (two processes) never write the same download');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-ext-')), f = path.join(dir, 'v.js');
   fs.writeFileSync(f, 'module.exports = 1'); assert.equal(require(f), 1);
   fs.writeFileSync(f, 'module.exports = 2'); assert.equal(require(f), 1, 'kept in memory');
@@ -107,6 +108,13 @@ test('the panel: cover, installer, loads again once as the new version on the sa
   app.state.set((s) => ({ update: Object.assign({}, s.update, { phase: 'available' }) }));
   await app.updateNow();
   assert.deepEqual([c.calls.map((x) => x[1]), app.state.get().update.phase, document.querySelector('.live-cover'), loads], [['/LIVE', '/WAITAE'], 'scheduled', null, 1]);
+
+  // v1.24.10: a trial that cannot be downloaded says so
+  const down = c.system.download; c.system.download = async () => { throw Object.assign(new Error('x'), { code: 'ECONNRESET' }); };
+  services.settings.update({ updates: { trial: true } }); app.state.set({ update: { phase: 'idle', items: [] } }); store.set('update-state', {});
+  await app.checkUpdates(true);
+  assert.match(String(app.state.get().toast), /did not arrive: .*ECONNRESET/);
+  c.system.download = down; services.settings.update({ updates: { trial: false } });
 
   // without a press: never while a tool runs, a window is open, or a job holds After Effects
   app.state.set({ modal: null });

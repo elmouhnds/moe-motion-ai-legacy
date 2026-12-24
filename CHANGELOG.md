@@ -6,6 +6,11 @@ All notable changes. Versioning: semver, independent of other MOE products.
 - The licence (still switched off): the store is Polar, and the server's part that talks to it is written (docs/features/LICENCE.md).
   Nothing in the panel changes.
 
+## [1.24.10] — 2026-12-24 — A trial that does not arrive says why
+A trial for the owner; not published. Also the first one a 1.24.9 copy can install with After Effects open.
+- Two MOE panels updating at the same moment no longer write the same downloaded file: each has its own folder.
+- A trial that could not be downloaded says so and why, instead of nothing.
+
 ## [1.24.9] — 2026-12-24 — Updates without closing After Effects
 A trial for the owner, who approved it on the proposals page; not published.
 - **An update replaces the panel while After Effects stays open**: press *Update*, the panel is covered for a few seconds, and it opens as
