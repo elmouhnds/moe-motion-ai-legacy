@@ -190,7 +190,7 @@ test('MOE Quick Home: the real pie for a picked selection, its shortcut caps, th
   let el = QH.render(app);
   const k = keys(el);
   for (let i = 0; i < 8; i++) assert.ok(k.includes(`qh-slot-${i}`));
-  for (const want of ['qh-mode-ae', 'qh-mode-moe', 'qh-mode-mine', 'qh-k-keys', 'qh-k-none', 'qh-c-ctrl+shift+space', 'qh-c-off', 'qh-w-window', 'qh-led-bare', 'qh-led-holdq', 'qh-led-right', 'ccx-k-qh-tap']) assert.ok(k.includes(want), want);
+  for (const want of ['qh-mode-ae', 'qh-mode-moe', 'qh-mode-mine', 'qh-k-keys', 'qh-k-none', 'qh-c-ctrl+shift+space', 'qh-c-off', 'qh-w-window', 'qh-led-bare', 'qh-led-holdq', 'qh-led-right', 'ccx-n-qh-tap']) assert.ok(k.includes(want), want);
   // the preview fixture has keyframes selected: the stage shows After Effects' key commands, with F9 on Easy Ease
   assert.ok(el.querySelector('[data-key="qh-slot-0"]').textContent.includes('F9'));
   // pick another selection kind

@@ -301,7 +301,7 @@ function render(app, sec) {
   } else if (st.layout === 'ring' || st.layout === 'fan') {
     under.push(MG.ring({ arc: st.arc, n: st.n, cloning: st.mode === 'clone', commit: (arc, n) => setSt(app, { arc, n }) }));
   } else if (st.mode === 'clone') {
-    under.push(h('div', { class: 'en-deck', 'data-key': 'mg-deck', style: { '--n': '1' } }, X.knob('mg-n', { mini: true, label: 'Clones', unit: '', value: st.n, min: 1, max: 200, step: 1, reset: 24, title: 'How many copies\nDrag up / down · Shift ×10 · double-click: 24', commit: (v) => setSt(app, { n: v }) })));
+    under.push(h('div', { class: 'en-deck', 'data-key': 'mg-deck' }, X.slider('mg-n', { label: 'Clones', unit: '', value: st.n, min: 1, max: 200, step: 1, reset: 24, title: 'How many copies', commit: (v) => setSt(app, { n: v }) })));
   } else under.push(h('div', { class: 'mg-hint' }, st.layout === 'path' ? 'Select the layers and a shape or masked layer: they follow its path.' : 'It places your layers on the shape — nothing to set first. Radius, Order and Orient: More › Grid Sliders after it is made.'));
   if (!fx && st.build) {
     under.push(h('div', { class: 'mg-ctl', 'data-key': 'mg-build' },

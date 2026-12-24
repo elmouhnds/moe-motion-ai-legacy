@@ -1,0 +1,8 @@
+واجهة واحدة أوضح، والأدوات اللي شبه بعض بقت في مكان واحد.
+One clearer panel: tools that belong together are now in one place.
+
+• Text is one tab: Animate, Tools, Numbers and My presets.
+• Reveals is one page: Organic, Shapes, Wipe, Draw On, Depth and Shake.
+• Every page has the same header, and the button is always Apply.
+• When a tool does not finish, Send the problem opens an email with the problem written in it. Your layer, comp and file names are never in it.
+• Every number is now one slider: a big value and a keyframe you drag. Double-click puts it back.

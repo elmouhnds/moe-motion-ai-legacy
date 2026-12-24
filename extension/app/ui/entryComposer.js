@@ -163,7 +163,7 @@ function drawStage(cv, st, n, comp, text, now) {
  *   the STAGE carries In · Out · In + Out (its top corner) and, for a slide, the four sides as arrows on its edges —
  *     you point at the edge it comes from; its caption carries + Fade and Overshoot as two small lights
  *   the MOVES are six tiles whose picture is the move itself (a small square doing it, under the mouse)
- *   the NUMBERS are one deck of small dials (Duration · Stagger · Hold · the move's number · Blur) — only the ones this
+ *   the NUMBERS are one deck of sliders (Duration · Stagger · Hold · the move's number · Blur) — only the ones this
  *     choice uses (Controls on demand): Stagger with 2+ layers, Hold with In + Out, no Distance for a fade
  *   the FEEL is one drawing of the five curves, the picked one lit, its names under it
  *   the CASCADE (2+ layers) is one row: the orders as pictures, the spreads as pictures; Random clicked again reshuffles
@@ -224,18 +224,17 @@ function render(app, s) {
   const am = m.amount;
   const amount = amountOf(st, m);
   const many = n > 1;
-  const dial = (key, o) => X.knob(key, Object.assign({ mini: true }, o));
 
   const moves = X.strip('mv', MOVES.map((x) => [x.id, x.label, glyph(x.id)]), m.id, (v) => setSt(app, { move: v, fade: null, over: null }), { label: 'Move', cls: 'en-moves' });
 
-  const knobs = [
-    dial('en-dur', { label: 'Duration', unit: 's', value: st.duration, min: 0.1, max: 4, step: 0.05, reset: DEFAULTS.duration, title: 'How long each layer takes\nDrag up / down · double-click: 0.6 s · Shift: bigger steps · Ctrl: fine', commit: (v) => setSt(app, { duration: v }) }),
-    many ? dial('en-stag', { label: 'Stagger', unit: 's', value: st.stagger, min: 0, max: 1, step: 0.01, reset: DEFAULTS.stagger, title: `Time between one layer and the next (${n} layers)\nDrag up / down · double-click: 0.08 s`, commit: (v) => setSt(app, { stagger: v }) }) : null,
-    st.life === 'both' ? dial('en-hold', { label: 'Hold', unit: 's', value: st.hold, min: 0, max: 20, step: 0.1, reset: DEFAULTS.hold, title: 'How long it stays before it leaves\nDrag up / down · double-click: 1.5 s', commit: (v) => setSt(app, { hold: v }) }) : null,
-    am ? dial('en-amt', { label: am.label, unit: am.unit, value: amount, min: am.min, max: am.max, step: am.step, reset: am.def, sub: am.zero && amount === 0 ? am.zero : null, title: `${am.label} of the ${m.label.toLowerCase()}${am.zero ? ` · 0 = ${am.zero}` : ''}\nDrag up / down · double-click: ${am.def}${am.unit}`, commit: (v) => setSt(app, { amounts: Object.assign({}, st.amounts, { [m.id]: v }) }) }) : null,
-    dial('en-blur', { label: 'Blur', unit: 'px', value: st.blur, min: 0, max: 120, step: 1, reset: 0, sub: st.blur ? null : 'off', title: 'Comes in sharp from this blur (a MOE Blur effect) · 0 = off\nDrag up / down · double-click: off', commit: (v) => setSt(app, { blur: v }) })
+  const nums = [
+    X.slider('en-dur', { label: 'Duration', unit: 's', value: st.duration, min: 0.1, max: 4, step: 0.05, reset: DEFAULTS.duration, title: 'How long each layer takes', commit: (v) => setSt(app, { duration: v }) }),
+    many ? X.slider('en-stag', { label: 'Stagger', unit: 's', value: st.stagger, min: 0, max: 1, step: 0.01, reset: DEFAULTS.stagger, title: `Time between one layer and the next (${n} layers)`, commit: (v) => setSt(app, { stagger: v }) }) : null,
+    st.life === 'both' ? X.slider('en-hold', { label: 'Hold', unit: 's', value: st.hold, min: 0, max: 20, step: 0.1, reset: DEFAULTS.hold, title: 'How long it stays before it leaves', commit: (v) => setSt(app, { hold: v }) }) : null,
+    am ? X.slider('en-amt', { label: am.label, unit: am.unit, value: amount, min: am.min, max: am.max, step: am.step, reset: am.def, note: am.zero && amount === 0 ? am.zero : null, title: `${am.label} of the ${m.label.toLowerCase()}${am.zero ? ` · 0 = ${am.zero}` : ''}`, commit: (v) => setSt(app, { amounts: Object.assign({}, st.amounts, { [m.id]: v }) }) }) : null,
+    X.slider('en-blur', { label: 'Blur', unit: 'px', value: st.blur, min: 0, max: 120, step: 1, reset: 0, note: st.blur ? null : 'off', title: 'Comes in sharp from this blur (a MOE Blur effect) · 0 = off', commit: (v) => setSt(app, { blur: v }) })
   ].filter(Boolean);
-  const deck = h('div', { class: 'en-deck', 'data-key': 'en-deck', role: 'group', 'aria-label': 'Timing and amounts', style: { '--n': String(knobs.length) } }, knobs);
+  const deck = h('div', { class: 'en-deck', 'data-key': 'en-deck', role: 'group', 'aria-label': 'Timing and amounts' }, nums);
 
   const e = EASES[st.feel];
   const feel = h('div', { class: 'en-feel', 'data-key': 'en-feel', role: 'group', 'aria-label': 'Feel' },

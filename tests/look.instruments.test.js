@@ -78,12 +78,12 @@ test('Styles: the styles beside the stage, Amount, Every only for the Light Swee
   const { app, services } = await setup();
   services.store.set(LC.SKEY, { style: 'deepShadow', amount: 1.5 });
   let el = LC.render(app, app.state.get(), 'styles'), k = keys(el);
-  for (const want of ['st-stage', 'ccx-strip-st-style', 'ccx-st-style-glow', 'ccx-b-st-amount', 'lk-nums', 'ccx-b-lk-distance', 'ccx-b-lk-softness']) assert.ok(k.includes(want), want);
-  assert.ok(!k.includes('ccx-b-st-every'), 'Every only for the sweep');
-  assert.equal(el.querySelector('[data-key="ccx-b-lk-distance"] input').value, '60', 'Deep Shadow at 1.5× = Distance 40 × 1.5');
+  for (const want of ['st-stage', 'ccx-strip-st-style', 'ccx-st-style-glow', 'ccx-n-st-amount', 'lk-nums', 'ccx-n-lk-distance', 'ccx-n-lk-softness']) assert.ok(k.includes(want), want);
+  assert.ok(!k.includes('ccx-n-st-every'), 'Every only for the sweep');
+  assert.equal(el.querySelector('[data-key="ccx-n-lk-distance"] input').value, '60', 'Deep Shadow at 1.5× = Distance 40 × 1.5');
   services.store.set(LC.SKEY, { style: 'lightSweep', amount: 1, every: 5 });
   el = LC.render(app, app.state.get(), 'styles'); k = keys(el);
-  assert.ok(k.includes('ccx-b-st-every') && k.includes('ccx-b-lk-width'));
+  assert.ok(k.includes('ccx-n-st-every') && k.includes('ccx-n-lk-width'));
 });
 
 test('Apply runs the page\'s tool on the real host code (mock): a style, then flat glass — each one Ctrl+Z', async () => {
@@ -145,7 +145,7 @@ test('v1.24 Fine-tune: every row stays inside its tool\'s range, a switched-off 
   assert.ok(!LC.numberRows('looks', Object.assign({}, LC.LDEF, { family: 'thick', parts: { thick: { prism: false }, flat: {} } })).some((r) => r[0] === 'dispersionAmount'));
   services.store.set(LC.LKEY, Object.assign({}, LC.LDEF, { family: 'thick', thick: 'prism', nums: { 'thick:prism': { bevelAmount: 50 } } }));
   const el = LC.render(app, app.state.get(), 'looks');
-  assert.equal(el.querySelector('[data-key="ccx-b-lk-bevelAmount"] input').value, '50');
+  assert.equal(el.querySelector('[data-key="ccx-n-lk-bevelAmount"] input').value, '50');
   el.querySelector('[data-key="lk-reset"]').click();
   assert.equal(LC.argsFor('looks', LC.lookSt(app)).args.bevelAmount, undefined);
 });

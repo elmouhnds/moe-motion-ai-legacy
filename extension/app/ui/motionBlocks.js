@@ -217,13 +217,13 @@ function wiggleBlock(app, w0, ctl) {
   const set = (p) => ctl.set('wiggle', Object.assign({ on: true }, p));
   const cv = h('canvas', { class: 'mb-stage', 'data-key': `mb-wcv|${JSON.stringify([id, w.freq, w.detail, w.oct, w.mult, w.oneWay, w.rate, w.onPct, w.low, w.min])}`, 'aria-label': 'The wiggle’s feel' });
   W.animated(cv, (now) => drawWiggle(cv, w, now));
-  const knob = (k, o) => X.knob(`mb-w-${k}`, Object.assign({ mini: true, commit: (v) => set({ [k]: v }) }, o));
-  const dials = id === 'blink' ? [knob('rate', { label: 'Rate', sub: '/s', value: w.rate, min: 0.1, max: 20, step: 0.1, reset: 2 }), knob('onPct', { label: 'On', sub: '%', value: w.onPct, min: 1, max: 99, step: 1, reset: 50 }), knob('low', { label: 'Off', sub: '%', value: w.low, min: 0, max: 100, step: 1, reset: 0 })]
-    : id === 'flicker' ? [knob('rate', { label: 'Speed', sub: '', value: w.rate, min: 0.5, max: 10, step: 0.1, reset: 2 }), knob('min', { label: 'Min', sub: '%', value: w.min, min: 0, max: 100, step: 1, reset: 40 })]
-      : [knob('freq', { label: 'Frequency', sub: '/s', value: w.freq, min: 0.1, max: 20, step: 0.1, reset: 2 }), knob('amp', { label: 'Amount', sub: unit, value: Math.min(w.amp, max), min: 0, max, step: 1, reset: 30 }),
-        id === 'along' ? knob('angle', { label: 'Angle', sub: '°', value: w.angle, min: -180, max: 180, step: 1, reset: 0 }) : null,
-        w.detail && detail ? knob('oct', { label: 'Octaves', sub: '', value: w.oct, min: 1, max: 10, step: 1, reset: 3 }) : null,
-        w.detail && detail ? knob('mult', { label: 'Roughness', sub: '', value: w.mult, min: 0, max: 1, step: 0.05, reset: 0.5 }) : null].filter(Boolean);
+  const num = (k, o) => X.slider(`mb-w-${k}`, Object.assign({ commit: (v) => set({ [k]: v }) }, o));
+  const nums = id === 'blink' ? [num('rate', { label: 'Rate', unit: '/s', value: w.rate, min: 0.1, max: 20, step: 0.1, reset: 2 }), num('onPct', { label: 'On', unit: '%', value: w.onPct, min: 1, max: 99, step: 1, reset: 50 }), num('low', { label: 'Off', unit: '%', value: w.low, min: 0, max: 100, step: 1, reset: 0 })]
+    : id === 'flicker' ? [num('rate', { label: 'Speed', value: w.rate, min: 0.5, max: 10, step: 0.1, reset: 2 }), num('min', { label: 'Min', unit: '%', value: w.min, min: 0, max: 100, step: 1, reset: 40 })]
+      : [num('freq', { label: 'Frequency', unit: '/s', value: w.freq, min: 0.1, max: 20, step: 0.1, reset: 2 }), num('amp', { label: 'Amount', unit, value: Math.min(w.amp, max), min: 0, max, step: 1, reset: 30 }),
+        id === 'along' ? num('angle', { label: 'Angle', unit: '°', value: w.angle, min: -180, max: 180, step: 1, reset: 0 }) : null,
+        w.detail && detail ? num('oct', { label: 'Octaves', value: w.oct, min: 1, max: 10, step: 1, reset: 3 }) : null,
+        w.detail && detail ? num('mult', { label: 'Roughness', value: w.mult, min: 0, max: 1, step: 0.05, reset: 0.5 }) : null].filter(Boolean);
   // v1.22: when the selection cannot take it (a Mask Path has no numbers), the block says why before Apply
   const no = ctl.why ? ctl.why('wiggle') : '';
   return h('section', { class: `cc-sq cc-wide mb mb-wiggle ${w.on ? 'on' : ''} ${no ? 'cannot' : ''}`, 'data-key': 'mb-wiggle', 'aria-label': 'Wiggle' },
@@ -232,7 +232,7 @@ function wiggleBlock(app, w0, ctl) {
     h('div', { class: 'mb-row' },
       h('div', { class: 'mb-stage-box mb-hov' }, cv, h('span', { class: 'mb-note' }, id === 'blink' || id === 'flicker' ? 'its rhythm' : 'its feel — After Effects’ own noise in the comp')),
       X.strip('mb-wt', WIGGLE.map(([tid, label, , , , , short]) => [tid, short, null]), id, (v) => set({ target: v }), { label: 'Wiggle what', cls: 'mb-targets', titleOf: (tid) => (WIGGLE.find((x) => x[0] === tid) || [])[1] })),
-    h('div', { class: 'mb-dials', 'data-key': 'mb-w-dials' }, dials),
+    h('div', { class: 'mb-nums', 'data-key': 'mb-w-nums' }, nums),
     h('div', { class: 'en-leds mb-leds' },
       detail ? led('detail', 'Detail', w.detail, () => set({ detail: !w.detail }), 'Four values: + Octaves (finer layers of noise) and Roughness (how strong each finer layer is) — After Effects’ wiggle(freq, amp, octaves, amp_mult)') : null,
       id === 'along' ? led('oneway', 'One way', w.oneWay, () => set({ oneWay: !w.oneWay }), 'Only to one side of where it is (the Angle) and back — never past its place') : null,
@@ -245,18 +245,18 @@ function trimBlock(app, t0, n, ctl, shapes) {
   const set = (p) => ctl.set('trim', Object.assign({ on: true }, p));
   const cv = h('canvas', { class: 'mb-stage mb-trim-cv', 'data-key': `mb-tcv|${JSON.stringify(args)}`, 'aria-label': 'Trim Paths — the move the tool writes' });
   W.animated(cv, (now) => drawTrim(cv, args, now));
-  const knob = (k, o) => X.knob(`mb-t-${k}`, Object.assign({ mini: true, commit: (v) => set({ [k]: v }) }, o));
-  const dials = [knob('duration', { label: 'Duration', sub: 's', value: t.duration, min: 0.1, max: 10, step: 0.05, reset: 1 }),
-    t.mode === 'travel' ? knob('lag', { label: 'Tail', sub: '%', value: t.lag, min: 0, max: 100, step: 1, reset: 35 }) : null,
-    t.mode === 'drawErase' || t.mode === 'pingPong' ? knob('hold', { label: 'Hold', sub: 's', value: t.hold, min: 0, max: 5, step: 0.05, reset: 0.5 }) : null,
-    t.mode === 'loop' ? knob('length', { label: 'Length', sub: '%', value: t.length, min: 1, max: 99, step: 1, reset: 25 }) : null,
-    t.mode === 'loop' ? knob('turns', { label: 'Turns', sub: '', value: t.turns, min: 1, max: 20, step: 1, reset: 1 }) : null,
-    n > 1 ? knob('stagger', { label: 'Stagger', sub: 's', value: t.stagger, min: 0, max: 2, step: 0.01, reset: 0.1 }) : null].filter(Boolean);
+  const num = (k, o) => X.slider(`mb-t-${k}`, Object.assign({ commit: (v) => set({ [k]: v }) }, o));
+  const nums = [num('duration', { label: 'Duration', unit: 's', value: t.duration, min: 0.1, max: 10, step: 0.05, reset: 1 }),
+    t.mode === 'travel' ? num('lag', { label: 'Tail', unit: '%', value: t.lag, min: 0, max: 100, step: 1, reset: 35 }) : null,
+    t.mode === 'drawErase' || t.mode === 'pingPong' ? num('hold', { label: 'Hold', unit: 's', value: t.hold, min: 0, max: 5, step: 0.05, reset: 0.5 }) : null,
+    t.mode === 'loop' ? num('length', { label: 'Length', unit: '%', value: t.length, min: 1, max: 99, step: 1, reset: 25 }) : null,
+    t.mode === 'loop' ? num('turns', { label: 'Turns', value: t.turns, min: 1, max: 20, step: 1, reset: 1 }) : null,
+    n > 1 ? num('stagger', { label: 'Stagger', unit: 's', value: t.stagger, min: 0, max: 2, step: 0.01, reset: 0.1 }) : null].filter(Boolean);
   return h('section', { class: `cc-sq cc-wide mb mb-trim ${t.on ? 'on' : ''}`, 'data-key': 'mb-trim', 'aria-label': 'Trim Paths' },
     head('trim', 'trim', 'Trim Paths', shapes ? trimLabel(t).replace(/^Trim · /, '') : 'select shape layers', t.on, () => ctl.set('trim', { on: !t.on }), shapes ? () => ctl.solo('trim') : null),
     h('div', { class: 'mb-stage-box mb-hov' }, cv),
     X.strip('mb-tm', TRIM.map(([id, label]) => [id, label, trimGlyph(id, t.reverse)]), t.mode, (v) => set({ mode: v }), { label: 'Trim move', cls: 'mb-trim-modes', titleOf: (id, name) => `${name} — rest the mouse here to see it` }),
-    h('div', { class: 'mb-dials', 'data-key': 'mb-t-dials' }, dials),
+    h('div', { class: 'mb-nums', 'data-key': 'mb-t-nums' }, nums),
     h('div', { class: 'en-leds mb-leds' },
       led('reverse', 'Other end', t.reverse, () => set({ reverse: !t.reverse }), 'The same move from the other end of the path'),
       led('onebyone', 'One by one', t.oneByOne, () => set({ oneByOne: !t.oneByOne }), 'Each path of the layer draws after the one before (Trim Multiple Shapes: Individually)'),
@@ -268,10 +268,10 @@ function delayBlock(app, d0, n, names, ctl) {
   const set = (p) => ctl.set('delay', Object.assign({ on: true }, p));
   const cv = h('canvas', { class: 'mb-stage', 'data-key': `mb-dcv|${JSON.stringify([d.mode, d.frames, d.strength, d.stiffness, d.damping, n])}`, 'aria-label': 'The leader and its followers — Cinema 4D’s Delay maths' });
   W.animated(cv, (now) => drawDelay(cv, d, n, now));
-  const knob = (k, o) => X.knob(`mb-d-${k}`, Object.assign({ mini: true, commit: (v) => set({ [k]: v }) }, o));
-  const dials = [knob('frames', { label: 'Delay', sub: 'fr', value: d.frames, min: 0, max: 60, step: 1, reset: 3 }),
-    d.mode === 'spring' ? knob('stiffness', { label: 'Stiffness', sub: '', value: d.stiffness, min: 1, max: 1000, step: 1, reset: 140 }) : knob('strength', { label: 'Strength', sub: '%', value: d.strength, min: 0, max: 99, step: 1, reset: 70 }),
-    d.mode === 'spring' ? knob('damping', { label: 'Damping', sub: '', value: d.damping, min: 0.1, max: 60, step: 0.1, reset: 9 }) : null].filter(Boolean);
+  const num = (k, o) => X.slider(`mb-d-${k}`, Object.assign({ commit: (v) => set({ [k]: v }) }, o));
+  const nums = [num('frames', { label: 'Delay', unit: 'fr', value: d.frames, min: 0, max: 60, step: 1, reset: 3 }),
+    d.mode === 'spring' ? num('stiffness', { label: 'Stiffness', value: d.stiffness, min: 1, max: 1000, step: 1, reset: 140 }) : num('strength', { label: 'Strength', unit: '%', value: d.strength, min: 0, max: 99, step: 1, reset: 70 }),
+    d.mode === 'spring' ? num('damping', { label: 'Damping', value: d.damping, min: 0.1, max: 60, step: 0.1, reset: 9 }) : null].filter(Boolean);
   const who = n > 1 ? `${names[0] || 'the first selected'} leads · ${n - 1} follow${n - 1 === 1 ? 's' : ''}` : 'one layer: its own keys lag';
   return h('section', { class: `cc-sq cc-wide mb mb-delay ${d.on ? 'on' : ''}`, 'data-key': 'mb-delay', 'aria-label': 'Delay' },
     head('delay', 'stagger', 'Delay', who, d.on, () => ctl.set('delay', { on: !d.on }), () => ctl.solo('delay')),
@@ -279,7 +279,7 @@ function delayBlock(app, d0, n, names, ctl) {
     h('div', { class: 'en-life mb-dmode', role: 'radiogroup', 'aria-label': 'Delay mode', 'data-key': 'mb-dmode' }, DELAY.map(([id, label]) => h('button', {
       class: 'en-life-b', role: 'radio', 'aria-checked': String(d.mode === id), 'data-key': `mb-dm-${id}`,
       title: id === 'even' ? 'Even: follows at an even speed' : id === 'blend' ? 'Blend: quick at first, then settles slowly' : 'Spring: overshoots and settles', onclick: () => set({ mode: id }) }, label))),
-    h('div', { class: 'mb-dials', 'data-key': 'mb-d-dials' }, dials),
+    h('div', { class: 'mb-nums', 'data-key': 'mb-d-nums' }, nums),
     h('div', { class: 'en-leds mb-leds' },
       led('dpos', 'Position', d.position, () => set({ position: !d.position }), 'Delay the position'),
       led('drot', 'Rotation', d.rotation, () => set({ rotation: !d.rotation }), 'Delay the rotation'),

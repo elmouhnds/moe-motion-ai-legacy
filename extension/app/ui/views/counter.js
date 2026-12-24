@@ -42,7 +42,7 @@ const sideOf = (a) => { const c = CF.currency(a.currency); return c[6] ? 'before
  * they change. The STAGE counts with the code After Effects runs; on it: 123 · ١٢٣ in its bottom-right corner, and the
  * sign's side as an arrow on each edge (the riyal and dirham show only the left one — their rule); its caption holds From
  * → To (type or drag) and Settle as a light. The SIGNS stand as a column beside it. Under it, the STYLE, big — each with
- * the real output. Then one deck of dials (Duration · Decimals · Zeros), the Feel drawing, and the format (grouping,
+ * the real output. Then one deck of sliders (Duration · Decimals · Zeros), the Feel drawing, and the format (grouping,
  * mark, plus sign, text before / after).
  */
 function stage(app, a) {
@@ -104,7 +104,6 @@ function render(app, o = {}) {
   const sample = (v, patch) => X.samplePic(CF.format(v, with_(Object.assign({}, plain, patch))));
   const cur = CF.currency(a.currency);
   const EC = require('../entryComposer');
-  const dial = (key, o) => X.knob(key, Object.assign({ mini: true }, o));
 
   // the signs: a column beside the stage, each its glyph (never letters)
   const signs = X.strip('cn-sym', CF.CURRENCIES.map(([id, glyph, , , label]) => [id, label, h('span', { class: 'cn-glyph', dir: 'ltr' }, glyph || '—')]), a.currency, (v) => set(app, { currency: v }), { label: 'Symbol', cls: 'en-moves cn-signs', titleOf: (id, name) => (CF.currency(id)[6] ? `${name} — the new sign, always left of the value with a space` : name) });
@@ -114,10 +113,10 @@ function render(app, o = {}) {
       cur[6] ? h('span', { class: 'cn-rule', title: 'The official usage rules: the sign always on the left of the value, in every language, with a space; never letters' }, ' · the sign always left, a space') : null),
     X.strip('cn-style', ['number', 'compact', 'mmss', 'hms'].map((id) => [id, { number: 'Number', compact: 'Short', mmss: 'Minutes', hms: 'Hours' }[id], sample({ number: 1234.5, compact: 48200, mmss: 125, hms: 3725 }[id], { style: id })]), a.style, (v) => set(app, { style: v, decimals: v === 'compact' && !a.decimals ? 1 : a.decimals }), { label: 'Style' })));
 
-  const deck = h('div', { class: 'en-deck', 'data-key': 'cn-deck', role: 'group', 'aria-label': 'Timing and digits', style: { '--n': '3' } },
-    dial('cn-dur', { label: 'Duration', unit: 's', value: a.duration, min: 0.1, max: 10, step: 0.05, reset: DEFAULTS.duration, title: 'How long it counts\nDrag up / down · double-click: 2 s', commit: (v) => set(app, { duration: v }) }),
-    dial('cn-dec', { label: 'Decimals', unit: '', value: a.decimals, min: 0, max: 4, step: 1, reset: 0, title: 'Digits after the mark\nDrag up / down · double-click: 0', commit: (v) => set(app, { decimals: v }) }),
-    dial('cn-pad', { label: 'Zeros', unit: '', value: a.pad, min: 0, max: 6, step: 1, reset: 0, sub: a.pad ? CF.format(7, with_({ style: 'number', decimals: 0, currency: 'none', prefix: '', suffix: '', group: 'none' })) : 'off', title: 'At least this many digits (007)\nDrag up / down · double-click: off', commit: (v) => set(app, { pad: v }) }));
+  const deck = h('div', { class: 'en-deck', 'data-key': 'cn-deck', role: 'group', 'aria-label': 'Timing and digits' },
+    X.slider('cn-dur', { label: 'Duration', unit: 's', value: a.duration, min: 0.1, max: 10, step: 0.05, reset: DEFAULTS.duration, title: 'How long it counts', commit: (v) => set(app, { duration: v }) }),
+    X.slider('cn-dec', { label: 'Decimals', unit: '', value: a.decimals, min: 0, max: 4, step: 1, reset: 0, title: 'Digits after the mark', commit: (v) => set(app, { decimals: v }) }),
+    X.slider('cn-pad', { label: 'Zeros', unit: '', value: a.pad, min: 0, max: 6, step: 1, reset: 0, note: a.pad ? CF.format(7, with_({ style: 'number', decimals: 0, currency: 'none', prefix: '', suffix: '', group: 'none' })) : 'off', title: 'At least this many digits (007)', commit: (v) => set(app, { pad: v }) }));
 
   const e = require('../../../features/zoom/math').EASES[a.ease];
   const feel = h('div', { class: 'en-feel', 'data-key': 'cn-feel', role: 'group', 'aria-label': 'Feel' },

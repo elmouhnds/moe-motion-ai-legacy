@@ -455,25 +455,8 @@
 /* ---------- v1.5 Control's controls in several shapes (app/ui/ccControls.js) — the shape follows the job ---------- */
 .ccx-val { width: 2em; min-width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--text); font: 800 18px/1 var(--display); text-align: left; outline: none; } /* a number is a 24 px target (SIZES) */
 .ccx-val:focus { box-shadow: 0 1px 0 var(--accent); }
-.ccx-unit { margin-left: 3px; font-size: 11px; color: var(--text-3); }
 .ccx-name { font: 700 11px var(--ui, inherit); color: var(--text); }
-.ccx-sub { font-weight: 500; color: var(--text-3); }
 .ccx-k { flex: 0 0 52px; font-size: 11px; color: var(--text-3); }
-/* knob: a dial whose 270° arc is the value; drag up / down */
-.ccx-knob { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 6px 8px; cursor: ns-resize; min-height: 120px; }
-.ccx-dial { position: relative; width: 56px; height: 56px; border-radius: 50%;
-  background: conic-gradient(from 225deg, var(--accent) calc(var(--p, 0%) * 0.75), var(--bg-sunken) 0 75%, transparent 0); }
-.ccx-dial-in { position: absolute; inset: 6px; border-radius: 50%; background: var(--cc-sq); box-shadow: inset 0 0 0 1px var(--line); }
-.ccx-knob .ccx-num { margin-top: -38px; margin-bottom: 18px; display: flex; align-items: baseline; justify-content: center; pointer-events: auto; position: relative; }
-.ccx-knob .ccx-val { font-size: 15px; text-align: center; }
-.ccx-knob .ccx-sub { font-size: 10px; }
-.ccx-knob.off { opacity: .5; cursor: default; }
-/* bar: slim, read left → right */
-.ccx-bar { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; cursor: ew-resize; }
-.ccx-bar-fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--p, 0%); background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--accent-soft); border-right: 2px solid var(--accent); pointer-events: none; }
-.ccx-bar .ccx-name { position: relative; flex: 1; min-width: 0; }
-.ccx-bar .ccx-num { position: relative; display: flex; align-items: baseline; }
-.ccx-bar.off { opacity: .5; cursor: default; }
 /* d-pad: where a slide comes from */
 .ccx-pad { display: grid; grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(3, 28px) auto; gap: 2px; justify-content: center; align-content: center; padding: 8px; }
 .ccx-pad-b { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-sunken); color: var(--text-2); cursor: pointer; }
@@ -514,7 +497,6 @@
 
 .en-life { flex: 1 1 auto; min-width: 0; }
 
-.en-cascade .ccx-bar { margin-bottom: 2px; }
 
 /* ---------- v1.6 Number Counter composer (views/counter.js) + open fields ---------- */
 .ccx-field { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 6px 12px; cursor: text; }
@@ -530,7 +512,6 @@
 
 .cn-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 10px; align-items: start; }
 .cn-two .ccx-row { margin-top: 0; }
-.cn-two .ccx-knob { min-height: 104px; }
 
 .cn-sym { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 4px; cursor: pointer; font: 600 10px var(--ui, inherit); color: var(--text-2); }
 .cn-sym.on { border-color: var(--accent); background: var(--cc-sq-hi); color: var(--text); }
@@ -583,9 +564,6 @@
 .ccx-strip.icons .ccx-cell { min-height: 32px; }
 
 .en-moves .ccx-cell .svg-i { width: var(--ic-l, 16px); height: var(--ic-l, 16px); }
-.ccx-bar.slim { min-height: 32px; padding: 0 10px; border-radius: var(--r); background: var(--bg-sunken); }
-.ccx-bar.slim .ccx-name { font-size: 11px; }
-.ccx-bar.slim .ccx-val { font-size: 14px; }
 
 .en-stage .en-canvas { height: 168px; }
 .app.roomy .en-stage .en-canvas { height: 248px; }
@@ -607,7 +585,7 @@
 .cn-range { gap: 6px; }
 
 /* ---------- v1.9 Entry as an Instrument (the owner chose direction A): controls live on what they change ----------
-   The stage carries In · Out · In + Out and a slide's sides; its caption the two lights; one deck of 36 px dials;
+   The stage carries In · Out · In + Out and a slide's sides; its caption the two lights; one deck of sliders;
    one drawing of the curves; one cascade row. Sizes stay the design system's: 24 / 28 / 32 targets, --r / --r-lg. */
 .en19 .en-stage { padding: 0; }
 .en-frame { position: relative; }
@@ -653,18 +631,30 @@
 @keyframes en-k-pop { 0%, 10% { transform: scale(0); } 60%, 100% { transform: none; } }
 @keyframes en-k-zoom { 0%, 10% { transform: scale(2.2); opacity: 0; } 60%, 100% { transform: none; opacity: 1; } }
 @keyframes en-k-spin { 0%, 10% { transform: rotate(-180deg) scale(.4); } 60%, 100% { transform: none; } }
-/* the deck: one card of small dials, only the ones this choice uses */
-.en-deck { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); padding: 8px 2px 6px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--cc-sq); }
-.ccx-knob.mini { min-height: 0; padding: 2px 0; gap: 0; border: 0; border-radius: var(--r); background: none; overflow: visible; }
-.ccx-knob.mini:hover { background: var(--bg-hover); }
-.ccx-knob.mini .ccx-dial { width: 36px; height: 36px; }
-.ccx-knob.mini .ccx-dial-in { inset: 5px; }
-.ccx-knob.mini .ccx-dial-in::after { content: ""; position: absolute; left: calc(50% - 1px); top: 2px; width: 2px; height: 8px; border-radius: 1px; background: var(--text); transform-origin: 1px 11px; transform: rotate(var(--pa, -135deg)); }
-.ccx-knob.mini .ccx-num { margin: 1px 0 -2px; }
-.ccx-knob.mini .ccx-val { font-size: 14px; text-align: center; height: 24px; }
-.ccx-knob.mini .ccx-unit { font-size: 10px; margin-left: 2px; }
-.ccx-knob.mini .ccx-name { font: 500 11px var(--ui, inherit); color: var(--text-3); }
-.ccx-knob.mini .ccx-sub { font-size: 10px; line-height: 1; }
+/* v1.24.6 the slider (docs/features/KEYFRAME_SLIDER.md): the number is the big thing, its handle is a keyframe. The line
+   stops short of the key on both sides, so the key stands free on any background. --p = the value, --z = zero. */
+.en-deck, .mb-nums, .mg-ctl.lk-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; }
+.en-deck { padding: 10px 12px 6px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--cc-sq); }
+.mb-nums { padding: 4px 0; }
+.lk-nums > :not(.ky) { grid-column: 1 / -1; }
+.en-deck > .ky:last-child:nth-child(odd), .mb-nums > .ky:last-child:nth-child(odd), .lk-nums > .ky:last-child:nth-child(even) { grid-column: 1 / -1; }
+.ky { position: relative; min-width: 0; height: 60px; cursor: ew-resize; touch-action: none; user-select: none; }
+.ky.off { opacity: .45; cursor: default; }
+.ky i { display: block; font-style: normal; }
+.ky-n { position: absolute; left: 0; top: 0; font-size: 11px; line-height: 14px; font-weight: 500; white-space: nowrap; color: var(--text-3); }
+.ky-n i { display: inline; font-size: 10px; }
+.ky-v { position: absolute; left: 0; top: 14px; display: inline-flex; align-items: baseline; gap: 4px; }
+.ky .ccx-val { width: auto; min-width: 24px; height: 28px; font-family: inherit; font-weight: 600; font-size: 24px; line-height: 28px; font-variant-numeric: tabular-nums; }
+.ky.own .ccx-val, .ky.scrubbing .ccx-val { color: var(--accent-hover); }
+.ky-u { font-size: 12px; color: var(--text-3); }
+.ky-r { position: absolute; left: 7px; right: 7px; bottom: 7px; height: 2px; pointer-events: none; --a: 10px; --z0: -7px; }
+.ky.two .ky-r { --z0: var(--z); }
+.ky-t::before, .ky-t::after, .ky-f { content: ""; position: absolute; top: 0; bottom: 0; border-radius: 1px; background: var(--line-strong); }
+.ky-t::before { left: -7px; right: calc(100% - var(--p) + var(--a)); }
+.ky-t::after { left: calc(var(--p) + var(--a)); right: -7px; }
+.ky .ky-f { left: min(calc(var(--p) + var(--a)), var(--z0)); right: calc(100% - max(calc(var(--p) - var(--a)), var(--z0))); background: var(--ky-fill, var(--accent)); }
+.ky-k { position: absolute; left: calc(var(--p) - 7px); top: -6px; width: 14px; height: 14px; background: var(--text); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.ky:not(.off):hover .ky-k, .ky.scrubbing .ky-k { background: var(--accent-hover); }
 /* the feel: the five curves in one drawing, names under it */
 .en-feel { padding: 8px 8px 6px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--cc-sq); }
 .en-feel-pic { position: relative; color: var(--text); }
@@ -737,7 +727,7 @@
 .cn-signs .ccx-cell-t { white-space: nowrap; overflow-wrap: normal; }
 .en19 .cn-signs .ccx-cell { padding: 0 6px 0 5px; gap: 5px; }
 /* v1.9.2 Backgrounds as an Instrument (Control): the angle dial on the stage, the motions beside it, the style painted
-   with your palette, the dials this look uses, the two colours as swatch rows */
+   with your palette, the numbers this look uses, the two colours as swatch rows */
 .bgx .en { margin-bottom: 8px; }
 .bgx .bgc-canvas { max-height: none; }
 .bgx .en-top { grid-template-columns: minmax(0, 1fr) 88px; }
@@ -923,7 +913,8 @@
 .qh-combo.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .qh-combo.on kbd { border-color: var(--accent); }
 .qh-state { display: flex; align-items: center; gap: 4px; color: var(--text-3); font-size: 11px; }
-.qh-row { display: flex; align-items: center; gap: 12px; }
+.qh-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.qh-row .ky { flex: 1 1 160px; }
 .qh-open .en-life { position: static; flex: 1 1 auto; }
 .qh-leds { display: flex; flex-wrap: wrap; gap: 6px; }
 .qh-why { color: var(--text-3); font-size: 11px; line-height: 1.4; }
@@ -947,8 +938,6 @@
 .mb .mb-targets .ccx-cell { min-height: 28px; }
 .mb .mb-trim-modes .ccx-cell { min-height: 40px; }
 
-.mb-dials { display: flex; flex-wrap: wrap; gap: 6px; }
-.mb-dials .ccx-knob.mini { flex: 1 1 64px; }
 .mb-leds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 .mb .ccx-strip.mb-ease { --n: 3; flex: 1 1 150px; min-width: 0; }
 .mb .ccx-strip.mb-ease .ccx-cell { min-height: 24px; }
@@ -968,7 +957,6 @@
 /* v1.14 Titles + Typewriter on the Text page (app/ui/textTitles.js) — the hero's deck, the accent sweep, the cursor */
 .tt-tune { display: grid; gap: 6px; margin: 6px 0 2px; }
 .tt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; width: 100%; }
-.tt-row .ccx-bar { flex: 1 1 140px; min-width: 120px; }
 .tt-row .ccx-strip { flex: 1 1 160px; }
 .tt-swatch { position: relative; display: inline-flex; width: var(--h-m); height: var(--h-m); border-radius: var(--r); border: 1px solid var(--line); background: var(--sw, #FF360F); cursor: pointer; }
 .tt-swatch.off { opacity: .45; }
@@ -1017,9 +1005,7 @@
 .tt-dot { position: relative; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--sw); cursor: pointer; padding: 0; }
 .tt-dot::before { content: ""; position: absolute; inset: -2px; }
 .tt-dot[aria-checked="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
-.tt-tint { flex: 1 1 140px; min-width: 120px; }
-.tt-tint .ccx-bar { background: linear-gradient(90deg, var(--bg-sunken), var(--sw)); }
-.tt-tint.off { opacity: .55; }
+.tt-tint { flex: 1 1 140px; min-width: 120px; --ky-fill: var(--sw); }
 .txt-field { display: grid; gap: 4px; }
 .txt-colors .ccx-k { min-width: 52px; }
 .cc-stage-drag { position: absolute; inset: 0 0 46px 0; z-index: 2; cursor: grab; touch-action: none; }
@@ -1037,7 +1023,7 @@
 .kit-place-h:hover b { color: var(--accent); }
 .kit-place > .kit-rail { width: 100%; border: 0; padding: 4px 0 0; }
 .cc-why { margin: 0; padding: 6px 8px; border-radius: var(--r); background: var(--warn-soft); color: var(--text); font-size: var(--fs-sm); line-height: 1.35; }
-.mb.cannot .mb-row, .mb.cannot .mb-dials, .mb.cannot .mb-leds { opacity: 0.45; }
+.mb.cannot .mb-row, .mb.cannot .mb-nums, .mb.cannot .mb-leds { opacity: 0.45; }
 .cc-loop .cc-no { white-space: normal; color: var(--warn); }
 
 /* ---------- v1.23 updates (docs/features/UPDATES.md) ---------- */
@@ -1078,9 +1064,6 @@ div.upd-notes p.upd-whose:first-child { margin-top: 0; }
 .bgx .bgx-sws { flex-wrap: wrap; justify-content: flex-end; max-width: 112px; gap: 7px; margin: 0; }
 .bgx .bgx-sw { width: 18px; height: 18px; }
 .bgx .bgx-sw::before { content: ""; position: absolute; inset: -4px; }
-/* Look: the numbers are sliders */
-.lk-nums { display: flex; flex-direction: column; gap: 4px; }
-.lk-nums .ccx-bar-fill { border-right-color: transparent; }
 /* Templates: the settings fold under the picture */
 .cc-tpl-fold { display: inline-flex; align-items: center; gap: 6px; flex: 1; min-height: 24px; padding: 0; border: 0; background: none; color: var(--text-2); font: inherit; text-align: start; cursor: pointer; }
 .cc-tpl-fold:hover { color: var(--text); }

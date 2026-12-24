@@ -29,4 +29,4 @@ Effects read the same function: `thick.thickValues`, `glass/tools.lookValues`, `
 A new Amount puts the sizes it drives (Distance, Softness, Glow Radius, Width) back to its own.
 
 ## Still open
-- **Dials**: the owner wants a professional slider; a new live preview comes first.
+- Dials: done in v1.24.6, the keyframe slider (docs/features/KEYFRAME_SLIDER.md).

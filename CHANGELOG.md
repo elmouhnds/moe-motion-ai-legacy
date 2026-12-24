@@ -6,6 +6,16 @@ All notable changes. Versioning: semver, independent of other MOE products.
 - The licence (still switched off): the store is Polar, and the server's part that talks to it is written (docs/features/LICENCE.md).
   Nothing in the panel changes.
 
+## [1.24.6] — 2026-12-24 — Every number is a keyframe on a line
+A trial for the owner; not published.
+- **One slider for every number** (docs/features/KEYFRAME_SLIDER.md): a big number, a thin line, and After Effects' diamond key as
+  the handle. It replaces the dials and the bars in Entry, Motion, Text, the Counter, Looks, Styles, Backgrounds and Quick.
+- The everyday value sits near the middle of the line, so small durations are no longer squeezed into its first few pixels.
+- Esc while dragging gives back the exact number the slider had.
+- The other sliders (tool forms, kits) have the same diamond handle.
+- Backgrounds: when the clipboard refuses, copying a colour now shows its code instead of doing nothing.
+- Quick: the tap time no longer runs out of its card on a narrow panel.
+
 ## [1.24.5] — 2026-12-24 — Text on Path sits on its path
 A trial for the owner; not published.
 - **Fixed: Text on Path put the letters off the frame.** After Effects reads a paragraph right-to-left unless a script gave it

@@ -17,20 +17,36 @@ dom.window.HTMLCanvasElement.prototype.getContext = () => noop;
 const X = require('../extension/app/ui/ccControls');
 const PLAN = require('../extension/features/quick/animatePlan');
 
-test('knob and bar are smart controls: a scrubbable number, the whole control is the drag surface, the fill is the value', () => {
-  for (const [make, axisCls] of [[X.knob, 'ccx-knob'], [X.bar, 'ccx-bar']]) {
-    let got = null;
-    const el = make('t', { label: 'Blur', unit: 'px', value: 30, min: 0, max: 120, step: 1, reset: 0, commit: (v) => { got = v; } });
-    assert.ok(el.classList.contains(axisCls));
-    const input = el.querySelector('input');
-    assert.ok(input.classList.contains('scrubbable'), 'scrub.js attached');
-    assert.ok(el.hasAttribute('data-scrub'), 'the control itself drags');
-    assert.equal(el.style.getPropertyValue('--p'), '25%');
-    input.value = '500'; input.dispatchEvent(new dom.window.Event('change'));
-    assert.equal(got, 120, 'typed values are clamped');
-  }
-  const off = X.knob('o', { label: 'Amount', value: 0, min: 0, max: 1, step: 1, disabled: 'none', commit: () => {} });
-  assert.ok(!off.hasAttribute('data-scrub'), 'a disabled control does not drag');
+test('the slider: a scrubbable number, the whole control drags, the key sits on the value, the number says when it is not the default', () => {
+  let got = null;
+  const o = { label: 'Blur', unit: 'px', value: 30, min: 0, max: 120, step: 1, reset: 60, commit: (v) => { got = v; } };
+  const el = X.slider('t', o), input = el.querySelector('input');
+  assert.ok(input.classList.contains('scrubbable') && el.hasAttribute('data-scrub') && el.querySelector('[data-groove] .ky-k'));
+  assert.equal(el.style.getPropertyValue('--p'), '25%', 'a default in the middle: the line is even');
+  assert.ok(el.classList.contains('own')); assert.ok(!X.slider('d', Object.assign({}, o, { value: 60 })).classList.contains('own'));
+  assert.match(el.title, /double-click: 60 px/);
+  input.value = '500'; input.dispatchEvent(new dom.window.Event('change'));
+  assert.equal(got, 120, 'typed values are clamped');
+  const off = X.slider('o', { label: 'Amount', value: 0, min: 0, max: 1, step: 1, disabled: 'none', disabledShort: 'off', commit: () => {} });
+  assert.ok(!off.hasAttribute('data-scrub'), 'a disabled control does not drag'); assert.equal(off.title, 'none'); assert.match(off.textContent, /Amount off/);
+});
+
+test('the slider: the everyday value sits near the middle, a range through zero is even and fills from its zero, and where you drag is what you get', () => {
+  const at = (v, min, max, reset) => parseFloat(X.slider('c', { label: 'x', value: v, min, max, step: 0.01, reset, commit: () => {} }).style.getPropertyValue('--p'));
+  assert.equal(at(0.6, 0.1, 4, 0.6), 42); assert.equal(at(0.1, 0.1, 4, 0.6), 0); assert.equal(at(4, 0.1, 4, 0.6), 100); assert.equal(at(0, -180, 180, 0), 50);
+  const two = X.slider('z', { label: 'Angle', value: 90, min: -180, max: 180, step: 1, reset: 0, commit: () => {} });
+  assert.ok(two.classList.contains('two')); assert.equal(two.style.getPropertyValue('--z'), '50%');
+  const E = require('../extension/app/ui/scrub').engine(document.createElement('input'), { min: 0.1, max: 4, step: 0.05, curve: X.curveOf(0.1, 4, 0.6) });
+  for (const v of [0.1, 0.35, 0.6, 1, 2.5, 4]) assert.ok(Math.abs(E.toVal(E.toPos(v)) - v) < 1e-9, String(v));
+  const got = [], el = X.slider('drag', { label: 'Duration', unit: 's', value: 0.6, min: 0.1, max: 4, step: 0.05, reset: 0.6, commit: (v) => got.push(v) });
+  document.body.appendChild(el);
+  Object.defineProperty(el.querySelector('[data-groove]'), 'clientWidth', { value: 200 });
+  const ev = (t, x, more) => Object.assign(new dom.window.Event(t, { bubbles: true, cancelable: true }), { button: 0, buttons: 1, clientX: x, clientY: 5, pointerId: 1 }, more);
+  const go = (dx, end) => { el.querySelector('.ky-n').dispatchEvent(ev('pointerdown', 100)); dom.window.dispatchEvent(ev('pointermove', 100 + dx)); end(); };
+  go(116, () => dom.window.dispatchEvent(ev('pointerup', 216))); // 42 % + 58 % of the line = its end
+  assert.deepEqual(got, [4]);
+  go(-60, () => document.dispatchEvent(Object.assign(new dom.window.Event('keydown', { bubbles: true, cancelable: true }), { key: 'Escape' })));
+  assert.deepEqual(got, [4], 'Esc commits nothing'); assert.equal(el.querySelector('input').value, '4', 'and puts the number back, not its place on the line');
 });
 
 test('the d-pad offers each side once, marks the picked one, and its arrows point inward', () => {
@@ -83,8 +99,8 @@ test('v1.9 the Entry Instrument: each control sits on what it changes — the st
   let el = EC.render(app, app.state.get());
   let k = keys(el);
   for (const want of ['en-frame', 'en-life-in', 'en-life-both', 'en-edge-R', 'en-edge-L', 'en-edge-T', 'en-edge-B', 'en-led-fade', 'en-led-over', 'ccx-strip-mv', 'ccx-mv-rise',
-    'en-deck', 'ccx-k-en-dur', 'ccx-k-en-stag', 'ccx-k-en-hold', 'ccx-k-en-amt', 'ccx-k-en-blur', 'en-feel', 'ccx-feel-snappy', 'en-cascade', 'ccx-order-edges', 'ccx-spread-slowDown']) assert.ok(k.includes(want), want);
-  for (const gone of ['ccx-mod-move', 'ccx-strip-from', 'ccx-b-en-dur', 'ccx-b-en-delay', 'en-done', 'en-shuffle']) assert.ok(!k.includes(gone), `${gone} is gone`);
+    'en-deck', 'ccx-n-en-dur', 'ccx-n-en-stag', 'ccx-n-en-hold', 'ccx-n-en-amt', 'ccx-n-en-blur', 'en-feel', 'ccx-feel-snappy', 'en-cascade', 'ccx-order-edges', 'ccx-spread-slowDown']) assert.ok(k.includes(want), want);
+  for (const gone of ['ccx-mod-move', 'ccx-strip-from', 'ccx-n-en-delay', 'en-done', 'en-shuffle']) assert.ok(!k.includes(gone), `${gone} is gone`);
   // the arrows and the In / Out switch are ON the stage; the lights on its caption
   const frame = el.querySelector('[data-key="en-frame"]');
   assert.ok(frame.querySelector('[data-key="en-edge-T"]') && frame.querySelector('[data-key="en-life-both"]'), 'on the stage itself');
@@ -93,11 +109,11 @@ test('v1.9 the Entry Instrument: each control sits on what it changes — the st
   assert.ok(k.indexOf('en-frame') < k.indexOf('ccx-strip-mv') && k.indexOf('ccx-strip-mv') < k.indexOf('en-cascade') && k.indexOf('en-cascade') < k.indexOf('en-deck') && k.indexOf('en-deck') < k.indexOf('en-feel'), 'stage + the moves beside it → cascade → dials → feel (the owner\'s comments)');
   assert.ok(el.querySelector('[data-key="en-top"] [data-key="ccx-strip-mv"]'), 'the moves stand beside the stage');
   assert.ok(el.querySelector('[data-key="ccx-order-center"] .ccx-cell-t'), 'the cascade shows every order with its name');
-  assert.equal(el.querySelector('[data-key="en-deck"]').style.getPropertyValue('--n'), '5', 'five dials for a slide in and out');
+  assert.equal(el.querySelectorAll('[data-key="en-deck"] .ky').length, 5, 'five sliders for a slide in and out');
   // only what the choice uses (Controls on demand)
   services.store.set(EC.KEY, { move: 'fade', life: 'in' });
   k = keys(EC.render(app, app.state.get()));
-  for (const gone of ['en-edge-R', 'ccx-k-en-hold', 'ccx-k-en-amt']) assert.ok(!k.includes(gone), `a fade in: no ${gone}`);
+  for (const gone of ['en-edge-R', 'ccx-n-en-hold', 'ccx-n-en-amt']) assert.ok(!k.includes(gone), `a fade in: no ${gone}`);
   el = EC.render(app, app.state.get());
   assert.ok(el.querySelector('[data-key="en-led-fade"]').disabled && el.querySelector('[data-key="en-led-over"]').disabled, 'a fade says why it has no + Fade / Overshoot');
   // Random clicked again reshuffles (no separate button)

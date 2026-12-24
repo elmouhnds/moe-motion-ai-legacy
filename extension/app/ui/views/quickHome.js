@@ -8,7 +8,7 @@
  *   the stage    the real pie for the selection you pick (or the one you have), drawn from the same slots the window
  *                shows (quickPie.slotsFor) — every After Effects command with its own shortcut
  *   the slot     click a slice: what it does, its shortcut, what it needs; run it now; in My pie, change it
- *   open it      the global shortcut as key caps, where it opens, Bare / Hold Q / Right hold as lights, and one dial:
+ *   open it      the global shortcut as key caps, where it opens, Bare / Hold Q / Right hold as lights, and one slider:
  *                Tap ↔ Hold (how short a press keeps the pie open)
  * Nothing here calls the host except Run (a registered tool) and the shortcut helper's own start / stop.
  */
@@ -97,7 +97,7 @@ function pickerGroups() {
   return [...by.entries()];
 }
 
-/** How it opens: the shortcut as key caps, where, the three lights, and the Tap / Hold dial. */
+/** How it opens: the shortcut as key caps, where, the three lights, and the tap time. */
 function openIt(app, pie) {
   const key = pie.globalKey || 'ctrl+shift+space';
   const where = pie.globalTarget || 'window';
@@ -114,7 +114,7 @@ function openIt(app, pie) {
     h('div', { class: 'qh-row' },
       h('div', { class: 'en-life qh-where', role: 'radiogroup', 'aria-label': 'Opens', 'data-key': 'qh-where' }, [['window', 'Own window', 'A small window with the pie, over the timeline or the viewer'], ['panel', 'In the panel', 'No second window: the pie opens where MOE Quick Home is docked']].map(([id, label, title]) => h('button', {
         class: 'en-life-b', role: 'radio', 'aria-checked': String(where === id), 'data-key': `qh-w-${id}`, title, onclick: () => setPie(app, { globalTarget: id }) }, label))),
-      X.knob('qh-tap', { mini: true, label: 'Tap', sub: 'ms', value: Number.isFinite(Number(pie.tapMs)) ? Number(pie.tapMs) : P.TAP.def, min: P.TAP.min, max: P.TAP.max, step: 10, reset: P.TAP.def,
+      X.slider('qh-tap', { label: 'Tap', unit: 'ms', value: Number.isFinite(Number(pie.tapMs)) ? Number(pie.tapMs) : P.TAP.def, min: P.TAP.min, max: P.TAP.max, step: 10, reset: P.TAP.def,
         commit: (v) => setPie(app, { tapMs: Math.round(v / 10) * 10 }) })),
     h('div', { class: 'en-leds qh-leds', 'data-key': 'qh-leds' },
       led('bare', 'Bare', pie.bare !== false, () => setPie(app, { bare: pie.bare === false }), 'Only the wheel and its search over After Effects — no frame, no title bar', where !== 'window' ? 'Only for its own window' : null),

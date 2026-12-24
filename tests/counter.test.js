@@ -178,8 +178,8 @@ test('the composer: every setting is a valid Quick Counter arg; the riyal shows 
   const keys = [...el.querySelectorAll('[data-key]')].map((x) => x.getAttribute('data-key'));
   // v1.9 the Instrument (the owner: "the Counter page the same way" as Entry): controls on what they change
   for (const k of ['cn-stage', 'cn-frame', 'cn-digits-arabic', 'cn-at-before', 'cn-cap', 'ccx-f-cn-from', 'ccx-f-cn-to', 'cn-led-settle', 'cn-top', 'ccx-strip-cn-sym', 'ccx-cn-sym-sar', 'ccx-cn-sym-aed', 'ccx-cn-sym-usd',
-    'cn-styles', 'ccx-cn-style-compact', 'cn-deck', 'ccx-k-cn-dur', 'ccx-k-cn-dec', 'ccx-k-cn-pad', 'cn-feel', 'cn-format', 'ccx-cn-group-space', 'cn-bar']) assert.ok(keys.includes(k), k);
-  for (const gone of ['ccx-strip-cn-at', 'ccx-mod-count', 'ccx-b-cn-dur', 'cn-at-after']) assert.ok(!keys.includes(gone), `${gone}: gone (the riyal has only the left side — its rule)`);
+    'cn-styles', 'ccx-cn-style-compact', 'cn-deck', 'ccx-n-cn-dur', 'ccx-n-cn-dec', 'ccx-n-cn-pad', 'cn-feel', 'cn-format', 'ccx-cn-group-space', 'cn-bar']) assert.ok(keys.includes(k), k);
+  for (const gone of ['ccx-strip-cn-at', 'ccx-mod-count', 'cn-at-after']) assert.ok(!keys.includes(gone), `${gone}: gone (the riyal has only the left side — its rule)`);
   assert.ok(el.querySelector('[data-key="cn-frame"] [data-key="cn-at-before"]').disabled, 'the riyal\'s left arrow is shown, fixed');
   assert.ok(el.querySelector('[data-key="cn-top"] [data-key="ccx-strip-cn-sym"]'), 'the signs stand beside the stage');
   assert.match(el.textContent, /the sign always left, a space/);

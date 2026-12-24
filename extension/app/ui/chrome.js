@@ -14,7 +14,7 @@ const PLUGIN_NEWS = {
     ['send', 'Send the problem', 'When a tool does not finish, a new email opens in your own email with the problem written in it. Your layer, comp and file names are never in it.'],
     ['type', 'One Text tab, and Reveals', 'Animate, Tools, Numbers and My presets are four sides of one Text tab. Reveals is one page: Organic, Shapes, Wipe, Draw On, Depth and Shake.'],
     ['check', 'Tools that know what they were given', 'Loop works on a Mask Path, a wiggle can sit on top of your own expression, Slide In works under a null, and one layer a tool cannot use never stops the others.'],
-    ['fadeIn', 'Entry is an instrument', 'In / Out on the stage, the arrow on the edge a slide comes from, the dials under it, the cascade beside it — what plays is what Apply writes.'],
+    ['fadeIn', 'Entry is an instrument', 'In / Out on the stage, the arrow on the edge a slide comes from, the numbers under it, the cascade beside it — what plays is what Apply writes.'],
     ['type', 'Text and the Number Counter', 'Text presets in and out, the Typewriter, and one big Number Counter button (riyal, dirham, ألف, Arabic digits).'],
     ['easeCurve', 'Motion', 'The Motion Control (graph, ease, anchor, align), Wiggle and Loop in the Mix, the key jobs in one row.'],
     ['layers', 'Only Animate', 'Search, the pie (hold Q), History and Settings show Animate’s own tools. Proximity and Bake moved to MOE MoGraph.']

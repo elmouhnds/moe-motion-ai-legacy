@@ -97,8 +97,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .slider-row { display: flex; align-items: center; gap: 8px; }
 input[type="range"] { -webkit-appearance: none; flex: 1; height: var(--ctl); margin: 0; background: transparent; cursor: pointer; }
 input[type="range"]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent) var(--pct, 50%), var(--line-strong) var(--pct, 50%)); }
-input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border-radius: 50%; background: var(--text); border: 0; transition: transform var(--t); }
-input[type="range"]:hover::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent-soft); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5.5px; border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: var(--text); border: 0; } /* a keyframe, like every slider (v1.24.6) */
+input[type="range"]:hover::-webkit-slider-thumb { background: var(--accent-hover); }
 .num { width: 56px; height: var(--ctl); padding: 0 6px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-sunken); color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
 .num:hover, .txt:hover, textarea:hover, select:hover { border-color: var(--line-strong); }
 .num:focus, .txt:focus, textarea:focus, select:focus { border-color: var(--accent); box-shadow: none; }

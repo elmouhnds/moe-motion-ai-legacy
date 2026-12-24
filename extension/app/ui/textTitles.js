@@ -99,7 +99,7 @@ function rgbOf(col) {
 }
 function mix(a, b, t) { const A = rgbOf(a), B = rgbOf(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; }
 
-/** The deck under the hero for a picked title: timing dials, then the accent sweep and how it leaves. */
+/** The deck under the hero for a picked title: timing nums, then the accent sweep and how it leaves. */
 /*
  * v1.16 (the owner chose the prototype): the timing is ONE timeline — In | Hold | Out. Drag a border to move time between
  * two parts, drag up / down inside In or Out for its ease (the curve is drawn in the part), ⇥ makes the Hold run to the
@@ -175,7 +175,7 @@ function timeline(o) {
 
 /** v1.16: a tint track — the gradient from the text's colour to the accent, the marker where the sweep rests. */
 function tintTrack(app, T, a) {
-  return X.bar('tt-spread', { label: 'Tint', unit: '%', value: a.spread, min: -100, max: 100, step: 1, reset: T.spread, slim: true, disabled: a.accent ? '' : 'Turn the accent sweep on', disabledShort: 'off', title: 'Where the sweep rests during the Hold — drag left: more words stay in the accent\nDrag · double-click: 60 %', commit: (v) => tuneTitle(app, T, { spread: v }) });
+  return X.slider('tt-spread', { label: 'Tint', unit: '%', value: a.spread, min: -100, max: 100, step: 1, reset: T.spread, disabled: a.accent ? '' : 'Turn the accent sweep on', disabledShort: 'off', title: 'Where the sweep rests during the Hold — drag left: more words stay in the accent', commit: (v) => tuneTitle(app, T, { spread: v }) });
 }
 
 /** The brand's colours first (the active client), then MOE's accent pair — one tap each. */
@@ -264,13 +264,13 @@ const CUR = [['bar', '|'], ['underscore', '_'], ['block', '▍'], ['arrow', '>']
 function typeTune(app, s, it) {
   const a = it.tile.args;
   const set = (patch) => put(app, KEY_W, patch);
-  const dial = (key, o) => X.knob(`tw-${key}`, Object.assign({ mini: true }, o));
+  const num = (key, o) => X.slider(`tw-${key}`, o);
   const cursor = X.strip('tw-cursor', CUR.map(([id, g]) => [id, id === 'none' ? 'No cursor' : `Cursor ${g}`, h('span', { class: 'tw-glyph', 'aria-hidden': 'true' }, g)]), a.cursor, (v) => set({ cursor: v }), { label: 'Cursor', iconOnly: true, cls: 'tw-cursors' });
-  const deck = h('div', { class: 'en-deck tw-deck', 'data-key': 'tw-deck', role: 'group', 'aria-label': 'Typing', style: { '--n': '4' } },
-    dial('dur', { label: 'Typing', unit: 's', value: a.duration, min: 0.1, max: 30, step: 0.1, reset: 1.5, title: 'How long it takes to type the whole text\nDrag up / down · double-click: 1.5 s', commit: (v) => set({ duration: v }) }),
-    dial('rhythm', { label: 'Rhythm', unit: '%', value: a.rhythm, min: 0, max: 100, step: 1, reset: 40, title: '0 = even · higher = a person\'s typing: pauses after spaces and . , ! ?\nDrag up / down · double-click: 40 %', commit: (v) => set({ rhythm: v }) }),
-    dial('blink', { label: 'Blink', unit: '/s', value: a.blink, min: 0, max: 6, step: 0.5, reset: 2, disabled: a.cursor === 'none' ? 'No cursor' : '', disabledShort: 'off', title: 'Blinks per second while it waits (0 = solid)\nDrag up / down · double-click: 2', commit: (v) => set({ blink: v }) }),
-    dial('hold', { label: 'Hold', unit: 's', value: a.hold, min: 0, max: 30, step: 0.1, reset: 1, disabled: a.exit === 'backspace' ? '' : 'Stays — no delete', disabledShort: 'stays', title: 'How long it stays before it is deleted\nDrag up / down · double-click: 1 s', commit: (v) => set({ hold: v }) }));
+  const deck = h('div', { class: 'en-deck tw-deck', 'data-key': 'tw-deck', role: 'group', 'aria-label': 'Typing' },
+    num('dur', { label: 'Typing', unit: 's', value: a.duration, min: 0.1, max: 30, step: 0.1, reset: 1.5, title: 'How long it takes to type the whole text', commit: (v) => set({ duration: v }) }),
+    num('rhythm', { label: 'Rhythm', unit: '%', value: a.rhythm, min: 0, max: 100, step: 1, reset: 40, title: '0 = even · higher = a person\'s typing: pauses after spaces and . , ! ?', commit: (v) => set({ rhythm: v }) }),
+    num('blink', { label: 'Blink', unit: '/s', value: a.blink, min: 0, max: 6, step: 0.5, reset: 2, disabled: a.cursor === 'none' ? 'No cursor' : '', disabledShort: 'off', title: 'Blinks per second while it waits (0 = solid)', commit: (v) => set({ blink: v }) }),
+    num('hold', { label: 'Hold', unit: 's', value: a.hold, min: 0, max: 30, step: 0.1, reset: 1, disabled: a.exit === 'backspace' ? '' : 'Stays — no delete', disabledShort: 'stays', title: 'How long it stays before it is deleted', commit: (v) => set({ hold: v }) }));
   const then = h('div', { class: 'tt-row', 'data-key': 'tw-then' },
     X.toggle('tw-keep', 'Keep cursor', a.keep && a.cursor !== 'none', () => set({ keep: !a.keep }), 'The cursor stays and blinks after the text is typed', a.cursor === 'none' ? 'No cursor' : ''),
     X.toggle('tw-del', 'Delete after', a.exit === 'backspace', () => set({ exit: a.exit === 'backspace' ? 'none' : 'backspace' }), 'After the Hold it is deleted again, letter by letter'),

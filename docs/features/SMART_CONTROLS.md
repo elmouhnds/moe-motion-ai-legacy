@@ -24,6 +24,8 @@ A smart control does more **without taking more space or adding a button**. The 
 
 One helper does it all (`app/ui/scrub.js attach`), so every number behaves the same. Inspector fields get it from `form.control`. The Keyframe Velocity row (v0.55) now uses the same helper.
 
+Since v1.24.6 the numbers of a page are keyframe sliders (docs/features/KEYFRAME_SLIDER.md) on the same helper.
+
 ## Earlier smart controls (the catalogue)
 
 These follow the same principle and are listed here so new work reuses them:

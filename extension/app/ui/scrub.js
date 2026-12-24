@@ -17,6 +17,8 @@
  *    handle — drag anywhere on it (the range over the bar's own size, so the level travels as far as the hand),
  *    a plain click sets the level at that point, double-click puts `reset` back; Shift = bigger steps,
  *    Ctrl = a quarter of the pace. Buttons / switches inside the bar and the number while you type keep their clicks.
+ *  - v1.24.6 `curve`: the travel is eased (value = min + range × position ^ curve); a [data-groove] inside the surface is
+ *    the line the travel is measured on
  *
  * Inputs are rebuilt on every render, so their listeners are attached directly (UI rule: allowed on inputs).
  * A surface is NOT rebuilt — the shell morphs it in place — so it gets no listener of its own: one delegated
@@ -59,7 +61,7 @@ function track(e, t) {
     window.removeEventListener('blur', blur); document.removeEventListener('keydown', esc, true);
     clearTimeout(timer); classes(false);
     try { t.el.releasePointerCapture(e.pointerId); } catch (_) { /* not captured */ }
-    if (cancelled) { t.live(t.v0); return; }
+    if (cancelled) { t.live(t.back === undefined ? t.v0 : t.back); return; }
     if (moved) { t.live(v); t.commit(v); } else t.click();
   }
   window.addEventListener('pointermove', move, true); window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true);
@@ -74,20 +76,24 @@ function engine(input, o, fill) {
   const round = o.round || ((v) => Number(v.toFixed(Math.min(4, dec + 1))));
   const clamp = (v) => Math.max(lo, Math.min(hi, v));
   const ranged = Number.isFinite(lo) && Number.isFinite(hi) && hi > lo;
+  const curve = o.curve > 0 ? o.curve : 1; // where a value sits on the travel (0–1): > 1 gives the small everyday values more of it
+  const toPos = (v) => Math.pow(Math.max(0, Math.min(1, (v - lo) / (hi - lo))), 1 / curve), toVal = (q) => lo + (hi - lo) * Math.pow(Math.max(0, Math.min(1, q)), curve);
   const read = () => { const n = Number(String(input.value).replace(',', '.')); return Number.isFinite(n) ? n : (Number.isFinite(lo) ? lo : 0); };
   const show = (v) => {
     input.value = String(v);
-    if (fill && ranged) fill.style.setProperty('--p', `${Math.round(((v - lo) / (hi - lo)) * 1000) / 10}%`);
+    if (fill && ranged) fill.style.setProperty('--p', `${Math.round(toPos(v) * 1000) / 10}%`);
   };
   const live = (v) => { show(v); if (o.live) o.live(v); };
   const commit = (v) => { if (o.commit) o.commit(v); };
   /** On the step; `big` (Shift on a bar) = ten steps when the range has room for them, else five. */
   const snap = (raw, big) => { const st = big ? (step * 10 <= (hi - lo) / 2 ? step * 10 : step * 5) : step; return clamp(round(Math.round(raw / st) * st)); };
-  return { step, lo, hi, round, clamp, ranged, read, show, live, commit, snap };
+  return { toPos, toVal, step, lo, hi, round, clamp, ranged, read, show, live, commit, snap };
 }
 
 const SURFACES = new Map(); // data-scrub id → the options of the latest render
 const BLOCK = 'button, a, select, textarea, input, [data-nodrag]';
+/** The line the value travels on (a bar may be bigger than it). */
+const groove = (el) => (el.querySelector && el.querySelector('[data-groove]')) || el;
 let installed = false;
 /** The bar under the pointer and its number, as they are in the page now. */
 function surfaceAt(target) {
@@ -107,13 +113,13 @@ function install() {
     e.preventDefault();
     if (document.activeElement === S.input) S.input.blur(); // leave typing: the bar has the hand now
     const { E, el, vert } = S;
-    const size = Math.max(20, vert ? el.clientHeight : el.clientWidth);
-    track(e, { el, marks: [el, S.input], v0: E.read(), vert, per: (E.hi - E.lo) / size, factor: (m) => ((m.ctrlKey || m.metaKey) ? 0.25 : 1),
-      value: (raw, m) => E.snap(raw, m.shiftKey), live: E.live, commit: E.commit,
+    const line = groove(el), size = Math.max(20, vert ? line.clientHeight : line.clientWidth);
+    track(e, { el, marks: [el, S.input], v0: E.toPos(E.read()), back: E.read(), vert, per: 1 / size, factor: (m) => ((m.ctrlKey || m.metaKey) ? 0.25 : 1),
+      value: (raw, m) => E.snap(E.toVal(raw), m.shiftKey), live: E.live, commit: E.commit,
       click: () => { // a plain click: the level goes where you clicked
-        const r = el.getBoundingClientRect();
+        const r = line.getBoundingClientRect();
         const f = vert ? 1 - (e.clientY - r.top) / Math.max(1, r.height) : (e.clientX - r.left) / Math.max(1, r.width);
-        const v = E.snap(E.lo + Math.max(0, Math.min(1, f)) * (E.hi - E.lo), e.shiftKey);
+        const v = E.snap(E.toVal(f), e.shiftKey);
         if (v !== E.read()) { E.live(v); E.commit(v); }
       } });
   });
@@ -147,10 +153,10 @@ function attach(input, o) {
     if (e.button !== 0 || document.activeElement === input || input.disabled) return;
     e.preventDefault();
     const bar = surface && E.ranged, tall = vert && o.span > 0 && E.ranged;
-    const size = bar ? Math.max(20, vert ? surface.clientHeight : surface.clientWidth) : 0;
-    track(e, { el: input, marks: [input, surface], v0: read(), vert, per: bar ? (E.hi - E.lo) / size : tall ? (E.hi - E.lo) / o.span : step,
+    const size = bar ? Math.max(20, vert ? groove(surface).clientHeight : groove(surface).clientWidth) : 0;
+    track(e, { el: input, marks: [input, surface], v0: bar ? E.toPos(read()) : read(), back: read(), vert, per: bar ? 1 / size : tall ? (E.hi - E.lo) / o.span : step,
       factor: bar || tall ? (m) => ((m.ctrlKey || m.metaKey) ? 0.25 : 1) : k,
-      value: (raw, m) => (bar || tall ? E.snap(raw, m.shiftKey) : clamp(round(raw))), live, commit,
+      value: (raw, m) => (bar ? E.snap(E.toVal(raw), m.shiftKey) : tall ? E.snap(raw, m.shiftKey) : clamp(round(raw))), live, commit,
       click: () => { input.focus(); input.select(); } });
   });
 

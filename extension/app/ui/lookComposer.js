@@ -86,7 +86,7 @@ function fineTune(page, st, set) {
   const without = (k) => { const n = Object.assign({}, cur); delete n[k]; return n; };
   return h('div', { class: 'mg-ctl lk-nums', 'data-key': 'lk-nums' },
     h('div', { class: 'mg-k' }, h('b', {}, 'Fine-tune'), h('span', { class: 'mg-r' }, Object.keys(cur).length ? h('button', { class: 'mg-chip', 'data-key': 'lk-reset', title: 'Put every number back to its own', onclick: () => put({}) }, 'Reset') : 'drag, type, double-click resets')),
-    numberRows(page, st).map(([k, label, v, own, min, max, step, unit]) => X.bar(`lk-${k}`, { slim: true, label, unit, value: round2(v), min, max, step, reset: round2(own), title: `${label}: ${round2(own)}${unit} is its own\nDrag, type, or double-click to put it back`,
+    numberRows(page, st).map(([k, label, v, own, min, max, step, unit]) => X.slider(`lk-${k}`, { label, unit, value: round2(v), min, max, step, reset: round2(own), title: `${label}: ${round2(own)}${unit} is its own`,
       commit: (x) => put(round2(x) === round2(own) ? without(k) : Object.assign({}, cur, { [k]: x })) })));
 }
 
@@ -156,8 +156,8 @@ function renderStyles(app, s) {
     h('div', { class: 'en-stage-cap', 'data-key': 'st-cap' }, h('span', { class: 'en-cap-t' }, h('b', {}, SD.label), h('span', {}, `${ST.nameOf(st.style)} · drag the card ↕`))));
   const col = X.strip('st-style', STYLE_IDS.map((id) => [id, ST.STYLES[id].label, h('span', { class: 'lk-sg', 'aria-hidden': 'true', html: `<svg width="18" height="16" viewBox="0 0 18 16">${STYLE_GLYPH[id]}</svg>` })]), st.style, (v) => set({ style: v }),
     { label: 'Style', cls: 'en-moves lk-col', titleOf: (id, name) => `${name} — ${ST.STYLES[id].hint}` });
-  const amount = X.bar('st-amount', { slim: true, label: 'Amount', unit: '×', value: st.amount, min: 0.2, max: 3, step: 0.05, reset: 1, title: 'Bigger and softer above 1, tighter below\nDrag · double-click: 1×', commit: setAmount });
-  const every = st.style === 'lightSweep' ? X.bar('st-every', { slim: true, label: 'Every', unit: 's', value: st.every, min: 1, max: 20, step: 0.5, reset: 3, title: 'The sweep crosses once every … seconds, from the playhead\nDrag · double-click: 3 s', commit: (v) => set({ every: v }) }) : null;
+  const amount = X.slider('st-amount', { label: 'Amount', unit: '×', value: st.amount, min: 0.2, max: 3, step: 0.05, reset: 1, title: 'Bigger and softer above 1, tighter below', commit: setAmount });
+  const every = st.style === 'lightSweep' ? X.slider('st-every', { label: 'Every', unit: 's', value: st.every, min: 1, max: 20, step: 0.5, reset: 3, title: 'The sweep crosses once every … seconds, from the playhead', commit: (v) => set({ every: v }) }) : null;
   return h('div', { class: 'en en19 lk', 'data-key': 'st' },
     h('div', { class: 'en-l', 'data-key': 'st-l' }, h('div', { class: 'en-top', 'data-key': 'st-top' }, stage, col)),
     h('div', { class: 'en-r', 'data-key': 'st-r' },

@@ -50,7 +50,7 @@ function pick(app, section, tile) {
  *     points from colour A to colour B); its caption names the palette and carries its colours (click: copy the hex)
  *   the MOTIONS stand as a column beside it, each a dot doing that motion under the mouse
  *   under it, big: the STYLE (each cell painted with your palette) and how the COLOURS move
- *   one deck of dials — only the ones this look uses (Loop · Movement · Colour change · Angle · Spread · Grain); the two
+ *   one deck of sliders — only the ones this look uses (Loop · Movement · Colour change · Angle · Spread · Grain); the two
  *   colours of a linear / radial as two rows of swatches; then the palettes, the one Apply.
  */
 const angleOf = (cx, cy, x, y) => Math.round(((Math.atan2(y - cy, x - cx) * 180 / Math.PI) + 360) % 360);
@@ -105,7 +105,7 @@ function render(app, section) {
     } }, h('i', { class: 'bgx-angle-a' }), h('b', {}, `${a.angle}°`)) : null;
   const swatches = h('span', { class: 'bgx-sws', 'data-key': 'bgx-sws' }, cols.map((hex, i) => h('button', {
     class: 'bgx-sw', style: { background: hex }, 'data-key': `bgc-sw-${i}`, title: `${hex} — click to copy`, 'aria-label': `Copy ${hex}`,
-    onclick: () => { try { navigator.clipboard.writeText(hex).then(() => app.toast(`${hex} copied`, 1400, 'ok')); } catch (e) { app.toast(hex, 1600); } } })));
+    onclick: () => { try { navigator.clipboard.writeText(hex).then(() => app.toast(`${hex} copied`, 1400, 'ok'), () => app.toast(hex, 1600)); } catch (e) { app.toast(hex, 1600); } } })));
   const stage = h('div', { class: 'cc-sq en-stage bgx-stage', 'data-key': 'bgx-stage' },
     h('div', { class: 'en-frame', 'data-key': 'bgx-frame' }, canvas, dial),
     h('div', { class: 'en-stage-cap', 'data-key': 'bgx-cap' },
@@ -123,20 +123,20 @@ function render(app, section) {
       X.strip('bgx-colour', BM.COLOR_MOTIONS.map((m) => [m.id, m.label, h('span', { class: `bgx-dots bgx-dots-${m.id}`, 'aria-hidden': 'true' }, cols.slice(0, 3).map((hex) => h('i', { style: { background: hex } })))]), a.colorMotion, (v) => set({ colorMotion: v }),
         { label: 'Colours', disabled: flat, titleOf: (id, name) => `${name} — ${BM.colorMotion(id).hint}` })));
 
-  // the dials this look uses (Controls on demand): the tool's own showIf decides
+  // the nums this look uses (Controls on demand): the tool's own showIf decides
   const P = tool.params;
-  const knob = (k, label, o) => X.knob(`bgx-${k}`, Object.assign({ mini: true, label, unit: P[k].unit || '', value: a[k], min: P[k].min, max: P[k].max, step: P[k].step || 1, reset: P[k].default,
-    title: `${P[k].description || label}\nDrag up / down · double-click: ${P[k].default}${P[k].unit || ''}`, commit: (v) => set({ [k]: v }) }, o || {}));
+  const num = (k, label, o) => X.slider(`bgx-${k}`, Object.assign({ label, unit: P[k].unit || '', value: a[k], min: P[k].min, max: P[k].max, step: P[k].step || 1, reset: P[k].default,
+    title: P[k].description || label, commit: (v) => set({ [k]: v }) }, o || {}));
   const showing = (k) => !P[k].showIf || P[k].showIf(a);
-  const dials = [
-    showing('loop') && moving ? knob('loop', 'Loop') : null,
-    showing('amount') ? knob('amount', 'Movement') : null,
-    showing('colourAmount') ? knob('colourAmount', 'Colours') : null,
-    showing('angle') ? knob('angle', 'Angle', { unit: '°' }) : null,
-    showing('spread') ? knob('spread', 'Spread') : null,
-    knob('grain', 'Grain', { sub: a.grain ? null : 'off' })
+  const nums = [
+    showing('loop') && moving ? num('loop', 'Loop') : null,
+    showing('amount') ? num('amount', 'Movement') : null,
+    showing('colourAmount') ? num('colourAmount', 'Colours') : null,
+    showing('angle') ? num('angle', 'Angle', { unit: '°' }) : null,
+    showing('spread') ? num('spread', 'Spread') : null,
+    num('grain', 'Grain', { note: a.grain ? null : 'off' })
   ].filter(Boolean);
-  const deck = h('div', { class: 'en-deck', 'data-key': 'bgx-deck', role: 'group', 'aria-label': 'Amounts', style: { '--n': String(dials.length) } }, dials);
+  const deck = h('div', { class: 'en-deck', 'data-key': 'bgx-deck', role: 'group', 'aria-label': 'Amounts' }, nums);
 
   // the colours a linear / radial uses: two rows of the palette's swatches (a flat one uses one)
   const pickRow = (k, label) => h('div', { class: 'bgx-pick', 'data-key': `bgx-pick-${k}` }, h('span', { class: 'en-casc-k' }, label),

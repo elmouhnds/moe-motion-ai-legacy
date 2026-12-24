@@ -338,7 +338,7 @@ const hintOf = (list) => (v, name) => (list.find((x) => x.value === v) || {}).hi
 function tune(app, s, it) {
   const id = it.textTool, a = it.tile.args;
   const put = (patch) => set(app, id, patch);
-  const dial = (key, o) => X.knob(`ttl-${key}`, Object.assign({ mini: true }, o));
+  const num = (key, o) => X.slider(`ttl-${key}`, o);
   const strip = (key, opts, cur, label, o = {}) => X.strip(`ttl-${key}`, opts.map((x) => [x.value, x.label, null]), cur, (v) => put({ [key]: v }), Object.assign({ label }, o));
   const tool = app.services.registry.get(id);
   const P = (tool && tool.params) || {};
@@ -347,23 +347,23 @@ function tune(app, s, it) {
     kids = [strip('by', P.by.options, a.by, 'Into'), h('div', { class: 'tt-row' }, X.toggle('ttl-select', 'Select the pieces', a.select, () => put({ select: !a.select }), 'The pieces are selected after the split — ready for a stagger or a text animation'))];
   } else if (id === 'text.kashida') {
     kids = [strip('place', KA.PLACES, a.place, 'Where in the word', { titleOf: hintOf(KA.PLACES) }), strip('words', KA.WORDS, a.words || 'all', 'Which words', { titleOf: hintOf(KA.WORDS) }), strip('style', KA.STYLES, a.style, 'Motion'),
-      h('div', { class: 'en-deck', 'data-key': 'ttl-kd', style: { '--n': '2' } },
-        dial('amount', { label: 'Stretch', unit: '', value: a.amount, min: 0.5, max: 20, step: 0.5, reset: 4, title: 'Tatweels per join at the full stretch\nDrag up / down · double-click: 4', commit: (v) => put({ amount: v }) }),
-        dial('duration', { label: 'Duration', unit: 's', value: a.duration, min: 0.1, max: 20, step: 0.05, reset: 1.2, title: 'Drag up / down · double-click: 1.2 s', commit: (v) => put({ duration: v }) }))];
+      h('div', { class: 'en-deck', 'data-key': 'ttl-kd' },
+        num('amount', { label: 'Stretch', unit: '', value: a.amount, min: 0.5, max: 20, step: 0.5, reset: 4, title: 'Tatweels per join at the full stretch', commit: (v) => put({ amount: v }) }),
+        num('duration', { label: 'Duration', unit: 's', value: a.duration, min: 0.1, max: 20, step: 0.05, reset: 1.2, title: 'How long the stretch takes', commit: (v) => put({ duration: v }) }))];
   } else if (id === 'text.onPath') {
     kids = [strip('kind', TP.KINDS, a.kind, 'Path'),
-      h('div', { class: 'en-deck', 'data-key': 'ttl-pd', style: { '--n': '3' } },
-        dial('bend', { label: 'Bend', unit: '%', value: a.bend, min: 0, max: 100, step: 1, reset: 50, disabled: ['circle', 'mask'].includes(a.kind) ? 'Not for this path' : '', disabledShort: 'off', title: 'How curved (Arc, Wave, S-curve) or how steep (Slope)\nDrag up / down · double-click: 50 %', commit: (v) => put({ bend: v }) }),
-        dial('cycles', { label: 'Waves', unit: '', value: a.cycles, min: 1, max: 4, step: 1, reset: 2, disabled: a.kind === 'wave' ? '' : 'Wave only', disabledShort: 'off', title: 'How many waves\nDrag up / down · double-click: 2', commit: (v) => put({ cycles: v }) }),
-        dial('duration', { label: 'Duration', unit: 's', value: a.duration, min: 0.2, max: 30, step: 0.1, reset: 3, disabled: a.motion === 'none' ? 'Still' : '', disabledShort: 'still', title: 'How long a travel takes\nDrag up / down · double-click: 3 s', commit: (v) => put({ duration: v }) })),
+      h('div', { class: 'en-deck', 'data-key': 'ttl-pd' },
+        num('bend', { label: 'Bend', unit: '%', value: a.bend, min: 0, max: 100, step: 1, reset: 50, disabled: ['circle', 'mask'].includes(a.kind) ? 'Not for this path' : '', disabledShort: 'off', title: 'How curved (Arc, Wave, S-curve) or how steep (Slope)', commit: (v) => put({ bend: v }) }),
+        num('cycles', { label: 'Waves', unit: '', value: a.cycles, min: 1, max: 4, step: 1, reset: 2, disabled: a.kind === 'wave' ? '' : 'Wave only', disabledShort: 'off', title: 'How many waves', commit: (v) => put({ cycles: v }) }),
+        num('duration', { label: 'Duration', unit: 's', value: a.duration, min: 0.2, max: 30, step: 0.1, reset: 3, disabled: a.motion === 'none' ? 'Still' : '', disabledShort: 'still', title: 'How long a travel takes', commit: (v) => put({ duration: v }) })),
       strip('motion', P.motion.options, a.motion, 'Motion'),
       h('div', { class: 'tt-row' }, X.toggle('ttl-perp', 'Letters stand on the path', a.perpendicular !== false, () => put({ perpendicular: a.perpendicular === false }), 'Off: letters stay upright'))];
   } else if (id === 'text.highlight') {
-    kids = [h('div', { class: 'en-deck', 'data-key': 'ttl-hd', style: { '--n': '4' } },
-      dial('word', { label: 'Word', unit: '', value: a.word, min: 1, max: 200, step: 1, reset: 1, title: 'Which word (1 = the first; in Arabic the first from the right)', commit: (v) => put({ word: Math.round(v) }) }),
-      dial('count', { label: 'Words', unit: '', value: a.count, min: 1, max: 20, step: 1, reset: 1, title: 'How many words from there', commit: (v) => put({ count: Math.round(v) }) }),
-      dial('pop', { label: 'Pop', unit: '%', value: a.pop, min: 100, max: 160, step: 1, reset: 112, title: 'How big it grows (100 = only the colour)', commit: (v) => put({ pop: v }) }),
-      dial('duration', { label: 'Duration', unit: 's', value: a.duration, min: 0.05, max: 5, step: 0.05, reset: 0.5, title: 'How long the pop takes', commit: (v) => put({ duration: v }) })),
+    kids = [h('div', { class: 'en-deck', 'data-key': 'ttl-hd' },
+      num('word', { label: 'Word', unit: '', value: a.word, min: 1, max: 200, step: 1, reset: 1, title: 'Which word (1 = the first; in Arabic the first from the right)', commit: (v) => put({ word: Math.round(v) }) }),
+      num('count', { label: 'Words', unit: '', value: a.count, min: 1, max: 20, step: 1, reset: 1, title: 'How many words from there', commit: (v) => put({ count: Math.round(v) }) }),
+      num('pop', { label: 'Pop', unit: '%', value: a.pop, min: 100, max: 160, step: 1, reset: 112, title: 'How big it grows (100 = only the colour)', commit: (v) => put({ pop: v }) }),
+      num('duration', { label: 'Duration', unit: 's', value: a.duration, min: 0.05, max: 5, step: 0.05, reset: 0.5, title: 'How long the pop takes', commit: (v) => put({ duration: v }) })),
     h('div', { class: 'tt-row' }, h('label', { class: 'tt-swatch', 'data-key': 'ttl-swatch', title: 'The highlight colour (the active client\'s accent when left as it is)', style: { '--sw': a.color } },
       h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(a.color) ? a.color : '#FF360F', 'aria-label': 'Highlight colour', 'data-fresh': '1', onchange: (e) => put({ color: e.target.value.toUpperCase() }) })), h('span', { class: 'ccx-name' }, 'Colour'))];
   }
@@ -373,7 +373,7 @@ function tune(app, s, it) {
 
 /*
  * v1.16: the options of the new tools come from their own params (never a second list): menus as strips, numbers as one
- * deck of dials, switches as toggles, colours as the brand's dots + any colour, words as a text field — the same order
+ * deck of sliders, switches as toggles, colours as the brand's dots + any colour, words as a text field — the same order
  * and look for every tool.
  */
 function genericTune(app, it, P, put) {
@@ -385,7 +385,7 @@ function genericTune(app, it, P, put) {
   const nums = keys.filter((k) => P[k].type === 'number' || P[k].type === 'integer');
   for (let i = 0; i < nums.length; i += 4) {
     const row = nums.slice(i, i + 4);
-    out.push(h('div', { class: 'en-deck', 'data-key': `ttl-deck-${id}-${i}`, style: { '--n': String(row.length) } }, row.map((k) => X.knob(`ttl-${id}-${k}`, { mini: true, label: P[k].label, unit: P[k].unit || '', value: a[k], min: P[k].min, max: P[k].max, step: P[k].step || 1, reset: P[k].default, title: `${P[k].description || P[k].label}\nDrag up / down · double-click: ${P[k].default}${P[k].unit || ''}`, commit: (v) => put({ [k]: P[k].type === 'integer' ? Math.round(v) : v }) }))));
+    out.push(h('div', { class: 'en-deck', 'data-key': `ttl-deck-${id}-${i}` }, row.map((k) => X.slider(`ttl-${id}-${k}`, { label: P[k].label, unit: P[k].unit || '', value: a[k], min: P[k].min, max: P[k].max, step: P[k].step || 1, reset: P[k].default, title: P[k].description || P[k].label, commit: (v) => put({ [k]: P[k].type === 'integer' ? Math.round(v) : v }) }))));
   }
   const bools = keys.filter((k) => P[k].type === 'boolean');
   if (bools.length) out.push(h('div', { class: 'tt-row', 'data-key': `ttl-b-${id}` }, bools.map((k) => X.toggle(`ttl-${id}-${k}`, P[k].label, !!a[k], () => put({ [k]: !a[k] }), P[k].description || ''))));

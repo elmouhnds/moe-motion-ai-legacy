@@ -1,5 +1,17 @@
 # Test Report
 
+## 1.24.6 - The keyframe slider (2026-12-24)
+**Chromium and jsdom on the mock; not in After Effects.** Every page with a slider was looked at at 420 px dark, 340 px light and
+700 px dark. In the real panel: dragging keeps the key under the hand (0.0 px off), a drag past the end stops at the maximum, Esc
+gives the number back, double-click resets, a click on the line and typing work.
+`npm run check`: 885 pass. `audit-size`, `audit-cut`, `audit-repeat`, `audit-overlay`: 0 findings. `npm run stress`: stable.
+`audit-ui` (clicks every control) finished on Entry, Text, the Counter, Looks, Styles, MoGraph and Quick, and did the first 100
+controls of Motion and of Backgrounds: no control failed. Two notes belong to the browser preview, not the panel: some preview
+files answer 404 there, and headless Chromium refuses the clipboard. The full run over all 35 views was **not** finished (too slow here).
+The browser preview used to say it had last seen 1.24.4, so *What's new* covered the pages during audits; it now reads the
+panel's own version, and the audits above were run again after that.
+**Not verified**: the feel inside After Effects' own panel (CEP) on Windows.
+
 ## The licence with Polar (2026-12-24)
 **Node only, against a stand-in for Polar** that answers as Polar's published source does; not Polar itself, nothing deployed. The real
 panel code over HTTP through the real address and adapter: two computers, the third refused, Remove, a revoked key, the same computer

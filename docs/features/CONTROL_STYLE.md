@@ -74,8 +74,7 @@ Loop, Beats — each as `{ tool, args }` of a registered tool. Squares the selec
 | Shape | For | Where now |
 |---|---|---|
 | tall liquid square | the page's hero amount | Duration |
-| knob (a dial, the 270° arc is the value; drag up / down) | a size, a turn, a blur — "how much" | From %, Turn °, Blur |
-| bar (slim, name left, number right, the fill is the value) | a span read left → right: time, distance | Delay, Hold, Distance, Stagger |
+| slider (v1.24.6: a big number, a thin line, a keyframe as the handle; it replaced the dial and the bar) | every number | Duration, Delay, Distance, Turn °, Blur |
 | d-pad (four arrows pointing inward, the move in the middle) | a direction | where a Slide comes from |
 | switch (labelled pill) | on / off riding on a move | + Fade, Overshoot |
 | drawn chips | a choice whose meaning is a shape: each chip draws it from the real maths | Feel (the ease's curve), Order (`rankOf` on a 3 × 2 grid — the brightest moves first), Spread (`startOffsets`) |

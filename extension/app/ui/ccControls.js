@@ -5,9 +5,7 @@
  *
  * The shape follows what the number or choice IS:
  *   tall      the hero amount of a page (Duration) — Control's liquid square (layoutControl.sliderSquare)
- *   knob      an amount with a feel of turning or "how much": an angle, a scale %, a blur — a dial whose arc is the value
- *   bar       a span of time or distance read left → right (Delay, Hold, Stagger, Distance) — slim, labelled, the fill
- *             is the value
+ *   slider    every other number — the number big, under it a line whose handle is a keyframe (v1.24.6)
  *   dpad      a direction (where a slide comes from) — four arrows around the move
  *   switch    on / off that rides on a move (+ Fade, Overshoot) — a labelled pill switch
  *   curves    an ease — each chip draws ITS curve (zoom/math EASES → bezier), so you pick the shape, not a word
@@ -28,35 +26,37 @@ const svg = (w, hgt, body, cls) => h('span', { class: `ccx-svg ${cls || ''}`, 'a
 function number(key, o) {
   return h('input', { class: 'ccx-val', 'data-fk': `ccx-v-${key}`, type: 'text', inputmode: 'decimal', value: String(o.value), style: { width: `${numWidth(o.value)}em` }, 'aria-label': `${o.label}${o.unit ? ` (${o.unit})` : ''}`, disabled: !!o.disabled });
 }
-function wire(input, box, o, axis, span) {
-  require('./scrub').attach(input, { axis, span, surface: o.disabled ? null : box, reset: o.reset, min: o.min, max: o.max, step: o.step, fill: box,
-    live: (v) => { input.style.width = `${numWidth(v)}em`; }, commit: (v) => o.commit(v) });
-  input.addEventListener('change', (e) => { const v = Number(String(e.target.value).replace(',', '.')); if (Number.isFinite(v)) o.commit(Math.max(o.min, Math.min(o.max, v))); });
+
+/**
+ * Where a value sits on its line: the everyday value (the default) lands near the middle of the travel, as on a mixer,
+ * instead of being stuck at its start. A range through zero stays even. Used by the drag, the click and the drawing.
+ */
+function curveOf(min, max, reset) {
+  const d = (reset - min) / (max - min);
+  if (min < 0 && max > 0) return 1;
+  if (d > 0) return d < 0.4 ? Math.min(4, Math.log(d) / Math.log(0.42)) : 1;
+  return max - min >= 100 ? 1.8 : 1;
 }
 
-/** A dial: drag up / down to turn it; the arc (270°) is the value. */
-function knob(key, o) {
-  const p = Math.max(0, Math.min(1, (o.value - o.min) / (o.max - o.min)));
-  const input = number(key, o);
-  // v1.9 o.mini: a 36 px dial in a row of dials (the Entry deck) — the number under it, then the name; a pointer shows the turn
-  const box = h('div', { class: `cc-sq ccx-knob ${o.mini ? 'mini' : ''} ${o.disabled ? 'off' : ''}`, 'data-key': `ccx-k-${key}`, style: { '--p': `${Math.round(p * 1000) / 10}%`, '--pa': `${Math.round(-135 + 270 * p)}deg` }, title: o.disabled || o.title },
-    h('span', { class: 'ccx-dial', 'aria-hidden': 'true' }, h('span', { class: 'ccx-dial-in' })),
-    h('span', { class: 'ccx-num' }, input, o.unit ? h('span', { class: 'ccx-unit', 'aria-hidden': 'true' }, o.unit) : null),
-    o.mini ? h('span', { class: 'ccx-name' }, o.label, o.sub ? h('span', { class: 'ccx-sub' }, ` · ${o.disabled ? o.disabledShort || o.sub : o.sub}`) : null) : h('span', { class: 'ccx-name' }, o.label),
-    !o.mini && o.sub ? h('span', { class: 'ccx-sub' }, o.disabled ? o.disabledShort || o.sub : o.sub) : null);
-  wire(input, box, o, 'y', 120);
-  return box;
-}
-
-/** A slim horizontal bar: name on the left, the number on the right, the fill is the value. */
-function bar(key, o) {
-  const p = Math.max(0, Math.min(1, (o.value - o.min) / (o.max - o.min)));
-  const input = number(key, o);
-  const box = h('div', { class: `cc-sq ccx-bar ${o.slim ? 'slim' : ''} ${o.disabled ? 'off' : ''}`, 'data-key': `ccx-b-${key}`, style: { '--p': `${Math.round(p * 1000) / 10}%` }, title: o.disabled || o.title },
-    h('span', { class: 'ccx-bar-fill', 'aria-hidden': 'true' }),
-    h('span', { class: 'ccx-name' }, o.label, o.sub ? h('span', { class: 'ccx-sub' }, ` · ${o.disabled ? o.disabledShort || o.sub : o.sub}`) : null),
-    h('span', { class: 'ccx-num' }, input, o.unit ? h('span', { class: 'ccx-unit', 'aria-hidden': 'true' }, o.unit) : null));
-  wire(input, box, o, 'x', 200);
+/**
+ * The slider (the owner chose it: docs/features/KEYFRAME_SLIDER.md): the number is the big thing, under it a thin line, and
+ * its handle is a keyframe. Every number of the panel's pages is this one control. o: { label, unit, value, min, max, step,
+ * reset, note (a small word beside the name), title, disabled (why), disabledShort, commit }.
+ */
+function slider(key, o) {
+  const curve = curveOf(o.min, o.max, o.reset), two = o.min < 0 && o.max > 0, span = o.max - o.min;
+  const at = (v) => `${Math.round(Math.pow(Math.max(0, Math.min(1, (v - o.min) / span)), 1 / curve) * 1000) / 10}%`;
+  const own = (v) => o.reset !== undefined && Math.abs(Number(v) - o.reset) > 1e-9; // not at its default: the number says so
+  const input = number(key, o), note = o.disabled ? o.disabledShort : o.note, tip = [o.title || o.label];
+  tip.push(`Drag left / right${o.reset !== undefined ? ` · double-click: ${o.reset}${o.unit ? ` ${o.unit}` : ''}` : ''} · Shift: bigger steps · Ctrl: fine · click the number to type`);
+  const box = h('div', { class: `ky ${two ? 'two' : ''} ${own(o.value) ? 'own' : ''} ${o.disabled ? 'off' : ''}`, 'data-key': `ccx-n-${key}`, style: { '--p': at(o.value), '--z': at(0) }, title: o.disabled || tip.join('\n') },
+    h('span', { class: 'ky-n' }, o.label, note ? h('i', {}, ` ${note}`) : null),
+    h('span', { class: 'ky-v' }, input, o.unit ? h('span', { class: 'ky-u', 'aria-hidden': 'true' }, o.unit) : null),
+    h('span', { class: 'ky-r', 'data-groove': '1', 'aria-hidden': 'true' }, h('i', { class: 'ky-t' }), h('i', { class: 'ky-f' }), h('i', { class: 'ky-k' })));
+  const put = (v) => o.commit(Math.max(o.min, Math.min(o.max, v)));
+  require('./scrub').attach(input, { axis: 'x', curve, surface: o.disabled ? null : box, reset: o.reset, min: o.min, max: o.max, step: o.step, fill: box, commit: (v) => o.commit(v),
+    live: (v) => { input.style.width = `${numWidth(v)}em`; const b = input.closest('.ky'); if (b) b.classList[own(v) ? 'add' : 'remove']('own'); } });
+  input.addEventListener('change', (e) => { const v = Number(String(e.target.value).replace(',', '.')); if (Number.isFinite(v)) put(v); });
   return box;
 }
 
@@ -138,4 +138,4 @@ function card(id, title, right, kids, cls) {
     h('div', { class: 'ccx-mod-b' }, kids));
 }
 
-module.exports = { strip, card, knob, bar, dpad, toggle, drawnChips, curvePic, orderPic, spreadPic, field, text, samplePic, PAD_BOXES };
+module.exports = { strip, card, slider, curveOf, dpad, toggle, drawnChips, curvePic, orderPic, spreadPic, field, text, samplePic, PAD_BOXES };

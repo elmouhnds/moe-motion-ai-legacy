@@ -29,9 +29,9 @@ Each control lives on what it changes and takes no room of its own when it can r
   capped in height — no dead bands around the frame.
 - **The moves** are six tiles whose picture is the move itself — a small square doing it, under the mouse (Calm; Reduced
   motion holds it still).
-- **One deck of 36 px dials** (`ccControls.knob { mini }`, drag up / down, double-click resets, Shift / Ctrl): Duration ·
+- **One deck of numbers** (keyframe sliders since v1.24.6, `ccControls.slider`; drag, double-click resets, Shift / Ctrl): Duration ·
   Stagger (2+ layers) · Hold (In + Out) · the move's number (Distance / From / Turn — none for a fade) · Blur. Only the
-  dials the choice uses (Controls on demand); a pointer shows the turn, the arc the value.
+  numbers the choice uses (Controls on demand).
 - **The feel** is one drawing of the five curves, the picked one lit (its influences in the corner), names under it.
 - **The cascade** (2+ layers) is one row: seven order pictures + three spread pictures, the picked names above them.
   Random clicked again reshuffles — no separate Shuffle button.

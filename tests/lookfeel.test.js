@@ -53,8 +53,8 @@ test('v1.9.2 Backgrounds as an Instrument (Control): the angle on the stage, the
   app.state.set({ args: { 'design.background': Object.assign({}, sec.tiles[0].args, { style: 'linear', motion: 'drift', colorMotion: 'none', angle: 135 }) } });
   let el = BC.render(app, sec);
   let k = keys(el);
-  for (const want of ['bgx-stage', 'bgx-angle', 'bgx-top', 'ccx-strip-bgx-motion', 'ccx-bgx-motion-orbit', 'bgx-styles', 'ccx-bgc-style-mesh', 'ccx-bgx-colour-cycle', 'bgx-deck', 'ccx-k-bgx-loop', 'ccx-k-bgx-amount', 'ccx-k-bgx-angle', 'ccx-k-bgx-spread', 'ccx-k-bgx-grain', 'bgx-from-0', 'bgx-to-2']) assert.ok(k.includes(want), want);
-  assert.ok(!k.includes('ccx-k-bgx-colourAmount'), 'no Colour change dial while the colours stand still');
+  for (const want of ['bgx-stage', 'bgx-angle', 'bgx-top', 'ccx-strip-bgx-motion', 'ccx-bgx-motion-orbit', 'bgx-styles', 'ccx-bgc-style-mesh', 'ccx-bgx-colour-cycle', 'bgx-deck', 'ccx-n-bgx-loop', 'ccx-n-bgx-amount', 'ccx-n-bgx-angle', 'ccx-n-bgx-spread', 'ccx-n-bgx-grain', 'bgx-from-0', 'bgx-to-2']) assert.ok(k.includes(want), want);
+  assert.ok(!k.includes('ccx-n-bgx-colourAmount'), 'no Colour change dial while the colours stand still');
   assert.ok(el.querySelector('[data-key="bgx-frame"] [data-key="bgx-angle"]'), 'the angle is on the stage');
   assert.ok(el.querySelector('[data-key="bgx-top"] [data-key="ccx-strip-bgx-motion"]'), 'the motions stand beside the stage');
   assert.equal(el.querySelector('[data-key="bgx-to-2"]').getAttribute('aria-checked'), 'true');
@@ -63,6 +63,6 @@ test('v1.9.2 Backgrounds as an Instrument (Control): the angle on the stage, the
   // a flat colour: no angle, no motion, one colour
   app.state.set({ args: { 'design.background': Object.assign({}, sec.tiles[0].args, { style: 'solid' }) } });
   el = BC.render(app, sec); k = keys(el);
-  for (const gone of ['bgx-angle', 'ccx-k-bgx-angle', 'ccx-k-bgx-spread', 'ccx-k-bgx-loop', 'bgx-pick-to']) assert.ok(!k.includes(gone), `flat: no ${gone}`);
+  for (const gone of ['bgx-angle', 'ccx-n-bgx-angle', 'ccx-n-bgx-spread', 'ccx-n-bgx-loop', 'bgx-pick-to']) assert.ok(!k.includes(gone), `flat: no ${gone}`);
   assert.ok(el.querySelector('[data-key="ccx-bgx-motion-drift"]').disabled, 'a flat colour has nothing to move');
 });
