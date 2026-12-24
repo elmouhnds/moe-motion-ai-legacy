@@ -149,6 +149,11 @@ test('only what has not passed is run again; a pass is kept across updates until
   // a tool changed after it passed is left again, until it passes in that version or a later one
   const changed = same.map((c) => (c.tool === 'text.title' ? Object.assign({}, c, { since: '1.24.4' }) : c));
   assert.deepEqual(TC.leftOf(changed, all).map((c) => c.tool), ['text.title']);
+  // v1.24.11: fixed after a fault in After Effects 2026, passed in 2025 only: still left in 2026, not in 2025
+  const in25 = { moe: '1.24.10', rows: TC.CHECKS.map((c) => ({ id: c.tool, status: 'pass', moe: '1.24.10', ae: '25.6.6x4' })) };
+  assert.deepEqual(TC.leftOf(TC.CHECKS, in25, '26.5.4x3').map((c) => c.tool), ['text.splitLayers', 'text.onPath', 'text.lineBars']);
+  assert.deepEqual(TC.leftOf(TC.CHECKS, in25, '25.6.6x4'), []);
+  assert.deepEqual(TC.leftOf(TC.CHECKS, { rows: in25.rows.map((r) => Object.assign({}, r, { ae: '26.5.4x3' })) }, '26.5.4x3'), []);
   assert.equal(TC.leftOf(TC.CHECKS, null).length, 21, 'a new computer has everything left');
   // the email says which MOE a kept pass is from
   const R = require('../extension/core/report');

@@ -101,7 +101,9 @@ test('the panel: cover, installer, loads again once as the new version on the sa
   assert.equal(app.live.resumed(), null, 'still the old code: not resumed');
   assert.equal(app.live.reload('99.0.0'), false, 'and not loaded a second time for the same version');
   const again = require('../extension/app/ui/liveUpdate').attach({ services: Object.assign(Object.create(services), { version: '99.0.0' }), state: app.state }, { mode: 'main' }, { lastInput: () => 0, pressing: () => false });
+  assert.equal(again.proof().reached, false, 'loaded again, but not yet as the new version');
   assert.deepEqual([again.resumed(), again.resumed()], [{ view: 'text' }, null]);
+  assert.deepEqual([again.proof().version, again.proof().reached], ['99.0.0', true]);
 
   // a failed replacement: the cover goes and it waits for the close
   app.live.done(); c.disk[U.PRODUCT] = services.version; c.code = 3; c.calls.length = 0;

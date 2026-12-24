@@ -23,7 +23,7 @@ async function run(app, checks) {
   Object.assign(st, { step: 'running', rows: [], list, i: 0, stop: false }); app.scheduleRender();
   try {
     const now = await TC.runToolChecks(app.services, { checks: list, shouldStop: () => st.stop, onProgress: (i, n, c, rows) => { st.i = i; st.rows = rows.slice(); app.scheduleRender(); } });
-    st.report = TC.mergeReport(was, now);
+    st.report = Object.assign(TC.mergeReport(was, now), { liveUpdate: app.live ? app.live.proof() : null });
     try { app.services.store.set(KEY, st.report); } catch (_) { /* the store is optional */ }
   } catch (e) { st.report = Object.assign({ rows: [], totals: {} }, was, { error: String(e.message || e) }); } finally { if (release) release(); }
   st.step = 'done';
@@ -49,7 +49,7 @@ function toolCheckCard(app) {
   if (!st.report && st.step === 'idle') { try { st.report = app.services.store.get(KEY, null); } catch (_) { st.report = null; } }
   const busy = st.step === 'running', r = st.report, by = new Map((busy && st.list.length === list.length ? [] : (r && r.rows) || []).map((x) => [x.id, x]));
   if (busy) st.rows.forEach((x) => by.set(x.id, x));
-  const rows = list.filter((c) => by.has(c.tool)), left = TC.leftOf(list, r), some = rows.length > 0 && left.length > 0 && left.length < list.length;
+  const rows = list.filter((c) => by.has(c.tool)), left = TC.leftOf(list, r, (app.state.get().hostInfo || {}).appVersion), some = rows.length > 0 && left.length > 0 && left.length < list.length;
   const connected = !!app.state.get().hostInfo, t = (r && r.totals) || {}, now = busy && st.list[st.i];
   const start = (key, cls, ic, label, checks) => h('button', { class: `btn ${cls}`, 'data-key': key, disabled: !connected, title: connected ? 'Run the check in After Effects' : 'Connect to After Effects first', onclick: () => run(app, checks) }, icon(ic, 'sm'), label);
   return h('div', { class: 'toolcheck', 'data-key': 'toolcheck' },

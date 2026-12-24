@@ -100,7 +100,7 @@ const CHECKS = [
     }
   },
   {
-    tool: 'text.splitLayers', since: '1.24.7', label: 'Split Text', what: 'The pieces sit exactly where the text was', args: { by: 'words' },
+    tool: 'text.splitLayers', seenIn: 26, since: '1.24.7', label: 'Split Text', what: 'The pieces sit exactly where the text was', args: { by: 'words' },
     setup: async (T) => { const id = await T.text('Make it move'); const before = (await T.box(id))[0]; await T.select([id]); return { id, before, select: () => T.select([id]) }; },
     async check(T, s, run) {
       const ids = run.result.splits[0].out.pieces.map((p) => p.layerId), b = await T.box(ids);
@@ -120,7 +120,7 @@ const CHECKS = [
     }
   },
   {
-    tool: 'text.onPath', pixels: true, label: 'Text on Path', what: 'The text sits on the curve and moves along it', args: { kind: 'arc', bend: 50, motion: 'none' },
+    tool: 'text.onPath', seenIn: 26, pixels: true, label: 'Text on Path', what: 'The text sits on the curve and moves along it', args: { kind: 'arc', bend: 50, motion: 'none' },
     setup: async (T) => { const id = await T.text('HHHHHHHHHHHH', { fontSize: 90 }); await T.select([id]); const rect = (await T.read(id, [T0]))[0].rect; return { id, rect, select: () => T.select([id]) }; },
     async check(T, s, run, a) {
       const TP = require('../text/textPath'), [x, y, w, h] = s.rect, box = { left: x, top: y, width: w, height: h };
@@ -220,7 +220,7 @@ const CHECKS = [
     }
   },
   {
-    tool: 'text.lineBars', since: '1.24.7', label: 'Line Bars', what: 'One bar behind each line, where the line is and as wide', args: { pad: 14, round: 6, duration: 0.45, stagger: 0.12 }, setup: one((T) => T.text('One\rTwo words\rThree', { justification: 'center', position: [CX, 400] })),
+    tool: 'text.lineBars', seenIn: 26, since: '1.24.7', label: 'Line Bars', what: 'One bar behind each line, where the line is and as wide', args: { pad: 14, round: 6, duration: 0.45, stagger: 0.12 }, setup: one((T) => T.text('One\rTwo words\rThree', { justification: 'center', position: [CX, 400] })),
     async check(T, s, run, a) {
       const lines = (await T.host.call('text.lineRects', { compId: T.compId, layerId: s.id })).lines, bar = run.result.bars[0], g = bar.groups.map((n) => ['ADBE Root Vectors Group', `name:${n}`]);
       if (g.length !== 3) return bad(`${g.length} bars for 3 lines`);
@@ -456,12 +456,15 @@ const totalsOf = (rows) => {
  * v1.24.4 - the owner: "20 of 21 pass and each update makes me test all 21 again". A pass is kept, also across updates:
  * only what has not passed is left. A tool (or its check) that changes after it passed gets `since: '<version>'` in CHECKS,
  * and a pass from an older version no longer counts.
+ * v1.24.11: `seenIn: 26` = After Effects 26 is where it failed; in that version, a pass from another one does not settle it
+ * (the owner has 2025 and 2026: the fixes passed in 25.6.6, the faults were found in 26.5.4). ae = the version running now.
  */
-function leftOf(list, report) {
+function leftOf(list, report, ae) {
   const by = new Map(((report && report.rows) || []).map((r) => [r.id, r]));
   return list.filter((c) => {
     const r = by.get(c.tool);
     if (!r || r.status !== 'pass') return true;
+    if (c.seenIn && parseInt(ae, 10) === c.seenIn && parseInt(r.ae || (report.ae && report.ae.appVersion), 10) !== c.seenIn) return true;
     return !!c.since && compare(r.moe || report.moe || '0.0.0', c.since) < 0;
   });
 }

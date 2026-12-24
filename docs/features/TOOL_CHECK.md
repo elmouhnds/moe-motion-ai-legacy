@@ -5,6 +5,9 @@ The Self-Test and the Tile Test do not cover these 21 tools.
 
 Where: **Diagnostics > Check the 21 new tools**, in the full panel and in MOE Animate (the plugin that holds them).
 
+**Two After Effects on one computer** (v1.24.11): `seenIn: 26` on a `CHECKS` entry = the fault was found in After Effects 26, so in 26 a pass from another version
+does not settle it. Every row says which After Effects it came from: read `ae` per row, not only at the top.
+
 ## What it does for each tool
 1. Makes its own comp, `MOE Self-Test Tools` (1920 x 1080, 25 fps, playhead at 1 s), with the layers the tool needs.
 2. Takes a fingerprint of the comp (names, parents, times, effects, masks, animators, texts, Transform values and keys).

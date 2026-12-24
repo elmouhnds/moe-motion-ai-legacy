@@ -75,6 +75,8 @@ function attach(app, env, { lastInput, pressing }) {
       }, LOOK);
       if (timer && timer.unref) timer.unref();
     },
+    /** For the Tool Check's result (v1.24.11): did this panel really load again while After Effects stayed open, as which version, when? */
+    proof() { const r = store.get(KEY, null); return r ? { version: r.version, reached: !!r.used, at: new Date(r.at).toISOString() } : null; },
     /** What the page was doing before it loaded again: { view } or null. Kept as the "once per version" mark. */
     resumed() {
       const r = store.get(KEY, null);

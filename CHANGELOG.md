@@ -6,6 +6,11 @@ All notable changes. Versioning: semver, independent of other MOE products.
 - The licence (still switched off): the store is Polar, and the server's part that talks to it is written (docs/features/LICENCE.md).
   Nothing in the panel changes.
 
+## [1.24.11] — 2026-12-24 — The check's result says if the live update happened
+A trial for the owner; not published. The first one a 1.24.10 copy installs with After Effects open.
+- The Tool Check's copied result has `liveUpdate`: the version this panel loaded again as, and when (null = never).
+- A tool fixed after a fault in After Effects 2026 is still *left* there until it passes there, also when it passed in 2025.
+
 ## [1.24.10] — 2026-12-24 — A trial that does not arrive says why
 A trial for the owner; not published. Also the first one a 1.24.9 copy can install with After Effects open.
 - Two MOE panels updating at the same moment no longer write the same downloaded file: each has its own folder.

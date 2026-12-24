@@ -1,5 +1,12 @@
 # Test Report
 
+## 1.24.11 - The live update leaves a proof (2026-12-24)
+- The owner's Settings page said 1.24.10 after closing and opening After Effects (the wait-for-close way). The live way: not seen yet.
+- **In After Effects 25.6.6x4** (the owner's report, MOE 1.24.10, 14:32 UTC): Split Text 0 px off, Text on Path on the curve at 5 of 5 places (still, moving,
+  circle), Line Bars 0 px off. With the earlier 18 (MOE 1.24.3, After Effects 26.5.4x3) all 21 have passed, **in two different versions**: these three
+  failed in 26.5.4 and have not been checked there since their fixes. Ctrl+Z was measured for 1 of 21 only.
+- `liveUpdate` in the Tool Check's result: mock + jsdom only.
+
 ## 1.24.10 - A trial that did not arrive (2026-12-24)
 - **The live update is still not seen working on the owner's computer.** The owner said it updated to 1.24.10 (14:18 UTC), but the Tool Check started a
   minute later (14:19:09) was run by a panel still on **1.24.4**: that panel can only wait for After Effects to close.
