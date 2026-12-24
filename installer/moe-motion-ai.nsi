@@ -14,6 +14,8 @@
 ;   /S          silent install
 ;   /WAITAE     wait until After Effects (AfterFX.exe) has closed, then install silently
 ;               (used by the panel's "Install when I close After Effects")
+;   /LIVE       replace the installed copy silently while After Effects stays open; exit code 3 = the old copy is
+;               still there, whole (the panel then falls back to /WAITAE)
 ;
 ; Build: node tools/build-release.js   (passes VERSION, SRC, OUTFILE, ICON, SIDEBAR, HEADER)
 ; Artwork: node tools/build-installer-art.js
@@ -30,6 +32,7 @@ ${StrStr}
 Var Legacy
 Var Status   ; welcome: new install / update from x / reinstall
 Var AELine   ; welcome: After Effects found or not
+Var Live     ; "1" = /LIVE: the panel asked to be replaced while After Effects stays open (v1.24.9)
 Var AEExe    ; AfterFX.exe when found (finish: "Open After Effects now")
 
 !ifndef VERSION
@@ -160,8 +163,8 @@ LangString VerifyFail ${LANG_ENGLISH} "The panel's files could not be written to
 LangString VerifyFail ${LANG_ARABIC}  "ملفات اللوحة ماتكتبتش صح في $INSTDIR (الفحص بعد النسخ فشل). شغّل المثبّت تاني؛ لو اتكرر، اتأكد إن الفولدر مش للقراءة بس ومش متقفل من الأنتي فايرس. إعداداتك ماتلمستش."
 LangString FinishTitle ${LANG_ENGLISH} "MOE Motion AI is ready"
 LangString FinishTitle ${LANG_ARABIC}  "جاهز للشغل"
-LangString FinishText ${LANG_ENGLISH} "In After Effects: Window › Extensions › MOE Motion AI.$\r$\n$\r$\nNext updates come from the panel itself (Settings › Updates), installed when you close After Effects."
-LangString FinishText ${LANG_ARABIC}  "افتحها من جوه After Effects:$\r$\nWindow › Extensions › MOE Motion AI$\r$\n$\r$\nالتحديثات الجاية بتيجي من اللوحة نفسها، وبتتثبت لما تقفل After Effects"
+LangString FinishText ${LANG_ENGLISH} "In After Effects: Window › Extensions › MOE Motion AI.$\r$\n$\r$\nNext updates come from the panel itself (Settings › Updates)."
+LangString FinishText ${LANG_ARABIC}  "افتحها من جوه After Effects:$\r$\nWindow › Extensions › MOE Motion AI$\r$\n$\r$\nالتحديثات الجاية بتيجي من اللوحة نفسها (Settings › Updates)"
 LangString OpenAE ${LANG_ENGLISH} "Open After Effects now"
 LangString OpenAE ${LANG_ARABIC}  "افتح After Effects دلوقتي"
 LangString UnTitle ${LANG_ENGLISH} "Remove MOE Motion AI"
@@ -343,6 +346,85 @@ Function FinishShow
   ${EndIf}
 FunctionEnd
 
+; ---------------------------------------------------------------- the live update (v1.24.9, docs/features/UPDATES.md)
+; /LIVE: After Effects stays open, so a file may be in use. The new files are unpacked beside, the installed ones are
+; saved, and only then are they written over, in place (removing the folder first would leave nothing to run if a file
+; were held). Any failure puts the old copy back and exits with 3: the panel then waits for After Effects to close.
+; Each file is copied by itself and its answer read: CopyFiles can leave one file behind and say nothing (seen in Wine).
+; LiveCopy: every file of $R0 into $R1. $R2 = how many could not be written; $R3 = "1" stops at the first.
+Function LiveCopyOne
+  StrLen $R5 $R0
+  StrCpy $R5 $R9 "" $R5          ; \core\x.js
+  StrLen $R4 $R0
+  StrCpy $R4 $R8 "" $R4          ; \core
+  CreateDirectory "$R1$R4"
+  System::Call 'kernel32::CopyFileW(w R9, w "$R1$R5", i 0) i .R4'
+  ${If} $R4 == "0"
+    IntOp $R2 $R2 + 1
+  ${EndIf}
+  StrCpy $R4 ""
+  ${If} $R2 != "0"
+  ${AndIf} $R3 == "1"
+    StrCpy $R4 "StopLocate"
+  ${EndIf}
+  Push $R4
+FunctionEnd
+
+Function LiveCopy
+  StrCpy $R2 0
+  ${Locate} "$R0" "/L=F /G=1" "LiveCopyOne"
+FunctionEnd
+
+Function LiveFail
+  StrCpy $R0 "$PLUGINSDIR\old"
+  StrCpy $R1 "$INSTDIR"
+  StrCpy $R3 "0"
+  Call LiveCopy
+  SetErrorLevel 3
+  Quit
+FunctionEnd
+
+; one saved file that the new version does not have: removed
+Function LiveStale
+  StrLen $R5 $R0
+  StrCpy $R5 $R9 "" $R5
+  ${If} $R5 != "\install.json"
+  ${AndIfNot} ${FileExists} "$PLUGINSDIR\new$R5"
+    Delete "$INSTDIR$R5"
+  ${EndIf}
+  Push ""
+FunctionEnd
+
+Function LiveReplace
+  SetOutPath "$PLUGINSDIR"
+  StrCpy $R0 "$INSTDIR"
+  StrCpy $R1 "$PLUGINSDIR\old"
+  StrCpy $R3 "1"
+  Call LiveCopy
+  ${If} $R2 != "0"
+  ${OrIfNot} ${FileExists} "$PLUGINSDIR\old\CSXS\manifest.xml"
+    ; nothing was touched yet
+    SetErrorLevel 3
+    Quit
+  ${EndIf}
+  StrCpy $6 0
+  again:
+    StrCpy $R0 "$PLUGINSDIR\new"
+    StrCpy $R1 "$INSTDIR"
+    StrCpy $R3 "1"
+    Call LiveCopy
+    StrCmp $R2 "0" written
+    IntOp $6 $6 + 1
+    IntCmp $6 6 0 retry
+    Call LiveFail
+  retry:
+    Sleep 400
+    Goto again
+  written:
+  StrCpy $R0 "$PLUGINSDIR\old"
+  ${Locate} "$PLUGINSDIR\old" "/L=F /G=1" "LiveStale"
+FunctionEnd
+
 ; ---------------------------------------------------------------- install
 Function .onInit
   ${GetParameters} $R0
@@ -359,6 +441,15 @@ Function .onInit
     ; two DIFFERENT versions waiting: one installs at a time, and the older one then leaves (below)
     System::Call 'kernel32::CreateMutexW(p 0, i 0, w "MOE-install-${BUNDLE}") p .r8'
     System::Call 'kernel32::WaitForSingleObject(p r8, i 180000) i .r9'
+    StrCpy $R7 "waited"
+  ${EndIf}
+  ClearErrors
+  ${GetOptions} $R0 "/LIVE" $R1
+  ${IfNot} ${Errors}
+    SetSilent silent
+    StrCpy $Live "1"
+    System::Call 'kernel32::CreateMutexW(p 0, i 0, w "MOE-install-${BUNDLE}") p .r8'
+    System::Call 'kernel32::WaitForSingleObject(p r8, i 30000) i .r9'
     StrCpy $R7 "waited"
   ${EndIf}
 
@@ -408,15 +499,30 @@ FunctionEnd
 Section "MOE Motion AI" SecMain
   SectionIn RO
   SetShellVarContext current
-  DetailPrint "$(StepClean)"
-  Call RemoveLegacy
+  ${If} $Live != "1"
+    DetailPrint "$(StepClean)"
+    Call RemoveLegacy
+  ${EndIf}
 
   ; Clean replace: the previous version's files go, the new ones come in.
   DetailPrint "$(StepCopy)"
   SetDetailsPrint listonly
-  RMDir /r "$INSTDIR"
-  SetOutPath "$INSTDIR"
-  File /r "${SRC}\*.*"
+  ${If} $Live == "1"
+    InitPluginsDir
+    SetOutPath "$PLUGINSDIR\new"
+    ClearErrors
+    File /r "${SRC}\*.*"
+    ${If} ${Errors}
+      ; the new files could not even be unpacked (a full disk): the installed copy was not touched
+      SetErrorLevel 3
+      Quit
+    ${EndIf}
+    Call LiveReplace
+  ${Else}
+    RMDir /r "$INSTDIR"
+    SetOutPath "$INSTDIR"
+    File /r "${SRC}\*.*"
+  ${EndIf}
   SetDetailsPrint both
 
   ; Read back what was written: the manifest must be there and carry this version.
@@ -436,6 +542,9 @@ Section "MOE Motion AI" SecMain
   ${EndIf}
   ${If} $5 != "1"
   ${OrIfNot} ${FileExists} "$INSTDIR\index.html"
+    ${If} $Live == "1"
+      Call LiveFail
+    ${EndIf}
     MessageBox MB_OK|MB_ICONSTOP "$(VerifyFail)" /SD IDOK
     Abort
   ${EndIf}
@@ -444,7 +553,14 @@ Section "MOE Motion AI" SecMain
   ; whatever font the client uses. Installed for this user only (no admin): Windows 10 1809+ reads per-user fonts from
   ; %LOCALAPPDATA%\Microsoft\Windows\Fonts with a value under HKCU ...\Fonts. Kept on uninstall: a project that uses
   ; the sign keeps opening with it. After Effects reads its font list when it starts (it is closed while this runs).
-  ${If} ${FileExists} "$INSTDIR\assets\fonts\moe-sign\MOESign-Regular.ttf"
+  ; /LIVE: After Effects may hold the installed fonts, and reads the list only when it starts - only a missing one goes in.
+  StrCpy $R6 "1"
+  ${If} $Live == "1"
+  ${AndIf} ${FileExists} "$LOCALAPPDATA\Microsoft\Windows\Fonts\MOESign-Black.ttf"
+    StrCpy $R6 "0"
+  ${EndIf}
+  ${If} $R6 == "1"
+  ${AndIf} ${FileExists} "$INSTDIR\assets\fonts\moe-sign\MOESign-Regular.ttf"
     DetailPrint "Installing the MOE Sign fonts"
     CreateDirectory "$LOCALAPPDATA\Microsoft\Windows\Fonts"
     !insertmacro MOE_SIGN_FONT "Light"

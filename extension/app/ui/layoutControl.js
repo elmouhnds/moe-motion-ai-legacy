@@ -283,7 +283,7 @@ function selectionHead(app, s, kind) {
   const c = s.ctx;
   const ls = (c && c.layers) || [];
   const keys = c && c.comp ? (c.properties || []).reduce((t, p) => t + (p.selectedKeys || []).length, 0) : 0;
-  const what = !c ? 'Reading After Effects…' : !c.comp ? (c.project ? 'No active composition' : 'No project open') : kind === 'none' ? 'Nothing selected' : kind === 'keys' ? `${keys} keys` : ls.length === 1 ? ls[0].name : `${ls.length} layers`;
+  const what = !c ? (app._reconnectOnFocus && !app.state.get().hostError ? 'Updated. Click to go on' : 'Reading After Effects…') : !c.comp ? (c.project ? 'No active composition' : 'No project open') : kind === 'none' ? 'Nothing selected' : kind === 'keys' ? `${keys} keys` : ls.length === 1 ? ls[0].name : `${ls.length} layers`;
   const fps = c && c.comp ? Math.round(c.comp.frameRate * 1000) / 1000 : 0;
   const sub = c && c.comp ? `${c.comp.name} · ${fps} fps${ls.length > 1 && kind !== 'keys' ? ` · ${ls.slice(0, 3).map((l) => l.name).join(', ')}${ls.length > 3 ? ` +${ls.length - 3}` : ''}` : ''}` : '';
   return h('div', { class: 'cc-head', 'data-key': 'cc-head', title: c && c.truncated ? 'Large selection: only the first part is read (see Settings › Performance)' : '' },

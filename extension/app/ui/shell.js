@@ -183,13 +183,13 @@ function createApp(root, services, env = {}) {
   };
   app.applyAppearance = () => theme.apply(services.settings.get().ui);
   /** First paint: splash (optional), then What's New once per version. */
-  app.boot = () => {
+  app.boot = (again) => {
     const ui = services.settings.get().ui;
     app.startUpdates(); // v1.23: every MOE panel looks for an approved release (docs/features/UPDATES.md)
     if (env.mode !== 'quick' && env.mode !== 'kit') setTimeout(() => require('./licenceSheet').start(app, whenFree), 1200);
     if (env.mode === 'panel') return; // MOE Panels: a one-job panel opens straight on its tools
     const next = () => { if (ui.seenVersion !== services.version) { app.state.set({ modal: 'whatsnew' }); services.settings.update({ ui: { seenVersion: services.version } }); } };
-    if (ui.splash !== false) document.body.appendChild(chrome.splash(next)); else next();
+    if (ui.splash !== false && !again) document.body.appendChild(chrome.splash(next)); else next();
   };
 
   /* ---------- navigation ---------- */
@@ -721,7 +721,7 @@ function createApp(root, services, env = {}) {
   app.checkUpdates = (manual = true) => {
     if (checking) return checking;
     const ph = app.state.get().update.phase;
-    if (ph === 'downloading') return Promise.resolve(null);
+    if (ph === 'downloading' || ph === 'installing') return Promise.resolve(null);
     // v1.24.8: an update that waits for After Effects to close must not hide a newer one. It used to stop the looking, so a
     // panel left open installed the old one and was always one version behind
     const ready = ph === 'scheduled';
@@ -744,12 +744,12 @@ function createApp(root, services, env = {}) {
     })().finally(() => { checking = null; });
     return checking;
   };
-  /** v1.24.2: a computer on trial versions asked for this once - no press: download, verify, install when After Effects closes. */
+  /** v1.24.2: a computer on trial versions asked for this once - no press: download, verify, install (v1.24.9: at once, when nobody is at the panel). */
   async function trialUpdate(items, manual) {
     if (!manual && !services.updater.mayPrompt(items)) return; // another MOE panel is already on it
     services.updater.shown(items);
-    const r = await app.updateNow();
-    if (r && r.ok) app.toast(`Trial ${items[0].update.version} is ready. It installs when you close After Effects.`, 8000, 'ok');
+    const r = await app.updateNow({ auto: !manual });
+    if (r && r.ok && r.waiting.length) app.toast(`Trial ${items[0].update.version} is ready. It installs when you close After Effects.`, 8000, 'ok');
   }
   /** Run fn when nothing else is on the screen; look again shortly when something is. */
   function whenFree(fn, tries = 0) {
@@ -767,6 +767,7 @@ function createApp(root, services, env = {}) {
   }
   /** At the panel's start (after it has drawn), then every 4 hours while it stays open. HTTPS only — never the host. */
   app.startUpdates = () => {
+    live.watch(); // v1.24.9: another panel may replace this one while it is open
     if (env.mode === 'kit') return; // the docked kit sits beside a panel that already looks
     const info = services.updater.installInfo();
     const now = services.updater.arrived();
@@ -779,14 +780,26 @@ function createApp(root, services, env = {}) {
     const t = setInterval(quiet, services.updater.trial ? 15 * 60e3 : 4 * 3600e3);
     if (t && t.unref) t.unref();
   };
-  /** The one press: download + verify every MOE product that has a newer release, then they wait for After Effects to close. */
-  app.updateNow = async () => {
+  /** v1.24.9 (docs/features/UPDATES.md): replaced while After Effects stays open. */
+  const live = require('./liveUpdate').attach(app, env, { lastInput: () => lastInput, pressing: () => pressing });
+  app.live = live;
+  /**
+   * The one press: download + verify every MOE product that has a newer release, replace them now, load this page again.
+   * What cannot be replaced now waits for After Effects to close. auto = no press (trial versions): only when the panel is quiet.
+   */
+  app.updateNow = async ({ auto = false } = {}) => {
     const items = app.state.get().update.items || [];
-    if (!items.length || app.state.get().update.phase === 'downloading') return null;
+    if (!items.length || /^(downloading|installing)$/.test(app.state.get().update.phase)) return null;
     setU({ phase: 'downloading', progress: 0, error: null });
-    const r = await services.updater.updateAll(items, (p) => { const q = Math.round(p * 100) / 100; if (q !== app.state.get().update.progress) setU({ progress: q }); });
+    const r = await services.updater.updateAll(items, (p) => { const q = Math.round(p * 100) / 100; if (q !== app.state.get().update.progress) setU({ progress: q }); },
+      { ready: async (version) => { const go = await live.ready(auto, version); if (go) { setU({ phase: 'installing' }); app.state.set({ modal: null }); } return go; } });
+    if (r.ok && r.live.includes(services.updater.product) && live.reload(services.updater.installedVersion())) return r;
+    live.done();
     if (!r.ok) { setU({ phase: 'error', error: r.error }); return r; }
-    setU({ phase: 'scheduled' });
+    const left = items.filter((x) => r.waiting.includes(x.product));
+    setU(left.length ? { phase: 'scheduled', items: left } : { phase: 'current', items: [] });
+    const done = items.filter((x) => r.live.includes(x.product));
+    if (done.length) app.toast(`Updated: ${done.map((x) => `${x.name} ${x.update.version}`).join(', ')}`, 5000, 'ok');
     return r;
   };
   app.updateLater = () => { services.updater.later(app.state.get().update.items || []); app.state.set({ modal: null }); };

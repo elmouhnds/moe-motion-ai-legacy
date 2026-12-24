@@ -45,6 +45,8 @@ const THEMES = ['dark', 'light'];
     // v1.24 Send the problem: the card of a failed run and its sheet (a made-up failure; nothing is sent)
     await p.evaluate(() => { const a = window.__app; a.state.set({ toast: null }); require('/extension/app/ui/problem.js').after(a, 'glass.thick', {}, 'Clear', { status: 'failed', code: 'HOST_EXCEPTION', errors: ['A made-up failure'] }); }); await p.waitForTimeout(250); await check('problem card', ['.toast.problem']);
     await p.evaluate(() => window.__app.state.get().problem && document.querySelector('[data-key=problem-send]').click()); await p.waitForTimeout(400); await check('send the problem', ['.sheet-report']); await p.evaluate(() => window.__app.state.set({ modal: null, problem: null }));
+    // v1.24.9 the live update's cover: the page must not show through
+    await p.evaluate(() => { const c = require('/extension/app/ui/liveUpdate.js').cover('9.0.0'); c.id = 'live-t'; document.body.appendChild(c); }); await check('live update', ['.live-cover']); await p.evaluate(() => document.getElementById('live-t').remove());
     await check('assistant button', ['.as-core']);
     await p.keyboard.press('`'); await p.waitForTimeout(500); await check('assistant', ['.as-sheet']); await p.keyboard.press('`');
     await p.close();

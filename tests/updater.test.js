@@ -214,7 +214,7 @@ test('updateAll(): one press downloads and verifies all, then every installer wa
   const { items } = await up.checkAll();
   const seen = [];
   assert.equal((await up.updateAll(items, (p) => seen.push(p))).ok, true);
-  assert.deepEqual(sys.calls.launch, [['/tmp/moe/MOE-Motion-AI-Setup-1.24.0.exe', ['/WAITAE']], ['/tmp/moe/MOE-Look-Setup-1.24.0.exe', ['/WAITAE']]]);
+  assert.deepEqual(sys.calls.launch, [['/tmp/moe/MOE-Look-Setup-1.24.0.exe', ['/WAITAE']], ['/tmp/moe/MOE-Motion-AI-Setup-1.24.0.exe', ['/WAITAE']]]);
   assert.ok(up.waiting(items, Date.now() - 60e3));
   assert.equal(up.arrived(), null, 'still the old version');
   // after After Effects reopened: said once

@@ -10,12 +10,13 @@ FEED.release.notes = 'التحديثات بقت بتوصلك لحد البلجن
 const http = { request: async ({ url }) => (/\/latest\.json$/.test(url) ? { status: 200, headers: {}, body: JSON.stringify(FEED) } : /MOE-Look-latest\.json$/.test(url) ? { status: 200, headers: {}, body: JSON.stringify(LOOK) } : { status: 404, headers: {}, body: '' }) };
 const system = {
   extensionInfo: (root) => ({ root: 'C:\\Users\\you\\AppData\\Roaming\\Adobe\\CEP\\extensions\\tv.madtomato.moe.motionai', linked: false, install: { installer: 'nsis', version: '0.6.1' } }),
-  siblings: () => [{ bundle: 'tv.madtomato.moe.look', linked: false, install: { installer: 'nsis', version: '1.22.0' } }],
+  siblings: () => [{ bundle: 'tv.madtomato.moe.look', linked: false, install: { installer: 'nsis', version: '1.24.9' } }],
   tempPath: (n) => `C:\\Temp\\MOE Motion AI\\${n}`,
   download: (url, dest, { onProgress }) => new Promise((res) => { let b = 0; const t = setInterval(() => { b += 120000; onProgress && onProgress(Math.min(b, 720000), 720000); if (b >= 720000) { clearInterval(t); res({ bytes: 720000 }); } }, 120); }),
   fileSize: () => 720000,
   sha256File: async () => 'a'.repeat(64),
   removeFile: () => {},
-  launch: () => {}
+  launch: () => {},
+  run: () => new Promise((r) => setTimeout(() => r({ code: 0 }), 1500)) // v1.24.9 /LIVE: the disk's version never changes here, so the offer ends in 'close After Effects'
 };
 module.exports = { http, system, FEED };

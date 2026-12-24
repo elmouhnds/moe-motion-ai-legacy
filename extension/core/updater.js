@@ -10,8 +10,9 @@
  * Nothing is there until the owner approves a release.
  *
  * Flow: check (this product AND the other MOE products installed beside it) -> one press -> download each installer to
- * the temp folder -> verify size + SHA-256 -> start it with /WAITAE: it waits until After Effects closes, then replaces
- * the installed copy in place. Nothing runs without the user's press; a file that fails verification is deleted.
+ * the temp folder -> verify size + SHA-256 -> start it. v1.24.9 (the owner approved it): /LIVE replaces the installed copy
+ * while After Effects stays open and the panel loads again; where that is not possible, or fails, /WAITAE waits until
+ * After Effects closes. Nothing runs without the user's press; a file that fails verification is deleted.
  * The feed is untrusted input: every field is validated here.
  */
 
@@ -32,6 +33,8 @@ const SUITE = {
   'tv.madtomato.moe.look': { name: 'MOE Look', feed: 'MOE-Look-latest.json', file: 'MOE-Look' },
   'tv.madtomato.moe.quick': { name: 'MOE Quick', feed: 'MOE-Quick-latest.json', file: 'MOE-Quick' }
 };
+/** From this version a panel notices by itself that it was replaced; an older one, still open, would keep old code. */
+const LIVE_FROM = '1.24.9';
 const MAX_SIZE = 300 * 1024 * 1024;
 
 function parseVersion(v) {
@@ -105,7 +108,7 @@ function createUpdater({ http, system, getSettings, current, logger, root, store
     return parseFeed(res.body, { feedUrl, current: have, product });
   }
   const U = {
-    current, product: PRODUCT,
+    current, product: PRODUCT, root,
     get server() { return server(); },
     /** Is this computer on trial versions? (settings.updates.trial - set by the first trial copy, switched off in Settings) */
     get trial() { return (getSettings().updates || {}).trial === true; },
@@ -120,6 +123,14 @@ function createUpdater({ http, system, getSettings, current, logger, root, store
       for (const x of near) if (SUITE[x.bundle] && x.bundle !== PRODUCT && !x.linked && x.install && x.install.installer === 'nsis' && parseVersion(x.install.version)) out.push({ product: x.bundle, version: x.install.version });
       return out;
     },
+    /** The version on disk now (install.json): this product's, or a neighbour's. null when it cannot be read. */
+    installedVersion(product = PRODUCT) {
+      const x = product === PRODUCT ? U.installInfo() : ((system && system.siblings ? system.siblings(root) : []).find((s) => s.bundle === product) || {});
+      const v = x.install && x.install.version;
+      return parseVersion(v) ? v : null;
+    },
+    /** May this one be replaced while After Effects is open? */
+    canLive: (x) => !!(system && system.run) && U.installInfo().kind === 'installer' && compare(x.from, LIVE_FROM) >= 0,
     /** Read this product's feed only. */
     async check(feedUrl = server() + SUITE[PRODUCT].feed) {
       const r = await read(feedUrl, PRODUCT, current);
@@ -168,10 +179,11 @@ function createUpdater({ http, system, getSettings, current, logger, root, store
       return { ok: true };
     },
     /**
-     * One press: every item is downloaded and verified first; only when ALL are good do the installers start (each
-     * waits for After Effects to close). A failure starts nothing.
+     * One press: every item is downloaded and verified first; only when ALL are good do the installers start. A failure
+     * starts nothing. `ready(version)` is asked once before the first live one: the panel covers itself, or says no.
+     * Returns { ok, live: [products replaced now], waiting: [products that wait for After Effects to close] }.
      */
-    async updateAll(items, onProgress) {
+    async updateAll(items, onProgress, { ready = null } = {}) {
       const total = items.reduce((n, x) => n + x.update.size, 0);
       const files = [];
       let before = 0;
@@ -181,14 +193,24 @@ function createUpdater({ http, system, getSettings, current, logger, root, store
         files.push({ x, file: r.file });
         before += x.update.size;
       }
-      const started = Object.assign({}, state().started);
-      for (const f of files) {
+      const live = [], waiting = [];
+      const mark = (x) => save({ started: Object.assign({}, state().started, { [x.product]: { version: x.update.version, at: now() } }), later: null });
+      const mine = items.find((x) => x.product === PRODUCT) || items[0];
+      const may = !!ready && files.some((f) => U.canLive(f.x)) && await ready(mine.update.version);
+      // this product last: its panel loads again right after
+      for (const f of files.slice().sort((a, b) => (a.x.product === PRODUCT) - (b.x.product === PRODUCT))) {
+        if (may && U.canLive(f.x)) {
+          mark(f.x);
+          const r = await system.run(f.file, ['/LIVE'], { timeoutMs: 90000 });
+          const on = U.installedVersion(f.x.product);
+          log('live update', { product: f.x.product, version: f.x.update.version, code: r.code, installed: on });
+          if (r.code === 0 && on === f.x.update.version) { system.removeFile(f.file); live.push(f.x.product); continue; }
+        }
         const r = U.launch(f.file, 'on-close');
         if (!r.ok) return r;
-        started[f.x.product] = { version: f.x.update.version, at: now() };
+        mark(f.x); waiting.push(f.x.product);
       }
-      save({ started, later: null });
-      return { ok: true, items };
+      return { ok: true, items, live, waiting };
     },
     /** One name for an offer (what is new, at which version) - "later" and "already shown" are remembered by it. */
     keyOf: (items) => items.map((x) => `${x.product}@${x.update.version}`).sort().join(' '),
@@ -219,4 +241,4 @@ function createUpdater({ http, system, getSettings, current, logger, root, store
   return U;
 }
 
-module.exports = { createUpdater, parseFeed, compare, installKind, PRODUCT, SERVER, TRIAL, SUITE, MAX_SIZE };
+module.exports = { createUpdater, parseFeed, compare, installKind, PRODUCT, SERVER, TRIAL, SUITE, MAX_SIZE, LIVE_FROM };

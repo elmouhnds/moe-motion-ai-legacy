@@ -57,7 +57,7 @@ All six products are built from one source, so releases are made in **one place*
 For the owner's own computer, so a trial needs no manual install:
 ```
 commit → npm run trial -- --for full,animate --push → branch "trial" → the owner's panel finds it (at start, then every
-15 min) → downloaded and verified → After Effects closes → installed → next start = the new trial
+15 min) → downloaded and verified → replaced when nobody is at the panel (before 1.24.9: when After Effects closes)
 ```
 - Only a copy built by `tools/trial.js` carries `trial.json`. It sets `updates.trial` once; *Settings › Updates › Trial
   versions* turns it off, and it then stays off. A release build that has the mark is refused (`stage-update.js`).
@@ -67,6 +67,22 @@ commit → npm run trial -- --for full,animate --push → branch "trial" → the
 - A trial is not a release: `updates.moemotion.com` and `update-live` do not move, and no approval is needed. If the
   repository becomes private, move the `TRIAL` address first, with one last trial.
 - Raise the version for every trial; the installed copy only goes up.
+
+## Live update (v1.24.9, the owner's choice)
+```
+Update (or a trial, when nobody is at the panel) → downloaded and verified → a solid cover → installer /LIVE
+   → install.json says the new version → the page loads again, on the same page
+   → anything else: the old copy is whole, and the installer waits for After Effects to close
+```
+- **Who**: copies from 1.24.9 on (`LIVE_FROM`); an older open panel would keep old code, so it still waits for the close.
+- **Installer** `/LIVE`: unpacks beside, saves the installed copy, writes file by file (`CopyFileW`, every answer read: NSIS `CopyFiles`
+  left one file behind and reported nothing in Wine), retries for 2.4 s, removes files the new version does not have. Exit 3 = old copy back.
+- **Every open panel** reads its own `install.json` every 3 s (a file, never After Effects) and loads again once per version.
+- **Quiet** (no press): no tool or job running, no window open, no field in edit, Test Bridge off, 8 s without input; 30 min at most, then `/WAITAE`.
+- **After it** the panel calls After Effects only with the focus: the user may be in a text edit (docs/features/FOCUS_GATE.md).
+- If the page still shows the old version after loading again, it says to close and open After Effects, and does not try again.
+- Needs a restart anyway: a new panel in the Window menu, new fonts.
+- Test: `tools/test-installer.sh <older> <newer>` runs the real installer in Wine.
 
 ## Not missed (v1.24.8)
 - The installer waits on After Effects' process (`OpenProcess` + `WaitForSingleObject`), not on a look every 3 seconds.

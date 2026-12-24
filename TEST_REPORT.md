@@ -1,5 +1,12 @@
 # Test Report
 
+## 1.24.9 - Live update (2026-12-24)
+- **The real installer in Wine 9** (not Windows; `tools/test-installer.sh`, 1.24.8 to 1.24.9, 9 of 9): `/LIVE` with a program named AfterFX.exe
+  open gives exactly the new files, stale ones removed (about 1.6 s in a separate run); a file held against writing gives exit 3 and the old copy byte for
+  byte; let go after 1.5 s it installs; an older version changes nothing; `/WAITAE` leaves an open program alone and installs after a quick reopen.
+- Mock + jsdom (`tests/liveupdate.test.js`): fallbacks, cover, one reload per version, the same page, quiet rules, a second panel following.
+- **Not verified in After Effects or on Windows**: the whole live update - replacing files a CEP panel has loaded, and the reload.
+
 ## 1.24.8 - Updates are not missed (2026-12-24)
 - **The real installer, run in Wine 9** (a Windows stand-in, not Windows; AfterFX.exe is a dummy program of that name). `/WAITAE` waiting,
   After Effects killed and opened again after 1 s, four phases of the wait: 1.24.7 installed 1 of 4 within 8 s; 1.24.8 installed 4 of 4

@@ -195,6 +195,7 @@ function updateCard(app, o = {}) {
   const pct = Math.round((u.progress || 0) * 100);
   const size = items.reduce((n, x) => n + x.update.size, 0);
   const mine = items.find((x) => x.product === app.services.updater.product) || items[0];
+  const now = items.length > 0 && items.every((x) => app.services.updater.canLive(x)); // v1.24.9: with After Effects open
   const list = () => h('ul', { class: 'upd-items' }, items.map((x) => h('li', { 'data-key': x.product }, h('b', {}, x.name), h('span', { class: 'upd-ver' }, `${x.from} → ${x.update.version}`))));
   switch (u.phase) {
     case 'checking': return h('div', { class: 'upd-status' }, h('span', { class: 'spin' }), 'Checking…');
@@ -203,10 +204,11 @@ function updateCard(app, o = {}) {
     case 'available': return h('div', { class: 'upd-card' },
       list(),
       notesOf(items, mine),
-      h('div', { class: 'why' }, `${(size / 1048576).toFixed(1)} MB · installs when you close After Effects · settings, presets and clients stay`),
+      h('div', { class: 'why' }, `${(size / 1048576).toFixed(1)} MB · ${now ? 'takes a few seconds, After Effects stays open' : 'installs when you close After Effects'} · settings, presets and clients stay`),
       h('div', { class: 'actions' }, h('button', { class: 'btn primary', 'data-key': 'upd-go', onclick: () => app.updateNow() }, icon('download', 'sm'), 'Update'),
         o.window ? h('button', { class: 'btn ghost', 'data-key': 'upd-later', onclick: () => app.updateLater() }, 'Later') : null));
-    case 'downloading': return h('div', { class: 'upd-card' }, h('div', { class: 'upd-h' }, h('span', { class: 'spin' }), h('b', {}, `Downloading… ${pct}%`)), h('div', { class: 'upd-bar' }, h('span', { style: { width: `${pct}%` } })));
+    case 'downloading': return h('div', { class: 'upd-card' }, h('div', { class: 'upd-h' }, h('span', { class: 'spin' }), h('b', {}, pct < 100 ? `Downloading… ${pct}%` : 'Downloaded. It installs when the panel is not in use.')), h('div', { class: 'upd-bar' }, h('span', { style: { width: `${pct}%` } })));
+    case 'installing': return h('div', { class: 'upd-status' }, h('span', { class: 'spin' }), 'Installing…');
     case 'scheduled': return h('div', { class: 'upd-card' }, h('div', { class: 'upd-h ok' }, icon('check', 'sm'), h('b', {}, 'Ready — close After Effects when it suits you')),
       items.length ? list() : null,
       h('div', { class: 'why' }, 'The update installs by itself a few seconds after After Effects closes. Open it again and you have the new version.'));
@@ -221,7 +223,7 @@ function updatesSection(app, st) {
   const info = app.services.updater.installInfo();
   const [kindLabel, kindNote] = KIND[info.kind] || KIND.unknown;
   const up = st.updates || {};
-  const busy = u.phase === 'checking' || u.phase === 'downloading';
+  const busy = u.phase === 'checking' || u.phase === 'downloading' || u.phase === 'installing';
   return h('div', {},
     h('div', { class: 'section-h' }, 'Updates'),
     h('div', { class: 'set-group' },
@@ -229,8 +231,8 @@ function updatesSection(app, st) {
       kindNote ? h('div', { class: 'why' }, kindNote) : null,
       h('div', { class: 'field' }, h('label', {}, 'Check on start'), h('button', { class: 'toggle', role: 'switch', 'aria-label': 'Check on start', 'aria-checked': String(up.autoCheck !== false), title: `New releases come from ${app.services.updater.server.replace(/^https:\/\/|\/$/g, '')}`, onclick: () => { app.services.settings.update({ updates: { autoCheck: up.autoCheck === false } }); app.render(); } }),
         up.lastCheck ? h('span', { class: 'why' }, `last checked ${new Date(up.lastCheck).toLocaleString()}`) : null),
-      typeof up.trial === 'boolean' ? h('div', { class: 'field', 'data-key': 'upd-trial' }, h('label', {}, 'Trial versions'), h('button', { class: 'toggle', role: 'switch', 'aria-label': 'Trial versions', 'aria-checked': String(up.trial), title: 'New trial versions download by themselves and install when you close After Effects', onclick: () => { app.services.settings.update({ updates: { trial: !up.trial } }); app.render(); } })) : null,
-      typeof up.trial === 'boolean' ? h('div', { class: 'why', 'data-key': 'upd-trial-why' }, up.trial ? 'New trials install by themselves when you close After Effects.' : 'Off: this computer gets released versions only.') : null,
+      typeof up.trial === 'boolean' ? h('div', { class: 'field', 'data-key': 'upd-trial' }, h('label', {}, 'Trial versions'), h('button', { class: 'toggle', role: 'switch', 'aria-label': 'Trial versions', 'aria-checked': String(up.trial), title: 'New trial versions download and install by themselves', onclick: () => { app.services.settings.update({ updates: { trial: !up.trial } }); app.render(); } })) : null,
+      typeof up.trial === 'boolean' ? h('div', { class: 'why', 'data-key': 'upd-trial-why' }, up.trial ? 'New trials install by themselves while you are not using the panel. After Effects stays open.' : 'Off: this computer gets released versions only.') : null,
       h('div', { class: 'actions', style: { marginTop: '6px' } },
         h('button', { class: 'btn', disabled: busy || info.kind === 'dev-link', onclick: () => app.checkUpdates(true) }, icon('refresh', 'sm'), 'Check now'),
         h('button', { class: 'btn ghost', disabled: info.kind === 'dev-link', onclick: () => app.installFromFile() }, icon('import', 'sm'), 'Install from file…')),

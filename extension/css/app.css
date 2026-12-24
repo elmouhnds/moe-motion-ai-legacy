@@ -1929,3 +1929,11 @@ html.moe-scrub-x, html.moe-scrub-x * { cursor: ew-resize !important; -webkit-use
 .kit-nullbtn:hover { border-color: var(--accent); background: var(--bg-hover); }
 .kit-nullbtn.off { opacity: .55; }
 .kit-nullbtn:disabled { cursor: default; }
+
+/* v1.24.9 the live update: the few seconds while the panel is replaced (solid, like everything over the page) */
+.live-cover { position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; background: var(--bg); text-align: center; }
+.live-cover b { margin-top: 8px; color: var(--text); font-size: 16px; font-weight: 600; }
+.live-cover > span { max-width: 30ch; color: var(--text-2); font-size: 12px; line-height: 1.5; }
+.live-cover i { display: block; width: 140px; height: 3px; margin-top: 12px; border-radius: 3px; background: var(--bg-active); overflow: hidden; }
+.live-cover u { display: block; height: 100%; background: var(--accent); transform-origin: left; animation: live-bar 6s cubic-bezier(.1, .7, .3, 1) both; }
+@keyframes live-bar { from { transform: scaleX(0); } to { transform: scaleX(.96); } }

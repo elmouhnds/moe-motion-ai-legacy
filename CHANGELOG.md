@@ -6,6 +6,15 @@ All notable changes. Versioning: semver, independent of other MOE products.
 - The licence (still switched off): the store is Polar, and the server's part that talks to it is written (docs/features/LICENCE.md).
   Nothing in the panel changes.
 
+## [1.24.9] — 2026-12-24 — Updates without closing After Effects
+A trial for the owner, who approved it on the proposals page; not published.
+- **An update replaces the panel while After Effects stays open**: press *Update*, the panel is covered for a few seconds, and it opens as
+  the new version on the same page. Trial versions do it without a press, when nobody is using the panel.
+- The installer has a new way in, `/LIVE`: the old copy is saved first, every file is written and checked one by one, and any failure puts the
+  old copy back. Then the update waits for After Effects to close, as before.
+- Other open MOE panels notice they were replaced and open again as the new version.
+- Copies older than 1.24.9 still close After Effects once to get here. MOE Sign fonts added by an update show after a restart.
+
 ## [1.24.8] — 2026-12-24 — A waiting update is not missed
 A trial for the owner ("the update does not arrive easily"); not published.
 - **Fixed: closing After Effects and opening it again quickly could install nothing.** The installer looked every 3 seconds and then

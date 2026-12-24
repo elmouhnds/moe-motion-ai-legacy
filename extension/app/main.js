@@ -81,22 +81,33 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
     const show = () => { const c = handed(); if (c) app.state.set({ ctx: c }); app.showQuick(); };
     show();
     services.logger.info('app', `MOE Quick ${services.version}`, plat.info);
-    if (cs.addEventListener) cs.addEventListener(QUICK_EVENT, () => { if (!require('./ui/pie').isOpen()) show(); });
+    if (cs.addEventListener) cs.addEventListener(QUICK_EVENT, () => {
+      if (require('./ui/pie').isOpen()) return;
+      // v1.24.9: replaced by a live update since this window was loaded - it loads again and opens as the new version
+      const v = services.updater.installedVersion();
+      if (v && require('../core/updater').compare(v, services.version) > 0 && app.live.reload(v)) return;
+      show();
+    });
     // the host, behind the pie — and if it brings a different selection before the user has touched anything, redraw
     app.reconnect().then(() => { if (require('./ui/pie').untouched()) app.showQuick(); }).catch(() => { /* the pie says what is missing */ });
     return app;
   }
   app.render();
   app.applyDensity();
-  app.boot();
+  const back = app.live.resumed(); // v1.24.9: this page was loaded again by a live update
+  app.boot(!!back);
   services.logger.info('app', `MOE Motion AI ${services.version} starting${mode === 'kit' ? ' (Motion Kit panel)' : ''}`, plat.info);
-  await app.reconnect();
+  // v1.24.9: loaded again by a live update - the user may be in After Effects' own text edit, so it is called only when
+  // this panel has the focus (the focus gate); otherwise the first focus connects
+  if (back && !require('./ui/dom').ownsFocus()) app._reconnectOnFocus = true;
+  else await app.reconnect();
   // v1.0: the main panel opens MOE Quick for the global shortcut and for the "MOE Quick" script (quickLauncher.js)
   // MOE Panels edition: every panel can hold the shortcut, one at a time (quickLauncher claim); the full edition as before
   if (EDITION_PANELS || mode === 'panel') require('./quickLauncher').attach(app, cs, { shared: true, who: panel || mode });
   else if (mode !== 'kit') require('./quickLauncher').attach(app, cs);
   // a plugin opens on its first tab (Control page or library)
-  if (mode === 'panel') app.go(require('./ui/panels').startPage(panel));
+  if (mode === 'panel') app.go((back && back.view) || require('./ui/panels').startPage(panel));
+  else if (back && back.view) app.go(back.view);
   // v0.99 Claude Test Bridge: back on after a reload the bridge itself was asked for (moe_deploy), never otherwise
   if (mode !== 'kit') {
     try {

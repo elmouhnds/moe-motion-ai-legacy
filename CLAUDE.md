@@ -174,7 +174,11 @@ Permanent rules for anyone (human or AI) working in this repository.
   `trial`) and installs there without a press. Use it for every trial instead of sending installers. Never put `trial.json` in a
   release, and never let a released copy read the trial address.
 - A release needs `release-notes/<version>.txt` (customers read it — no team talk). Versions only go up.
-- The panel never installs without the user's press, and the installer it starts waits for After Effects to close.
+- The panel never installs without the user's press (a trial copy on the owner's computer does, when nobody is at the panel).
+- Live update (v1.24.9, the owner approved it 2026-12-24): `/LIVE` replaces the copy while After Effects stays open, then every open panel loads again
+  once (`app/ui/liveUpdate.js`). The installer saves the old copy first, reads the answer of every file it writes and puts the old copy back on any failure;
+  the panel believes only `install.json`. Anything not replaced waits for the close (`/WAITAE`). Never during a tool run, never a host call after it without
+  the focus. Change the installer only with `tools/test-installer.sh` green.
 
 ## Proposals (the owner, 2026-12-22)
 - Every proposal comes with a live preview BEFORE it is approved: the real panel on the mock, before / after, in a separate prototype copy, with approve / edit / reject for each. Nothing is built in the plugin until the owner approved that proposal; an edit is previewed again first.

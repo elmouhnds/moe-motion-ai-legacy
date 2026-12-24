@@ -194,6 +194,18 @@ const system = {
   fileSize: (p) => { try { return fs.statSync(p).size; } catch (e) { return -1; } },
   removeFile: (p) => { try { fs.unlinkSync(p); } catch (e) { /* already gone */ } },
   /** Start a program detached from After Effects (it keeps running after AE quits). */
+  /** Run a program and wait for it: { code } (null = it did not start, or is still working after timeoutMs; it is never killed). */
+  run: (file, args, { timeoutMs = 90000 } = {}) => new Promise((done) => {
+    let t = null;
+    const end = (code) => { clearTimeout(t); done({ code }); };
+    try {
+      const c = spawn(file, args || [], { detached: true, stdio: 'ignore', windowsHide: true });
+      c.on('error', () => end(null)); c.on('exit', (code) => end(code)); c.unref();
+      t = setTimeout(() => end(null), timeoutMs);
+    } catch (e) { end(null); }
+  }),
+  /** The next page load reads the extension's modules from disk again, not from this Node's memory. */
+  forget: (root) => { const at = path.resolve(root) + path.sep; for (const k of Object.keys(require.cache)) if (k.startsWith(at)) delete require.cache[k]; },
   launch: (file, args) => { const c = spawn(file, args || [], { detached: true, stdio: 'ignore', windowsHide: false }); c.unref(); }
 };
 

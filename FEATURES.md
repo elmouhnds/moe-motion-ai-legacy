@@ -14,6 +14,7 @@
 
 **Number Counter v2** (v1.6.0): number / short / minutes / hours, grouping, mark, sign, zeros, Arabic-Indic digits, symbols ($, the new riyal and dirham signs, ر.س, د.إ, €, £, %), settle — one code for the preview and After Effects, its own composer (docs/features/COUNTER.md).
 
+**Updates without closing After Effects** (v1.24.9): one press, a few seconds, the same page in the new version; a failure leaves the old one whole.
 **Updates that are not missed** (v1.24.8): the installer waits on After Effects' own process, and a newer version replaces the one that waits.
 **Text pieces where the text is** (v1.24.7): Split Text, Line Bars and the Text Cloner are placed by After Effects' own measurement, with every font and justification.
 
