@@ -1,7 +1,11 @@
 # Test Report
 
 ## 1.24.11 - The live update leaves a proof (2026-12-24)
-- The owner's Settings page said 1.24.10 after closing and opening After Effects (the wait-for-close way). The live way: not seen yet.
+- **The live update worked on the owner's computer**: the copied result says `liveUpdate` 1.24.11, reached, 2026-12-24 14:44:15 UTC, nine minutes after the
+  trial was pushed: the panel was replaced and loaded again as the new version by itself. (After Effects' own version at that moment is not in it.)
+- **In After Effects 26.5.4x3** (MOE 1.24.11, 15:20 UTC): Split Text 0 px off, Text on Path 5 of 5 places (still, moving, circle), Line Bars 0 px off.
+  All 21 tools have now passed in 26.5.4; the three fixed ones in 25.6.6 too.
+- Before that: the owner's Settings page said 1.24.10 after closing and opening After Effects (the wait-for-close way).
 - **In After Effects 25.6.6x4** (the owner's report, MOE 1.24.10, 14:32 UTC): Split Text 0 px off, Text on Path on the curve at 5 of 5 places (still, moving,
   circle), Line Bars 0 px off. With the earlier 18 (MOE 1.24.3, After Effects 26.5.4x3) all 21 have passed, **in two different versions**: these three
   failed in 26.5.4 and have not been checked there since their fixes. Ctrl+Z was measured for 1 of 21 only.
