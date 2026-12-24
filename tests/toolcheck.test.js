@@ -134,7 +134,10 @@ test('only what has not passed is run again; a pass is kept across updates until
   let was;
   try { was = await TC.runToolChecks(services); } finally { services.executor.run = real; }
   was.moe = '1.24.3'; was.rows.forEach((r) => { delete r.moe; delete r.ae; }); // a result kept by 1.24.3, before rows said where they came from
-  const left = TC.leftOf(TC.CHECKS, was);
+  // what 1.24.7 changed (the text is measured where After Effects lines it up) is left again, the rest is kept
+  assert.deepEqual(TC.leftOf(TC.CHECKS, was).map((c) => c.tool), ['text.splitLayers', 'text.onPath', 'text.lineBars']);
+  const same = TC.CHECKS.map((c) => Object.assign({}, c, { since: undefined }));
+  const left = TC.leftOf(same, was);
   assert.deepEqual(left.map((c) => c.tool), ['text.onPath']);
   const seen = [], now = await TC.runToolChecks(services, { checks: left, onProgress: (i, n, c) => seen.push(c.tool) });
   assert.deepEqual(seen, ['text.onPath'], 'the 20 others are not touched');
@@ -142,9 +145,9 @@ test('only what has not passed is run again; a pass is kept across updates until
   assert.deepEqual(all.totals, { pass: 21, fail: 0, unread: 0, undoUnmeasured: 0 });
   assert.deepEqual(all.rows.map((r) => r.id), TC.CHECKS.map((c) => c.tool));
   assert.deepEqual([all.rows.find((r) => r.id === 'text.onPath').moe, all.rows[0].moe], [services.version, '1.24.3']);
-  assert.deepEqual(TC.leftOf(TC.CHECKS, all), []);
+  assert.deepEqual(TC.leftOf(same, all), []);
   // a tool changed after it passed is left again, until it passes in that version or a later one
-  const changed = TC.CHECKS.map((c) => (c.tool === 'text.title' ? Object.assign({}, c, { since: '1.24.4' }) : c));
+  const changed = same.map((c) => (c.tool === 'text.title' ? Object.assign({}, c, { since: '1.24.4' }) : c));
   assert.deepEqual(TC.leftOf(changed, all).map((c) => c.tool), ['text.title']);
   assert.equal(TC.leftOf(TC.CHECKS, null).length, 21, 'a new computer has everything left');
   // the email says which MOE a kept pass is from
@@ -161,7 +164,7 @@ test('the card\'s first button runs only the failed tool, and each row runs its 
   const C = require('../extension/app/ui/views/toolCheckCard'), real = TC.runToolChecks, asked = [];
   TC.runToolChecks = async (s, o) => { asked.push(o.checks.map((c) => c.tool)); return { moe: '1.24.4', ae: {}, startedAt: '2026-12-24T10:00:00Z', totals: {}, rows: o.checks.map((c) => ({ id: c.tool, status: 'pass', moe: '1.24.4' })) }; };
   try {
-    let kept = { moe: '1.24.3', ae: { appVersion: '26.5' }, startedAt: '2026-12-23T10:00:00Z', totals: { pass: 20, fail: 1 }, rows: TC.CHECKS.map((c) => ({ id: c.tool, status: c.tool === 'text.onPath' ? 'fail' : 'pass', detail: 'x' })) };
+    let kept = { moe: '1.24.7', ae: { appVersion: '26.5' }, startedAt: '2026-12-23T10:00:00Z', totals: { pass: 20, fail: 1 }, rows: TC.CHECKS.map((c) => ({ id: c.tool, status: c.tool === 'text.onPath' ? 'fail' : 'pass', detail: 'x' })) };
     const app = { env: { mode: 'panel', panel: 'animate' }, state: { get: () => ({ hostInfo: {} }) }, copy() {}, scheduleRender() {}, refreshContext: async () => {}, services: { store: { get: () => kept, set: (k, v) => { kept = v; } }, host: {} } };
     Object.assign(C.st, { step: 'idle', report: null, rows: [] });
     const btn = (key) => C.toolCheckCard(app).querySelector(`[data-key="${key}"]`), tick = () => new Promise((r) => setTimeout(r, 5));

@@ -19,6 +19,9 @@ hero, and the page's sticky bar applies it. Every tool is ONE plan (one Ctrl+Z) 
 - After Effects measures every piece. It is the same `text.split` host op the Text Cloner uses; v1.15 added `lines`
   and `select`.
 - The original is hidden, not deleted, and the pieces are selected, ready for a stagger or a text animation.
+- Where a line sits is measured, never assumed (v1.24.7): After Effects lines text up by advance widths, `sourceRectAtTime`
+  answers the ink, and the space between them differs per font. `lineShift` measures the line at the source's own justification,
+  then `alignToSource` moves all pieces so their left edge is the source's own. Line Bars uses the same two.
 - Arabic is never cut into letters (they would come apart): Letters switches to Words, and says so.
 - `features/text/split.js` counts the pieces the same way the host cuts them (tested together).
 - Limits: up to 12 layers and 150 pieces. Text with keyframes, an expression, a 3D layer or box text is refused before

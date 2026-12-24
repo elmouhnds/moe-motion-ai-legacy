@@ -81,6 +81,12 @@ test('Caption Box and Line Bars on the mock: one MOE shape layer under the text,
   ok(r2);
   const bars = c._layers.find((l) => /^MOE Bars · Title/.test(l.name));
   assert.equal(bars.property('ADBE Root Vectors Group').numProperties, 2, 'a bar per line');
+  // v1.24.7: each bar is behind its own line (group: position + scale × (point − anchor)), and it was at the text's origin before
+  const lines = (await services.host.call('text.lineRects', { compId: c.id, layerId: L.id })).lines;
+  lines.forEach((l, i) => {
+    const g = bars.property('ADBE Root Vectors Group').property(i + 1), tr = g.property('ADBE Vector Transform Group'), rc = g.property('ADBE Vectors Group').property(1).property('ADBE Vector Rect Position').value;
+    [0, 1].forEach((k) => { const at = tr.property('ADBE Vector Position').value[k] + rc[k] - tr.property('ADBE Vector Anchor').value[k]; assert.ok(Math.abs(at - l.box[k] - l.box[k + 2] / 2) < 0.01, `bar ${i + 1} axis ${k}: ${at}`); });
+  });
   assert.equal(bars.property('ADBE Root Vectors Group').property(1).property('ADBE Vector Transform Group').property('ADBE Vector Scale').numKeys, 2);
 });
 

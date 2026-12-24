@@ -727,7 +727,10 @@ function measureText(doc) {
     // was never measured, and guessing at it would make this mock lie in a new way. What IS modelled is the default
     // direction above, which is what sent every split down the wrong path.
     const x0 = doc.justification === ParagraphJustification.CENTER_JUSTIFY ? -W / 2 : doc.justification === ParagraphJustification.RIGHT_JUSTIFY ? -W : 0;
-    if (W > 0) { l = Math.min(l, x0); r = Math.max(r, x0 + W); }
+    // v1.24.7 (After Effects 26.5.4x3): lines are placed by ADVANCE widths, sourceRectAtTime answers the INK. The empty
+    // space beside the first and last letter differs per font and letter, so a centred line's ink is not centred.
+    const LSB = 0.07 * fs, RSB = 0.02 * fs;
+    if (W > 0) { l = Math.min(l, x0 + LSB); r = Math.max(r, x0 + W - RSB); }
   });
   if (!isFinite(l)) return { left: 0, top: 0, width: 0, height: 0 };
   return { left: l, top: -0.75 * fs, width: r - l, height: (lines.length - 1) * lead + fs };

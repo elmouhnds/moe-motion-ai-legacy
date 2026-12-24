@@ -333,6 +333,33 @@
             return { left: num(r.left), top: num(r.top), width: num(r.width), height: num(r.height) };
         } finally { Q.remove(); }
     }
+    /*
+     * v1.24.7 (Tool Check in After Effects 26.5.4x3: split words 2.5 px off with one font, 0.7 px with another).
+     * After Effects lines a paragraph up by the letters' ADVANCE widths, with the empty space each font keeps beside
+     * its first and last letter; sourceRectAtTime answers the INK. "The ink of a centred line is centred on 0" is
+     * therefore wrong by half the difference of those two spaces, so where the line sits is measured too, never assumed.
+     */
+    function lineShift(L, srcProp, str, full, J, start, t, rtl) {
+        if (J === start) { return 0; }
+        if (J !== ParagraphJustification.CENTER_JUSTIFY && J !== ParagraphJustification.RIGHT_JUSTIFY && J !== ParagraphJustification.LEFT_JUSTIFY) { return 0; }
+        return measure(L, srcProp, str, J, t, rtl).left - full.left;
+    }
+    /*
+     * The last word is the source's: boxes [x, y, w, h] all move by the same x so that their left edge is the source
+     * text's own. Its document is not written to (writing it back can change its direction). Nothing moves when the
+     * widths differ: then the source is not laid out as plain lines (a path, mixed styles) and there is nothing to compare.
+     */
+    function alignToSource(L, boxes, t) {
+        var Q, r, i, l = Infinity, e = -Infinity, dx;
+        if (!boxes.length) { return 0; }
+        Q = L.duplicate();
+        try { dropAnimators(Q); r = Q.sourceRectAtTime(t, false); r = { left: num(r.left), width: num(r.width) }; } finally { Q.remove(); }
+        for (i = 0; i < boxes.length; i++) { l = Math.min(l, boxes[i][0]); e = Math.max(e, boxes[i][0] + boxes[i][2]); }
+        if (Math.abs((e - l) - r.width) > 1) { return 0; }
+        dx = r.left - l;
+        for (i = 0; i < boxes.length; i++) { boxes[i][0] += dx; }
+        return dx;
+    }
     function keyedOrExpr(p) { return !!(p && (p.numKeys > 0 || (p.canSetExpression && p.expressionEnabled && p.expression))); }
 
     /* args: { compId, layerId, by: 'words'|'lines'|'letters', max, select: 'replace'|'add'|undefined }
@@ -371,18 +398,13 @@
             try { if (!doc.autoLeading && doc.leading > 0) { lead = num(doc.leading); } } catch (eL) { }
             return U.withUndo('MOE: Split Text', function () {
                 /* 1.0.2 (review): no unused duplicate of the layer here any more - each measure() makes and removes its own */
-                var pieces = [], ln, tk, j, full, shift, pw, pr, x, P, pd, a, pos, sc, rot, c0, c1, dx, dy, cs, sn, Ptg, wasOn;
+                var pieces = [], boxes, ln, tk, j, full, shift, pw, pr, x, P, pd, a, pos, sc, rot, c0, c1, dx, dy, cs, sn, Ptg, wasOn;
                 try {
                     for (li = 0; li < lines.length; li++) {
                         ln = lines[li]; tk = tokensOf(ln, by);
                         if (!tk.length) { continue; }
                         full = measure(L, sp, ln, start, t, rtl);
-                        // the measured line starts at the paragraph's start edge; move it to the source's own justification
-                        if (J === start) { shift = 0; }
-                        else if (J === ParagraphJustification.CENTER_JUSTIFY) { shift = -(full.left + full.width / 2); }
-                        else if (J === ParagraphJustification.RIGHT_JUSTIFY) { shift = -(full.left + full.width); }
-                        else if (J === ParagraphJustification.LEFT_JUSTIFY) { shift = -full.left; }
-                        else { shift = 0; }
+                        shift = lineShift(L, sp, ln, full, J, start, t, rtl);
                         for (j = 0; j < tk.length; j++) {
                             pw = measure(L, sp, ln.substring(tk[j].s, tk[j].e), start, t, rtl);
                             pr = measure(L, sp, ln.substring(0, tk[j].e), start, t, rtl);
@@ -395,6 +417,8 @@
                         }
                     }
                 } finally { /* nothing of its own to remove */ }
+                for (j = 0, boxes = []; j < pieces.length; j++) { boxes.push(pieces[j].box); }
+                alignToSource(L, boxes, t);
                 a = tg.property('ADBE Anchor Point').value; pos = tg.property('ADBE Position').value; sc = tg.property('ADBE Scale').value;
                 rot = num(tg.property('ADBE Rotate Z').value) * Math.PI / 180; cs = Math.cos(rot); sn = Math.sin(rot);
                 for (j = 0; j < pieces.length; j++) {
@@ -566,7 +590,7 @@
         mutates: true,
         run: function (args) {
             var comp = U.compById(args.compId), L = U.findLayer(comp, { layerId: args.layerId }), sp = textProp(L), t = comp.time;
-            var doc = sp.value, text = String(doc.text), rtl = hasArabic(text), J = doc.justification, start, lines, li, fs, lead, out = [], full, shift;
+            var doc = sp.value, text = String(doc.text), rtl = hasArabic(text), J = doc.justification, start, lines, li, fs, lead, out = [], boxes = [], full, shift;
             if (L.threeDLayer) { U.fail('THREE_D', '"' + L.name + '" is a 3D layer - line bars work on 2D text.'); }
             try { if (doc.boxText) { U.fail('BOX_TEXT', 'Paragraph (box) text is not supported yet - convert it to point text.'); } } catch (eB) { if (eB.moeCode) { throw eB; } }
             start = rtl ? ParagraphJustification.RIGHT_JUSTIFY : ParagraphJustification.LEFT_JUSTIFY;
@@ -578,13 +602,11 @@
                 for (li = 0; li < lines.length; li++) {
                     if (!lines[li].replace(/[ \t]/g, '')) { continue; }
                     full = measure(L, sp, lines[li], start, t, rtl);
-                    if (J === start) { shift = 0; }
-                    else if (J === ParagraphJustification.CENTER_JUSTIFY) { shift = -(full.left + full.width / 2); }
-                    else if (J === ParagraphJustification.RIGHT_JUSTIFY) { shift = -(full.left + full.width); }
-                    else if (J === ParagraphJustification.LEFT_JUSTIFY) { shift = -full.left; }
-                    else { shift = 0; }
+                    shift = lineShift(L, sp, lines[li], full, J, start, t, rtl);
                     out.push({ text: lines[li], line: li, box: [full.left + shift, li * lead + full.top, full.width, full.height] });
                 }
+                for (li = 0; li < out.length; li++) { boxes.push(out[li].box); }
+                alignToSource(L, boxes, t);
                 return { lines: out, rtl: rtl, fontSize: fs };
             });
         }

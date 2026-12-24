@@ -85,8 +85,9 @@ test('Text Cloner · Words (centred, 2 lines): one layer per word, each exactly 
   assert.deepEqual(words.map((w) => w.property('ADBE Text Properties').property('ADBE Text Document').value.text), ['Make', 'it', 'move', 'now']);
   const title = comp._layers.find((l) => l.name === 'Title');
   assert.equal(title.enabled, false, 'the original is hidden');
-  // the metric: 55 px per letter, 30 per space; line 1 = 610 px centred on x 960; line 2 = 165 px; leading 120
-  const want = [[655, 465, 220, 100], [905, 465, 110, 100], [1045, 465, 220, 100], [877.5, 585, 165, 100]];
+  // the metric: 55 px per letter, 30 per space; line 1 = 610 px centred on x 960; line 2 = 165 px; leading 120.
+  // v1.24.7: the ink starts 7 px after the advance and ends 2 px before it (After Effects centres the advance)
+  const want = [[655, 465, 220, 100], [905, 465, 110, 100], [1045, 465, 220, 100], [877.5, 585, 165, 100]].map(([x, y, w, h]) => [x + 7, y, w - 9, h]);
   words.forEach((w, i) => compBox(w, comp.time).forEach((v, j) => assert.ok(near(v, want[i][j], 0.01), `${w.name} box[${j}] ${v} vs ${want[i][j]}`)));
   assert.ok(r.verification.checks.some((c) => c.label === 'Layout read-back' && c.ok && /stay exactly where/.test(c.detail)), 'In Place: the words did not move (comp boxes read back)');
   await services.executor.restore(r.checkpointId);
@@ -105,7 +106,7 @@ test('Text Cloner · Arabic (right to left, right-justified, scaled 50 %): words
   // so this step starts from the selection it is about.
   comp._layers.forEach((l) => { l.selected = l.name === 'Title'; });
   // 50 px per Arabic letter: "مرحبا" 250 px at the right edge, then a 30 px space, then "بالعالم" 350 px — all × 0.5
-  const want = [[1500 - 125, 300 - 37.5, 125, 50], [1500 - 315, 300 - 37.5, 175, 50]];
+  const want = [[1500 - 125, 300 - 37.5, 125, 50], [1500 - 315, 300 - 37.5, 175, 50]].map(([x, y, w, h]) => [x + 3.5, y, w - 4.5, h]); // ink, × 0.5
   words.forEach((w, i) => compBox(w, comp.time).forEach((v, j) => assert.ok(near(v, want[i][j], 0.01), `${w.name} box[${j}] ${v} vs ${want[i][j]}`)));
   await services.executor.restore(r.checkpointId);
   const r2 = await services.executor.run('grid.build', { mode: 'keep', splitText: 'letters' });
@@ -123,7 +124,7 @@ test('Letters Rise + an Effector on the words: the build animates, effectors rea
   const T = comp.time;
   assert.ok(letters.every((ly) => at(ly, 'ADBE Opacity', T) < 1), 'hidden at the start of the build');
   const end = T + 1.5;
-  letters.forEach((ly, i) => assert.ok(near(compBox(ly, end)[0], 400 + i * 55, 0.01), `letter ${i} back in place at the end of the build`));
+  letters.forEach((ly, i) => assert.ok(near(compBox(ly, end)[0], 400 + i * 55 + 7, 0.01), `letter ${i} back in place at the end of the build`));
   const G = comp._layers.find((l) => l.name === 'MOE Grid 1');
   comp._layers.forEach((l) => { l.selected = l === G; });
   const e = await services.executor.run('grid.effector', { type: 'plain', falloff: 'linear', size: 100, scale: 50, sweep: true });

@@ -122,7 +122,9 @@ function bars(lines, o = {}) {
   const rects = lines.map((L, i) => {
     const [x, y, w, h] = L.box;
     const cx = x + w / 2, cy = y + h / 2, edge = o.rtl ? x + w + pad : x - pad;
-    return { name: `Bar ${i + 1}`, size: [r3(w + 2 * pad), r3(h + pad)], center: [r3(cx - edge), 0], anchor: [r3(edge), r3(cy)], position: [r3(edge), r3(cy)], roundness: Number(o.round) || 0 };
+    // v1.24.7: a group shows its content at position + scale × (point − anchor). The anchor is the line's start edge in the
+    // text's space, so the rect is drawn in the text's space too (it was drawn around 0: every bar sat at the text's origin)
+    return { name: `Bar ${i + 1}`, size: [r3(w + 2 * pad), r3(h + pad)], center: [r3(cx), r3(cy)], anchor: [r3(edge), r3(cy)], position: [r3(edge), r3(cy)], roundness: Number(o.round) || 0 };
   });
   const d = Math.max(0.05, Number(o.duration) || 0.5), st = Math.max(0, Number(o.stagger) || 0.12);
   const keys = rects.map((r, i) => [{ t: r3(i * st), v: [0, 100], easeIn: { speed: 0, influence: 70 }, easeOut: { speed: 0, influence: 70 } }, { t: r3(i * st + d), v: [100, 100], easeIn: { speed: 0, influence: 70 }, easeOut: { speed: 0, influence: 70 } }]);

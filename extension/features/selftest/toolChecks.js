@@ -100,7 +100,7 @@ const CHECKS = [
     }
   },
   {
-    tool: 'text.splitLayers', label: 'Split Text', what: 'The pieces sit exactly where the text was', args: { by: 'words' },
+    tool: 'text.splitLayers', since: '1.24.7', label: 'Split Text', what: 'The pieces sit exactly where the text was', args: { by: 'words' },
     setup: async (T) => { const id = await T.text('Make it move'); const before = (await T.box(id))[0]; await T.select([id]); return { id, before, select: () => T.select([id]) }; },
     async check(T, s, run) {
       const ids = run.result.splits[0].out.pieces.map((p) => p.layerId), b = await T.box(ids);
@@ -220,7 +220,7 @@ const CHECKS = [
     }
   },
   {
-    tool: 'text.lineBars', label: 'Line Bars', what: 'One bar behind each line, as wide as the line', args: { pad: 14, round: 6, duration: 0.45, stagger: 0.12 }, setup: one((T) => T.text('One\rTwo words\rThree', { justification: 'left', position: [500, 400] })),
+    tool: 'text.lineBars', since: '1.24.7', label: 'Line Bars', what: 'One bar behind each line, where the line is and as wide', args: { pad: 14, round: 6, duration: 0.45, stagger: 0.12 }, setup: one((T) => T.text('One\rTwo words\rThree', { justification: 'center', position: [CX, 400] })),
     async check(T, s, run, a) {
       const lines = (await T.host.call('text.lineRects', { compId: T.compId, layerId: s.id })).lines, bar = run.result.bars[0], g = bar.groups.map((n) => ['ADBE Root Vectors Group', `name:${n}`]);
       if (g.length !== 3) return bad(`${g.length} bars for 3 lines`);
@@ -229,7 +229,13 @@ const CHECKS = [
         { address: { layerId: bar.layerId, matchNames: m.concat(['ADBE Vector Transform Group', 'ADBE Vector Scale']) }, time: T0 },
         { address: { layerId: bar.layerId, matchNames: m.concat(['ADBE Vector Transform Group', 'ADBE Vector Scale']) }, time: T0 + a.duration + 3 * a.stagger }]));
       const off = Math.max(...lines.map((l, i) => Math.abs(v[i * 3][0] - l.box[2] - 2 * a.pad))), wipe = lines.every((l, i) => near(v[i * 3 + 1][0], 0, 0.5) && near(v[i * 3 + 2][0], 100, 0.5));
-      return judge([off > 1 && `a bar is ${r1(off)} px wider or narrower than its line`, !wipe && 'a bar does not wipe from 0 to 100%'], '3 bars for 3 lines', { off });
+      // where the bars are, against the text's own box (the rects are drawn in the text's space): not against what the tool measured
+      const tr = (m, mn) => ({ address: { layerId: bar.layerId, matchNames: m.concat(['ADBE Vector Transform Group', mn]) } });
+      const at = await T.values(g.flatMap((m) => [{ address: { layerId: bar.layerId, matchNames: m.concat(['ADBE Vectors Group', 'ADBE Vector Shape - Rect', 'ADBE Vector Rect Position']) } }, tr(m, 'ADBE Vector Position'), tr(m, 'ADBE Vector Anchor')]));
+      const mid = lines.map((l, i) => [0, 1].map((k) => at[i * 3][k] + at[i * 3 + 1][k] - at[i * 3 + 2][k])), rect = (await T.read(s.id, [T0]))[0].rect;
+      const side = (k, sign) => sign * Math.max(...mid.map((c, i) => sign * c[k] + v[i * 3][k] / 2)) - sign * (k ? a.pad / 2 : a.pad);
+      const aside = Math.max(Math.abs(side(0, -1) - rect[0]), Math.abs(side(0, 1) - rect[0] - rect[2]), Math.abs(side(1, -1) - rect[1]), Math.abs(side(1, 1) - rect[1] - rect[3]));
+      return judge([off > 1 && `a bar is ${r1(off)} px wider or narrower than its line`, aside > 1 && `the bars are ${r1(aside)} px beside the text`, !wipe && 'a bar does not wipe from 0 to 100%'], `3 bars for 3 lines, ${r1(aside)} px off the text`, { off, aside });
     }
   },
   {

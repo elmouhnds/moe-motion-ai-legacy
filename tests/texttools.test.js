@@ -189,6 +189,21 @@ test('Highlight Word on the mock: a MOE Highlight animator by words (Units = Ind
   assert.deepEqual(Array.from(A.property('ADBE Text Animator Properties').property('ADBE Text Fill Color').value).slice(0, 3), [0, 0.667, 1]);
 });
 
+test('v1.24.7 split pieces sit exactly on the text at every justification, one line or two (After Effects lines up advances, not ink)', async () => {
+  const J = { left: 7413, right: 7414, center: 7415 }, ink = (L) => { const q = L.sourceRectAtTime(1, false), x = (mn) => L.property('ADBE Transform Group').property(mn).value[0]; return [x('ADBE Position') - x('ADBE Anchor Point') + q.left, q.width]; };
+  for (const text of ['Make it move', 'Make it\rmove', 'حركة جميلة']) for (const [name, justification] of Object.entries(J)) {
+    const { services, comp: c } = await createTestServices(studioComp([{ name: 'Title', selected: true, text, textStyle: { fontSize: 100, justification }, measure: true, transform: TA({ pos: [960, 540] }) }]));
+    const L = c._layers.find((l) => l.name === 'Title'), [x, w] = ink(L);
+    const host = await services.host.call('text.lineRects', { compId: c.id, layerId: L.id });
+    const lx = Math.min(...host.lines.map((l) => l.box[0])), lr = Math.max(...host.lines.map((l) => l.box[0] + l.box[2]));
+    assert.ok(Math.abs(960 + lx - x) < 0.01 && Math.abs(lr - lx - w) < 0.01, `${text} ${name}: lineRects ${960 + lx} vs ${x}`);
+    const r = await services.executor.run('text.splitLayers', defs(TT.splitLayers, { by: 'words' }));
+    assert.equal(r.status, 'success', JSON.stringify(r.verification || r.errors));
+    const b = named(c, /^MOE Word/).map(ink), l = Math.min(...b.map((q) => q[0])), e = Math.max(...b.map((q) => q[0] + q[1]));
+    assert.ok(Math.abs(l - x) < 0.01 && Math.abs(e - x - w) < 0.01, `${text} ${name}: ${l}..${e} vs ${x}..${x + w}`);
+  }
+});
+
 test('the four tools validate with their defaults and sit in the Animate plugin', () => {
   for (const t of Object.values(TT)) {
     assert.ok(S.validateArgs(t.params, S.defaults(t.params)).ok, t.id);

@@ -6,6 +6,15 @@ All notable changes. Versioning: semver, independent of other MOE products.
 - The licence (still switched off): the store is Polar, and the server's part that talks to it is written (docs/features/LICENCE.md).
   Nothing in the panel changes.
 
+## [1.24.7] — 2026-12-24 — Split words sit exactly on the text
+A trial for the owner; not published.
+- **Fixed: Split Text put the pieces of a centred or right-aligned text up to a few pixels beside it** (2.5 px in After Effects
+  26.5.4 with one font, 0.7 px with another). After Effects lines text up by the letters' full widths, and MOE assumed the visible
+  ink was centred. The place is now measured by After Effects, and the source text has the last word.
+- The Text Cloner uses the same measurement, so it had the same fault.
+- **Fixed: Line Bars drew every bar at the text's origin**, on top of each other, instead of one behind each line. Tool Check had
+  passed it because it only compared the widths; it now compares where the bars are with where the text is.
+
 ## [1.24.6] — 2026-12-24 — Every number is a keyframe on a line
 A trial for the owner; not published.
 - **One slider for every number** (docs/features/KEYFRAME_SLIDER.md): a big number, a thin line, and After Effects' diamond key as

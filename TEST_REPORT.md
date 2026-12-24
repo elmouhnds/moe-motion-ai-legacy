@@ -1,5 +1,16 @@
 # Test Report
 
+## 1.24.7 - Split words on the text (2026-12-24)
+**In After Effects 26.5.4x3 with MOE 1.24.3 (the owner's Tool Check, 09:34 UTC): 19 of 21 passed.** Two failed:
+- Split Text, 2.5 px off (it had passed at 0.7 px with another font). Fixed here.
+- Text on Path, 0 of 5 places. That is the fault 1.24.5 fixes; this report was made with the version before it.
+Line Bars passed there only because its check compared widths. The stronger check fails on the mock with the old code (every bar
+at the text's origin), which follows from how a shape group's anchor works; it was not seen in After Effects. Fixed here.
+Undo: After Effects brought everything back for Outline Draw; for the other 20 it ignored the press, so Undo was not measured.
+**On the mock**: it now keeps space beside the first and last letter like a real font; the old code fails there, the new one is
+exact for left, centre and right, one line and two, English and Arabic.
+**Not verified in After Effects**: Split Text, Line Bars (its check changed) and Text on Path in 1.24.7.
+
 ## 1.24.6 - The keyframe slider (2026-12-24)
 **Chromium and jsdom on the mock; not in After Effects.** Every page with a slider was looked at at 420 px dark, 340 px light and
 700 px dark. In the real panel: dragging keeps the key under the hand (0.0 px off), a drag past the end stops at the maximum, Esc
