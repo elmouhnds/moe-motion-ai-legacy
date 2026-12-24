@@ -3,6 +3,8 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
+- The licence (still switched off): the store is Polar, and the server's part that talks to it is written (docs/features/LICENCE.md).
+  Nothing in the panel changes.
 
 ## [1.24.5] — 2026-12-24 — Text on Path sits on its path
 A trial for the owner; not published.

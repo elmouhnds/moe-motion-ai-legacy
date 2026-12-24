@@ -1,5 +1,11 @@
 # Test Report
 
+## The licence with Polar (2026-12-24)
+**Node only, against a stand-in for Polar** that answers as Polar's published source does; not Polar itself, nothing deployed. The real
+panel code over HTTP through the real address and adapter: two computers, the third refused, Remove, a revoked key, the same computer
+twice, another plugin's key, and faults (401, 422, 429, 5xx, a wrong organisation id) that must not end a licence.
+**Not verified**: Polar's sandbox, a real purchase and refund, Vercel, Windows.
+
 ## 1.24.5 - Text on Path (2026-12-24)
 **In After Effects** (the owner's Tool Check with 1.24.3, After Effects 26.5.4x3, Windows): 20 passed, Text on Path failed, and the
 report says why. The letters were seen only in x 320-640, y 720-1080: before the start of the arc, running out of the frame.

@@ -2,7 +2,8 @@
 /**
  * The licence address (docs/features/LICENCE.md). It stands between the panel and the store: it asks the store about a key
  * and answers with a signed pass. It keeps nothing itself; the store counts the computers.
- * NOT DEPLOYED: it needs the store's adapter and the private key (an environment secret, never in this repository).
+ * The store is Polar (polar.js); api/licence.js is the address. NOT DEPLOYED: it needs the store's account and the private key
+ * (an environment secret, never in this repository).
  *
  * createHandler({ shop, privateKey, now }) → async (what, body) → { status, body }
  * shop (one adapter per store) answers { ok: true, seat, used } or { ok: false, code }:

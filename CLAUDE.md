@@ -203,6 +203,8 @@ Permanent rules for anyone (human or AI) working in this repository.
 ## Licence (docs/features/LICENCE.md - the owner approved 14 days, 2 computers, 30 days offline)
 - It is OFF (`licence.js LIVE`). Switch it on only on the owner's word, after the store, the server, a private repository and a trial version.
 - The panel talks to MOE's address, never to a store; it holds only the public key. The private key never enters this repository.
+- The store is Polar (`server/licence/polar.js`). Only a clear "no" ends a licence: a fault, a limit or a wrong setting throws and the panel
+  keeps its pass. Change the adapter only against Polar's own source or sandbox, and the stand-in in `tests/licence-polar.test.js` with it.
 - One gate: `executor.run`. Never refuse Restore, or a tool in `licence.FREE`; never add a second check anywhere else.
 
 ## MOE Sign (v1.21, docs/features/SIGN_FONT.md — the owner)
