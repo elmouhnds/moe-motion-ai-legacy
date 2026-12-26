@@ -2,6 +2,10 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.26.1] - 2026-12-26
+A trial for the owner; not published. 1.26.0 with one thing it missed:
+- The full panel has MOE Quick's window but no Quick Home, so its look could not be chosen there: **Settings › Pie menu › Look**.
+
 ## [1.26.0] - 2026-12-26
 A trial for the owner; not published. What the owner chose on a live preview (docs/features/QUICK_LOOKS.md):
 - **MOE Quick's wheel in five looks**: Live screen (the default), Fan, Lamp, Timeline, Halo. One solid disc, the window is cut to it. Chosen in Quick Home.

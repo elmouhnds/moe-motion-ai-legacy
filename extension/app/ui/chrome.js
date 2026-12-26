@@ -47,7 +47,7 @@ const PLUGIN_NEWS = {
 };
 
 const WHATS_NEW = [
-  ['pie', 'MOE Quick in five looks (1.26)', 'The middle of the wheel plays what a command does, or choose Fan, Lamp, Timeline or Halo. It says what ran, remembers what you use, and My pie holds any effect or preset.'],
+  ['pie', 'MOE Quick in five looks (1.26)', 'The middle of the wheel plays what a command does, or choose Fan, Lamp, Timeline or Halo in Settings › Pie menu. It says what ran, remembers what you use, and My pie holds any effect or preset.'],
   ['search', 'A search that understands (1.25)', 'MOE Quick is ready on the first letter, forgives a typo, knows Arabic words and learns what you use.'],
   ['check', 'One panel, one way (1.24)', 'One style, the same header on every page, and one word, Apply. Text is one tab with four sides, Reveals and Templates are one page each, and the numbers of Glass and Styles are sliders that reach After Effects.'],
   ['send', 'Send the problem (1.24)', 'When a tool does not finish, press Send the problem: a new email opens in your own email with the problem written in it. Your layer, comp and file names are never in it.'],

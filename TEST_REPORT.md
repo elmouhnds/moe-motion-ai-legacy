@@ -1,12 +1,14 @@
 # Test Report
 
-## 1.26.0 - MOE Quick's looks (2026-12-26)
+## 1.26.1 - MOE Quick's looks (2026-12-26)
 - Mock and browser preview only. New: `tests/quicklooks.test.js` (14); `quickbare` and `plugins.scope` follow the disc.
 - Chromium, the real page: 5 looks x 2 themes x 5 kinds of selection x 8 slices at three distances: nothing cut, touching or outside the disc, and the slice pointed at is
   the one that lights. The cut of the window against the drawing, pixel by pixel, at 100 % and 300 %: 60 pictures, nothing lost, no holes.
 - Quick Home at 320 / 332 / 360 / 420 / 820 px in four themes, 30 states each: no cut name, no target under 24 px, typing kept on a redraw.
 - Moving looks: about 61 frames a second in Chromium; the loop stops at rest and after the wheel closes.
 - The window closes 1.5 s after its answer (3.2 s when something stopped it), also when the run begins a moment late: timed in Chromium.
+- Click audit (browser preview + mock, Control style): 23 pages and 2329 clicks, no JavaScript error (the 404s are preview pictures the preview looks for in another folder). **Not finished**: animate,
+  looks, zoom, expressions, shapes, backgrounds, quick and diagnostics ran out of time; this version changes none of them. `npm run stress` is stable.
 - **Not in After Effects yet**: the round window over the timeline, how smooth it is there, and everything 1.25.0 still waits for.
 
 ## 1.25.0 - MOE Quick on its own (2026-12-26)

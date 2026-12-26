@@ -182,3 +182,12 @@ test('the window waits for its answer: a run that begins a moment late does not 
   assert.match(src, /!st\.toast \? \(app\.quickPicked \? 900 : 0\) : st\.toastKind && st\.toastKind !== 'ok' \? 3200 : 1500/);
   assert.match(src, /if \(!st\.toast && \(services\.executor\.running \|\| app\.state\.get\(\)\.toast\)\) \{ tick\(\); return; \}/);
 });
+
+test('the full panel has MOE Quick’s window but no Quick Home: Settings chooses the look', async () => {
+  const app = await quick({ n: 1 }); app.env.mode = 'panel'; app.applyAppearance = () => {}; app.scheduleRender = () => {};
+  const el = document.createElement('div'); el.append(...[].concat(require('../extension/app/ui/views/settings').render(app)).filter(Boolean));
+  const s = el.querySelector('[data-key="set-pie-look"]'); assert.ok(s, 'the choice is there');
+  assert.equal(s.options.length, 5); assert.equal(s.value, 'screen');
+  s.value = 'halo'; s.dispatchEvent(new dom.window.Event('change'));
+  assert.equal(app.services.settings.get().ui.pie.look, 'halo');
+});

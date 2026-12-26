@@ -14,7 +14,7 @@ fourteen, and six changes around them. The other nine are not built.
 
 - **A look only draws.** Which slice is chosen, and how, is `pie.js`, the same for all of them. `create(id)` gives `{ r, nodes(), aim(i, blocked,
   action, say), move?, onPlace?, byDirection?, stop? }`.
-- They are for MOE Quick's own window (`ui.pie.look`). The pie inside a panel (hold Q) is as it was.
+- They are for MOE Quick's own window (`ui.pie.look`): chosen in MOE Quick Home, and in the full panel in Settings › Pie menu › Look. The pie inside a panel (hold Q) is as it was.
 - Each one is one round, solid surface of 156 px. The window is cut to that circle (`main.js SHAPED`, `shapeWin.js`): no shadow, nothing
   half-transparent over the key colour, nothing outside the disc but the cancel. The slices' own boxes are never part of the cut.
 - The fan goes by direction only, and its open slice always covers the direction that opened it, so it does not tremble.

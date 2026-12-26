@@ -135,7 +135,8 @@ function pluginSettings(app, st, P, SC, keyInput, key) {
 /* ---------- Pie menu (v0.8) ---------- */
 const SLOT_NAMES = ['1 · N', '2 · NE', '3 · E', '4 · SE', '5 · S', '6 · SW', '7 · W', '8 · NW'];
 function pieSection(app, st) {
-  const actions = require('../actions');
+  const LOOKS = require('../quickLooks');
+const actions = require('../actions');
   const pie = Object.assign({ mode: 'smart', mine: [], holdQ: true, rightHold: true }, st.ui.pie);
   const setPie = (patch) => { app.services.settings.update({ ui: { pie: Object.assign({}, pie, patch) } }); app.render(); };
   const cat = actions.catalog();
@@ -153,6 +154,10 @@ function pieSection(app, st) {
         ? 'Own window: a small window with the pie in it, over the timeline or the viewer — wherever you are working. After Effects draws its frame, and a see-through one is not something CEP offers.'
         : 'In the panel: no second window at all — nothing to open, nothing to wait for — but it appears where MOE Motion AI is docked, and After Effects keeps the keyboard: pick with the mouse, or click the panel once for the search and 1–8.'),
       (pie.globalTarget || 'window') === 'window' ? [
+        // v1.26.1: the full panel has MOE Quick's window too, and no Quick Home to choose its look in
+        h('div', { class: 'field' }, h('label', {}, 'Look'), h('select', { 'data-key': 'set-pie-look', 'aria-label': 'Look of MOE Quick’s wheel', onchange: (e) => setPie({ look: e.target.value }) },
+          LOOKS.LOOKS.map(([v, l]) => h('option', { value: v, selected: LOOKS.idOf(pie) === v }, l)))),
+        h('div', { class: 'why', style: { margin: '-2px 0 6px 84px' } }, `${(LOOKS.LOOKS.find(([v]) => v === LOOKS.idOf(pie)) || [])[2]}.`),
         h('div', { class: 'field' }, h('label', {}, 'Bare'), h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(pie.bare !== false), 'aria-label': 'Show the pie with no window around it', onclick: () => { setPie({ bare: pie.bare === false }); if (app.applyQuickKey) app.applyQuickKey(); } })),
         h('div', { class: 'why', style: { margin: '-2px 0 6px 84px' } }, pie.bare !== false
           ? 'Bare: no frame, no title bar, no background — only the wheel, the search and its results, over whatever you are looking at. Turn it off to get an ordinary window back.'
