@@ -1,7 +1,36 @@
+/**
+ * 1.27: the MoGraph page is one instrument (Arrange · Clone · Effect · More on its stage) with ONE Apply in the bottom
+ * dock (`.cc-apply`, "Apply — one Ctrl+Z"); Build Grid / Clone / Add Effector are that Apply on their mode. Builds the
+ * grid the panel's own way (Arrange › Grid on the nine selected cards), off camera.
+ */
+async function buildGrid(p, R) {
+  await p.locator('button[title="Lay the selected layers out"] >> visible=true').first().click(); await p.clock.runFor(600);
+  await p.locator('button.cc-apply >> visible=true').first().click(); await p.clock.runFor(1500);
+  await R.refresh(p);
+}
+/** How tall the page's content really is: the lowest bottom of its children (scrollHeight is never under the view). */
+const contentHeight = (p) => p.evaluate(() => {
+  const c = document.querySelector('.content'), top = c.getBoundingClientRect().top - c.scrollTop;
+  let low = 0;
+  for (const e of c.children) { const r = e.getBoundingClientRect(); if (r.height) low = Math.max(low, r.bottom - top); }
+  return low + parseFloat(getComputedStyle(c).paddingBottom || 0);
+});
+/**
+ * Fits the viewport to a dock page: the content (scrolled to the top) plus room for the toast, then the dock. The
+ * region runs from `top` to the dock's bottom, so the toast (above the dock) and the Apply are in the recording.
+ */
+async function dockFrame(p, R, id, top, { room = 70, pad = 8, sh } = {}) {
+  const m = await p.evaluate(() => { const c = document.querySelector('.content'); return { ch: c.clientHeight, vh: innerHeight }; });
+  const vh = Math.round(m.vh - m.ch + (sh || await contentHeight(p)) + room);
+  await p.setViewportSize({ width: 420, height: vh }); await p.clock.runFor(300);
+  const t = await top.boundingBox();
+  const dock = await p.locator('.bot-dock >> visible=true').first().boundingBox();
+  return new R.Rec(p, id, { x: t.x - pad, y: t.y - pad, width: 394, height: dock.y + dock.height + 6 - (t.y - pad) });
+}
 /** Shared by the MoGraph library clips: open More › Library with a selection, frame the tile grid + its action bar. */
 async function library(b, R, { select, keys = false, grid = false, before }) {
   const p = await R.openPanel(b, { panel: 'mograph', fixture: 'layout', height: 1800 });
-  if (grid) { await p.locator('button[title^="Build Grid"] >> visible=true').first().click(); await p.clock.runFor(1500); await R.refresh(p); }
+  if (grid) await buildGrid(p, R);
   if (before) await before(p);
   if (select) await R.select(p, select, { keys });
   await p.locator('button[title^="Guides, cells, colours"] >> visible=true').first().click(); await p.clock.runFor(900);
@@ -24,9 +53,13 @@ async function scrollBack(p, r, el, y0) {
   for (let i = 1; i <= 12; i++) { const k = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2); await by(dy * (k(i / 12) - k((i - 1) / 12))); await r.frame(); }
   for (let k = 0; k < 6; k++) { const e = r.rel(await el.boundingBox()).y - y0; if (Math.abs(e) < 1) break; await by(e); await r.frame(); }
   const left = r.rel(await el.boundingBox()).y - y0;
-  if (Math.abs(left) >= 2) throw new Error(`the tile did not come back (${left.toFixed(1)} px off)`);
+  const top = await p.evaluate(() => document.querySelector('.content').scrollTop);
+  // 1.27: the context header can shrink after a run (the selection's names on one line) — at the top there is
+  // nothing to scroll back, the panel really moves up; only a page that could scroll and did not is an error
+  if (Math.abs(left) >= 2 && !(left < 0 && top <= 0)) throw new Error(`the tile did not come back (${left.toFixed(1)} px off)`);
 }
-module.exports = { library, tileOf, playOf, frame, scrollBack };
+
+module.exports = { contentHeight, library, tileOf, playOf, frame, scrollBack, buildGrid, dockFrame };
 /**
  * A library group (chip): hover each tile (it plays its own preview), then ▶ the chosen one — the panel's toast
  * answers. `tiles`: [name, caption, hint] in order; the last entry is the one applied.

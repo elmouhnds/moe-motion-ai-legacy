@@ -25,13 +25,13 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 | Offset Keys (click · Shift · Alt) | `OffsetKeys-1x1`, `-9x16` | 11.6 s | 〃 | 〃 |
 | Random Timing | `RandomTiming-1x1`, `-9x16` | 8.7 s | 〃 | 〃 |
 | Ease Curves (MOE Animate › Motion Control, keys selected) | `EaseCurves-1x1`, `-9x16` | 11.5 s | `capture/rec/ease.js` → `public/rec/ease.*` | Batch 2 (recorded panel, Style E) — `renders/<kebab-id>-*.mp4` |
-| Wiggle (Animate › Motion block) | `Wiggle-*` | 10 s | `capture/rec/wiggle.js` | 〃 |
+| Wiggle (Animate › Motion block) | `Wiggle-*` | 10.0 s | `capture/rec/wiggle.js` | 〃 |
 | Trim Paths (Animate › Motion block) | `TrimPaths-*` | 10.4 s | `capture/rec/trim.js` | 〃 |
 | Delay (Animate › Motion block) | `Delay-*` | 10.3 s | `capture/rec/delay.js` | 〃 |
 | Entry (Animate › Entry) | `Entry-*` | 11.3 s | `capture/rec/entry.js` | 〃 |
-| Presets (Animate › Presets) | `Presets-*` | 18.1 s | `capture/rec/presets.js` | 〃 |
+| Reveals (Animate › Reveals — the Presets tab of 1.20) | `Reveals-*` | 21.5 s | `capture/rec/reveals.js` | 〃 |
 | Titles (Animate › Text › Animate) | `Titles-*` | 10.5 s | `capture/rec/titles.js` | 〃 |
-| Typewriter (Animate › Text › Tools) | `Typewriter-*` | 10 s | `capture/rec/typewriter.js` | 〃 |
+| Typewriter (Animate › Text › Tools) | `Typewriter-*` | 10.0 s | `capture/rec/typewriter.js` | 〃 |
 | Text tools (Lens, Highlight, Rotator, Karaoke, Outline, Echo) | `TextTools-*` | 11.1 s | `capture/rec/texttools.js` | 〃 |
 | Counter (Animate › Text › Numbers) | `Counter-*` | 11.7 s | `capture/rec/counter.js` | 〃 |
 | Stagger Layers (key row) | `StaggerLayers-*` | 8.7 s | `capture/keys.js` → `public/panel/keys/` | Batch 3 (key row, Style E) — read back from the mock |
@@ -44,19 +44,19 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 | Anchor (Motion Control rail, click · Alt) | `AnchorPoint-*` | 10.9 s | `capture/layer.js` → `public/panel/layer/` | 〃 |
 | Align · Space evenly (Motion Control rail) | `AlignLayers-*` | 10.9 s | 〃 | 〃 |
 | Parent to Null (Motion Control rail) | `SmartNull-*` | 8.7 s | 〃 | 〃 |
-| MoGraph · Arrange (layouts, Alt morph, Build Grid) | `MgArrange-*` | 14.5 s | `capture/rec/arrange.js` → `public/rec/arrange.*` | Batch 5 — **MOE MoGraph**, recorded panel (Style E) — `renders/mograph-<id>-*.mp4` |
-| MoGraph · Clone (count, spacing, Clone) | `MgClone-*` | 12.1 s | `capture/rec/clone.js` | 〃 |
+| MoGraph · Arrange (layouts, Alt morph, Animate morph, Apply) | `MgArrange-*` | 15.8 s | `capture/rec/arrange.js` → `public/rec/arrange.*` | Batch 5 — **MOE MoGraph**, recorded panel (Style E) — `renders/mograph-<id>-*.mp4` |
+| MoGraph · Clone (count, spacing, Apply) | `MgClone-*` | 12.1 s | `capture/rec/clone.js` | 〃 |
 | MoGraph · Effectors (falloff, behaviours, Spring) | `MgEffectors-*` | 15.2 s | `capture/rec/effectors.js` | 〃 |
 | MoGraph · Colours & Tracers | `MgColours-*` | 16.1 s | `capture/rec/colours.js` | 〃 |
 | MoGraph · Trails | `MgTrails-*` | 11.3 s | `capture/rec/trails.js` | 〃 |
 | MoGraph · Text Cloner | `MgTextCloner-*` | 11.0 s | `capture/rec/textclone.js` | 〃 |
-| MoGraph · Carousel | `MgCarousel-*` | 11.9 s | `capture/rec/carousel.js` | 〃 |
+| MoGraph · Carousel | `MgCarousel-*` | 12.5 s | `capture/rec/carousel.js` | 〃 |
 | MoGraph · Proximity | `MgProximity-*` | 11.0 s | `capture/rec/proximity.js` | 〃 |
 | MoGraph · Cells | `MgCells-*` | 12.3 s | `capture/rec/cells.js` | 〃 |
-| Design · Backgrounds (stage, styles, palettes, Add Background) | `DsBackgrounds-*` | 19.9 s | `capture/rec/backgrounds.js` | Batch 6 — **MOE Design**, recorded panel (Style E) — `renders/design-<backgrounds|templates|shapes-icons|product-ui|brand|guides|scene-check|deliver>-*.mp4` |
+| Design · Backgrounds (stage, styles, palettes, Apply) | `DsBackgrounds-*` | 19.9 s | `capture/rec/backgrounds.js` | Batch 6 — **MOE Design**, recorded panel (Style E) — `renders/design-<backgrounds|templates|shapes-icons|product-ui|brand|guides|scene-check|deliver>-*.mp4` |
 | Design · Templates (Lower Third, Arabic, Apply) | `DsTemplates-*` | 14.8 s | `capture/rec/templates.js` | 〃 |
-| Design · Shapes & Icons (double-click insert) | `DsIcons-*` | 14 s | `capture/rec/icons.js` | 〃 |
-| Design · Product UI | `DsProductUI-*` | 15 s | `capture/rec/productui.js` | 〃 |
+| Design · Shapes & Icons (double-click insert) | `DsIcons-*` | 14.0 s | `capture/rec/icons.js` | 〃 |
+| Design · Product UI | `DsProductUI-*` | 15.0 s | `capture/rec/productui.js` | 〃 |
 | Design · Brand (clients, Apply brand) | `DsBrand-*` | 13.3 s | `capture/rec/brand.js` | 〃 |
 | Design · Guides (safe zones, thirds, Tune after) | `DsGuides-*` | 17.9 s | `capture/rec/guides.js` | 〃 |
 | Design · Scene Check (read, measure, storyboard) | `DsSceneCheck-*` | 14.1 s | `capture/rec/scenecheck.js` | 〃 |
@@ -65,7 +65,7 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 | Look · Thick Glass (Chrome, Liquid Gold, Arctic Ice, tint, Make Thick Glass) | `LkGlass-*` | 18.2 s | `capture/rec/lookglass.js` | 〃 |
 | Look · Zoom (Punch-in, Smooth Zoom, Detail, Spotlight, ▶ Punch-in) | `LkZoom-*` | 15.3 s | `capture/rec/lookzoom.js` | 〃 |
 | Look · Cursor (Arrow, Hand, ▶ Clicks) | `LkCursor-*` | 13.7 s | `capture/rec/lookcursor.js` | 〃 |
-| Look · Key & Colour (▶ Analyze Shot, ▶ Grade) | `LkGrade-*` | 17 s | `capture/rec/lookgrade.js` | 〃 |
+| Look · Key & Colour (▶ Analyze Shot, ▶ Grade) | `LkGrade-*` | 17.0 s | `capture/rec/lookgrade.js` | 〃 |
 | Quick · the wheel over After Effects in its five looks | `QkLooks-*` | 18.0 s | `capture/rec/quicklooks.js` | Batch 10 — **MOE Quick 1.26.1**, recorded (Style E) — `renders/quick-<looks|screen|find|mine|home|hold>-*.mp4` |
 | Quick · Live screen: the middle plays the command | `QkScreen-*` | 16.0 s | `capture/rec/quickscreen.js` | 〃 |
 | Quick · search: a typo, Arabic, Enter on 9 layers, what you used last | `QkFind-*` | 15.4 s | `capture/rec/quickfind.js` | 〃 |
@@ -204,6 +204,31 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
 - Left out because they refuse on this fixture (honestly, before writing): Screen Key (no green / blue screen) and
   Cursor · Arrow (needs Position keys).
 
+### Batch 11 — every clip again on 1.27.0 (what is real) — replaces the recordings of batches 1–7 and 9
+
+- The owner's plugin moved on (1.20 → 1.27.0), so every clip except MOE Quick (batch 10, 1.26.1) was recorded again on
+  the panel of `editions/panels` **24d31da (v1.27.0 — a trial build the owner has not published)**, served from a
+  separate checkout; the recorder and the clips stay on this branch. Same mock host, same fixture — the panel's own
+  preview, **never an After Effects render**.
+- Two files of that checkout were not 1.27.0's own, only on the local server: `tools/dev-server.js` from this branch
+  (it serves `assets/previews/*.webp` to the browser preview — batch 9) and the `.st-meta` / `.st-name` hunk of
+  `de34399` (No cut names: "Notification" + NEW on Product UI). The 1.27.0 line does not have that fix yet: without it
+  the Product UI tile reads "Notificatior".
+- What changed in the panel, and so in the clips:
+  - every number is the keyframe slider (1.24.6): Wiggle drags Amount and Delay drags Delay on the slider instead of
+    a dial; Kashida's Stretch / Duration are sliders.
+  - Animate's Presets tab is now **Reveals** (its In and Out moves are in Entry): `Presets-*` became `Reveals-*` —
+    organic edges, the Shapes and Wipe sets, Ink Bleed's settings, Apply.
+  - MoGraph is one instrument: Arrange · Clone · Effect · More on its stage and ONE Apply in the bottom dock (Build Grid,
+    Clone and Add Effector are that Apply on their mode); Arrange also shows Animate morph. After the Effect run the
+    new effector null is selected, so the dock honestly asks for a grid again.
+  - Design's tabs are Backgrounds · Templates · Deliver (Shapes & Icons, Product UI and Brand open from Templates); a
+    background is added by the sticky bar's Apply.
+  - after a run the context header can be a line shorter; at the top of a page the page moves up with it
+    (`libtiles.scrollBack` only fails where the page could scroll back and did not).
+- The key-row, Loop, Layer and Kashida stills (`capture/keys.js`, `loop.js`, `layer.js`, `kashida.js`) were captured
+  again from the same panel; their answers (toasts) are the mock's.
+
 ### Batch 10 — MOE Quick 1.26.1 (what is real) — replaces batch 8
 
 - MOE Quick changed in 1.25–1.26 (docs/features/QUICK_REACH.md, QUICK_LOOKS.md on `editions/panels`), so batch 8
@@ -222,7 +247,7 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
   `app.effects` itself. The search, its ranking (typo, Arabic), *What you used last* and the run are the panel's own.
 - My pie and Quick Home are settings only. Shortcuts shown are After Effects' published defaults.
 
-### Batch 9 — Animate › Presets (what is real)
+### Batch 9 — Animate › Presets (what is real) — on 1.27 this tab is Reveals (batch 11)
 
 - Same method (`?panel=animate`, the `layout` fixture, Logo selected), on the **mock** host. Each tile plays when the
   pointer rests on it: what it plays is MOE's **bundled preview render** (`extension/assets/previews/*.webp`, made by
@@ -240,7 +265,8 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
 cd videos/demos && npm ci
 # 1. the panel preview (repo root, another terminal)
 node tools/dev-server.js
-# 2. captures (Playwright with its Chromium)
+# 2. captures (Playwright with its Chromium). Batch 11 (every clip but Quick) was recorded on 1.27.0: serve a checkout
+#    of editions/panels 24d31da with this repo's tools/dev-server.js and de34399's app.css hunk (see batch 11)
 node capture/kashida.js
 node capture/keys.js
 node capture/loop.js
@@ -251,7 +277,7 @@ node capture/record.js backgrounds templates icons productui brand guides scenec
 node capture/record.js lookstyles lookglass lookzoom lookcursor lookgrade
 # MOE Quick (batch 10): serve the 1.26.1 panel — a checkout of editions/panels, `node tools/dev-server.js` there
 node capture/record.js quicklooks quickscreen quickfind quickmine quickhome quickhold
-node capture/record.js presets
+node capture/record.js reveals
 # 3. render (in the cloud container, point Remotion at the pre-installed headless shell)
 export MOE_CHROME=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
 npx remotion render src/index.ts Kashida-1x1 out/kashida-1x1.mp4 --crf=16

@@ -3,7 +3,7 @@ module.exports = async (b, R, id) => {
   const D = require('./designpage');
   const vh = 820;
   const cards = ['Card 1', 'Card 2', 'Card 3', 'Card 4', 'Card 5', 'Card 6', 'Card 7', 'Card 8', 'Card 9'];
-  const p = await D.open(b, R, { tab: 'Design', page: 'Brand', height: vh, select: cards });
+  const p = await D.open(b, R, { tab: 'Templates', page: 'Brand', height: vh, select: cards });
   const client = (n) => p.locator(`button[title^="${n} — example client"] >> visible=true`).first();
   const top = await client('Nile Roast').boundingBox();
   const r = new R.Rec(p, id, D.region({ x: 29, y: top.y }, vh));

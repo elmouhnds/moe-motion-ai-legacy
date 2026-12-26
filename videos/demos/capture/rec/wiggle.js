@@ -11,11 +11,12 @@ module.exports = async (b, R, id) => {
   const steps = [['X only', 'X only', 'Side to side; Y keeps its value'], ['Along an angle', 'Along an angle', 'A shake on a rail'], ['Rotation', 'Rotation', 'A nervous tilt'],
     ['Flicker', 'Flicker', 'A light that cannot settle'], ['Position', 'Position', 'The classic wiggle(freq, amount)']];
   for (const [t, label, hint] of steps) { await r.move(btn(t), 10); r.mark(label, hint); await r.click(); await r.idle(6); }
-  const knob = blk.locator('[title^="Drag up or down"]').nth(1);
+  // 1.24.6: every number is a keyframe slider — a big number, a line, After Effects' diamond as the handle
+  const knob = blk.locator('[data-scrub="ccx-n-mb-w-amp"]').first();
   await r.move(knob, 10);
-  r.mark('Drag the dial', 'Amount, live on the stage — one write when you let go');
+  r.mark('Drag the slider', 'Amount, live on the stage — one write when you let go');
   const kb = await knob.boundingBox();
-  await r.drag({ x: kb.x + kb.width / 2, y: kb.y + kb.height / 2 - 70 }, 22);
+  await r.drag({ x: kb.x + kb.width / 2 + 70, y: kb.y + kb.height / 2 }, 22);
   await r.finish(300, stage);
   await r.save({ hero: r.rel(await stage.boundingBox()) });
 };

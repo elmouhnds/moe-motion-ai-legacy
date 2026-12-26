@@ -2,7 +2,7 @@
 module.exports = async (b, R, id) => {
   const D = require('./designpage');
   const vh = 860;
-  const p = await D.open(b, R, { tab: 'Design', page: 'Product UI', height: vh });
+  const p = await D.open(b, R, { tab: 'Templates', page: 'Product UI', height: vh });
   const tile = (n) => p.locator(`button.st-tile[title^="${n} ·"] >> visible=true`).first();
   const play = (n) => p.locator(`button.st-play[title="Apply ${n} now"] >> visible=true`).first();
   const top = await p.locator('button:has-text("Library") >> visible=true').first().boundingBox();

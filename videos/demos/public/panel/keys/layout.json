@@ -81,13 +81,13 @@
   "toasts": {
     "toPlayhead": "Keys moved to the playhead on 3 properties",
     "toPlayhead:size": {
-      "w": 210,
-      "h": 46.78125
+      "w": 281.25,
+      "h": 34
     },
     "spaceEvenly": "Keys spaced evenly on 1 property",
     "spaceEvenly:size": {
-      "w": 210,
-      "h": 46.78125
+      "w": 227.171875,
+      "h": 34
     },
     "offset": "Keys offset on 3 properties",
     "offset:size": {
@@ -114,19 +114,19 @@
       "w": 206.640625,
       "h": 34
     },
-    "reverse": "Reversed 3 properties",
+    "reverse": "Reversed 3 propert(ies)",
     "reverse:size": {
-      "w": 166.8125,
+      "w": 174.84375,
       "h": 34
     },
-    "mirror": "3 keys pasted",
+    "mirror": "3 key(s) pasted",
     "mirror:size": {
-      "w": 124.4375,
+      "w": 132.453125,
       "h": 34
     },
-    "clone": "3 keys pasted",
+    "clone": "3 key(s) pasted",
     "clone:size": {
-      "w": 124.4375,
+      "w": 132.453125,
       "h": 34
     },
     "retime": "Retimed 3 properties",
@@ -136,13 +136,13 @@
     },
     "copy": "Motion of Logo copied (2 properties) — select layers and Paste Motion",
     "copy:size": {
-      "w": 210,
-      "h": 62.171875
+      "w": 354,
+      "h": 46.78125
     },
     "paste": "Motion of Logo pasted on 2 layers",
     "paste:size": {
-      "w": 210,
-      "h": 46.78125
+      "w": 229.5625,
+      "h": 34
     }
   },
   "layers": {

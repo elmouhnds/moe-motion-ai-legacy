@@ -14,6 +14,13 @@ All notable changes. Versioning: semver, independent of other MOE products.
   light only one of them, so the default (auto spacing, straight rows) showed Straight off and clicking it did nothing.
 - **Audit:** a chosen radio (`aria-checked`) counts as already active, and a failed run's reason is read from the
   record's `error` too — 10 of Layout's 11 "dead" clicks were options already chosen.
+- **Demo videos — every other clip recorded again on 1.27.0** (`videos/demos`, batch 11; `editions/panels` 24d31da,
+  served from a separate checkout with this branch's `tools/dev-server.js` and de34399's no-cut-names CSS, which 1.27.0
+  lacks — nothing of 1.27 is merged here): MOE Animate (key row, Loop, Anchor / Align / Null, Ease, Wiggle and Delay
+  on the new keyframe sliders, Trim, Entry, Titles, Typewriter, Text tools, Counter, Kashida A–F, and **Reveals**,
+  which replaces Presets — that tab is Reveals on 1.27), MoGraph (the one-instrument page: Arrange · Clone · Effect ·
+  More, one Apply in the dock), Design (Backgrounds · Templates · Deliver) and Look. Mock host, not an After Effects
+  render.
 - **Demo videos — MOE Quick, recorded again on 1.26.1** (`videos/demos`, batch 10; the panel code of `editions/panels`
   at 075ca7d, served from a separate checkout — nothing of 1.26 is merged here): the wheel over After Effects in its
   five looks, Live screen, the search (a typo, Arabic, Enter on 9 layers, the answer, *What you used last*), My pie

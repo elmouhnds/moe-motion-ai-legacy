@@ -2,7 +2,7 @@
 module.exports = async (b, R, id) => {
   const D = require('./designpage');
   const vh = 900;
-  const p = await D.open(b, R, { tab: 'Design', page: 'Shapes & Icons', height: vh });
+  const p = await D.open(b, R, { tab: 'Templates', page: 'Shapes & Icons', height: vh });
   const icon = (n) => p.locator(`button[title^="${n} — double"] >> visible=true`).first();
   const shape = (n) => p.locator(`button[title^="${n} — native AE shape"] >> visible=true`).first();
   const sw = p.locator('button:has-text("Icons ·") >> visible=true').first();
