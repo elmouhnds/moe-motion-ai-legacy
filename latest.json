@@ -1,0 +1,16 @@
+{
+  "format": "moe-update",
+  "version": 1,
+  "product": "tv.madtomato.moe.motionai",
+  "release": {
+    "version": "1.25.0",
+    "published": "2026-12-26T11:11:03.525Z",
+    "notes": "## [1.25.0] - 2026-12-26\nMOE Quick, the five changes the owner approved on a live preview (docs/features/QUICK_REACH.md):\n- Quick on its own is After Effects. It finds and runs effects, animation presets and menu commands. Each MOE plugin on the computer adds its own\n  tools; the full panel, and the Quick that comes with it, keep everything. One gate in the executor holds for the search, the wheel, recipes and repeat.\n- The wheel: every slice is the same size and none overlap, the shortcut is plain words, the middle names the slice and says how much is selected.\n- The search: typos, first letters, Arabic, bold matches, what you use first, and a foot that says what Enter will do.\n- Ready on the first letter: the list of effects, presets and commands is kept on the disk and read from After Effects only when it is old.\n- Quick Home: the same wheel, *Runs your plugins*, and a picker that offers only what runs here.",
+    "minAE": "25.0"
+  },
+  "installer": {
+    "url": "MOE-Motion-AI-Setup-1.25.0.exe",
+    "sha256": "731d69eac170bbe7c28f57dba98803991c7bad408f436e0be3dca7785967200f",
+    "size": 3727186
+  }
+}
