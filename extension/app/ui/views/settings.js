@@ -166,6 +166,8 @@ function pieSection(app, st) {
         h('div', { class: 'pie-slots' }, mine.map((ref, i) => h('label', {}, h('span', {}, SLOT_NAMES[i]),
           h('select', { 'aria-label': `Pie slot ${i + 1}`, onchange: (e) => { const next = mine.slice(); next[i] = e.target.value; setPie({ mine: next }); } },
             h('option', { value: '', selected: !ref }, '— empty —'),
+            // v1.26: what the slice holds and this list does not (an effect or a preset chosen in MOE Quick Home)
+            ref && !cat.some((c) => c.ref === ref) ? h('option', { value: ref, selected: true }, (actions.resolve(ref) || { label: ref }).label) : null,
             groups.map((g) => h('optgroup', { label: g }, cat.filter((c) => c.group === g).map((c) => h('option', { value: c.ref, selected: c.ref === ref }, c.label)))))))),
         h('div', { class: 'actions', style: { marginTop: '8px' } },
           h('button', { class: 'btn ghost', title: 'Copy the smart slices for the current selection into My pie', onclick: () => setPie({ mine: actions.slotsFor(app.state.get().ctx, { mode: 'smart' }) }) }, icon('wand', 'sm'), 'Start from the smart set'),

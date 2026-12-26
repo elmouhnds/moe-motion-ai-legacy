@@ -758,33 +758,51 @@ body.quick #app { background: none; }
    drawn over the key colour lands as a solid dark band, so an 18 px drop-shadow came out as a thick black ring
    around the wheel. The wheel gets its separation from its own edge instead, and the whole window is given a
    little alpha by the helper (LWA_ALPHA) so it sits over After Effects rather than on top of it. */
-/* No disc behind the wheel when it floats over After Effects: that disc IS the black ring the owner reported. It
-   is 240 px across with a 92 px hole, it cannot soften at its edge the way it does inside the panel (see-through
-   here is by colour, so every fade lands as a solid band), and over his timeline it read as a slab dropped on the
-   interface. The whole svg goes, and each action becomes one of the panel's own rounded chips — the same surface,
-   line and radius tokens as every tile in MOE — with the search as the chip in the middle. The chips need room
-   the 86 px ring does not have, so the bare wheel is laid out on a wider one (pie.js R_BARE). */
-body.quick .pie-ring { display: none; }
-/* v1.25 (docs/features/QUICK_REACH.md, the owner approved the picture): one chip for the window and for Quick Home - always
-   82 x 60, icon, name, shortcut as plain words; the slice you point at is filled with the accent. The home narrows the chips
-   with the panel. Still no shadow and nothing half-transparent: the window is cut to the chips' own outline. */
-body.quick .pie-slot, .qh-slot { width: 82px; height: 60px; margin: -30px 0 0 -41px; gap: 3px; background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: none; color: var(--text); }
-.qh-pie .qh-slot { width: min(82px, 25%); margin-left: max(-41px, -12.5%); }
-body.quick .pie-slot .svg-i, .qh-slot .svg-i { color: var(--text-2); }
-body.quick .pie-l, .qh-slot .pie-l { max-width: 100%; padding: 0 2px; font-weight: 500; }
-body.quick .pie-n { display: none; }
-body.quick .pie-kbd, .qh-slot .pie-kbd { padding: 0; border: 0; font-family: inherit; font-size: 10px; font-weight: 400; line-height: 1.1; color: var(--text-3); }
-/* a narrow panel: the name needs the two lines, and the shortcut is on the card of the slice you click */
-.kit-narrow .qh-slot .pie-kbd { display: none; }
-.kit-slim .qh-slot { padding: 2px 0; }
-.kit-slim .qh-slot .pie-l { padding: 0; font-size: 10px; letter-spacing: -0.03em; }
-body.quick .pie-slot.blocked > *, .qh-slot.blocked > * { opacity: 0.45; }
-body.quick .pie-slot.hot, .qh-slot[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-body.quick .pie-slot.hot > *, .qh-slot[aria-pressed="true"] > *, body.quick .pie-slot.hot .svg-i, .qh-slot[aria-pressed="true"] .svg-i { color: var(--accent-ink); }
-body.quick .pie-slot.hot.blocked { background: var(--bg-active); border-color: var(--line-strong); }
-body.quick .pie-slot.hot.blocked > * { color: var(--text); opacity: 1; }
-/* the centre: one round search that says where you point, with an arc on its rim */
-body.quick .pie-centre { left: -52px; top: -52px; width: 104px; height: 104px; padding: 0; gap: 0; border: 1px solid var(--line-strong); border-radius: 52px; background: var(--bg); }
+/* v1.26 (docs/features/QUICK_LOOKS.md, app/ui/quickLooks.js): the wheel is one solid round surface, and the window is cut to
+   its circle. .qk-wheel is the window's wheel and Quick Home's picture of it, so both are always the same drawing. */
+.qk-wheel .pie-disc { fill: var(--bg); stroke: var(--line-strong); opacity: 1; }
+body.quick .pie-ring { left: -157px; top: -157px; width: 314px; height: 314px; }
+body.quick .pie.searching .pie-ring { display: none; }
+.pie-pic { display: block; width: 100%; height: 100%; overflow: visible; }
+.qk-wheel .pie-slot { width: 74px; height: 60px; margin: -30px 0 0 -37px; gap: 5px; border: 1px solid transparent; border-radius: 14px; background: none; box-shadow: none; color: var(--text); }
+.qk-wheel .pie-slot .svg-i { width: 20px; height: 20px; color: var(--text); }
+.qk-wheel .pie-l { max-width: 100%; font-size: 11px; font-weight: 600; }
+.qk-wheel .pie-n, .qk-wheel .pie-kbd { display: none; }
+.qk-wheel .pie-slot.empty { opacity: 1; color: var(--text-3); }
+/* what a slice does, as one of four quiet colours */
+.qk-wheel .fam-key .svg-i { color: var(--k-key); } .qk-wheel .fam-time .svg-i { color: var(--k-time); }
+.qk-wheel .fam-make .svg-i { color: var(--k-make); } .qk-wheel .fam-place .svg-i { color: var(--k-place); }
+.qk-wheel .pie-slot.blocked > * { opacity: 0.45; }
+.qk-wheel .pie-slot.hot, .qk-wheel .pie-slot.hot .svg-i, .qk-wheel .pie-slot.hot .pie-l { color: var(--accent-ink); }
+.qk-wheel .pie-slot.hot.blocked > * { opacity: 1; }
+.qk-wheel .pie-slot.hot.blocked .svg-i, .qk-wheel .pie-slot.hot.blocked .pie-l { color: var(--text); }
+.pie-seg { fill: var(--bg-elev); stroke: var(--bg-elev); stroke-width: 14; stroke-linejoin: round; }
+.pie-seg.on { fill: var(--accent); stroke: var(--accent); }
+.pie-seg.on.no { fill: var(--k-off); stroke: var(--k-off); }
+/* fan */
+.look-fan.aiming .pie-slot:not(.hot) .pie-l, .look-fan.aiming .pie-slot:not(.hot) .svg-i { color: var(--text-2); }
+.look-fan .pie-slot.hot { width: 104px; height: 76px; margin: -38px 0 0 -52px; }
+.look-fan .pie-slot.hot .pie-l { font-size: 13.5px; font-weight: 700; } .look-fan .pie-slot.hot .svg-i { width: 24px; height: 24px; }
+.look-fan .pie-slot.hot:not(.blocked) .pie-kbd { display: block; padding: 0; border: 0; font: 400 11px/1.1 var(--font); color: var(--accent-ink); }
+/* timeline */
+.pie-ticks { stroke: var(--text-3); stroke-width: 1; opacity: 0.7; }
+.pie-area { fill: none; stroke: var(--accent); stroke-width: 6; opacity: 0; } .pie-area.on { opacity: 1; } .pie-area.no { stroke: var(--text-3); }
+.pie-key { fill: var(--text-3); } .pie-key.on { fill: var(--accent); } .pie-key.on.no { fill: var(--text); } .pie-head { fill: var(--text); } .pie-head.no { fill: var(--text-3); }
+.look-playhead .pie-slot { height: 52px; margin-top: -26px; gap: 4px; } .look-playhead .pie-slot .svg-i { width: 18px; height: 18px; }
+.look-playhead .pie-l { font-size: 10.5px; } .look-playhead .pie-slot:not(.hot) .pie-l { color: var(--text-2); }
+.look-playhead .pie-slot.hot .pie-l, .look-playhead .pie-slot.hot .svg-i, .look-halo .pie-slot.hot .pie-l { color: var(--text); }
+/* halo */
+.pie-halo { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; opacity: 0; } .pie-halo.on { opacity: 1; } .pie-halo.no { stroke: var(--text-3); }
+.look-halo .pie-slot:not(.hot) .pie-l { color: var(--text-2); } .look-halo .pie-slot.hot .pie-l { font-weight: 700; }
+.look-halo .pie-slot.hot.fam-key .svg-i { color: var(--k-key); } .look-halo .pie-slot.hot.fam-time .svg-i { color: var(--k-time); }
+.look-halo .pie-slot.hot.fam-make .svg-i { color: var(--k-make); } .look-halo .pie-slot.hot.fam-place .svg-i { color: var(--k-place); }
+/* the live screen */
+.pie-screen { --pie-dim: var(--k-dim); display: block; width: 84px; height: 55px; }
+/* the slices keep their real width on a narrow panel: then only the pictures stay, and the name is in the middle */
+.kit-slim .qh-pie .pie-l, .kit-tiny .qh-pie .pie-l, .kit-slim .qh-pie .pie-kbd, .kit-tiny .qh-pie .pie-kbd { display: none !important; }
+.kit-slim .qh-pie .pie-slot, .kit-tiny .qh-pie .pie-slot { width: 48px !important; height: 48px !important; margin: -24px 0 0 -24px !important; }
+/* the centre: one round search that says where you point */
+body.quick .pie-centre { left: -52px; top: -52px; width: 104px; height: 104px; padding: 0; gap: 0; border: 1px solid transparent; border-radius: 52px; background: var(--bg); }
 body.quick .pie-q { width: 84px; border-color: transparent; background: none; font-size: 13px; }
 body.quick .pie-q::placeholder { color: var(--text-2); opacity: 1; }
 body.quick .pie-q:focus, body.quick .pie-q:focus-visible { border-color: transparent; }
@@ -794,20 +812,24 @@ body.quick .pie-c-k { max-width: 84px; font-size: 10px; }
 .pie-say { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; border-radius: 52px; background: var(--bg); text-align: center; opacity: 0; pointer-events: none; }
 .pie-say b { font-size: 13px; line-height: 1.2; color: var(--text); }
 .pie-say span { font-size: 10.5px; color: var(--text-2); }
-.pie-rim { position: absolute; inset: -2px; opacity: 0; pointer-events: none; }
-.pie-rim svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.pie-rim path { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; transform: rotate(var(--turn, 0deg)); }
-.pie.aiming .pie-say, .pie.aiming .pie-rim { opacity: 1; }
+.pie.aiming .pie-say { opacity: 1; }
+.pie-say.plays { gap: 1px; padding: 3px 8px; } .pie-say.plays b, .qh-centre.plays b { font-size: 12px; } .plays .pie-screen { width: 74px; height: 48px; flex: none; }
+/* the fan's open slice already says its name: the middle speaks only when something is missing */
+.pie.look-fan.aiming:not(.no) .pie-say { opacity: 0; }
+body.quick .pie:not(.searching) .pie-centre { cursor: pointer; }
+body.quick .look-halo:not(.searching) .pie-centre { border-color: var(--line); } body.quick .look-halo:not(.searching) .pie-centre, .look-halo .pie-say, .look-playhead .pie-say { background: var(--bg-raised); }
+body.quick .look-playhead:not(.searching) .pie-centre { left: -46px; top: -46px; width: 92px; height: 92px; background: var(--bg-raised); } .look-playhead .pie-say b { font-size: 12px; }
+.pie.refused .pie-say { gap: 2px; } .pie.refused .pie-say b { font-size: 12px; } .pie.refused .pie-say .svg-i { color: var(--warn); }
 body.quick .pie-x { left: 134px; top: -158px; background: var(--bg-raised); border-color: var(--line-strong); }
 /* the search: one bar with its list under it, the cancel inside the bar */
 body.quick .pie.searching .pie-centre { left: -157px; top: -150px; width: 314px; height: 42px; padding: 0 44px 0 12px; gap: 8px; border: 1px solid var(--line-strong); border-radius: 14px 14px 0 0; background: var(--bg-raised); }
 body.quick .pie.searching .pie-q { height: 40px; padding: 0; font-size: 15px; font-weight: 500; }
-.pie.searching .pie-say, .pie.searching .pie-rim { display: none; }
+.pie.searching .pie-say { display: none; }
 body.quick .pie.searching .pie-x { left: 122px; top: -143px; border: 0; background: none; }
 body.quick .pie.searching .pie-res { left: -157px; top: -109px; width: 314px; max-height: 262px; border: 1px solid var(--line-strong); border-top-color: var(--line); border-radius: 0 0 14px 14px; background: var(--bg-raised); }
 .pie-res-item .pn b { font-weight: 700; }
-body.quick .pie-res-item { grid-template-columns: 18px minmax(0, 1fr) auto; grid-template-rows: auto; column-gap: 9px; min-height: 31px; padding: 3px 9px; border-radius: 9px; }
-body.quick .pie-res-item .svg-i, body.quick .pie-res-item .ws { grid-row: 1; }
+body.quick .pie-res-item { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-rows: auto; column-gap: 9px; min-height: 34px; padding: 3px 9px; border-radius: 9px; }
+body.quick .pie-res-item .pie-kind, body.quick .pie-res-item .ws { grid-row: 1; }
 body.quick .pie-res-item .pn { font-size: 12.5px; line-height: 1.25; color: var(--text-2); }
 body.quick .pie-res-item .pn b { color: var(--text); }
 body.quick .pie-res-item .ws { font-size: 10.5px; white-space: nowrap; }
@@ -815,9 +837,27 @@ body.quick .pie-res-item[aria-selected="true"] { background: var(--accent); }
 body.quick .pie-res-item[aria-selected="true"] > *, body.quick .pie-res-item[aria-selected="true"] .pn b { color: var(--accent-ink); }
 .pie-res-foot kbd { display: inline-block; margin-right: 3px; padding: 1px 5px; border-radius: 5px; background: var(--bg-active); color: var(--text); font-family: inherit; font-size: 10.5px; line-height: 1.4; }
 body.quick .pie-res-foot { flex: none; flex-wrap: nowrap; gap: 14px; align-items: center; min-height: 34px; padding: 5px 12px; font-size: 11px; white-space: nowrap; }
+/* what a result is: an effect, a preset, a menu command, a MOE tool */
+.pie-kind { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--bg-active); color: var(--text-2); }
+.pie-kind .svg-i, body.quick .pie-res-item .pie-kind .svg-i { width: 13px; height: 13px; color: inherit; }
+.pie-kind.k-fx { background: var(--accent-soft); color: var(--k-key); } .pie-kind.k-preset { background: var(--warn-soft); color: var(--k-place); } .pie-kind.k-moe { background: var(--accent); color: var(--accent-ink); }
+.pie-res-item[aria-selected="true"] .pie-kind { background: none; color: var(--accent-ink); }
+.pie-res-head { display: flex; flex-direction: column; gap: 6px; padding: 8px 9px 5px; font-size: 11px; color: var(--text-3); }
+.pie-res-head b { font-size: 12.5px; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
+/* the answer, where the wheel was */
+.qk-done { position: fixed; left: 50%; top: 50%; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: max-content; max-width: 306px; min-height: 64px; padding: 9px 24px 9px 9px; transform: translate(-50%, -50%); border: 1px solid var(--line-strong); border-radius: 32px; background: var(--bg-raised); color: var(--text); }
+.qk-ic { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--ok); color: var(--bg); }
+.qk-ic .svg-i { width: 22px; height: 22px; stroke-width: 2.75; }
+.qk-done.bad .qk-ic { background: var(--warn); }
+.qk-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.qk-t b { font: 700 14px/1.25 var(--display); }
+.qk-t > span { font-size: 11.5px; line-height: 1.35; color: var(--text-2); }
+.qk-t kbd { padding: 1px 5px; border-radius: 5px; background: var(--bg-active); color: var(--text); font: inherit; font-size: 10.5px; }
 @media (prefers-reduced-motion: no-preference) {
-  .pie-rim path { transition: transform 130ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-  body.quick .pie-slot > * { animation: pie-chip 170ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  :root:not([data-motion="reduced"]) .pie-area, :root:not([data-motion="reduced"]) .pie-halo { transition: transform 130ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  :root:not([data-motion="reduced"]) .pie.standalone .pie-slot > * { animation: pie-chip 170ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  :root:not([data-motion="reduced"]) .qk-ic .svg-i { animation: pie-chip 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .qh-pie .pie-area, .qh-pie .pie-halo, .qh-look .pie-area, .qh-look .pie-halo { transition: none !important; }
 }
 @keyframes pie-chip { from { opacity: 0; transform: scale(0.82); } }
 @media (prefers-reduced-motion: no-preference) { .pie { animation: pie-in 90ms ease-out; } }

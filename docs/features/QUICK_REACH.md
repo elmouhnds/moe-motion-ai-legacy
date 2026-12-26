@@ -22,7 +22,9 @@ MOE Quick is free; the other plugins are not.
   with MOE tools it fills with After Effects' commands.
 
 ## The wheel
-Every chip is 82 x 60 (icon, name, shortcut as plain words) on a ring of 122 px in the 330 x 344 window: none touch and none leave
+**Since v1.26 the wheel is a disc in five looks: docs/features/QUICK_LOOKS.md.** What follows is 1.25's.
+
+Every chip was 82 x 60 (icon, name, shortcut as plain words) on a ring of 122 px in the 330 x 344 window: none touch and none leave
 it (`tests/quickbare.test.js`). The slice you point at is filled with the accent, the round search in the middle says its name
 and shortcut, and an arc on its rim turns to it. At rest the middle says how much is selected.
 The window is cut to what is drawn. The search bar is round at the top and its list at the bottom, and `shapeWin.partOf` lets
@@ -40,7 +42,7 @@ from there, and is read again from After Effects when it is older than 10 minute
 never replaces a good list. A plugin or preset installed in After Effects a moment ago can therefore take 10 minutes to appear.
 
 ## The home
-The same chips as the window, *Runs your plugins* with a check on each one here, and a picker that offers only what runs.
+(1.25; redrawn in 1.26.) The same chips as the window, *Runs your plugins* with a check on each one here, and a picker that offers only what runs.
 In a narrow panel the chips narrow and the shortcut moves to the card of the slice you click.
 
 ## Later

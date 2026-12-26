@@ -375,9 +375,16 @@ function createApp(root, services, env = {}) {
 
   /* v1.0 MOE Quick (docs/features/QUICK_APPLY.md): a floating window over After Effects that is only the pie and its
      search. It opens with the pie in the middle; running something or cancelling closes the window. */
+  /** v1.26 the answer, where the wheel was: what ran, on what, and that Ctrl+Z takes it back - or what stopped it. */
+  function doneCard(s) {
+    const p = app.quickPicked || {}, name = p.name || 'MOE Quick', plain = !p.name, bad = !!s.toastKind && s.toastKind !== 'ok';
+    const n = /(\d+) layer(?:s|\(s\))?\b/.exec(String(s.toast)), on = p.on || (n && !bad ? `on ${n[1]} layer${n[1] === '1' ? '' : 's'}` : '');
+    const why = String(s.toast).indexOf(`${name}: `) === 0 ? String(s.toast).slice(name.length + 2) : String(s.toast);
+    return h('div', { class: `qk-done ${bad ? 'bad' : ''}`, role: 'status' }, h('span', { class: 'qk-ic' }, icon(bad ? 'info' : 'check')),
+      h('span', { class: 'qk-t' }, h('b', {}, name), h('span', {}, bad || plain ? why : [on, on && p.undo ? ' · ' : '', p.undo ? [h('kbd', {}, 'Ctrl Z'), ' undoes it'] : on ? '' : 'Done'])));
+  }
   function renderQuickPanel(s) {
-    const appEl = h('div', { class: 'app app-quick' },
-      s.toast ? h('div', { class: `toast ${s.toastKind || ''}`, role: 'status' }, h('span', {}, s.toast)) : null);
+    const appEl = h('div', { class: 'app app-quick' }, s.toast && !require('./pie').isOpen() ? doneCard(s) : null);
     if (root.firstChild && root.firstChild.classList && root.firstChild.classList.contains('app')) morph(root.firstChild, appEl);
     else { clear(root); root.appendChild(appEl); }
     /* v1.0.2: the window is the shape of what is drawn, and a toast after a run is drawn — so the window becomes
@@ -403,7 +410,9 @@ function createApp(root, services, env = {}) {
         // redrawn), not from the user leaving. Without this the window shut itself about a second after it opened.
         if (pie.isOpen()) return;
         if ((services.executor.running || Date.now() - started < 400) && Date.now() - started < 600000) { setTimeout(tick, 250); return; }
-        setTimeout(() => { if (pie.isOpen()) return; try { if (env.cs && env.cs.closeExtension) env.cs.closeExtension(); } catch (_) { /* preview */ } }, 900);
+        // v1.26: long enough to read the answer - longer when something stopped it
+        const st = app.state.get(), stay = !st.toast ? 0 : st.toastKind && st.toastKind !== 'ok' ? 3200 : 1500;
+        setTimeout(() => { if (pie.isOpen()) return; try { if (env.cs && env.cs.closeExtension) env.cs.closeExtension(); } catch (_) { /* preview */ } }, stay);
       };
       tick();
     };

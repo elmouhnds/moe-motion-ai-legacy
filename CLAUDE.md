@@ -162,6 +162,8 @@ Permanent rules for anyone (human or AI) working in this repository.
   plugins on this computer. `scope.reach` is the one place that decides and `executor.run` the one gate; never a second list, and the Quick that
   comes with the full panel is never held back. Its search is `quickRank.js` (pure); its list is kept on the disk, and a failed read never replaces it.
   The window has the outline of what is drawn: a new box goes in `SHAPED`, no shadow, nothing half-transparent (`quickbare`, `quickshape` tests).
+- **MOE Quick's looks** (v1.26, docs/features/QUICK_LOOKS.md - the owner chose five, Live screen first): a look in `quickLooks.js` only draws one solid disc; choosing stays in
+  `pie.js`. Never a look the owner did not choose. A new command in `quickPie.SETS` gets its picture in `DEMO`. The answer after a run promises only what `quickPie.picked` knows.
 
 ## Motion tab blocks (v1.13, docs/features/MOTION_BLOCKS.md)
 - Wiggle · Trim Paths · Delay are squares of the Mix that write only their tool's args (`motionBlocks.wiggleArgs` / `trimArgs` / `delayArgs`, tested against the schemas). A new Trim move goes into `animatePlan.trim` (the tool, the stage, the glyphs and the tiles all read it) and `TRIM_MODES`; a new wiggle variant is an `expressions/quick` preset whose sliders are exactly its nums.

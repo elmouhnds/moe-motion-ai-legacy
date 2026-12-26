@@ -126,11 +126,42 @@ function knownName(app, name) {
   } catch (_) { return name; }
 }
 
+/* v1.26 a slice of My pie may hold an effect or a preset: `fx:<match name>|<name>` · `pr:<the .ffx file>`. */
+const refOf = (it) => (it.kind === 'ae-effect' ? `fx:${it.matchName}|${it.name}` : it.kind === 'ae-preset' ? `pr:${it.path}` : it.kind === 'ae-command' ? ref(it.command) : it.ref || null);
+function resolveItem(r) {
+  const fx = r.indexOf('fx:') === 0, body = r.slice(3), cut = body.lastIndexOf('|');
+  const it = fx ? { kind: 'ae-effect', matchName: cut > 0 ? body.slice(0, cut) : body, name: cut > 0 ? body.slice(cut + 1) : body } : { kind: 'ae-preset', path: body, name: body.split(/[\\/]/).pop().replace(/\.ffx$/i, '') };
+  if (!body) return null;
+  return { id: r, label: it.name, icon: fx ? 'wand' : 'presets', where: 'After Effects', kbd: null, hint: fx ? 'After Effects effect' : 'Animation preset',
+    tool: fx ? 'quick.applyEffect' : 'quick.applyPreset', args: fx ? { matchName: it.matchName, effectName: it.name } : { path: it.path, presetName: it.name },
+    ready: (app) => readyOn('layer', app.state.get().ctx), run: (app) => require('./quickSearch').runAe(app, it, {}) };
+}
+
+/* Menu commands Ctrl+Z does not take back (they change the selection, or a list outside the comp). */
+const NO_UNDO = ['Select All', 'Deselect All', 'Add to Render Queue'];
+const base = (n) => String(n || '').replace(/(\.\.\.|…)$/, '');
+const many = (n, w) => (n ? `on ${n} ${w}${n > 1 ? 's' : ''}` : '');
+/** v1.26: what the wheel's answer says after a run: the name, on what, and whether Ctrl+Z takes it back. x = a slice's
+    action or a search result. Only what is known before the run; a command that opens its own window promises nothing. */
+function picked(app, x, mods) {
+  const c = app.state.get().ctx || {}, nl = (c.layers || []).length, nk = (c.properties || []).reduce((n, p) => n + ((p.selectedKeys || []).length), 0);
+  const name = x.label || x.name, args = x.args || {}, command = x.command || args.command;
+  if (x.matchName || args.matchName) return { name, on: mods && mods.adjustment ? 'on a new adjustment layer' : many(nl, 'layer'), undo: true };
+  if (x.path || args.path) return { name, on: many(nl, 'layer'), undo: true };
+  if (command) {
+    const k = COMMANDS.find((q) => base(q[0]) === base(command)), asks = /(\.\.\.|…)$/.test(command) || (!!k && /\.\.\.$/.test(k[0]));
+    return { name, on: k && !asks ? (k[4] === 'keys' ? many(nk, 'key') : k[4] === 'layer' || k[4] === 'text' ? many(nl, 'layer') : '') : '', undo: !!k && !asks && !NO_UNDO.includes(k[0]) };
+  }
+  const tool = x.tool ? app.services.registry.get(x.tool) : null;
+  return { name, on: '', undo: !!tool && /undo/.test(tool.recovery || '') };
+}
+
 /** An `ae:` ref → the same action shape as actions.resolve, or null. */
 function resolve(r) {
+  if (r && /^(fx|pr):/.test(r)) return resolveItem(r);
   if (!r || r.indexOf('ae:') !== 0) return null;
   const name = r.slice(3);
-  const c = BY.get(name);
+  const c = BY.get(name) || COMMANDS.find((x) => base(x[0]) === base(name)); // "Solid..." and "Solid…" are one
   const [, label, keys, ic, needs] = c || [name, name.replace(/(\.\.\.|…)$/, ''), '', 'menu', 'comp'];
   return { id: r, label, icon: ic, where: 'After Effects', kbd: keys || null, hint: keys ? `After Effects: ${keys}` : 'After Effects menu command', tool: 'quick.runCommand', args: { command: name },
     ready: (app) => readyOn(needs, app.state.get().ctx),
@@ -140,4 +171,4 @@ function resolve(r) {
 /** Everything My pie may hold from After Effects (Quick's slot picker). */
 function catalog() { return COMMANDS.map(([name, label, keys]) => ({ ref: ref(name), group: 'After Effects', label: keys ? `${label} · ${keys}` : label })); }
 
-module.exports = { COMMANDS, SETS, MODES, modeOf, modeHere, slotsHere, slotsFor, slotsForKind, readyOn, resolve, catalog, knownName };
+module.exports = { refOf, picked, COMMANDS, SETS, MODES, modeOf, modeHere, slotsHere, slotsFor, slotsForKind, readyOn, resolve, catalog, knownName };

@@ -1,0 +1,48 @@
+# MOE Quick's looks (v1.26)
+
+The owner asked for more shapes of the wheel, modern and creative, then chose on a live preview (2026-12-26): five looks out of
+fourteen, and six changes around them. The other nine are not built.
+
+## The five looks (`app/ui/quickLooks.js`)
+| Look | What it does |
+|---|---|
+| **Live screen** (the default) | the middle is a small screen that plays what the command does |
+| Fan | the slice you point at opens and shows its shortcut; the others make room |
+| Lamp | a light under the slices follows the mouse |
+| Timeline | the eight are keyframes on a round timeline, the mouse is the playhead |
+| Halo | nothing but a line of light on the edge |
+
+- **A look only draws.** Which slice is chosen, and how, is `pie.js`, the same for all of them. `create(id)` gives `{ r, nodes(), aim(i, blocked,
+  action, say), move?, onPlace?, byDirection?, stop? }`.
+- They are for MOE Quick's own window (`ui.pie.look`). The pie inside a panel (hold Q) is as it was.
+- Each one is one round, solid surface of 156 px. The window is cut to that circle (`main.js SHAPED`, `shapeWin.js`): no shadow, nothing
+  half-transparent over the key colour, nothing outside the disc but the cancel. The slices' own boxes are never part of the cut.
+- The fan goes by direction only, and its open slice always covers the direction that opened it, so it does not tremble.
+- The lamp mixes solid colours from the theme and the accent and takes less light when a name would drop under 4.5 : 1 (`lampColours`, tested
+  on every theme and accent).
+- The live screen's pictures (`DEMO`) are drawings of the idea, never the user's layers, one for each command of the default wheel. A slice with no
+  picture shows its name and shortcut.
+- Loops stop by themselves when nothing moves, and when the wheel closes. Reduced motion (After Effects panel setting or Windows') holds everything still.
+
+## Around them
+- **A colour for what a slice does**: keys, time, make, place (`famOf`, `--k-key` ... `--k-place` in `tokens.css`; `check-contrast` reads them).
+- **The answer where the wheel was** (`shell.js doneCard`): the name, on what, and *Ctrl Z undoes it*. `quickPie.picked` promises only what is known: nothing
+  for a command with its own window (it may be cancelled), no undo for Select All or the render queue. Something that failed says why, longer.
+- **A slice that cannot run keeps the wheel open**, and the middle says what it needs.
+- **The search remembers**: a click on the empty middle shows what was used last (before the first use, everyday effects). Nothing by that name: it says so
+  and offers the same list; Enter runs nothing until one is picked. A small picture says effect, preset, menu command or MOE.
+- **My pie** (Quick Home): a slice is filled with the wheel's own search, so it can hold an effect (`fx:<match name>|<name>`) or a preset
+  (`pr:<file>`). Drag a slice on another to swap them.
+- **Quick Home**: the same drawing as the window, the look, one line for the shortcut with *Change*, one line for the plugins.
+
+## Faults fixed
+- A pointer that trembled as the window opened kept the wheel on an old selection: only a slice pointed at, or typing, holds the redraw now (`pie.aiming`).
+- The list opened under a still mouse took the row under it, so Enter ran that one and not the first: only a hand that moves picks a row.
+- Light theme: the small switch over a picture was dark words on a dark pill.
+- The window's outline refused a radius over 400 px, which a wheel on a 300 % screen needs.
+- The answer's font could arrive after the window was measured and lose its last letters: it is read at the start, and measured again.
+
+## Proven
+Mock and browser preview only: `tests/quicklooks.test.js`, `quickbare`, `plugins.scope`; every look x theme x kind of selection x slice in Chromium; the cut
+compared pixel by pixel with what is drawn at 100 % and 300 %. **Not in After Effects yet**: how the round window looks over the timeline, and how smooth
+the moving looks are there.

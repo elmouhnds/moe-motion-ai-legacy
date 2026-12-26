@@ -26,7 +26,7 @@ const PAGES = {
   mograph: ['mgControls', 'clonerPreview', 'gridPanel', 'studio/mographComposer'],
   design: ['bgDraw', 'paletteCard', 'studio/bgComposer', 'views/brand', 'views/shapes', 'views/scene', 'views/deliver'],
   look: ['lookComposer'],
-  quick: ['quickPie', 'views/quickHome'],
+  quick: ['quickPie', 'quickLooks', 'views/quickHome'],
   full: ['layouts', 'views/kits', 'views/favorites', 'views/reader']
 };
 /** Files no user of the plugins meets. */

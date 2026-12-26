@@ -3,12 +3,12 @@
   MOE Motion AI — CEP 12 manifest for After Effects 2025 (AEFT 25.x).
   Version range [25.0,99.9] = AE 2025 and later builds that still ship CEP.
 -->
-<ExtensionManifest Version="12.0" ExtensionBundleId="tv.madtomato.moe.motionai" ExtensionBundleVersion="1.25.0" ExtensionBundleName="MOE Motion AI"
+<ExtensionManifest Version="12.0" ExtensionBundleId="tv.madtomato.moe.motionai" ExtensionBundleVersion="1.26.0" ExtensionBundleName="MOE Motion AI"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="tv.madtomato.moe.motionai.panel" Version="1.25.0" />
-    <Extension Id="tv.madtomato.moe.motionai.kit" Version="1.25.0" />
-    <Extension Id="tv.madtomato.moe.motionai.quick" Version="1.25.0" />
+    <Extension Id="tv.madtomato.moe.motionai.panel" Version="1.26.0" />
+    <Extension Id="tv.madtomato.moe.motionai.kit" Version="1.26.0" />
+    <Extension Id="tv.madtomato.moe.motionai.quick" Version="1.26.0" />
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
@@ -98,8 +98,8 @@
         <UI>
           <Type>Modeless</Type>
           <Menu>MOE Quick</Menu>
-          <!-- v1.0.2: hug the pie. The bare wheel needs 312 x 304 (eight chips on the R_BARE ring, plus the
-               cancel) and the search state 300 x 272, so anything larger is empty space around a wheel.
+          <!-- v1.0.2: hug the pie. The wheel is a disc of 314 px (v1.26, app/ui/quickLooks.js) with the cancel at its
+               corner, and the search is 314 x 304, so anything larger is empty space around a wheel.
                tests/quickbare.test.js checks this size against the layout. -->
           <Geometry>
             <Size><Height>344</Height><Width>330</Width></Size>

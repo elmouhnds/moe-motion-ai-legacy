@@ -35,7 +35,9 @@ const PLUGIN_NEWS = {
     ['layers', 'Only Look', 'Search, the pie (hold Q), History and Settings show Look’s own tools. Apply Effect / Preset is MOE Quick’s search.']
   ],
   quick: [
-    ['pie', 'A new wheel (1.25)', 'Bigger names, one size for every slice, and the middle tells you where you point and how much is selected.'],
+    ['pie', 'Five looks (1.26)', 'Live screen plays what a command does; Fan, Lamp, Timeline and Halo are a click away in MOE Quick Home. A colour says what a slice does.'],
+    ['check', 'It answers you (1.26)', 'After a run: what ran, on how many layers, and that Ctrl+Z takes it back. A slice that cannot run keeps the wheel open and says what it needs.'],
+    ['search', 'It remembers (1.26)', 'Click the middle for what you used last. In My pie a slice can hold any effect or animation preset; drag one on another to swap them.'],
     ['search', 'A search that understands (1.25)', 'It is ready on the first letter, forgives a typo, knows short forms (gb) and Arabic words, and learns what you use. The foot says what Enter will do.'],
     ['layers', 'Runs your plugins (1.25)', 'Quick is all of After Effects. Each MOE plugin on this computer adds its own tools to the search and the wheel.'],
     ['pie', 'MOE Quick has a home', 'Window › Extensions › MOE Quick Home: the real pie, its settings, and the global shortcut — it works installed on its own.'],
@@ -45,7 +47,8 @@ const PLUGIN_NEWS = {
 };
 
 const WHATS_NEW = [
-  ['pie', 'MOE Quick, redrawn (1.25)', 'A clearer wheel, and a search that is ready on the first letter, forgives a typo, knows Arabic words and learns what you use.'],
+  ['pie', 'MOE Quick in five looks (1.26)', 'The middle of the wheel plays what a command does, or choose Fan, Lamp, Timeline or Halo. It says what ran, remembers what you use, and My pie holds any effect or preset.'],
+  ['search', 'A search that understands (1.25)', 'MOE Quick is ready on the first letter, forgives a typo, knows Arabic words and learns what you use.'],
   ['check', 'One panel, one way (1.24)', 'One style, the same header on every page, and one word, Apply. Text is one tab with four sides, Reveals and Templates are one page each, and the numbers of Glass and Styles are sliders that reach After Effects.'],
   ['send', 'Send the problem (1.24)', 'When a tool does not finish, press Send the problem: a new email opens in your own email with the problem written in it. Your layer, comp and file names are never in it.'],
   ['check', 'Tools that know what they were given (1.22)', 'Loop works on a Mask Path. One layer a tool cannot use never stops the others: it is left alone and named. A wiggle can sit on top of your own expression (On top of mine). Slide In works on layers under a null. With keys selected, Copy ease and the key jobs are right under the graph.'],

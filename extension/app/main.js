@@ -57,7 +57,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
          at this moment is the window; when nothing is, the window is one pixel, because a shape that outlives its
          drawing is a row of empty black silhouettes sitting over After Effects (the owner saw exactly that). */
       const { partOf } = require('../core/platform/shapeWin');
-      const SHAPED = '.pie-slot, .pie-centre, .pie-x, .pie-res, .toast';
+      const SHAPED = '.pie-ring .pie-disc, .pie-centre, .pie-x, .pie-res, .qk-done'; // v1.26: the slices are on the disc
       const NOTHING = [{ x: 0, y: 0, w: 1, h: 1, r: 0 }];
       const drawn = () => {
         const d = window.devicePixelRatio || 1;
@@ -67,12 +67,17 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
           if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return;
           const b = el.getBoundingClientRect();
           if (b.width < 2 || b.height < 2) return;
+          // the wheel's own circle: an SVG circle has no corner radius to read, and half its size is the same thing
+          if (el.classList.contains('pie-disc')) { if (el.getClientRects().length) parts.push(partOf(b, b.width / 2, b.width / 2, d)); return; }
           parts.push(partOf(b, parseFloat(cs.borderTopLeftRadius) || 0, parseFloat(cs.borderBottomLeftRadius) || 0, d));
         });
         return parts;
       };
       if (bare) app.quickShape = () => { const p = drawn(); shaper.set(p.length ? p : NOTHING); };
       else shaper.clear();  // it may still be wearing the shape of an earlier, bare, run
+      // v1.26: a font that arrives after the measuring makes its words wider than the window: read them now, and measure
+      // again whenever one arrives
+      try { document.fonts.load('700 14px "MOE Display"'); document.fonts.addEventListener('loadingdone', () => { if (app.quickShape) app.quickShape(); }); } catch (_) { /* no font list: the first measuring stands */ }
       if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => shaper.stop());
     } catch (e) { services.logger.warn('quick', 'the window keeps its rectangle', { message: e.message }); }
     const QL = require('./quickLauncher');
@@ -88,7 +93,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       show();
     });
     // the host, behind the pie — and if it brings a different selection before the user has touched anything, redraw
-    app.reconnect().then(() => { if (require('./ui/pie').untouched()) app.showQuick(); }).catch(() => { /* the pie says what is missing */ });
+    app.reconnect().then(() => { const p = require('./ui/pie'); if (p.isOpen() && !p.aiming()) app.showQuick(); }).catch(() => { /* the pie says what is missing */ });
     return app;
   }
   app.render();

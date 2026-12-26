@@ -7,6 +7,8 @@
 4. **Future**: [x] one tool on UXP is built, with the Tool Check in it (docs/features/UXP_TEST.md, mock only) - [ ] its report from After Effects (Beta) 27.1 - [ ] the Mac decision
 No new tools before step 1 is finished.
 
+**MOE Quick's looks** (v1.26, docs/features/QUICK_LOOKS.md): [x] five looks and the six changes the owner chose - [ ] a trial in After Effects - [ ] publish, on the owner's word.
+
 **MOE Quick on its own** (v1.25, docs/features/QUICK_REACH.md): [x] the five changes the owner approved - [ ] a trial in After Effects - [ ] a paid tool run from Quick follows its plugin's licence (when the licence goes live).
 
 ## M1 — Foundation ✅ (this milestone, v0.1.0)

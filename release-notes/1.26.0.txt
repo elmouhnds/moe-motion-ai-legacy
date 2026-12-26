@@ -1,0 +1,8 @@
+خمس أشكال جديدة لعجلة MOE Quick، وبحث يفتكر اللي بتستخدمه.
+Five new looks for the MOE Quick wheel, and a search that remembers what you use.
+
+• Pick a look in MOE Quick Home: Live screen, Fan, Lamp, Timeline or Halo.
+• Live screen plays what a command does before you choose it.
+• After a run, the wheel tells you what ran, on how many layers, and that Ctrl+Z takes it back.
+• Click the middle to see what you used last.
+• My pie can hold any effect or animation preset. Drag a slice on another to swap them.

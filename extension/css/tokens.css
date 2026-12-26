@@ -160,6 +160,8 @@
   --row: 28px;
   --ctl: 24px;
   --t: 120ms cubic-bezier(0.16, 1, 0.3, 1); /* MOE Studios ease (moemotion.com) */
+  /* v1.26 MOE Quick's wheel (app/ui/quickLooks.js): what a slice does - keys, time, make, place; a slice that cannot run; the quiet grey of the live screen */
+  --k-key: #a88bff; --k-time: #63b3ff; --k-make: #5fd39c; --k-place: #f0b95c; --k-off: #454545; --k-dim: #5a5a5a;
   --brand-violet: #8052ff;
   --brand-amber: #ffb829;
   --brand-pink: #f2b9ef;
@@ -188,6 +190,7 @@
   --warn-soft: rgba(138, 97, 0, 0.1);
   --focus: 0 0 0 2px rgba(194, 65, 12, 0.45);
   --bg-elev: #fafafa;
+  --k-key: #5b2fd6; --k-time: #0b63b0; --k-make: #12734a; --k-place: #8a5400; --k-off: #cfcfcf; --k-dim: #b5b5b5;
   --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.08);
   --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.08);
 }

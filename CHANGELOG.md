@@ -2,6 +2,16 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.26.0] - 2026-12-26
+A trial for the owner; not published. What the owner chose on a live preview (docs/features/QUICK_LOOKS.md):
+- **MOE Quick's wheel in five looks**: Live screen (the default), Fan, Lamp, Timeline, Halo. One solid disc, the window is cut to it. Chosen in Quick Home.
+- **A colour for what a slice does**, on every look and theme.
+- **The answer after a run**: what, on how many layers, and that Ctrl+Z takes it back, only when that is known. A slice that cannot run keeps the wheel open.
+- **The search remembers** what was used last, and offers it when nothing matches.
+- **My pie** holds effects and presets, is filled with the same search, and its slices swap by dragging. **Quick Home** is calmer.
+- Fixed: a trembling mouse kept the wheel on an old selection; Enter in the search ran the row under a still mouse instead of the first; the light theme's
+  small switch was dark on dark; the window's outline had no room for a wheel on a 300 % screen.
+
 ## [1.25.0] - 2026-12-26
 MOE Quick, the five changes the owner approved on a live preview (docs/features/QUICK_REACH.md):
 - **Quick on its own is After Effects.** It finds and runs effects, animation presets and menu commands. Each MOE plugin on the computer adds its own

@@ -450,6 +450,8 @@ manifest and installer, sharing the data folder `%APPDATA%\MOE Panels`. A plugin
 
 ## UXP test (`uxp/`)
 `uxp/src/host.js` runs the same `extension/host/*.jsx` on `require("aftereffects")`; `tools/build-uxp.js` bundles it with the core and the tools. See docs/features/UXP_TEST.md.
+- MOE Quick's looks (v1.26, docs/features/QUICK_LOOKS.md): `app/ui/quickLooks.js` only draws (window and Quick Home alike); `pie.js` decides what is chosen. The look is
+  `ui.pie.look`. `main.js` cuts the window to the look's circle. `quickPie.picked` is what the answer after a run may promise; `quickSearch.lately` what was used last.
 - MOE Quick on its own (v1.25, docs/features/QUICK_REACH.md): `scope.reach` / `has` / `missing` / `refuses` say what Quick may run; `core/executor.js` asks
   `services.reach` (set by the shell) before a run. `app/ui/quickRank.js` (pure) ranks the search; `quickapply/catalog.js` keeps its list in the store
   (`quick-catalog-<After Effects>`), personal use in `quick-used`; `shapeWin.partOf` turns a drawn box into a part of the window's outline.

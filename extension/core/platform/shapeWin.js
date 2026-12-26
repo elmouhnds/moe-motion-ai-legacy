@@ -19,6 +19,7 @@
  */
 const MAX_PARTS = 24;   // the pie draws 10; the rest is headroom, not an invitation
 const MAX_PX = 4000;
+const MAX_R = 1000;      // v1.26: the wheel is one circle, 157 px of radius - 471 on a 300 % screen
 
 function script() {
   return [
@@ -65,7 +66,7 @@ function script() {
     '      if (!int.TryParse(f[2], out cw)) { continue; }',
     '      if (!int.TryParse(f[3], out ch)) { continue; }',
     '      if (!int.TryParse(f[4], out rr)) { continue; }',
-    `    if (cw < 1 || ch < 1 || cw > ${MAX_PX} || ch > ${MAX_PX} || rr < 0 || rr > 400) { continue; }`,
+    `    if (cw < 1 || ch < 1 || cw > ${MAX_PX} || ch > ${MAX_PX} || rr < 0 || rr > ${MAX_R}) { continue; }`,
     '      IntPtr p = CreateRoundRectRgn(ox + x, oy + y, ox + x + cw, oy + y + ch, rr * 2 + 1, rr * 2 + 1);',
     '      if (p == IntPtr.Zero) { continue; }',
     '      CombineRgn(all, all, p, 2); DeleteObject(p); n++;',
@@ -93,7 +94,7 @@ function spec(parts) {
     const [x, y, w, h, r] = n;
     if (w < 1 || h < 1 || w > MAX_PX || h > MAX_PX) continue;
     if (x < -MAX_PX || y < -MAX_PX || x > MAX_PX || y > MAX_PX) continue;
-    if (r < 0 || r > 400) continue;
+    if (r < 0 || r > MAX_R) continue;
     out.push([x, y, w, h, r].join(','));
   }
   return out.join(';');
@@ -157,4 +158,4 @@ function partOf(b, top, bottom, d) {
   return { x: (b.left - 1) * d, y: (b.top - 1 - up) * d, w: (b.width + 2) * d, h: (b.height + 2 + up + down) * d, r: r * d };
 }
 
-module.exports = { partOf, start, script, spec, MAX_PARTS, MAX_PX };
+module.exports = { partOf, start, script, spec, MAX_PARTS, MAX_PX, MAX_R };

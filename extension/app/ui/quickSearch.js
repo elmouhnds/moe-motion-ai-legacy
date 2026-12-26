@@ -11,12 +11,12 @@ const CAT = require('../../features/quickapply/catalog');
 const RK = require('./quickRank');
 const SC = require('./scope');
 
-/* What this person ran from the search, on this computer only: { id: { n, at } }, the last 200. */
+/* What this person ran from the search, on this computer only: { id: { n, at, name } }, the last 200. */
 const USED = 'quick-used', KEEP = 200;
 const usedOf = (app) => { try { return app.services.store.get(USED, null) || {}; } catch (_) { return {}; } };
-function noteUse(app, id) {
+function noteUse(app, id, name) {
   try {
-    const u = usedOf(app); u[id] = { n: ((u[id] || {}).n || 0) + 1, at: Date.now() };
+    const u = usedOf(app); u[id] = { n: ((u[id] || {}).n || 0) + 1, at: Date.now(), name: name || (u[id] || {}).name };
     const ids = Object.keys(u);
     if (ids.length > KEEP) ids.sort((a, b) => u[a].at - u[b].at).slice(0, ids.length - KEEP).forEach((k) => { delete u[k]; });
     app.services.store.set(USED, u);
@@ -76,9 +76,23 @@ function results(app, q) {
   const list = RK.rank(aeItems(app).concat(moe), q, { used: usedOf(app), moe: SC.pluginOf(app) !== 'quick' })
     .filter((x) => { const k = `${x.name}|${x.tag}`; return !once.has(k) && !!once.add(k); });
   // Arabic: palette.results already matched by meaning; keep its list when the word rank finds nothing
-  return (list.length ? list : moe.slice(0, 40)).map((x) => Object.assign({}, x, {
-    run: (mods) => { noteUse(app, x.id); return x.kind.slice(0, 3) === 'ae-' ? runAe(app, x, mods || {}) : x.run(); }
-  }));
+  return (list.length ? list : moe.slice(0, 40)).map((x) => runnable(app, x));
+}
+const isAe = (x) => String(x.kind).slice(0, 3) === 'ae-';
+const runnable = (app, x) => Object.assign({}, x, { run: (mods) => { noteUse(app, x.id, x.name); return isAe(x) ? runAe(app, x, mods || {}) : x.run(); } });
+
+/** v1.26: what this person ran last from the search, newest first; before the first use, what everybody starts with.
+    A tool that is not here any more (a preset that was deleted, a plugin that was removed) is left out. */
+function lately(app, n = 5) {
+  const u = usedOf(app), ae = new Map(aeItems(app).map((x) => [x.id, x])), out = [];
+  for (const id of Object.keys(u).sort((a, b) => u[b].at - u[a].at)) {
+    if (out.length === n) break;
+    // a MOE item is found again by its name (its run is made by the search); one saved before v1.26 has no name
+    const x = ae.get(id) || (u[id].name ? moeItems(app, u[id].name).find((m) => m.id === id) : null);
+    if (x) out.push(x);
+  }
+  if (!out.length) { const by = new Map(aeItems(app).map((x) => [x.name, x])); for (const k of RK.COMMON.keys()) if (by.has(k) && out.length < n) out.push(by.get(k)); }
+  return out.map((x) => runnable(app, x));
 }
 
-module.exports = { rank: RK.rank, results, catalogOf, aeItems, runAe, noteUse, usedOf, USED, KEEP };
+module.exports = { rank: RK.rank, results, lately, catalogOf, aeItems, runAe, noteUse, usedOf, USED, KEEP };
