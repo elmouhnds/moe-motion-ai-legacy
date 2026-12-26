@@ -6,6 +6,7 @@
 - Tool Check: 24 on the mock, a fault caught in each. The mock learned the recorded limits and match names of these parameters.
 - Chromium, the real page: 5 looks x 2 themes, 8 slices pulled, Esc and release each time: no fault. The window's cut again, 60 pictures: nothing lost.
   Quick Home in 5 widths and themes: 0. Audits cut, size, overlay, repeat: 0. Undo group mismatches: 0. `npm run stress` is stable.
+- Click audit: Diagnostics (48) and Settings (82) were clicked through; the full panel's Quick library page ran out of time, so the audit gave no error list.
 - **Not in After Effects yet**: the parameter names of Fast Box Blur, Directional Blur and Mosaic (the Tool Check reads them), whether the mouse is heard past the edge of
   the round window while pulling, and everything 1.26 still waits for.
 
