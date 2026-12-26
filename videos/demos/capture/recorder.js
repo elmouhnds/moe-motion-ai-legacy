@@ -19,8 +19,45 @@ const DRY = process.env.MOE_DRY === '1';
 const PREVIEWS = { asked: new Set(), failed: new Set() };
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-async function openPanel(b, { fixture, height = 3000, panel = 'animate' } = {}) {
+/** The preview page with After Effects' own effect names on the mock's effects (capture/aeNames.js). */
+async function aeNames(p) {
+  const N = JSON.stringify(require('./aeNames'));
+  await p.route((u) => u.pathname === '/' || /\/dev\/preview\.html$/.test(u.pathname), async (r) => {
+    const res = await r.fetch(); const t = await res.text();
+    const fix = `(function(){var N=${N};window.app.effects=window.app.effects.filter(function(e){return N[e.matchName];}).map(function(e){return {displayName:N[e.matchName][0],matchName:e.matchName,category:N[e.matchName][1]};});})();`;
+    const out = t.replace(/(mock\.installAE\(.*?\} \}\);)/, `$1 ${fix}`);
+    if (out === t) throw new Error('aeNames: the preview no longer installs the mock the way this patch expects');
+    await r.fulfill({ response: res, body: out });
+  });
+}
+
+/** MOE Quick's own window (the wheel over After Effects), as the preview draws it: ?mode=quick, in a look. */
+async function openQuick(b, { look = 'screen', height = 420, fixture = 'layout' } = {}) {
   const p = await b.newPage({ viewport: { width: 420, height }, deviceScaleFactor: DSF });
+  p.on('pageerror', (e) => console.log('page error:', e.message));
+  await aeNames(p);
+  await p.clock.install();
+  await p.goto(`${BASE}/?mode=quick&fixture=${fixture}`);
+  await p.addStyleTag({ content: '.dev-banner{display:none!important}' });
+  await p.clock.runFor(3000);
+  await quickLook(p, look);
+  await p.clock.pauseAt(await p.evaluate(() => Date.now() + 50));
+  return p;
+}
+/** The window opens again in another look (what the setting does: the next time the shortcut opens it). */
+async function quickLook(p, look) {
+  await p.evaluate((look) => {
+    const s = window.__app.services.settings;
+    s.update({ ui: { pie: Object.assign({}, s.get().ui.pie, { look }) } });
+    const P = require('/extension/app/ui/pie.js'); if (P.isOpen()) P.close();
+    window.__app.showQuick();
+  }, look);
+  await p.clock.runFor(400);
+}
+
+async function openPanel(b, { fixture, height = 3000, panel = 'animate', names = false } = {}) {
+  const p = await b.newPage({ viewport: { width: 420, height }, deviceScaleFactor: DSF });
+  if (names) await aeNames(p);
   p.on('pageerror', (e) => console.log('page error:', e.message));
   p.on('response', (r) => { const m = /assets\/previews\/([^?]+\.webp)/.exec(r.url()); if (m) { PREVIEWS.asked.add(m[1]); if (r.status() >= 400) PREVIEWS.failed.add(m[1]); } });
   await p.clock.install();
@@ -63,8 +100,34 @@ class Rec {
   async frame() {
     await this.p.clock.runFor(1000 / 30);
     if (!DRY) await this.p.screenshot({ path: path.join(this.dir, `f${String(this.f).padStart(4, '0')}.jpg`), clip: this.region, type: 'jpeg', quality: 93 });
+    if (this.shapeSel) await this.shapeFrame();
     this.track.push([+(this.x - this.region.x).toFixed(1), +(this.y - this.region.y).toFixed(1), +this.press.toFixed(2), this.vis]);
     this.f++;
+  }
+  /**
+   * MOE Quick's window is cut to what its page draws (extension/app/main.js SHAPED, shapeWin.js): the same parts are
+   * measured here at every frame, the way main.js measures them — a part hidden or under 2 px is not drawn, the disc is
+   * its circle, the others their top / bottom corner radii. Kept only when they change: [frame, [[x, y, w, h, rt, rb]…]]
+   * in the region's CSS px. The clip draws the recording through that shape.
+   */
+  shapes(sel) { this.shapeSel = sel; this.shapeLog = []; this.shapeLast = ''; return this; }
+  async shapeFrame() {
+    const reg = this.region;
+    const parts = await this.p.evaluate(([sel, rx, ry]) => {
+      const out = [];
+      document.querySelectorAll(sel).forEach((el) => {
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return;
+        const b = el.getBoundingClientRect();
+        if (b.width < 2 || b.height < 2) return;
+        const disc = el.classList.contains('pie-disc');
+        const rt = disc ? b.width / 2 : parseFloat(cs.borderTopLeftRadius) || 0, rb = disc ? b.width / 2 : parseFloat(cs.borderBottomLeftRadius) || 0;
+        out.push([b.x - rx, b.y - ry, b.width, b.height, rt, rb].map((v) => Math.round(v * 10) / 10));
+      });
+      return out;
+    }, [this.shapeSel, reg.x, reg.y]);
+    const key = JSON.stringify(parts);
+    if (key !== this.shapeLast) { this.shapeLog.push([this.f, parts]); this.shapeLast = key; }
   }
   async idle(n) { for (let i = 0; i < n; i++) await this.frame(); }
   async center(target, dx = 0.5, dy = 0.55) {
@@ -121,7 +184,7 @@ class Rec {
     if (DRY) { console.log(`${this.id}: dry, ${this.f} frames · previews asked ${PREVIEWS.asked.size} · failed ${PREVIEWS.failed.size}${PREVIEWS.asked.size ? ' · ' + [...PREVIEWS.asked].slice(0, 6).join(' ') : ''}`); PREVIEWS.asked.clear(); PREVIEWS.failed.clear(); return; }
     fs.mkdirSync(OUT, { recursive: true });
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', '30', '-i', path.join(this.dir, 'f%04d.jpg'), '-c:v', 'libx264', '-crf', '14', '-preset', 'slow', '-pix_fmt', 'yuv420p', path.join(OUT, this.id + '.mp4')]);
-    fs.writeFileSync(path.join(OUT, this.id + '.json'), JSON.stringify(Object.assign({ id: this.id, fps: 30, frames: this.f, dsf: DSF, w: this.region.width, h: this.region.height, marks: this.marks, track: this.track }, extra)));
+    fs.writeFileSync(path.join(OUT, this.id + '.json'), JSON.stringify(Object.assign({ id: this.id, fps: 30, frames: this.f, dsf: DSF, w: this.region.width, h: this.region.height, marks: this.marks, track: this.track }, this.shapeSel ? { shapes: this.shapeLog } : {}, extra)));
     fs.rmSync(this.dir, { recursive: true, force: true });
     console.log(`${this.id}: ${this.f} frames, ${this.marks.length} marks`);
   }
@@ -147,4 +210,4 @@ async function union(locs, pad = 8) {
   return { x: x0 - pad, y: y0 - pad, width: x1 - x0 + pad * 2, height: y1 - y0 + pad * 2 };
 }
 
-module.exports = { PREVIEWS, openPanel, select, refresh, Rec, block, go, union, OUT };
+module.exports = { PREVIEWS, openPanel, openQuick, quickLook, select, refresh, Rec, block, go, union, OUT };

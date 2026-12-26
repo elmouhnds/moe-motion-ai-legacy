@@ -15,15 +15,32 @@ loadMoeFonts();
 /** A recording of the real panel (capture/recorder.js): its size in CSS px, the hero rect (the panel's own preview),
  *  the pointer's path per frame [x, y, press, visible] and the captions (marks). */
 export type RecData = {id: string; frames: number; w: number; h: number; hero: {x: number; y: number; w: number; h: number};
-  track: number[][]; marks: {f: number; label: string; hint: string; mod: string | null}[]};
+  track: number[][]; marks: {f: number; label: string; hint: string; mod: string | null}[];
+  /** MOE Quick's window: cut to what its page draws, per frame where it changed — [frame, [[x, y, w, h, rTop, rBottom]…]]. */
+  shapes?: [number, number[][]][]};
 export type RecEProps = {accent?: AccentName; rec: RecData; kicker: string; title: [string, string]; sub: string; marquee: string;
   end: [string, string]; endSub: string; plugin?: string};
+
+/** The window's outline at frame f (capture/recorder.js shapes): the parts as one path, scaled by k, moved by the crop. */
+const shapeAt = (rec: RecData, f: number, k: number, c: {x: number; y: number}) => {
+  const log = rec.shapes || [];
+  let parts: number[][] = [];
+  for (const [f0, p] of log) { if (f0 <= f) parts = p; else break; }
+  if (!parts.length) return 'path("M0 0 Z")';
+  const d = parts.map(([x0, y0, w0, h0, rt0, rb0]) => {
+    const x = (x0 - c.x) * k, y = (y0 - c.y) * k, w = w0 * k, h = h0 * k, m = Math.min(w, h) / 2;
+    const t = Math.min(rt0 * k, m), b = Math.min(rb0 * k, m);
+    return `M${x + t} ${y}H${x + w - t}A${t} ${t} 0 0 1 ${x + w} ${y + t}V${y + h - b}A${b} ${b} 0 0 1 ${x + w - b} ${y + h}H${x + b}A${b} ${b} 0 0 1 ${x} ${y + h - b}V${y + t}A${t} ${t} 0 0 1 ${x + t} ${y}Z`;
+  }).join('');
+  return `path("${d}")`;
+};
 
 /** The recorded panel drawn at a scale, cropped to a rect (CSS px of the recording). Clip frame = recording frame. */
 const Rec: React.FC<{rec: RecData; k: number; crop?: {x: number; y: number; w: number; h: number}}> = ({rec, k, crop}) => {
   const c = crop || {x: 0, y: 0, w: rec.w, h: rec.h};
+  const f = useCurrentFrame();
   return (
-    <div style={{position: 'relative', width: c.w * k, height: c.h * k, overflow: 'hidden'}}>
+    <div style={{position: 'relative', width: c.w * k, height: c.h * k, overflow: 'hidden', clipPath: rec.shapes ? shapeAt(rec, f, k, c) : undefined}}>
       <OffthreadVideo src={staticFile(`rec/${rec.id}.mp4`)} muted style={{position: 'absolute', left: -c.x * k, top: -c.y * k, width: rec.w * k, height: rec.h * k}} />
     </div>
   );
@@ -39,6 +56,10 @@ export const RecE: React.FC<RecEProps> = ({accent = 'purple', rec, kicker, title
   const f = useCurrentFrame();
   const {width, height} = useVideoConfig();
   const A: Accent = ACCENTS[accent];
+  // MOE Quick's window has no frame: it is cut to its own drawing, so it sits on the stage with only a shadow
+  const Frame: React.FC<{accent: Accent; radius: number; lit?: number; style: React.CSSProperties; children: React.ReactNode}> = rec.shapes
+    ? ({style, children}) => <div style={{...style, overflow: 'visible', filter: `drop-shadow(0 22px 40px rgba(0,0,0,0.65)) drop-shadow(0 0 26px ${A.glow})`}}>{children}</div>
+    : Glass;
   const tall = height > width * 1.3;
   const M = tall ? 80 : 64;
   const T1 = 60, T2 = rec.frames - 74, S3 = T2 + 18;
@@ -52,9 +73,9 @@ export const RecE: React.FC<RecEProps> = ({accent = 'purple', rec, kicker, title
   const HW = rec.hero.w * hk, HH = rec.hero.h * hk, HX = (width - HW) / 2, HY = tall ? 250 : 124;
   const sx = (t: number) => mix(ramp(t, 4, 40, EXPO_OUT), width * 0.95, 0);
   const hero = (
-    <Glass accent={A} radius={26} style={{width: HW, height: HH, overflow: 'hidden'}}>
+    <Frame accent={A} radius={26} style={{width: HW, height: HH, overflow: 'hidden'}}>
       <Rec rec={rec} k={hk} crop={rec.hero} />
-    </Glass>
+    </Frame>
   );
 
   // the panel card: a window on the recorded panel; a tall panel pans with the pointer (a camera that follows the hand)
@@ -110,9 +131,9 @@ export const RecE: React.FC<RecEProps> = ({accent = 'purple', rec, kicker, title
       {scene === 2 ? (
         <>
           <div style={{position: 'absolute', left: CX, top: CY, translate: `${(1 - cardIn) * (width - CX)}px 0`}}>
-            <Glass accent={A} radius={22} lit={0.45 + 0.55 * (1 - ring)} style={{width: CW, height: CH, overflow: 'hidden'}}>
+            <Frame accent={A} radius={22} lit={0.45 + 0.55 * (1 - ring)} style={{width: CW, height: CH, overflow: 'hidden'}}>
               <div style={{translate: `0 ${-camY}px`}}><Rec rec={rec} k={k} /></div>
-            </Glass>
+            </Frame>
             {lastClick >= 0 ? <div style={{position: 'absolute', left: rec.track[lastClick][0] * k, top: rec.track[lastClick][1] * k - camY, width: 64, height: 64, translate: '-50% -50%', borderRadius: 99,
               border: `3px solid ${A.soft}`, boxShadow: `0 0 24px ${A.glow}`, scale: String(0.4 + 1.4 * ring), opacity: 1 - ring}} /> : null}
             {tr[3] ? <div style={{position: 'absolute', left: tr[0] * k, top: tr[1] * k - camY}}><Cursor size={tall ? 56 : 44} press={tr[2]} /></div> : null}
@@ -123,7 +144,7 @@ export const RecE: React.FC<RecEProps> = ({accent = 'purple', rec, kicker, title
           </div>
           {pipO > 0.001 ? <div style={{position: 'absolute', left: PX, top: PY, opacity: pipO, translate: `0 ${(1 - pipO) * 30}px`, scale: String(0.94 + 0.06 * pipO),
             filter: 'drop-shadow(0 24px 40px rgba(0,0,0,0.7))'}}>
-            <Glass accent={A} radius={18} lit={0.9} style={{width: PW, height: PH, overflow: 'hidden'}}><Rec rec={rec} k={pk} crop={rec.hero} /></Glass>
+            <Frame accent={A} radius={18} lit={0.9} style={{width: PW, height: PH, overflow: 'hidden'}}><Rec rec={rec} k={pk} crop={rec.hero} /></Frame>
           </div> : null}
           <div style={{position: 'absolute', left: textX, top: textY, width: textW, textAlign: tall ? 'center' : 'left'}}>
             {rec.marks.map((m, i) => {

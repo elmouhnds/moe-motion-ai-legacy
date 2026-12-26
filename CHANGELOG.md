@@ -14,6 +14,12 @@ All notable changes. Versioning: semver, independent of other MOE products.
   light only one of them, so the default (auto spacing, straight rows) showed Straight off and clicking it did nothing.
 - **Audit:** a chosen radio (`aria-checked`) counts as already active, and a failed run's reason is read from the
   record's `error` too — 10 of Layout's 11 "dead" clicks were options already chosen.
+- **Demo videos — MOE Quick, recorded again on 1.26.1** (`videos/demos`, batch 10; the panel code of `editions/panels`
+  at 075ca7d, served from a separate checkout — nothing of 1.26 is merged here): the wheel over After Effects in its
+  five looks, Live screen, the search (a typo, Arabic, Enter on 9 layers, the answer, *What you used last*), My pie
+  (Change, drag to swap), Quick Home and Hold Q. They replace batch 8's pie / search / open clips, which showed 1.20.
+  The window clips use the preview's `?mode=quick`; the search shows After Effects' own effect names put on the mock's
+  effects (`capture/aeNames.js`). Mock host, not an After Effects render.
 - **Demo video — Animate › Presets** (`videos/demos`, batch 9): rest on a tile and it plays MOE's bundled preview
   render; the organic reveals; Ink Bleed's Tool Card, then Reveal (mock host, not After Effects). The recorder gained a
   dry mode (`MOE_DRY=1`) that lists the preview renders a clip's pages ask for — no earlier clip asked for one.

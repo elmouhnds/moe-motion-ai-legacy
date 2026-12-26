@@ -8,7 +8,6 @@ module.exports = async (b, R, id) => {
   const moe = p.locator('button:text-is("MOE") >> visible=true').first();
   await r.intro(p.locator('.qh-pie').first());
   await r.move(moe, 16); r.mark('MOE', "MOE's one-click tools, by selection"); await r.click(); await r.idle(48);
-  await r.move(p.locator('button:text-is("In the panel") >> visible=true').first(), 16); r.mark('In the panel', 'The pie opens where you point'); await r.click(); await r.idle(30);
   // hold Q over the panel: the pie opens under the pointer
   await r.move({ x: 210, y: 300 }, 18); r.mark('Hold Q', 'Point at a slice, let go');
   await p.keyboard.down('q'); await r.idle(30);

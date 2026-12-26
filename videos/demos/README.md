@@ -66,10 +66,12 @@ Short premium "product shot" clips, one per tool, built with **Remotion 4** (Rea
 | Look · Zoom (Punch-in, Smooth Zoom, Detail, Spotlight, ▶ Punch-in) | `LkZoom-*` | 15.3 s | `capture/rec/lookzoom.js` | 〃 |
 | Look · Cursor (Arrow, Hand, ▶ Clicks) | `LkCursor-*` | 13.7 s | `capture/rec/lookcursor.js` | 〃 |
 | Look · Key & Colour (▶ Analyze Shot, ▶ Grade) | `LkGrade-*` | 17 s | `capture/rec/lookgrade.js` | 〃 |
-| Quick · the pie of After Effects commands, by selection | `QkPie-*` | 19.3 s | `capture/rec/quickpie.js` | Batch 8 — **MOE Quick**, recorded panel (Style E) — `renders/quick-<pie|hold|search|open>-*.mp4` |
-| Quick · Hold Q in the panel, release on Cascade In | `QkHold-*` | 16.5 s | `capture/rec/quickhold.js` | 〃 |
-| Quick · tap Q, search "wiggle", run | `QkSearch-*` | 13.2 s | `capture/rec/quicksearch.js` | 〃 |
-| Quick · shortcut, where it opens, the Tap dial | `QkOpen-*` | 13.7 s | `capture/rec/quickopen.js` | 〃 |
+| Quick · the wheel over After Effects in its five looks | `QkLooks-*` | 18.0 s | `capture/rec/quicklooks.js` | Batch 10 — **MOE Quick 1.26.1**, recorded (Style E) — `renders/quick-<looks|screen|find|mine|home|hold>-*.mp4` |
+| Quick · Live screen: the middle plays the command | `QkScreen-*` | 16.0 s | `capture/rec/quickscreen.js` | 〃 |
+| Quick · search: a typo, Arabic, Enter on 9 layers, what you used last | `QkFind-*` | 15.4 s | `capture/rec/quickfind.js` | 〃 |
+| Quick · My pie: change a slice, drag to swap | `QkMine-*` | 16.0 s | `capture/rec/quickmine.js` | 〃 |
+| Quick · Quick Home: by selection, MOE, the five looks, the shortcut | `QkHome-*` | 22.1 s | `capture/rec/quickhome.js` | 〃 |
+| Quick · Hold Q in the panel, release on Cascade In | `QkHold-*` | 14.7 s | `capture/rec/quickhold.js` | 〃 |
 
 ### Batch 1 — Key timing (what is real)
 
@@ -202,18 +204,23 @@ identity (purple `#8B63FF` on near-black, Alexandria, the mark, the real panel),
 - Left out because they refuse on this fixture (honestly, before writing): Screen Key (no green / blue screen) and
   Cursor · Arrow (needs Position keys).
 
-### Batch 8 — MOE Quick (what is real)
+### Batch 10 — MOE Quick 1.26.1 (what is real) — replaces batch 8
 
-- Same method (`?panel=quick`, the `layout` fixture), on the **mock** host: MOE Quick Home, with nine layers selected.
-- The pie of After Effects commands shows each command's shortcut as the panel does — After Effects' published
-  defaults. **No After Effects command runs in these clips**: the mock does not answer After Effects' menu commands
-  ("After Effects has no menu command …"), so the clip only shows the slices and a slice's detail.
-- What runs is MOE's own tools: Hold Q in the panel and release on Cascade In ("Animated 9 properties"), and the
-  pie's search ("wiggle" → Wiggle, "Wiggle on 9 properties"; its page opens to tune it). The preview's search lists
-  MOE's tools and presets only — After Effects' effects and presets come from After Effects itself, so they are not
-  shown here and the captions do not claim them.
-- The pie window over After Effects (Ctrl+Shift+Space, no frame) cannot be shown in a browser: the clips use the pie
-  *in the panel*. The Hold Q clip closes the **Tune After** strip before the end so the last frame shows the stage.
+- MOE Quick changed in 1.25–1.26 (docs/features/QUICK_REACH.md, QUICK_LOOKS.md on `editions/panels`), so batch 8
+  (1.20) was recorded again. The panel code is `editions/panels` at **075ca7d (1.26.1)**, served by its own
+  `tools/dev-server.js` from a separate checkout; the recorder and the clips are this branch's. Mock host throughout.
+- **The window over After Effects** (QkLooks, QkScreen, QkFind) is the preview's `?mode=quick` — the same page After
+  Effects opens. In After Effects the window is cut to what the page draws (`main.js SHAPED`); the recorder measures
+  the same parts at every frame (`Rec.shapes`) and the clip shows the recording through that outline. The look is
+  switched as its setting does (the window opens again in the new look), so each look starts on a cut.
+- **Live screen**'s middle plays MOE's drawing of each command (`quickLooks DEMO`), never the user's layers.
+- **No After Effects menu command runs**: the mock does not answer them ("After Effects has no menu command …"), so
+  the wheel's commands are only pointed at. What runs: an effect from the search (Glow on 9 layers, the answer card
+  with *Ctrl Z undoes it*) and Hold Q › Cascade In (MOE's tool).
+- **The effects in the search** carry After Effects' own display names and categories (`capture/aeNames.js`), put on
+  the effects the mock implements — the mock calls them "Glo2" in a category "Mock". In After Effects the list is
+  `app.effects` itself. The search, its ranking (typo, Arabic), *What you used last* and the run are the panel's own.
+- My pie and Quick Home are settings only. Shortcuts shown are After Effects' published defaults.
 
 ### Batch 9 — Animate › Presets (what is real)
 
@@ -242,7 +249,8 @@ node capture/record.js ease wiggle trim delay entry titles typewriter texttools 
 node capture/record.js arrange clone effectors colours trails textclone carousel proximity cells
 node capture/record.js backgrounds templates icons productui brand guides scenecheck deliver
 node capture/record.js lookstyles lookglass lookzoom lookcursor lookgrade
-node capture/record.js quickpie quickhold quicksearch quickopen
+# MOE Quick (batch 10): serve the 1.26.1 panel — a checkout of editions/panels, `node tools/dev-server.js` there
+node capture/record.js quicklooks quickscreen quickfind quickmine quickhome quickhold
 node capture/record.js presets
 # 3. render (in the cloud container, point Remotion at the pre-installed headless shell)
 export MOE_CHROME=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
