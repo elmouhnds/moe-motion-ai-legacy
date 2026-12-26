@@ -1,0 +1,5 @@
+public/
+out/
+aud/
+node_modules/
+package*.json

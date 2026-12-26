@@ -1,0 +1,22 @@
+import React,{useState} from 'react';
+import {Easing,interpolate,useCurrentFrame,staticFile,delayRender,continueRender} from 'remotion';
+export const B=30; // 120 BPM at 60 fps: one beat
+export const C={ink:'#0a090d',panel:'#1c1c1e',line:'#2c2c30',text:'#f6f3ee',mute:'#8b8892',violet:'#8052ff',amber:'#ffb829',coral:'#ff5a3c',pink:'#f2b9ef',ae:'#2d8ceb'};
+export const out=Easing.bezier(0.16,1,0.3,1),inn=Easing.bezier(0.7,0,0.84,0),io=Easing.bezier(0.83,0,0.17,1),back=Easing.bezier(0.34,1.4,0.5,1);
+export const E=(f:number,a:number,b:number,x:number,y:number,e:(t:number)=>number=out)=>interpolate(f,[a,b],[x,y],{easing:e,extrapolateLeft:'clamp',extrapolateRight:'clamp'});
+export const clamp=(x:number,a=0,b=1)=>Math.max(a,Math.min(b,x));
+export const Ctx=React.createContext({V:false,ar:false});
+export const FONT='Alex, AlexA',UI='InterV, AlexA';
+/** The biggest size at which every line fits w. Measured, once the fonts are in. */
+let cv:CanvasRenderingContext2D|null=null;export const fit=(lines:string[],w:number,cap:number,weight=800)=>{cv=cv||document.createElement('canvas').getContext('2d')!;cv.font=`${weight} 100px ${FONT}`;return Math.floor(Math.min(cap,...lines.map(l=>w/(cv!.measureText(l).width/100))))};
+export const useFonts=()=>{const [h]=useState(()=>delayRender('fonts'));const [ok,setOk]=useState(false);React.useEffect(()=>{if(ok)continueRender(h)},[ok,h]);React.useEffect(()=>{const F=[['Alex','f/alexandria-latin-wght-normal.woff2'],['AlexA','f/alexandria-arabic-wght-normal.woff2'],['InterV','f/inter-latin-wght-normal.woff2']];
+ Promise.all(F.map(([n,u])=>new FontFace(n,`url(${staticFile(u)}) format("woff2")`,{weight:'100 900'}).load().then(x=>(document.fonts as any).add(x)))).then(()=>setOk(true))},[h]);return ok};
+/** Lines that rise out of a mask, and leave the same way. at[i] = when line i lands. */
+export const Lines:React.FC<{lines:string[];at:number[];end:number;size:number;color?:string[];align?:'start'|'center';weight?:number;lh?:number}>=({lines,at,end,size,color,align='start',weight=800,lh=1.02})=>{
+ const f=useCurrentFrame(),{ar}=React.useContext(Ctx);if(f<at[0]-1||f>end+14)return null;const pad=ar?0.3:0.16;
+ return <div style={{fontFamily:FONT,fontWeight:weight,fontSize:size,lineHeight:ar?1.25:lh,letterSpacing:ar?0:'-0.035em',direction:ar?'rtl':'ltr',color:C.text,display:'flex',flexDirection:'column',alignItems:align==='center'?'center':'flex-start',whiteSpace:'nowrap'}}>
+ {lines.map((l,i)=>{const y=E(f,at[i],at[i]+22,115,0)-E(f,end+i*2,end+10+i*2,0,115,inn);return <div key={i} style={{overflow:'hidden',padding:`${pad*size}px ${0.06*size}px`,margin:`${-pad*size}px ${-0.06*size}px`}}><div style={{translate:`0 ${y}%`,rotate:`${E(f,at[i],at[i]+22,ar?-3:3,0)}deg`,transformOrigin:ar?'100% 100%':'0 100%',color:color?.[i]}}>{l}</div></div>})}</div>};
+export const Cursor:React.FC<{x:number;y:number;s?:number;press?:number;op?:number}>=({x,y,s=1,press=0,op=1})=><svg width={46*s} height={62*s} viewBox="0 0 23 31" style={{position:'absolute',left:x,top:y,scale:String(1-press*0.16),transformOrigin:'0 0',opacity:op,filter:'drop-shadow(0 4px 8px rgba(0,0,0,.55))'}}><path d="M1.5 1.5V23.5L6.8 18.6L10.4 27.4L14.6 25.6L11 17H18.4Z" fill="#fff" stroke="#111" strokeWidth="1.6" strokeLinejoin="round"/></svg>;
+export const Key:React.FC<{t:string;w:number;h:number;down:number;fs:number}>=({t,w,h,down,fs})=><div style={{width:w,height:h,borderRadius:h*0.2,background:'#0e0d12',paddingBottom:h*0.1,boxSizing:'border-box',boxShadow:'0 30px 60px rgba(0,0,0,.6)'}}><div style={{width:'100%',height:'100%',borderRadius:h*0.19,background:down>0.5?C.violet:'#2b2930',translate:`0 ${down*h*0.075}px`,display:'grid',placeItems:'center',color:'#fff',fontFamily:UI,fontWeight:600,fontSize:fs,boxShadow:`inset 0 2px 0 ${down>0.5?'#a686ff':'#45424d'}`}}>{t}</div></div>;
+export const MARK='M155.45,159.3c-2.13,0-4.24-.75-5.92-2.22l-77.04-67.24L15.75,154.2c-2.61,2.96-6.84,3.88-10.44,2.26-3.6-1.62-5.72-5.39-5.24-9.31L14.07,33.59c.41-3.31,2.61-6.12,5.72-7.3,3.11-1.19,6.62-.56,9.13,1.63l41.91,36.58L125,3.05c2.3-2.6,5.88-3.66,9.22-2.7,3.34.95,5.83,3.74,6.4,7.17l23.7,141.3c.63,3.75-1.17,7.49-4.49,9.34-1.37.77-2.88,1.14-4.39,1.14ZM84.4,76.33l58.02,50.64-16.41-97.84-41.61,47.2ZM29.86,52.62l-8.37,67.84,37.44-42.47-29.07-25.37Z';
+export const Mark:React.FC<{s:number;c?:string}>=({s,c=C.violet})=><svg width={s} height={s} viewBox="-4 -6.5 172.45 172.3"><path d={MARK} fill={c}/></svg>;
