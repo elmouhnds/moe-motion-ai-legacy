@@ -8,6 +8,9 @@
  *   catalog.commands  read-only: app.findMenuCommandId for a list of menu names; only names this After Effects knows
  *                     come back (never an invented id)
  *   quick.applyEffect { compId, layerIds[], matchName, target: 'layers'|'adjustment' } one undo group
+ *                     main: { params: [{ name, mn }], value, shown } (v1.27) also sets the effect's main number or colour
+ *   quick.setValue    { compId, layerIds[], matchName, name, value, shown } (v1.27) Opacity, Scale or Rotation; an animated
+ *                     one gets a key at the playhead, on the frame grid
  *   quick.applyPreset { compId, layerIds[], path } AVLayer.applyPreset(File) - After Effects applies a preset to the
  *                     SELECTED layers of the comp (Scripting Guide), so the op checks that the selection is exactly
  *                     the layers the panel names. The path must be a .ffx inside one of the catalogue roots.
@@ -105,21 +108,49 @@
         return null;
     }
 
+    function plain(v) {
+        var a, i;
+        if (v && typeof v === 'object' && v.length !== undefined) { a = []; for (i = 0; i < v.length; i++) { a.push(Number(v[i])); } return a; }
+        return Number(v);
+    }
+
+    /* The parameter by its English name, then by its match name - never by its place in the list. */
+    function paramOf(fx, spec) {
+        var i, p = null;
+        for (i = 1; i <= fx.numProperties; i++) { p = fx.property(i); if (p.name === spec.name && p.propertyValueType !== PropertyValueType.NO_VALUE) { return p; } }
+        for (i = 1; spec.mn && i <= fx.numProperties; i++) { p = fx.property(i); if (p.matchName === spec.mn) { return p; } }
+        return null;
+    }
+    function namesOf(fx) { var a = [], i; for (i = 1; i <= fx.numProperties; i++) { a.push(String(fx.property(i).name)); } return a.join(', '); }
+
+    function setMain(fx, main) {
+        var out = [], i, p, v = main.value;
+        for (i = 0; i < main.params.length; i++) {
+            p = paramOf(fx, main.params[i]);
+            if (!p) { U.fail('PARAM_UNRESOLVED', String(fx.name) + ' has no "' + main.params[i].name + '" in this After Effects. It has: ' + namesOf(fx)); }
+            if (typeof v === 'number' && ((p.hasMin && v < p.minValue) || (p.hasMax && v > p.maxValue))) { U.fail('OUT_OF_RANGE', String(p.name) + ' goes from ' + (p.hasMin ? p.minValue : '-') + ' to ' + (p.hasMax ? p.maxValue : '-') + ' in this After Effects.'); }
+            p.setValue(v);
+            out.push({ name: String(p.name), value: plain(p.value) });
+        }
+        return out;
+    }
+
     ops['quick.applyEffect'] = {
         mutates: true,
         run: function (args) {
             var comp = U.compById(args.compId), mn = String(args.matchName || ''), info = knownEffect(mn), ids = args.layerIds || [];
-            var target = args.target === 'adjustment' ? 'adjustment' : 'layers', added = [], skipped = [], i, L, parade, fx, adj, top = null;
+            var target = args.target === 'adjustment' ? 'adjustment' : 'layers', added = [], skipped = [], i, L, parade, fx, adj, top = null, main = args.main || null, made = [], src;
             if (!info) { U.fail('UNKNOWN_EFFECT', 'This After Effects has no effect "' + mn + '".'); }
             if (target === 'layers' && !ids.length) { U.fail('NO_LAYERS', 'Select a layer (or use Ctrl+Enter for a new adjustment layer).'); }
-            return U.withUndo('MOE: ' + String(info.displayName), function () {
+            return U.withUndo('MOE: ' + String(info.displayName) + (main ? ' ' + String(main.shown) : ''), function () {
+              try {
                 if (target === 'adjustment') {
                     for (i = 0; i < ids.length; i++) { L = U.findLayer(comp, { layerId: ids[i] }); if (!top || L.index < top.index) { top = L; } }
                     adj = comp.layers.addSolid([1, 1, 1], String(info.displayName) + ' Adjustment', comp.width, comp.height, comp.pixelAspect, comp.duration);
                     adj.adjustmentLayer = true;
                     if (top) { adj.moveBefore(top); }
                     fx = adj.property('ADBE Effect Parade').addProperty(mn);
-                    added.push({ layerId: adj.id, name: String(adj.name), effect: String(fx.name), count: adj.property('ADBE Effect Parade').numProperties, made: true });
+                    added.push({ layerId: adj.id, name: String(adj.name), effect: String(fx.name), count: adj.property('ADBE Effect Parade').numProperties, made: true, set: main ? setMain(fx, main) : [] });
                 } else {
                     for (i = 0; i < ids.length; i++) {
                         L = U.findLayer(comp, { layerId: ids[i] });
@@ -127,10 +158,55 @@
                         if (L.locked) { skipped.push(String(L.name) + ' is locked'); continue; }
                         if (!parade || !parade.canAddProperty(mn)) { skipped.push(String(L.name) + ' cannot take ' + String(info.displayName)); continue; }
                         fx = parade.addProperty(mn);
-                        added.push({ layerId: L.id, name: String(L.name), effect: String(fx.name), count: parade.numProperties });
+                        made.push(L);
+                        added.push({ layerId: L.id, name: String(L.name), effect: String(fx.name), count: parade.numProperties, set: main ? setMain(fx, main) : [] });
                     }
                 }
-                return { effect: String(info.displayName), matchName: mn, target: target, added: added, skipped: skipped };
+              } catch (eMain) {
+                /* the number could not be set: take off what this run added (each layer's last effect), then say why */
+                for (i = 0; i < made.length; i++) { try { parade = made[i].property('ADBE Effect Parade'); parade.property(parade.numProperties).remove(); } catch (eOff) { /* the reason below matters more */ } }
+                if (adj) { try { src = adj.source; adj.remove(); if (src && src.usedIn.length === 0) { src.remove(); } } catch (eAdj) { /* as above */ } }
+                throw eMain;
+              }
+              return { effect: String(info.displayName), matchName: mn, target: target, shown: main ? String(main.shown) : '', added: added, skipped: skipped };
+            });
+        }
+    };
+
+    var VALUES = { 'ADBE Opacity': 1, 'ADBE Scale': 1, 'ADBE Rotate Z': 1 };
+    ops['quick.setValue'] = {
+        mutates: true,
+        run: function (args) {
+            var comp = U.compById(args.compId), mn = String(args.matchName || ''), ids = args.layerIds || [], v = Number(args.value), label = String(args.name || '') + ' ' + String(args.shown || v);
+            var todo = [], skipped = [], out = [], i, d, L, tg, p, t, now, want, key;
+            if (!VALUES[mn] || !isFinite(v)) { U.fail('BAD_ARGS', 'Opacity, Scale or Rotation, and a number.'); }
+            /* look at every layer first: nothing is written when nothing can be */
+            for (i = 0; i < ids.length; i++) {
+                L = U.findLayer(comp, { layerId: ids[i] });
+                tg = L.property('ADBE Transform Group');
+                p = tg ? tg.property(mn) : null;
+                if (L.locked) { skipped.push(String(L.name) + ' is locked'); continue; }
+                if (!p) { skipped.push(String(L.name) + ' has no ' + args.name); continue; }
+                if (p.expressionEnabled && p.expression) { skipped.push(String(L.name) + ' has an expression on ' + args.name); continue; }
+                todo.push({ layer: L, prop: p });
+            }
+            if (!todo.length) { U.fail('NOTHING_TO_SET', skipped.length ? skipped.join(', ') : 'Select a layer.'); }
+            return U.withUndo('MOE: ' + label, function () {
+                t = Math.round(comp.time / comp.frameDuration) * comp.frameDuration;
+                for (i = 0; i < todo.length; i++) {
+                    p = todo[i].prop;
+                    key = p.numKeys > 0;
+                    now = plain(key ? p.valueAtTime(t, true) : p.value);
+                    want = v;
+                    if (mn === 'ADBE Scale') {
+                        /* a mirrored layer (a negative scale) stays mirrored */
+                        want = [];
+                        for (d = 0; d < now.length; d++) { want.push(v > 0 && now[d] < 0 ? -v : v); }
+                    }
+                    if (key) { p.setValueAtTime(t, want); } else { p.setValue(want); }
+                    out.push({ layerId: todo[i].layer.id, name: String(todo[i].layer.name), key: key, before: now, after: plain(key ? p.valueAtTime(t, true) : p.value) });
+                }
+                return { name: String(args.name || ''), shown: String(args.shown || v), time: t, set: out, skipped: skipped };
             });
         }
     };

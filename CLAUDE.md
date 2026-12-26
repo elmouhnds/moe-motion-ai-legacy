@@ -164,6 +164,7 @@ Permanent rules for anyone (human or AI) working in this repository.
   The window has the outline of what is drawn: a new box goes in `SHAPED`, no shadow, nothing half-transparent (`quickbare`, `quickshape` tests).
 - **MOE Quick's looks** (v1.26, docs/features/QUICK_LOOKS.md - the owner chose five, Live screen first): a look in `quickLooks.js` only draws one solid disc; choosing stays in
   `pie.js`. Never a look the owner did not choose. A new command in `quickPie.SETS` gets its picture in `DEMO`. The answer after a run promises only what `quickPie.picked` knows.
+- **MOE Quick by number** (v1.27, docs/features/QUICK_NUMBERS.md - the owner approved two of seven): `quickapply/amounts.js` is the one table of what takes a number (name, limits, evidence; `unread` = not seen in After Effects yet). A pull writes nothing until the release, and a plain click stays a click. Not built: guessing the next step, repeat by hand, needs, two in one, changing shape.
 
 ## Motion tab blocks (v1.13, docs/features/MOTION_BLOCKS.md)
 - Wiggle · Trim Paths · Delay are squares of the Mix that write only their tool's args (`motionBlocks.wiggleArgs` / `trimArgs` / `delayArgs`, tested against the schemas). A new Trim move goes into `animatePlan.trim` (the tool, the stage, the glyphs and the tiles all read it) and `TRIM_MODES`; a new wiggle variant is an `expressions/quick` preset whose sliders are exactly its nums.

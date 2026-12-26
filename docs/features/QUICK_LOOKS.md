@@ -3,6 +3,8 @@
 The owner asked for more shapes of the wheel, modern and creative, then chose on a live preview (2026-12-26): five looks out of
 fourteen, and six changes around them. The other nine are not built.
 
+**Since v1.27 a slice can be pulled for its number: docs/features/QUICK_NUMBERS.md.** A look says where its dots sit (`grip`, `dots`).
+
 ## The five looks (`app/ui/quickLooks.js`)
 | Look | What it does |
 |---|---|

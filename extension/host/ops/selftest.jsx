@@ -13,6 +13,11 @@
     var MOE = G.MOE, U = MOE.util, ops = MOE.ops;
     var PREFIX = 'MOE Self-Test';
 
+    /* v1.27: how a key leaves and arrives, for the fingerprint (an ease alone changes neither the time nor the value) */
+    function easeOf(p, m) {
+        var i = p.keyInTemporalEase(m), o = p.keyOutTemporalEase(m);
+        return ' ' + Math.round(i[0].influence) + '/' + Math.round(o[0].influence) + ':' + Number(p.keyInInterpolationType(m)) + '/' + Number(p.keyOutInterpolationType(m));
+    }
     function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
     function itemById(id) {
         var i, it;
@@ -115,7 +120,7 @@
                 for (k = 0; tg && k < T.length; k++) {
                     p = tg.property(T[k]);
                     if (!p) { continue; }
-                    if (p.numKeys > 0) { for (m = 1; m <= p.numKeys; m++) { row.push(k + '@' + r4(p.keyTime(m)) + '=' + flat(p.keyValue(m))); } }
+                    if (p.numKeys > 0) { for (m = 1; m <= p.numKeys; m++) { row.push(k + '@' + r4(p.keyTime(m)) + '=' + flat(p.keyValue(m)) + easeOf(p, m)); } }
                     else { row.push(k + '=' + flat(p.valueAtTime(c.time, true))); }
                     if (p.expression) { row.push(k + ' expr ' + String(p.expression).length); }
                 }

@@ -52,7 +52,7 @@ test('one tool: Smart Null runs in the built panel, one undo group, and says wha
   assert.equal(s.env.undo.mismatch || 0, 0);
 });
 
-for (const ease of [1, 100]) test(`the 21 tools pass through the UXP layer (influence x ${ease}), and the result can be copied`, async () => {
+for (const ease of [1, 100]) test(`the 24 tools pass through the UXP layer (influence x ${ease}), and the result can be copied`, async () => {
   const s = await open({ ease });
   s.$('check').click();
   await s.until(() => /passed/.test(s.$('state').textContent));
@@ -60,7 +60,7 @@ for (const ease of [1, 100]) test(`the 21 tools pass through the UXP layer (infl
   await s.until(() => s.copied.length);
   const r = JSON.parse(s.copied[0]);
   assert.deepEqual(r.rows.filter((x) => x.status !== 'pass').map((x) => `${x.id}: ${x.detail}`), []);
-  assert.equal(r.totals.pass, 21);
+  assert.equal(r.totals.pass, 24);
   assert.equal(r.via, 'UXP');
   assert.deepEqual(s.env.project._items.map((i) => i.name), ['My Comp'], 'nothing left in the project');
 });

@@ -118,12 +118,12 @@ test('a redraw waits only for a hand that is choosing: a trembling pointer still
 test('the search remembers: Everyday first, then what was run last, MOE tools too; what is gone is left out', async () => {
   const app = await quick({ n: 1, beside: ['animate', 'look'] });
   open(app); $('.pie-centre').click();
-  assert.equal($('.pie-res-head').textContent, 'Everyday'); assert.ok($('[role=option]')); P.close();
+  assert.match($('.pie-res-head').textContent, /^Everyday/); assert.ok($('[role=option]')); P.close();
   const glow = QS.results(app, 'glow').find((x) => x.kind === 'ae-effect'); glow.run({});
   const moe = QS.results(app, 'pop in').find((x) => x.tool); assert.ok(moe, 'a MOE tile'); QS.noteUse(app, moe.id, moe.name);
   const u = QS.usedOf(app); u['ffx:C:/gone.ffx'] = { n: 1, at: Date.now() + 5, name: 'gone' }; u[glow.id].at = 1; app.services.store.set(QS.USED, u);
   assert.deepEqual(QS.lately(app).map((x) => x.id), [moe.id, glow.id]);
-  open(app); $('.pie-centre').click(); assert.equal($('.pie-res-head').textContent, 'What you used last');
+  open(app); $('.pie-centre').click(); assert.match($('.pie-res-head').textContent, /^What you used last/);
   assert.equal($('[role=option][aria-selected=true] .pn').textContent, moe.name); P.close();
 });
 

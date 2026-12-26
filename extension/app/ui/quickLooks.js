@@ -16,6 +16,7 @@ const theme = require('./theme');
 
 const DISC = 156;                 // the round surface; the drawing is 314 across
 const BOX = 157;
+const GRIP = 146;                 // v1.27: where the three dots of a slice that takes a number sit (a look may say its own)
 const SVGNS = 'http://www.w3.org/2000/svg';
 const EIGHT = [0, 1, 2, 3, 4, 5, 6, 7];
 const LOOKS = [
@@ -45,6 +46,11 @@ function wedge(mid, width, r0 = 57, r1 = 151, gap = 5, pen = 14) {
   const w0 = width / 2 - Math.asin(d / a0) * D, w1 = width / 2 - Math.asin(d / a1) * D, p = (r, a) => polar(a, r).map((v) => v.toFixed(2)).join(' ');
   return `M ${p(a0, mid - w0)} L ${p(a1, mid - w1)} A ${a1} ${a1} 0 0 1 ${p(a1, mid + w1)} L ${p(a0, mid + w0)} A ${a0} ${a0} 0 0 0 ${p(a0, mid - w0)} Z`;
 }
+/** The outer edge of such a slice: one line of light. */
+function rim(mid, width, r1, gap = 5, pen = 14) {
+  const k = pen / 2, a1 = r1 - k, w = width / 2 - Math.asin((gap / 2 + k) / a1) * 180 / Math.PI, p = (a) => polar(a, r1 - 1.5).map((v) => v.toFixed(2)).join(' ');
+  return `M ${p(mid - w)} A ${(r1 - 1.5).toFixed(2)} ${(r1 - 1.5).toFixed(2)} 0 0 1 ${p(mid + w)}`;
+}
 /** One frame loop that stops by itself: step() says whether there is more to do. */
 function motor(step) {
   let id = 0; const run = () => { id = step() ? requestAnimationFrame(run) : 0; };
@@ -67,6 +73,9 @@ function tokens() {
   const s = window.getComputedStyle(document.documentElement), v = (n, d) => (rgb(s.getPropertyValue(n)) ? s.getPropertyValue(n).trim() : d);
   return { accent: v('--accent', '#8052ff'), ink: v('--accent-ink', '#ffffff'), text: v('--text', '#ffffff'), face: v('--bg-elev', '#242424'), icons: ['key', 'time', 'make', 'place'].map((k) => v(`--k-${k}`, '#ffffff')) };
 }
+
+/** v1.27: what a pulled slice fills with - the accent, as strong as the name and the icons on it stay readable. */
+const tint = () => lampColours(tokens()).near;
 
 /* ---------- the looks. hold = drawn still (the Home, Reduced motion) ---------- */
 const keysOn = (list, i, no) => list.forEach((e, k) => { e.classList.toggle('on', k === i); e.classList.toggle('no', k === i && !!no); });
@@ -94,7 +103,7 @@ function timeLook() {
   const area = S('path', { class: 'pie-area', d: `M ${polar(-22, 148.5).join(' ')} A 148.5 148.5 0 0 1 ${polar(22, 148.5).join(' ')}` }), head = S('g', { class: 'pie-head' });
   head.append(S('path', { d: 'M -6 -154 L 6 -154 L 6 -148 L 0 -141 L -6 -148 Z' }));
   let turn = 0;
-  return { r: 95, nodes: () => [disc(), S('path', { class: 'pie-ticks', d: ticks.join('') }), area].concat(keys, head),
+  return { r: 95, grip: 134, dots: [-4.7, 4.7], nodes: () => [disc(), S('path', { class: 'pie-ticks', d: ticks.join('') }), area].concat(keys, head),
     aim: (i, no) => { keysOn(keys, i, no); area.classList.toggle('on', i >= 0); area.classList.toggle('no', !!no); head.classList.toggle('no', !!no); if (i >= 0) { turn = near(turn, i * 45); area.style.transform = `rotate(${turn}deg)`; } },
     move: (x, y) => head.setAttribute('transform', `rotate(${(Math.atan2(x, -y) * 180 / Math.PI).toFixed(1)})`) };
 }
@@ -120,7 +129,7 @@ function lightLook(hold) {
 function haloLook() {
   const line = S('path', { class: 'pie-halo', d: `M ${polar(-20.6, 149.7).map((v) => v.toFixed(2)).join(' ')} A 149.7 149.7 0 0 1 ${polar(20.6, 149.7).map((v) => v.toFixed(2)).join(' ')}` });
   let turn = 0;
-  return { r: 104, nodes: () => [disc(), line], aim: (i, no) => { line.classList.toggle('on', i >= 0); line.classList.toggle('no', !!no); if (i >= 0) { turn = near(turn, i * 45); line.style.transform = `rotate(${turn}deg)`; } } };
+  return { r: 104, grip: 141, nodes: () => [disc(), line], aim: (i, no) => { line.classList.toggle('on', i >= 0); line.classList.toggle('no', !!no); if (i >= 0) { turn = near(turn, i * 45); line.style.transform = `rotate(${turn}deg)`; } } };
 }
 
 /* ---------- the live screen: a small drawing of what each After Effects command does (a picture of the idea, never the
@@ -211,4 +220,4 @@ function picture(id, i = -1, blocked = false) {
   return svg;
 }
 
-module.exports = { LOOKS, DEFAULT, DISC, BOX, idOf, famOf, create, picture, player, demoOf, DEMO, fanAt, OPEN, wedge, polar, lampColours, contrast, still };
+module.exports = { LOOKS, DEFAULT, DISC, BOX, idOf, famOf, create, picture, player, demoOf, DEMO, fanAt, OPEN, GRIP, wedge, rim, tint, polar, lampColours, contrast, still };

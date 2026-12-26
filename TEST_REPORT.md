@@ -1,5 +1,14 @@
 # Test Report
 
+## 1.27.0 - MOE Quick by number (2026-12-26)
+- Mock and browser preview only. New: `tests/quicknumbers.test.js` (13): the words, the table against the recording of After Effects 26.5.3, one undo step, refusals before
+  a write, a missing parameter cleaned up, another language, keys, mirrored layers, expressions and locks, the search, and the pull in the five looks.
+- Tool Check: 24 on the mock, a fault caught in each. The mock learned the recorded limits and match names of these parameters.
+- Chromium, the real page: 5 looks x 2 themes, 8 slices pulled, Esc and release each time: no fault. The window's cut again, 60 pictures: nothing lost.
+  Quick Home in 5 widths and themes: 0. Audits cut, size, overlay, repeat: 0. Undo group mismatches: 0. `npm run stress` is stable.
+- **Not in After Effects yet**: the parameter names of Fast Box Blur, Directional Blur and Mosaic (the Tool Check reads them), whether the mouse is heard past the edge of
+  the round window while pulling, and everything 1.26 still waits for.
+
 ## 1.26.1 - MOE Quick's looks (2026-12-26)
 - Mock and browser preview only. New: `tests/quicklooks.test.js` (14); `quickbare` and `plugins.scope` follow the disc.
 - Chromium, the real page: 5 looks x 2 themes x 5 kinds of selection x 8 slices at three distances: nothing cut, touching or outside the disc, and the slice pointed at is

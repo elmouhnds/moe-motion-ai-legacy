@@ -1,5 +1,7 @@
 # Features (v0.26.0)
 
+**MOE Quick by number** (v1.27): type `blur 40`, `opacity 50`, `scale 120`, `easy ease 80` or `fill #ff5a3c`, or press a slice with three dots and pull it outward for its number (docs/features/QUICK_NUMBERS.md).
+
 **MOE Quick's looks** (v1.26): one wheel in five looks (Live screen, Fan, Lamp, Timeline, Halo), a colour for what a slice does, an answer after a run, a search that remembers, and My pie with any effect or preset (docs/features/QUICK_LOOKS.md).
 
 **MOE Quick on its own** (v1.25): all of After Effects from one wheel and one search, plus the tools of the MOE plugins on the computer; ready on the first letter, forgives typos, knows Arabic words, learns what you use (docs/features/QUICK_REACH.md).

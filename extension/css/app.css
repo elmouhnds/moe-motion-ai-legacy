@@ -821,6 +821,20 @@ body.quick .look-halo:not(.searching) .pie-centre { border-color: var(--line); }
 body.quick .look-playhead:not(.searching) .pie-centre { left: -46px; top: -46px; width: 92px; height: 92px; background: var(--bg-raised); } .look-playhead .pie-say b { font-size: 12px; }
 .pie.refused .pie-say { gap: 2px; } .pie.refused .pie-say b { font-size: 12px; } .pie.refused .pie-say .svg-i { color: var(--warn); }
 body.quick .pie-x { left: 134px; top: -158px; background: var(--bg-raised); border-color: var(--line-strong); }
+/* v1.27 (docs/features/QUICK_NUMBERS.md) a slice that takes a number: three dots; pulled, it fills and the middle is the number */
+.pie-grip { fill: none; stroke: var(--text-3); stroke-width: 3.2; stroke-linecap: round; } .pie-grip.on { stroke: var(--accent-ink); } .look-playhead .pie-grip.on, .look-halo .pie-grip.on { stroke: var(--text); }
+.pie-level { stroke-width: 14; stroke-linejoin: round; } .pie-level-edge { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.pie-level:not([d]), .pie-level-edge:not([d]), .pulling .pie-grip { display: none; }
+.pulling .pie-seg.on, .pulling .pie-lit.on { fill: var(--bg-elev); stroke: var(--bg-elev); } .pulling .pie-area, .pulling .pie-halo { opacity: 0; }
+.pulling .pie-slot:not(.me) > * { opacity: 0.4; }
+.qk-wheel.pulling .pie-slot.me, .qk-wheel.pulling .pie-slot.me .pie-l, .qk-wheel.pulling .pie-slot.me .pie-kbd { color: var(--text); }
+.qk-wheel.pulling .me.fam-key .svg-i { color: var(--k-key); } .qk-wheel.pulling .me.fam-make .svg-i { color: var(--k-make); } .qk-wheel.pulling .me.fam-place .svg-i { color: var(--k-place); }
+.pie-say.val { gap: 3px; padding: 4px; } .pie-say.val b, .look-playhead .pie-say.val b { font: 800 30px/1 var(--display); font-variant-numeric: tabular-nums; } .look-playhead .pie-say.val b { font-size: 26px; } .pie-say.val i { margin-left: 1px; font: 600 15px/1 var(--display); color: var(--text-2); }
+.pie.look-fan.pulling:not(.no) .pie-say { opacity: 1; }
+/* a number typed with the name, on the row's right */
+.pie-am { display: inline-flex; align-items: center; gap: 5px; margin-left: 7px; font: 700 14px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--text); } .pie-am.wait { color: var(--text-3); }
+.pie-am i { width: 13px; height: 13px; border: 1px solid var(--line-strong); border-radius: 4px; }
+body.quick .pie-res-item[aria-selected="true"] .pie-am { color: var(--accent-ink); } .pie-kind.k-val { background: var(--accent-soft); color: var(--k-make); }
 /* the search: one bar with its list under it, the cancel inside the bar */
 body.quick .pie.searching .pie-centre { left: -157px; top: -150px; width: 314px; height: 42px; padding: 0 44px 0 12px; gap: 8px; border: 1px solid var(--line-strong); border-radius: 14px 14px 0 0; background: var(--bg-raised); }
 body.quick .pie.searching .pie-q { height: 40px; padding: 0; font-size: 15px; font-weight: 500; }
@@ -843,6 +857,7 @@ body.quick .pie-res-foot { flex: none; flex-wrap: nowrap; gap: 14px; align-items
 .pie-kind.k-fx { background: var(--accent-soft); color: var(--k-key); } .pie-kind.k-preset { background: var(--warn-soft); color: var(--k-place); } .pie-kind.k-moe { background: var(--accent); color: var(--accent-ink); }
 .pie-res-item[aria-selected="true"] .pie-kind { background: none; color: var(--accent-ink); }
 .pie-res-head { display: flex; flex-direction: column; gap: 6px; padding: 8px 9px 5px; font-size: 11px; color: var(--text-3); }
+.pie-tip { display: flex; justify-content: space-between; gap: 10px; } .pie-tip i { font-style: normal; font-weight: 600; color: var(--text-2); }
 .pie-res-head b { font-size: 12.5px; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
 /* the answer, where the wheel was */
 .qk-done { position: fixed; left: 50%; top: 50%; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: max-content; max-width: 306px; min-height: 64px; padding: 9px 24px 9px 9px; transform: translate(-50%, -50%); border: 1px solid var(--line-strong); border-radius: 32px; background: var(--bg-raised); color: var(--text); }

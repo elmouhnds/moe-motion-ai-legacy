@@ -6,8 +6,10 @@
  *   - MOE: everything Ctrl+K finds (tools, presets, one-click actions, recipes, sections) — palette.results;
  *   - After Effects: its effects, its animation presets and its everyday menu commands — features/quickapply/catalog.
  * After Effects items run through registered tools (quick.applyEffect / applyPreset / runCommand).
+ * v1.27: a name with a number ("blur 40", "opacity 50", "fill #ff5a3c") sets it - docs/features/QUICK_NUMBERS.md.
  */
 const CAT = require('../../features/quickapply/catalog');
+const AM = require('../../features/quickapply/amounts');
 const RK = require('./quickRank');
 const SC = require('./scope');
 
@@ -54,11 +56,48 @@ async function runAe(app, it, mods) {
   if (it.kind === 'ae-effect') r = await app.runTool('quick.applyEffect', { matchName: it.matchName, effectName: it.name, target: mods.adjustment ? 'adjustment' : 'layers' }, { label: it.name });
   else if (it.kind === 'ae-preset') r = await app.runTool('quick.applyPreset', { path: it.path, presetName: it.name }, { label: it.name });
   else r = await app.runTool('quick.runCommand', { command: it.command }, { label: it.name });
+  return said(app, r, it.name);
+}
+/** The answer after a run. */
+function said(app, r, name) {
   if (r) {
     const ok = r.status === 'success' || r.status === 'partial';
-    app.toast(ok ? (r.summary || it.name) : `${it.name}: ${(r.errors || r.reasons || [r.status]).join(' · ')}`, ok ? 2600 : 5000, ok ? 'ok' : 'warn');
+    if (ok) landed(app, r.result || {});
+    app.toast(ok ? (r.summary || name) : `${name}: ${(r.errors || r.reasons || [r.status]).join(' · ')}`, ok ? 2600 : 5000, ok ? 'ok' : 'warn');
   }
   return r;
+}
+/** MOE Quick's answer says on how many layers it really landed (some may be left out), and whether as keyframes. */
+function landed(app, r) {
+  const p = app.quickPicked, done = r.set || (r.target === 'layers' ? r.added : null);
+  if (!p || !done || !done.length) return;
+  const all = done.length + (r.skipped || []).length, keys = done.filter((x) => x.key).length;
+  p.on = `on ${done.length}${all > done.length ? ` of ${all}` : ''} layer${all > 1 ? 's' : ''}${keys ? (keys === 1 && done.length === 1 ? ', as a key' : ', with keys') : ''}`;
+}
+
+/** v1.27: do it with this number (or colour): the same tool from the search and from a pulled slice. */
+async function runAmount(app, spec, name, v, mods) {
+  const t = AM.run(spec, v, { name, adjustment: !!(mods && mods.adjustment) }), label = `${name} ${AM.show(spec, v)}`;
+  return said(app, await app.runTool(t.id, t.args, { label }), label);
+}
+
+/** "blur 40": what those words name, each with that number, ready to run. [] = no number typed, or nothing that takes one. */
+function numbers(app, q) {
+  const p = AM.parse(q);
+  if (!p) return [];
+  // of several that fit ("blur"), what this person used, then what starts with the words, then the usual one: the table's order
+  const table = Object.keys(AM.EFFECTS), used = usedOf(app), w = p.words.toLowerCase();
+  const rank = (x) => [used[x.id] ? -used[x.id].n : 0, String(x.name).toLowerCase().startsWith(w) ? 0 : 1, x.matchName ? table.indexOf(x.matchName) : 0];
+  const found = results(app, p.words).filter((x) => AM.of(x)).map((x) => [rank(x), x]).sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1] || a[0][2] - b[0][2]).map((x) => x[1]), out = [];
+  const item = (x, spec, v) => { const shown = AM.show(spec, v); return Object.assign({}, x, { amount: v, spec, shown, colour: spec.colour ? v : '', tag: spec.label === x.name ? '' : spec.label, label: `${x.name} ${shown}`,
+    run: (mods) => { if (!spec.prop) noteUse(app, x.id, x.name); return runAmount(app, spec, x.name, v, mods); } }); };
+  if (p.colour || p.partial !== undefined) {
+    found.forEach((x) => { const s = AM.of(x); if (s && s.colour) out.push(p.colour ? item(x, s, p.colour) : Object.assign({}, x, { amount: p.partial, pending: true, shown: p.partial, tag: '3 or 6 digits' })); });
+    if (out.length || p.value === undefined) return out;
+  }
+  AM.valuesFor(p.words).forEach((s) => out.push(item({ id: `value:${s.prop}`, kind: 'ae-value', name: s.name, icon: s.icon, hit: [], desc: '' }, s, AM.clamp(s, p.value))));
+  found.forEach((x) => { const s = AM.of(x); if (s && !s.colour) out.push(item(x, s, AM.clamp(s, p.value))); });
+  return out;
 }
 
 /** MOE's own results for the query (the Ctrl+K list), as the same shape. In MOE Quick: the one-click ones that are here. */
@@ -95,4 +134,4 @@ function lately(app, n = 5) {
   return out.map((x) => runnable(app, x));
 }
 
-module.exports = { rank: RK.rank, results, lately, catalogOf, aeItems, runAe, noteUse, usedOf, USED, KEEP };
+module.exports = { rank: RK.rank, results, lately, catalogOf, aeItems, runAe, noteUse, usedOf, USED, KEEP, numbers, runAmount };

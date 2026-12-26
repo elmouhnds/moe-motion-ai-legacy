@@ -1,9 +1,9 @@
 # Tool Check (v1.24)
 
 The owner approved it on 2026-12-22 as the first step of the plan: prove the tools made since v1.14 before building more.
-The Self-Test and the Tile Test do not cover these 21 tools.
+The Self-Test and the Tile Test do not cover these 21 tools. Since v1.27 there are 24: MOE Quick's three by number.
 
-Where: **Diagnostics > Check the 21 new tools**, in the full panel and in MOE Animate (the plugin that holds them).
+Where: **Diagnostics > Check the 24 new tools** in the full panel; in MOE Animate the 21 it holds.
 
 **Two After Effects on one computer** (v1.24.11): `seenIn: 26` on a `CHECKS` entry = the fault was found in After Effects 26, so in 26 a pass from another version
 does not settle it. Every row says which After Effects it came from: read `ae` per row, not only at the top.
@@ -30,16 +30,17 @@ That report found the cause (v1.24.5): "left" laid the text off the start of its
 
 **Only what is left** (v1.24.4, the owner: testing 21 tools again for the one that failed is not workable). A pass is kept with the MOE
 and After Effects it came from, also after an update. The first button runs only the tools that have not passed (*Check Text on
-Path*, *Check the 3 left*); the button on a row runs that tool alone; *All 21* is there for a full run. When a tool or its check
+Path*, *Check the 3 left*); the button on a row runs that tool alone; *All 24* is there for a full run. When a tool or its check
 changes after it passed, give its entry in `CHECKS` `since: '<version>'`: an older pass then no longer counts. The result is in
 the shared data folder, so MOE Motion and MOE Animate on one computer read the same one.
 
 A press that After Effects ignores is reported as **Undo not measured**. It is neither a pass on Undo nor the tool's failure.
 
-## The 21
+## The 24
 Text Title, Split Text, Kashida Stretch, Text on Path, Highlight Word, Word Rotator, Caption Box, Karaoke Words, Gradient
 Text, Outline Draw, Fit to Frame, Echo Stack, Line Bars, Case & Clean, Text Lens, Release Null, Follow Position, Keys to
-Playhead, Space Keys Evenly, Offset Keys, Random Timing. The numbers each one is held to are in
+Playhead, Space Keys Evenly, Offset Keys, Random Timing. MOE Quick (v1.27): an effect with a number (it also reads the parameter of every effect in `amounts.js`), Opacity /
+Scale / Rotation by a number, Easy Ease with an influence. The numbers each one is held to are in
 `features/selftest/toolChecks.js` (`CHECKS`).
 
 Each tool is checked with ONE set of settings on ONE subject. A pass says that case works, not every option of the tool.
@@ -47,7 +48,7 @@ Each tool is checked with ONE set of settings on ONE subject. A pass says that c
 ## Files
 - `features/selftest/toolChecks.js` (checks + runner), `app/ui/views/toolCheckCard.js` (the card).
 - `host/ops/selftest.jsx`: `selftest.fingerprint` and `selftest.readText`, only on a `MOE Self-Test ...` comp.
-- `tests/toolcheck.test.js`: all 21 pass on the mock, and a fault put into each of the 21 is caught.
+- `tests/toolcheck.test.js`: all 24 pass on the mock, and a fault put into each of the 24 is caught.
 - The mock learned: a text layer's pixels (`tests/mock/text-pixels.js`, a model), an Undo that brings values back
   (`undo.deep`), and that setting `layer.parent` keeps the layer where it is on screen.
 

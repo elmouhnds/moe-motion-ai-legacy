@@ -16,14 +16,14 @@ not a part of the plugin: it answers "can MOE move to UXP, and how much of it ha
 
 ## What was built
 - `uxp/src/host.js`: gives the ExtendScript files the names they expect (classes, enums, `$`). **The host .jsx files and the tools run unchanged.**
-- `uxp/src/main.js` + `uxp/index.html`: Smart Null through MOE's executor, and the Tool Check of the 21 tools.
+- `uxp/src/main.js` + `uxp/index.html`: Smart Null through MOE's executor, and the Tool Check of the 24 tools.
 - `tools/build-uxp.js` -> `dist/uxp/MOE-UXP-Test/` (three files). No eval: the three `new Function(SRC)` references are written out while building.
 - `tests/uxp.test.js`: the built file in a context with no ExtendScript globals and no code from strings. **On the mock**: Smart Null works and
-  the 21 tools pass, with and without the influence fault.
+  the 24 tools pass, with and without the influence fault.
 
 It saves nothing, sends nothing, has no update and is never in a release.
 
 ## Where it stands
-- **Not run in After Effects.** The owner's report from After Effects (Beta) decides: which of the 21 pass, and `missing` / `notes`.
+- **Not run in After Effects.** The owner's report from After Effects (Beta) decides: which of the 24 pass, and `missing` / `notes`.
 - Not covered: MOE's interface (UXP has no CSS animation, no `gap`), files, the installer, the licence, updates, and the global shortcut.
 - To load it: After Effects (Beta) and the UXP Developer Tool from Creative Cloud, Developer Mode on, *Add Plugin* -> `manifest.json` -> *Load*.

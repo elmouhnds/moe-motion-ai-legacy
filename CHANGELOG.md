@@ -2,6 +2,13 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.27.0] - 2026-12-26
+A trial for the owner; not published. The two of seven ideas the owner approved on a live preview (docs/features/QUICK_NUMBERS.md):
+- **Type a name and a number** in MOE Quick: `blur 40`, `opacity 50`, `scale 120`, `rotate 45`, `easy ease 80`, `fill #ff5a3c`, Arabic words and digits.
+- **Pull a slice** for its number: three dots mark the slices that take one; the layer changes once, on the release.
+- New tools of Quick's own: `quick.setValue`, `quick.easeKeys`; `quick.applyEffect` takes a number or a colour.
+- Tool Check: three more (24). Its fingerprint now sees an ease that changes nothing else.
+
 ## [1.26.1] - 2026-12-26
 A trial for the owner; not published. 1.26.0 with one thing it missed:
 - The full panel has MOE Quick's window but no Quick Home, so its look could not be chosen there: **Settings › Pie menu › Look**.

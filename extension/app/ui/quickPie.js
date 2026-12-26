@@ -146,6 +146,8 @@ const many = (n, w) => (n ? `on ${n} ${w}${n > 1 ? 's' : ''}` : '');
 function picked(app, x, mods) {
   const c = app.state.get().ctx || {}, nl = (c.layers || []).length, nk = (c.properties || []).reduce((n, p) => n + ((p.selectedKeys || []).length), 0);
   const name = x.label || x.name, args = x.args || {}, command = x.command || args.command;
+  // v1.27 a name with its number: Easy Ease lands on keys, the rest on layers
+  if (x.spec) return { name, on: mods && mods.adjustment && x.spec.matchName && !x.spec.prop ? 'on a new adjustment layer' : x.spec.sides ? many(nk, 'key') : many(nl, 'layer'), undo: true };
   if (x.matchName || args.matchName) return { name, on: mods && mods.adjustment ? 'on a new adjustment layer' : many(nl, 'layer'), undo: true };
   if (x.path || args.path) return { name, on: many(nl, 'layer'), undo: true };
   if (command) {

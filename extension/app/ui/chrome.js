@@ -35,6 +35,8 @@ const PLUGIN_NEWS = {
     ['layers', 'Only Look', 'Search, the pie (hold Q), History and Settings show Look’s own tools. Apply Effect / Preset is MOE Quick’s search.']
   ],
   quick: [
+    ['bolt', 'Type the number too (1.27)', 'Click the middle and type blur 40, opacity 50, scale 120, easy ease 80 or fill #ff5a3c. Enter does it.'],
+    ['resize', 'Pull a slice (1.27)', 'A slice with three dots takes a number: press it, pull outward, let go. Ctrl for small steps, Esc to cancel.'],
     ['pie', 'Five looks (1.26)', 'Live screen plays what a command does; Fan, Lamp, Timeline and Halo are a click away in MOE Quick Home. A colour says what a slice does.'],
     ['check', 'It answers you (1.26)', 'After a run: what ran, on how many layers, and that Ctrl+Z takes it back. A slice that cannot run keeps the wheel open and says what it needs.'],
     ['search', 'It remembers (1.26)', 'Click the middle for what you used last. In My pie a slice can hold any effect or animation preset; drag one on another to swap them.'],
@@ -47,6 +49,7 @@ const PLUGIN_NEWS = {
 };
 
 const WHATS_NEW = [
+  ['bolt', 'MOE Quick takes the number (1.27)', 'Type blur 40, opacity 50, scale 120 or fill #ff5a3c in the wheel, or press a slice with three dots and pull it outward.'],
   ['pie', 'MOE Quick in five looks (1.26)', 'The middle of the wheel plays what a command does, or choose Fan, Lamp, Timeline or Halo in Settings › Pie menu. It says what ran, remembers what you use, and My pie holds any effect or preset.'],
   ['search', 'A search that understands (1.25)', 'MOE Quick is ready on the first letter, forgives a typo, knows Arabic words and learns what you use.'],
   ['check', 'One panel, one way (1.24)', 'One style, the same header on every page, and one word, Apply. Text is one tab with four sides, Reveals and Templates are one page each, and the numbers of Glass and Styles are sliders that reach After Effects.'],

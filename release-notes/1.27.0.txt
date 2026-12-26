@@ -1,0 +1,7 @@
+اكتب الاسم ومعاه الرقم، أو شدّ الخانة لبرّه: التأثير يدخل بقيمته.
+Type a name with its number, or pull a slice outward: it arrives with its value.
+
+• Click the middle of the MOE Quick wheel and type blur 40, opacity 50, scale 120, rotate 45, easy ease 80 or fill #ff5a3c. Arabic words and digits work too.
+• A slice with three dots takes a number: press it, pull outward, let go. Hold Ctrl for small steps, Esc to cancel.
+• Your layer changes once, and one Ctrl+Z takes it back.
+• Five looks for the wheel, an answer after every run, and a search that remembers what you use.

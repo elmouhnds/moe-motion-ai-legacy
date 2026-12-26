@@ -14,16 +14,20 @@
  *
  * MOE Quick's own window (standalone) draws the same eight as one of five looks (v1.26, quickLooks.js, docs/features/
  * QUICK_LOOKS.md): the look only draws; what is chosen, and how, is decided here.
+ * v1.27 (docs/features/QUICK_NUMBERS.md): in that window a name may be typed with its number ("blur 40"), and a slice whose
+ * three dots show can be pressed and pulled outward for it. A plain click is as it was.
  */
 const { h, icon } = require('./dom');
 const actions = require('./actions');
 const SC = require('./scope');
 const K = require('./quickLooks');
+const AM = require('../../features/quickapply/amounts');
 
 const R = 86;          // slice centres from the pie centre
 const DEAD = 22;       // centre zone: no slice
 const HOLE = 46;       // v1.0: the centre disc that holds the search box
 const OUTER = R + 58;  // a click further out closes the pie
+const PULL = 6;        // v1.27: a press that moved less than this along the slice is a click
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 /** Slice under a point (pure): -1 = centre, else 0…7 with 0 = north, clockwise. */
@@ -123,13 +127,26 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
       title: a ? `${i + 1} · ${a.label}${a.kbd ? ` · After Effects: ${a.kbd}` : ''}${ready[i].ok ? '' : ` — ${ready[i].hint}`}` : 'Empty slot (MOE Quick Home › My pie)',
       'aria-label': a ? `${a.label}${ready[i].ok ? '' : `, ${ready[i].hint}`}` : 'Empty slot',
       style: { left: `${(RS * Math.cos(ang)).toFixed(1)}px`, top: `${(RS * Math.sin(ang)).toFixed(1)}px` },
-      onclick: () => choose(i)
+      onclick: () => { if (!pulled) choose(i); }
     }, a ? icon(a.icon || 'bolt') : icon('plus'), h('span', { class: 'pie-l' }, a ? a.label : '—'), h('span', { class: 'pie-n' }, String(i + 1)),
       // v1.12 MOE Quick: an After Effects command shows its own shortcut — the pie is also the cheat sheet
       a && a.kbd ? h('span', { class: 'pie-kbd' }, keysOf(a.kbd)) : null);
     return b;
   });
-  if (L && L.onPlace) L.onPlace((i, x, y) => { buttons[i].style.left = `${x.toFixed(1)}px`; buttons[i].style.top = `${y.toFixed(1)}px`; });
+  /* v1.27 the slices that take a number: three dots on their rim, and the level a pull fills them to. */
+  const amounts = slots.map((a, i) => (L && a && ready[i].ok ? AM.of(a) : null)).map((x) => (x && !x.colour ? x : null));
+  const grips = amounts.map((x, i) => {
+    if (!x) return null;
+    const g = document.createElementNS(SVGNS, 'path');
+    g.setAttribute('class', 'pie-grip'); g.setAttribute('transform', `rotate(${i * 45})`);
+    g.setAttribute('d', (L.dots || [-3.6, 0, 3.6]).map((d) => { const [px, py] = K.polar(d, L.grip || K.GRIP); return `M ${px.toFixed(2)} ${py.toFixed(2)} h .01`; }).join(' '));
+    return g;
+  });
+  const level = document.createElementNS(SVGNS, 'path'); level.setAttribute('class', 'pie-level');
+  const edge = document.createElementNS(SVGNS, 'path'); edge.setAttribute('class', 'pie-level-edge');
+  if (L) { svg.append(...grips.filter(Boolean), level, edge); level.style.fill = level.style.stroke = K.tint(); }
+  if (L && L.onPlace) L.onPlace((i, x, y) => {
+    if (grips[i]) grips[i].setAttribute('transform', `rotate(${(Math.atan2(x, -y) * 180 / Math.PI).toFixed(2)})`); buttons[i].style.left = `${x.toFixed(1)}px`; buttons[i].style.top = `${y.toFixed(1)}px`; });
 
   const pie = h('div', { class: `pie${standalone ? ` standalone qk-wheel look-${K.idOf(pieSet)}` : ''}`, role: 'menu', 'aria-label': `Pie menu · ${ctxName}` }, svg, buttons, centre, cancel, res);
   const overlay = h('div', { class: 'overlay pie-ov', 'data-fresh': '' }, pie);
@@ -166,12 +183,13 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     if (i === hi) return;
     hi = i;
     buttons.forEach((b, k) => b.classList.toggle('hot', k === i));
+    grips.forEach((g, k) => { if (g) g.classList.toggle('on', k === i); });
     const a = i >= 0 ? slots[i] : null;
     if (L) {
       centreCtx.textContent = ctxLine;
       pie.classList.remove('refused'); pie.classList.toggle('aiming', !!a); pie.classList.toggle('no', !!a && !ready[i].ok);
       say.className = 'pie-say';
-      if (a) say.replaceChildren(h('b', {}, a.label), h('span', {}, ready[i].ok ? (a.kbd ? keysOf(a.kbd) : `press ${i + 1}`) : ready[i].hint));
+      if (a) say.replaceChildren(h('b', {}, a.label), h('span', {}, ready[i].ok ? (amounts[i] ? 'pull for a number' : a.kbd ? keysOf(a.kbd) : `press ${i + 1}`) : ready[i].hint));
       L.aim(a ? i : -1, !!a && !ready[i].ok, a, say);
       return;
     }
@@ -181,7 +199,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   highlight(-1);
 
   /** What a result is, by its small picture: an effect, a preset, a menu command or a MOE tool. */
-  const KIND = { 'ae-effect': ['fx', 'wand'], 'ae-preset': ['preset', 'presets'], 'ae-command': ['cmd', 'menu'] };
+  const KIND = { 'ae-value': ['val', 'sliders'], 'ae-effect': ['fx', 'wand'], 'ae-preset': ['preset', 'presets'], 'ae-command': ['cmd', 'menu'] };
   const kindIcon = (it) => { const [k, ic] = KIND[it.kind] || ['moe', it.icon || 'tools']; return h('span', { class: `pie-kind k-${k}` }, icon(ic, 'xs')); };
   let at = {}; // where the pointer rests
   const options = () => [...list.querySelectorAll('[role=option]')];
@@ -196,7 +214,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
       class: 'pie-res-item', role: 'option', 'aria-selected': String(i === sel),
       // v1.26: only a hand that moved picks a row - a list that opens under a still pointer keeps its first one for Enter
       onpointermove: (e) => { if (e.clientX !== at.x || e.clientY !== at.y) mark(i); }, onclick: (e) => runFound(i, e)
-    }, standalone ? kindIcon(it) : icon(it.icon || 'tools', 'sm'), h('span', { class: 'pn' }, marked(it)), standalone ? null : h('span', { class: 'pd' }, it.desc || ''), h('span', { class: 'ws' }, standalone ? it.tag : it.ws || ''))));
+    }, standalone ? kindIcon(it) : icon(it.icon || 'tools', 'sm'), h('span', { class: 'pn' }, marked(it)), standalone ? null : h('span', { class: 'pd' }, it.desc || ''), h('span', { class: 'ws' }, standalone ? it.tag : it.ws || '', it.shown ? h('b', { class: `pie-am ${it.pending ? 'wait' : ''}` }, it.colour ? h('i', { style: { background: it.colour } }) : null, it.shown) : null))));
     if (loading && found.length) list.appendChild(h('div', { class: 'pie-res-empty' }, 'Still reading After Effects’ effects and presets…'));
     mark(sel);
     shapeSoon();
@@ -210,10 +228,12 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   /** What Enter will do, and to how much, before it is pressed. */
   function footer() {
     const it = found[sel], k = (...t) => t.map((x) => h('kbd', {}, x));
+    if (it && it.pending) { foot.replaceChildren(h('span', {}, 'A colour is # and 3 or 6 digits')); return; }
+    const keyed = !!it && !!it.spec && !!it.spec.sides; // Easy Ease with a number works on the selected keys
     const tool = it && it.tool ? app.services.registry.get(it.tool) : null; // a MOE tool that works on layers says on how many
-    const on = it && (/^ae-(effect|preset)$/.test(it.kind) || (standalone && !!tool && (tool.requires || {}).minLayers > 0));
+    const on = it && !keyed && (/^ae-(effect|preset|value)$/.test(it.kind) || (standalone && !!tool && (tool.requires || {}).minLayers > 0));
     foot.replaceChildren(...(!it ? [h('span', {}, k('Esc'), ' cancel')] : [
-      h('span', {}, k('Enter'), on ? (nl ? ` on ${nl} layer${nl > 1 ? 's' : ''}` : ' needs a layer') : ' run'),
+      h('span', {}, k('Enter'), keyed ? (nk ? ` on ${nk} key${nk > 1 ? 's' : ''}` : ' needs keyframes') : on ? (nl ? ` on ${nl} layer${nl > 1 ? 's' : ''}` : ' needs a layer') : ' run'),
       it.kind === 'ae-effect' ? h('span', {}, k('Ctrl', 'Enter'), ' adjustment layer') : h('span', {}, k('Esc'), ' cancel')]));
   }
   function mark(i) {
@@ -222,7 +242,9 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   }
   function search() {
     const q = input.value.trim();
-    recent = false; found = QS.results(app, input.value); sel = 0; head = null;
+    // v1.27 a name with a number: the things that take one first, then whatever is really called that
+    const nums = standalone ? QS.numbers(app, input.value) : [], plain = QS.results(app, input.value);
+    recent = false; found = nums.concat(nums.length ? plain.filter((x) => !nums.some((n) => n.id === x.id)) : plain).slice(0, 40); sel = 0; head = null;
     // v1.26 nothing by that name: say so, and offer what was used last (Enter runs nothing until one is picked)
     if (standalone && q && !found.length && QS.catalogOf(app).ready()) { found = QS.lately(app); sel = -1; head = [h('b', {}, `Nothing is called “${q}”`), found.length ? h('span', {}, usedTitle()) : null]; }
     drawResults();
@@ -231,13 +253,13 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   /** v1.26 a click on the empty search: what you used last - before the first use, what everybody starts with. */
   function showRecent() {
     if (input.value.trim()) return;
-    recent = true; found = QS.lately(app); sel = 0; head = found.length ? h('span', {}, usedTitle()) : null;
+    recent = true; found = QS.lately(app); sel = 0; head = found.length ? h('div', { class: 'pie-tip' }, h('span', {}, usedTitle()), standalone ? h('span', {}, 'or a name and a number: ', h('i', {}, 'blur 40')) : null) : null;
     highlight(-1); drawResults();
   }
   if (standalone) centre.addEventListener('click', () => { if (!searching()) showRecent(); });
   function runFound(i, e) {
     const it = found[i];
-    if (!it) return;
+    if (!it || it.pending) return;
     const mods = { adjustment: !!(e && (e.ctrlKey || e.metaKey)) };
     if (standalone) app.quickPicked = require('./quickPie').picked(app, it, mods);
     close();
@@ -262,8 +284,42 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     a.run(app);
   }
 
+  /* v1.27 the pull. Every drag goes through scrub.track: it hears a release outside the window, and Esc. The number starts
+     at a useful one and grows with the way outward along the slice; Ctrl is a fifth of the pace. Nothing is written to After
+     Effects while the hand moves: the release is one run. */
+  let pull = null, pulled = false;
+  function startPull(e) {
+    pulled = false;
+    if (!L || e.button !== 0 || searching() || e.target.closest('.pie-centre, .pie-x, .pie-res')) return;
+    const c = centreAbs(), dx = e.clientX - c.x, dy = e.clientY - c.y, i = hi, s2 = i >= 0 && amounts[i];
+    if (!s2 || Math.hypot(dx, dy) > K.BOX) return;
+    const [ux, uy] = K.polar(i * 45, 1), p = pull = { i, spec: s2, on: false, d: 0, raw: s2.from, x: e.clientX, y: e.clientY, v: null };
+    require('./scrub').track(e, { el: e.target.closest('.pie-slot') || overlay, both: true, v0: null, back: null, per: 0, factor: () => 1,
+      value: (_, m) => {
+        const d = (m.clientX - p.x) * ux + (m.clientY - p.y) * uy; p.x = m.clientX; p.y = m.clientY;
+        p.d += d; p.raw = Math.max(s2.low, Math.min(s2.max, p.raw + d * s2.per * (m.ctrlKey || m.metaKey ? 0.2 : 1)));
+        if (!p.on && Math.abs(p.d) >= PULL) p.on = pulled = true;
+        return p.on ? AM.pulled(s2, p.raw) : null;
+      },
+      live: (v) => { if (current && current.pie === pie) drawPull(p, v); },
+      click: () => { pull = null; },
+      commit: (v) => {
+        pull = null;
+        if (v === null || !current || current.pie !== pie) return; // it was a click, or the wheel is gone (the window lost After Effects' attention): nothing runs
+        const a = slots[i], name = a.label;
+        app.quickPicked = require('./quickPie').picked(app, { label: `${name} ${AM.show(s2, v)}`, spec: s2 });
+        close(); QS.runAmount(app, s2, name, v);
+      } });
+  }
+  function drawPull(p, v) {
+    pie.classList.toggle('pulling', v !== null); buttons.forEach((b, k) => b.classList.toggle('me', v !== null && k === p.i));
+    if (v === null) { if (p.on) { pull = null; level.removeAttribute('d'); edge.removeAttribute('d'); const at2 = hi; hi = -2; highlight(at2); input.focus({ preventScroll: true }); } return; }
+    const wide = L.byDirection ? K.OPEN : 45, r1 = 57 + 94 * Math.max(0.2, AM.fullness(p.spec, v));
+    level.setAttribute('d', K.wedge(p.i * 45, wide, 57, r1)); edge.setAttribute('d', K.rim(p.i * 45, wide, r1));
+    say.className = 'pie-say val'; say.replaceChildren(h('b', {}, String(v), h('i', {}, p.spec.unit)), h('span', {}, p.spec.label));
+  }
   const onMove = (e) => {
-    if (searching()) return;
+    if (pull || searching()) return;
     at = { x: e.clientX, y: e.clientY };
     const c = centreAbs();
     const dx = e.clientX - c.x, dy = e.clientY - c.y;
@@ -274,6 +330,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     highlight(touched >= 0 ? touched : sliceAt(dx, dy));
   };
   const onDown = (e) => {
+    startPull(e);
     if (pie.contains(e.target)) return;
     const c = centreAbs();
     if (L && !searching() && Math.hypot(e.clientX - c.x, e.clientY - c.y) <= K.BOX) return; // on the wheel itself
@@ -282,6 +339,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   // MOE Quick: the whole slice is the button, not only its icon and name
   if (L) overlay.addEventListener('click', (e) => {
     const c = centreAbs();
+    if (pulled) return;
     if (!searching() && hi >= 0 && !e.target.closest('.pie-slot, .pie-centre, .pie-x, .pie-res') && Math.hypot(e.clientX - c.x, e.clientY - c.y) <= K.BOX) choose(hi);
   });
   const release = () => {
@@ -293,6 +351,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   const onUp = (e) => { if (hold === 'mouse' && e.button === 2) { e.preventDefault(); hold = null; release(); } };
   const onCtx = (e) => e.preventDefault();
   const onKeyDown = (e) => {
+    if (pull && pull.on) { if (e.key !== 'Escape') e.preventDefault(); return; } // Esc puts the slice back (scrub.track), not the wheel away
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
     if (hold === 'key' && e.key.toLowerCase() === 'q') { e.preventDefault(); return; } // the held Q repeats: never typed
     if (searching()) {

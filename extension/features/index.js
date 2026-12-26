@@ -76,7 +76,7 @@ const TOOLS = [
   retune.retime, retune.copyMotion, retune.pasteMotion,
   keyTiming.keysToPlayhead, keyTiming.spaceKeys, keyTiming.offsetKeys, keyTiming.randomTiming,
   scene.read, scene.measure,
-  quickApply.applyEffect, quickApply.applyPreset, quickApply.runCommand
+  quickApply.applyEffect, quickApply.applyPreset, quickApply.runCommand, quickApply.setValue, quickApply.easeKeys
 ];
 
 function registerAll(registry) {

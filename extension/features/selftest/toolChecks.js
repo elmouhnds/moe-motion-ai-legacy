@@ -1,6 +1,7 @@
 'use strict';
 /**
- * v1.24 Tool Check (docs/features/TOOL_CHECK.md — the owner approved it on 2026-12-22): the 21 tools made since v1.14,
+ * v1.24 Tool Check (docs/features/TOOL_CHECK.md — the owner approved it on 2026-12-22): the 21 tools made since v1.14, and
+ * since v1.27 the three that take a number in MOE Quick (docs/features/QUICK_NUMBERS.md): 24,
  * proven INSIDE After Effects. The Self-Test and the Tile Test do not cover them; until this report comes back from a
  * real After Effects, nothing may say they work there.
  *
@@ -17,6 +18,7 @@
  * The comp is removed whatever happened, and the user's comp is opened again.
  */
 const { compare } = require('../../core/updater');
+const AM = require('../quickapply/amounts');
 
 const SCENE = { width: 1920, height: 1080, fps: 25, duration: 8, time: 1 };
 const FD = 1 / SCENE.fps, T0 = SCENE.time, CX = SCENE.width / 2, CY = SCENE.height / 2;
@@ -79,7 +81,7 @@ const cardKeys = async (T, times) => {
 /** The keys kept their values (only their times may change). */
 const sameValues = (a, b) => (a.length !== b.length ? `${b.length} keys instead of ${a.length}` : a.some((k, i) => k.v.some((v, d) => !near(v, b[i].v[d], 0.01))) ? 'a key changed its value' : '');
 
-/* ---------- the 21 ---------- */
+/* ---------- the 24 ---------- */
 const CHECKS = [
   {
     tool: 'text.title', pixels: true, label: 'Text Title', what: 'The title comes in, holds and leaves on the right frames',
@@ -307,6 +309,51 @@ const CHECKS = [
       const L = await T.layers(), f = s.ids.map((id) => (L.find((l) => l.id === id).startTime - s.was) / FD);
       return judge([!near(Math.min(...f), 0, 0.01) && `the earliest layer moved ${r1(Math.min(...f))} frames`, Math.max(...f) > a.range + 0.01 && `a layer moved ${r1(Math.max(...f))} frames, more than ${a.range}`, f.some((x) => !near(x, Math.round(x), 0.01)) && 'a layer starts between two frames', new Set(f.map(Math.round)).size < 2 && 'every layer starts together'], `${f.map((x) => Math.round(x)).join(', ')} frames`, { frames: f });
     }
+  },
+  /* v1.27 MOE Quick: a name with its number */
+  {
+    tool: 'quick.applyEffect', since: '1.27.0', label: 'Effect with a number', what: 'The effect arrives with your number, and every effect in the list has the parameter MOE sets',
+    args: { matchName: 'ADBE Gaussian Blur 2', effectName: 'Gaussian Blur', amount: 40 }, setup: one((T) => T.card('ST Card', [CX, CY])),
+    async check(T, s, run, a) {
+      const spec = AM.EFFECTS[a.matchName], got = await T.at({ layerId: s.id, matchNames: ['ADBE Effect Parade', a.matchName, spec.params[0].mn] }, [T0]);
+      const list = (await T.host.call('selftest.effectProfile', { compId: T.compId, matchNames: Object.keys(AM.EFFECTS) })).effects, missing = [], range = [], read = {};
+      list.filter((e) => e.available).forEach((e) => {
+        const x = AM.EFFECTS[e.matchName];
+        x.params.forEach((p) => {
+          const q = e.params.find((k) => k.name === p.name) || e.params.find((k) => p.mn && k.matchName === p.mn);
+          if (!q) { missing.push(`${e.name} has no "${p.name}" (it has: ${e.params.map((k) => k.name).slice(0, 12).join(', ')})`); return; }
+          if (x.unread) read[e.matchName] = (read[e.matchName] || []).concat({ name: q.name, matchName: q.matchName, min: q.min, max: q.max });
+          if (!x.colour && ((q.min !== undefined && q.min > x.min) || (q.max !== undefined && q.max < x.max))) range.push(`${e.name} takes ${q.min} to ${q.max}, not ${x.min} to ${x.max}`);
+        });
+      });
+      const none = list.filter((e) => !e.available).map((e) => e.matchName);
+      return judge([!near(got[0], a.amount, 0.01) && `${spec.label} is ${r1(got[0])} instead of ${a.amount}`, missing.join(' · '), range.join(' · ')], `${spec.label} ${r1(got[0])}, ${list.length - none.length} effects have their parameter`, { got: got[0], read, none });
+    }
+  },
+  {
+    tool: 'quick.setValue', since: '1.27.0', label: 'Opacity / Scale / Rotation by a number', what: 'A still layer takes the number, an animated one gets one key at the playhead', args: { prop: 'scale', value: 150 },
+    async setup(T) {
+      const a = await T.card('ST Card 1', [600, CY]), b = await T.card('ST Card 2', [1300, CY]), sc = 'ADBE Scale';
+      await T.keys(b, sc, [[0.4, [50, 50]], [1.8, [100, 100]]]);
+      const before = await T.snapshot(b, sc), select = () => T.select([a, b]); await select();
+      return { a, b, before, select };
+    },
+    async check(T, s, run, a) {
+      const sc = 'ADBE Scale', still = (await T.at(TF(s.a, sc), [T0]))[0], k = await T.snapshot(s.b, sc), mine = k.find((x) => near(x.t, T0, FD / 2)), rest = k.filter((x) => x !== mine);
+      return judge([
+        !(near(still[0], a.value, 0.01) && near(still[1], a.value, 0.01)) && `the still layer is ${r1(still[0])}, ${r1(still[1])} instead of ${a.value}`,
+        !mine && 'no key at the playhead on the animated layer', mine && !near(mine.v[0], a.value, 0.01) && `its key is ${r1(mine.v[0])} instead of ${a.value}`,
+        rest.length !== 2 && `${k.length} keys instead of 3`, sameValues(s.before, rest)
+      ], `still ${r1(still[0])} %, key ${mine ? r1(mine.v[0]) : '-'} % at ${T0} s, the other keys kept`, { still, keys: k.map((x) => [x.t, x.v]) });
+    }
+  },
+  {
+    tool: 'quick.easeKeys', since: '1.27.0', label: 'Easy Ease with your influence', what: 'Every selected key has your influence on both sides, speed 0', args: { sides: 'both', influence: 80 }, setup: (T) => cardKeys(T, [0.4, 1.2, 2]),
+    async check(T, s, run, a) {
+      const k = await T.snapshot(s.id, POS), off = [], speed = [];
+      k.forEach((x, i) => [['ei', i > 0], ['eo', i < k.length - 1]].forEach(([side, inside]) => { if (inside) { off.push(Math.abs(x[side][0].influence - a.influence)); speed.push(Math.abs(x[side][0].speed)); } }));
+      return judge([sameValues(s.before, k), !(off.length === 4) && `${k.length} keys instead of 3`, Math.max(...off) > 0.1 && `an influence is ${r1(Math.max(...off))} away from ${a.influence}`, Math.max(...speed) > 0.1 && `a key moves at ${r1(Math.max(...speed))} px/s instead of 0`], `influence ${a.influence} % on the 4 sides, speed 0`, { off, speed });
+    }
   }
 ];
 
@@ -420,7 +467,7 @@ async function checkOne(services, c, opts) {
   return row;
 }
 
-/** The checks of a plugin (`has(toolId)` says what it holds) — all 21 in the full panel. */
+/** The checks of a plugin (`has(toolId)` says what it holds) — all 24 in the full panel. */
 const checksFor = (has) => CHECKS.filter((c) => !has || has(c.tool));
 
 /**

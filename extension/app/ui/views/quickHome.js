@@ -101,16 +101,17 @@ function stage(app, s, pie, kind) {
 function slotCard(app, s, pie, kind) {
   const st = stOf(app);
   const mode = Q.modeHere(app, pie);
-  if (st.slot == null) return h('div', { class: 'qh-tip', 'data-key': 'qh-card' }, mode === 'mine' ? 'Click a slice to change it. Drag it on another to swap them.' : 'Click a slice to see it. Double-click runs it.');
+  if (st.slot == null) return h('div', { class: 'qh-tip', 'data-key': 'qh-card' }, mode === 'mine' ? 'Click a slice to change it. Drag it on another to swap them.' : 'Click a slice to see it. Double-click runs it.', h('br'), 'In the wheel: type a name and a number, blur 40. A slice with three dots can be pulled outward for its number.');
   const refs = Q.slotsHere(app, kind, pie);
   const a = A.resolve(refs[st.slot]);
   const rd = readyHere(app, a);
-  const keys = a && a.kbd ? a.kbd.split('+') : [];
+  const keys = a && a.kbd ? a.kbd.split('+') : [], am = a && require('../../../features/quickapply/amounts').of(a);
   return h('div', { class: 'qh-card', 'data-key': 'qh-card' },
     h('div', { class: 'qh-card-h' }, a ? icon(a.icon || 'bolt', 'sm') : icon('plus', 'sm'), h('b', {}, a ? a.label : `Slot ${st.slot + 1} is empty`),
       h('span', { class: 'qh-dir' }, ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'][st.slot], ' · key ', String(st.slot + 1))),
     a ? h('div', { class: 'qh-card-l' }, keys.length ? [h('span', { class: 'qh-caps' }, keys.map((k) => h('kbd', {}, k))), h('span', {}, 'in After Effects')]
       : h('span', {}, a.where === 'After Effects' ? (/^ae:/.test(a.id) ? 'No default shortcut in After Effects — the wheel is the shortcut' : `${a.hint} · on the selected layers`) : `${a.where}${a.hint ? ` · ${a.hint}` : ''}`)) : null,
+    am && !am.colour ? h('div', { class: 'qh-card-l' }, h('span', {}, `In the wheel, pull it outward to set its ${am.label}`)) : null,
     h('div', { class: 'qh-card-a' },
       a ? h('button', { class: 'btn primary sm', 'data-key': 'qh-run', disabled: !rd.ok, title: rd.ok ? `Run ${a.label} on your selection` : `Needs: ${rd.hint}`, onclick: (e) => a.run(app, e) }, icon('play', 'xs'), rd.ok ? 'Run now' : rd.hint) : null,
       mode === 'mine' ? h('button', { class: `btn sm ${a ? '' : 'primary'}`, 'data-key': 'qh-change', 'aria-expanded': String(!!st.pick), onclick: () => { typed = ''; wantFocus = true; setSt(app, { pick: !st.pick }); } }, icon('search', 'xs'), a ? 'Change' : 'Choose')

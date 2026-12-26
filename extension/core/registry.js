@@ -78,10 +78,12 @@ class Registry {
   /** Ranked fuzzy search over name, keywords, group and description. */
   search(query) {
     const q = String(query || '').trim().toLowerCase();
-    if (!q) return this.list();
+    // v1.27 ui.byNumber: run only by MOE Quick with the number typed or pulled; its page has its own tool, so never a second result
+    const all = [...this._tools.values()].filter((t) => !(t.ui && t.ui.byNumber));
+    if (!q) return this.list().filter((t) => all.includes(t));
     const terms = q.split(/\s+/);
     const scored = [];
-    for (const t of this._tools.values()) {
+    for (const t of all) {
       const name = t.name.toLowerCase();
       const hay = [name, t.group || '', t.description, ...(t.keywords || []), t.id].join(' ').toLowerCase();
       let score = 0;
