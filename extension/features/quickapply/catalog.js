@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Quick Apply catalogue (v1.0, docs/features/QUICK_APPLY.md): what the pie's centre can search in After Effects itself.
- * Read once per panel session (three read-only host calls) and kept in memory; `refresh()` reads again.
+ * Three read-only host calls, kept in memory and on the disk (v1.25); `refresh()` reads again.
  *   effects   app.effects (displayName, matchName, category)
  *   presets   .ffx files under After Effects' Presets and the user's User Presets folders
  *   commands  menu names below that THIS After Effects answers with an id (findMenuCommandId) — nothing invented:
@@ -23,29 +23,53 @@ const MENU = [
 ];
 const ASKED = [...new Set(MENU.flatMap((n) => (/\.\.\.$/.test(n) ? [n, n.replace(/\.\.\.$/, '…')] : [n])))];
 
-function createCatalog(host) {
-  let data = null, loading = null;
+/* v1.25 (docs/features/QUICK_REACH.md): a new read replaces the saved one when it is older than this - often enough for a
+   preset saved a moment ago, rarely enough that After Effects is not asked every time MOE Quick opens */
+const FRESH = 10 * 60e3;
+const list = (x, keys) => (Array.isArray(x) ? x.filter((o) => o && keys.every((k) => typeof o[k] === 'string')) : []);
+
+/**
+ * v1.25: `saved` = { read(), write(data) }, the last catalogue on this computer for this After Effects. With it the search
+ * is ready on the first letter; the read that follows replaces it. A read that brought no effects changes nothing.
+ */
+function createCatalog(host, { saved = null, now = Date.now } = {}) {
+  let data = null, loading = null, looked = false;
+  function kept() {
+    if (data || looked || !saved) return data;
+    looked = true;
+    let d = null; try { d = saved.read(); } catch (e) { /* optional */ }
+    if (d && Array.isArray(d.effects) && d.effects.length) {
+      data = { effects: list(d.effects, ['n', 'm', 'c']), presets: list(d.presets, ['n', 'p', 'c']), roots: d.roots || [], truncated: !!d.truncated,
+        commands: (d.commands || []).filter((c) => typeof c === 'string'), errors: [], at: Number(d.at) || 0, saved: true };
+    }
+    return data;
+  }
   async function load() {
     const [fx, pr, cm] = await Promise.all([
       host.call('catalog.effects', {}).catch((e) => ({ effects: [], error: e.message })),
-      host.call('catalog.presets', {}, { timeoutMs: 60000 }).catch((e) => ({ presets: [], roots: [], error: e.message })),
-      host.call('catalog.commands', { names: ASKED }).catch((e) => ({ commands: [], error: e.message }))
+      host.call('catalog.presets', {}, { timeoutMs: 60000 }).catch((e) => ({ presets: null, roots: [], error: e.message })),
+      host.call('catalog.commands', { names: ASKED }).catch((e) => ({ commands: null, error: e.message }))
     ]);
+    const old = kept();
+    const effects = (fx.effects || []).filter((e) => e.c && !/^_|obsolete/i.test(e.c));
+    const errors = [fx.error, pr.error, cm.error].filter(Boolean);
+    if (!effects.length && old) return old; // After Effects was busy: what is known stays
     data = {
-      effects: (fx.effects || []).filter((e) => e.c && !/^_|obsolete/i.test(e.c)),
-      presets: pr.presets || [], roots: pr.roots || [], truncated: !!pr.truncated,
-      commands: (cm.commands || []).map((c) => c.name),
-      errors: [fx.error, pr.error, cm.error].filter(Boolean),
-      at: Date.now()
+      effects,
+      presets: pr.presets || (old ? old.presets : []), roots: pr.roots || [], truncated: !!pr.truncated,
+      commands: cm.commands ? cm.commands.map((c) => c.name) : (old ? old.commands : []),
+      errors, at: errors.length ? 0 : now()
     };
+    if (saved && effects.length && !errors.length) { try { saved.write(data); } catch (e) { /* optional */ } }
     return data;
   }
+  const read = () => { if (!loading) loading = load().finally(() => { loading = null; }); return loading; };
   return {
-    get data() { return data; },
-    ready: () => !!data,
-    /** The catalogue (read once; concurrent callers share the read). */
-    async get() { if (data) return data; if (!loading) loading = load().finally(() => { loading = null; }); return loading; },
-    async refresh() { data = null; return this.get(); }
+    get data() { return kept(); },
+    ready: () => !!kept(),
+    /** The catalogue: the one in memory while it is fresh, else a new read (concurrent callers share it). */
+    async get() { const d = kept(); return d && now() - d.at < FRESH ? d : read(); },
+    async refresh() { return read(); }
   };
 }
 
@@ -59,4 +83,4 @@ function items(cat) {
   return out;
 }
 
-module.exports = { createCatalog, items, MENU, ASKED };
+module.exports = { createCatalog, FRESH, items, MENU, ASKED };

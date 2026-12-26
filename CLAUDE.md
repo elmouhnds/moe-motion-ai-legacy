@@ -158,6 +158,10 @@ Permanent rules for anyone (human or AI) working in this repository.
     only names the catalogue asks for.
   - The shortcuts shown are After Effects' published defaults; say so.
 - A plugin installer ships only its own pages and previews (`edition.trim`).
+- **MOE Quick on its own** (v1.25, docs/features/QUICK_REACH.md - the owner: only Quick is free): it runs After Effects' items and the tools of the MOE
+  plugins on this computer. `scope.reach` is the one place that decides and `executor.run` the one gate; never a second list, and the Quick that
+  comes with the full panel is never held back. Its search is `quickRank.js` (pure); its list is kept on the disk, and a failed read never replaces it.
+  The window has the outline of what is drawn: a new box goes in `SHAPED`, no shadow, nothing half-transparent (`quickbare`, `quickshape` tests).
 
 ## Motion tab blocks (v1.13, docs/features/MOTION_BLOCKS.md)
 - Wiggle · Trim Paths · Delay are squares of the Mix that write only their tool's args (`motionBlocks.wiggleArgs` / `trimArgs` / `delayArgs`, tested against the schemas). A new Trim move goes into `animatePlan.trim` (the tool, the stage, the glyphs and the tiles all read it) and `TRIM_MODES`; a new wiggle variant is an `expressions/quick` preset whose sliders are exactly its nums.

@@ -1,0 +1,7 @@
+عجلة MOE Quick بشكل جديد، وبحث أسرع بيفهمك.
+A new MOE Quick wheel, and a faster search that understands you.
+
+• The wheel is easier to read: every slice is the same size, and the middle names the one you point at.
+• Search is ready on the first letter, forgives a typo, and knows short forms (gb) and Arabic words.
+• What you use most comes first, and the foot says what Enter will do.
+• MOE Quick runs After Effects' effects, presets and commands, and the tools of the MOE plugins on your computer.

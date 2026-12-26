@@ -69,11 +69,11 @@ function inScope(app, items) {
   if (!P) return items;
   return items.filter((x) => {
     if (x.kind === 'nav') return S.opens(P, x.id);
-    if (x.kind === 'tool') return S.hasTool(P, x.id) && !S.SHARED.includes(x.id);
+    if (x.kind === 'tool') return S.has(app, x.id) && !S.SHARED.includes(x.id);
     if (x.kind === 'cmd') return x.id === 'refresh';
-    if (x.kind === 'recipe') return !!x.tool && S.hasTool(P, x.tool);
+    if (x.kind === 'recipe') return !!x.tool && S.has(app, x.tool);
     if (x.kind === 'action' && /^rec-/.test(x.id)) return false; // Style Kit recipes live in the full panel
-    return !x.tool || S.hasTool(P, x.tool);
+    return !x.tool || S.has(app, x.tool);
   });
 }
 

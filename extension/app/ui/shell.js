@@ -514,6 +514,7 @@ function createApp(root, services, env = {}) {
   const repeatable = (tool) => tool && (tool.permissions || []).some((p) => p !== 'read') && !(tool.ai === null && tool.destructive);
   require('./kitRun').bind(app); // v0.78: recipes of your own resolve as refs (Quick Bar, pie, Ctrl+K)
   require('./problem').watch(app);
+  services.reach = (toolId) => require('./scope').refuses(app, toolId); // v1.25: MOE Quick runs what is installed
   app.runTool = async (toolId, args, { resultKey, label } = {}) => {
     const key = resultKey || toolId;
     app.lastStart = { toolId, at: Date.now() }; // v0.44: what the user just started (gridPanel's one-time scroll)

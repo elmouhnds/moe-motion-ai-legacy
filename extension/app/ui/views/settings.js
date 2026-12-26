@@ -89,7 +89,7 @@ function pluginSettings(app, st, P, SC, keyInput, key) {
   const updUi = (patch) => { app.services.settings.update({ ui: patch }); app.applyAppearance(); app.render(); };
   const pie = Object.assign({ holdQ: true, rightHold: true }, st.ui.pie);
   const setPie = (patch) => upd({ ui: { pie: Object.assign({}, pie, patch) } });
-  const mine = app.services.presets.list().filter((x) => SC.hasTool(P, x.toolId || x.tool));
+  const mine = app.services.presets.list().filter((x) => SC.has(app, x.toolId || x.tool));
   return h('div', { class: 'view' },
     require('../licenceSheet').row(app),
     updatesSection(app, st),

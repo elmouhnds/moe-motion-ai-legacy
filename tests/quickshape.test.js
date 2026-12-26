@@ -83,3 +83,13 @@ test('a helper that dies comes back and puts the last shape on again', () => {
   assert.equal(born.length, 3);
   assert.ok(seen.length >= after);
 });
+
+test('v1.25 the search bar and its list are cut as one shape: no gap and no black corner where they meet', () => {
+  const { partOf } = require('../extension/core/platform/shapeWin');
+  const bar = partOf({ left: 8, top: 22, width: 314, height: 42 }, 14, 0, 1), list = partOf({ left: 8, top: 63, width: 314, height: 262 }, 0, 14, 1);
+  assert.equal(bar.r, 14); assert.equal(list.r, 14);
+  assert.ok(bar.y + bar.h - bar.r >= 63 && list.y + list.r <= 22 + 42, 'each square end is covered past the other one\u2019s round corners');
+  assert.equal(list.y + list.h, 63 + 262 + 1, 'the round end stays where it is drawn');
+  const chip = partOf({ left: 10, top: 10, width: 82, height: 60 }, 14, 14, 2);
+  assert.deepEqual(chip, { x: 18, y: 18, w: 168, h: 124, r: 28 });
+});

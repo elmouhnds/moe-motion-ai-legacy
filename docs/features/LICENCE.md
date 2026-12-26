@@ -43,6 +43,7 @@ activations* 2. The server's settings: `POLAR_TOKEN` (only license_keys:read and
 - While the repository is public, anyone can read the source and download the trial installers. It must be private before this is on.
 
 ## To switch it on
+0. A paid tool run from the free MOE Quick must follow its own plugin's licence (docs/features/QUICK_REACH.md, Later).
 1. [x] The store: Polar. [ ] The owner's account there: identity, the bank in Saudi Arabia, the products and prices.
 2. [x] The adapter, tested against a stand-in for Polar. [ ] The same against Polar's sandbox.
 3. A key pair: the private key goes only into the server's environment, the public one into `PUBLIC_KEY`.

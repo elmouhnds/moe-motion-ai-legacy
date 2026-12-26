@@ -146,4 +146,15 @@ function start({ spawn, platform = process.platform, onState } = {}) {
   };
 }
 
-module.exports = { start, script, spec, MAX_PARTS, MAX_PX };
+/**
+ * One drawn box as a part of the window's shape: a rounded rectangle with one radius, and one pixel of air so an
+ * anti-aliased edge is not cut off. v1.25: the search bar is round on top and its list at the bottom; the square end of
+ * each reaches one radius into the other, so where they meet nothing is cut and no corner is left black.
+ */
+function partOf(b, top, bottom, d) {
+  const r = Math.min(Math.max(top, bottom), b.width / 2, b.height / 2);
+  const up = !top && bottom ? r : 0, down = top && !bottom ? r : 0;
+  return { x: (b.left - 1) * d, y: (b.top - 1 - up) * d, w: (b.width + 2) * d, h: (b.height + 2 + up + down) * d, r: r * d };
+}
+
+module.exports = { partOf, start, script, spec, MAX_PARTS, MAX_PX };

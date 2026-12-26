@@ -142,7 +142,7 @@ test('Control pages inside a plugin: Deliver no longer opens MoGraph, Make no St
   assert.ok(!C.modulesFor('text', { noType: true }).includes('type'));
 });
 
-test('Search inside a plugin finds only its tools and pages; MOE Quick finds everything', async () => {
+test('Search inside a plugin finds only its tools and pages; the full panel’s own Quick finds everything (Quick alone: quickreach.test.js)', async () => {
   const P = require('../extension/app/ui/palette');
   for (const p of PLUGINS) {
     const app = await appFor(p);
@@ -196,7 +196,7 @@ test('MOE Quick Home: the real pie for a picked selection, its shortcut caps, th
   // pick another selection kind
   app.state.set({ [QH.KEY]: { kind: 'none', slot: 0 } });
   el = QH.render(app);
-  assert.ok(el.querySelector('[data-key="qh-slot-0"]').textContent.includes('Ctrl+Y'), 'nothing selected: New Solid · Ctrl+Y');
+  assert.ok(el.querySelector('[data-key="qh-slot-0"]').textContent.includes('Ctrl Y'), 'nothing selected: New Solid · Ctrl+Y');
   assert.ok(el.querySelector('[data-key="qh-card"]').textContent.includes('New Solid'));
   // Make it mine copies the eight; My pie shows a picker that holds After Effects' commands and MOE's tools
   el.querySelector('[data-key="qh-copy"]').click();

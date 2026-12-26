@@ -738,7 +738,6 @@ kbd { display: inline-block; min-width: 20px; padding: 2px 6px; border: 1px soli
 .pie-res-item[aria-selected="true"] .svg-i { color: var(--accent); }
 .pie-res-empty { padding: 10px; font-size: 11px; color: var(--text-3); }
 .pie-res-foot { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 5px 8px; border-top: 1px solid var(--line); font-size: 10px; color: var(--text-3); }
-.pie-res-foot b { color: var(--text-2); font-weight: 600; }
 /* the MOE Quick window: the pie alone, on the window's own background */
 /* v1.0.2 MOE Quick: the window is the pie and nothing else — no shell, no dim behind it, and the window is sized
    to the wheel so there is no grey around it. The page itself is transparent, which is as far as it goes: a true
@@ -766,16 +765,61 @@ body.quick #app { background: none; }
    line and radius tokens as every tile in MOE — with the search as the chip in the middle. The chips need room
    the 86 px ring does not have, so the bare wheel is laid out on a wider one (pie.js R_BARE). */
 body.quick .pie-ring { display: none; }
-body.quick .pie-slot { width: 64px; margin-left: -32px; background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: none; }
-body.quick .pie-l { max-width: 58px; }
-body.quick .pie-slot.hot { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
-body.quick .pie-slot.blocked { opacity: 0.55; }
-body.quick .pie-centre { background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--r-lg); }
-body.quick .pie-q { border-color: transparent; background: none; }
-body.quick .pie-q:focus, body.quick .pie-q:focus-visible { border-color: var(--accent); }
-/* the ring is wider here (pie.js R_BARE), so the cancel goes with it */
-body.quick .pie-x { left: 128px; top: -152px; }
-body.quick .pie.searching .pie-x { left: 156px; top: -132px; }
+/* v1.25 (docs/features/QUICK_REACH.md, the owner approved the picture): one chip for the window and for Quick Home - always
+   82 x 60, icon, name, shortcut as plain words; the slice you point at is filled with the accent. The home narrows the chips
+   with the panel. Still no shadow and nothing half-transparent: the window is cut to the chips' own outline. */
+body.quick .pie-slot, .qh-slot { width: 82px; height: 60px; margin: -30px 0 0 -41px; gap: 3px; background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: none; color: var(--text); }
+.qh-pie .qh-slot { width: min(82px, 25%); margin-left: max(-41px, -12.5%); }
+body.quick .pie-slot .svg-i, .qh-slot .svg-i { color: var(--text-2); }
+body.quick .pie-l, .qh-slot .pie-l { max-width: 100%; padding: 0 2px; font-weight: 500; }
+body.quick .pie-n { display: none; }
+body.quick .pie-kbd, .qh-slot .pie-kbd { padding: 0; border: 0; font-family: inherit; font-size: 10px; font-weight: 400; line-height: 1.1; color: var(--text-3); }
+/* a narrow panel: the name needs the two lines, and the shortcut is on the card of the slice you click */
+.kit-narrow .qh-slot .pie-kbd { display: none; }
+.kit-slim .qh-slot { padding: 2px 0; }
+.kit-slim .qh-slot .pie-l { padding: 0; font-size: 10px; letter-spacing: -0.03em; }
+body.quick .pie-slot.blocked > *, .qh-slot.blocked > * { opacity: 0.45; }
+body.quick .pie-slot.hot, .qh-slot[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+body.quick .pie-slot.hot > *, .qh-slot[aria-pressed="true"] > *, body.quick .pie-slot.hot .svg-i, .qh-slot[aria-pressed="true"] .svg-i { color: var(--accent-ink); }
+body.quick .pie-slot.hot.blocked { background: var(--bg-active); border-color: var(--line-strong); }
+body.quick .pie-slot.hot.blocked > * { color: var(--text); opacity: 1; }
+/* the centre: one round search that says where you point, with an arc on its rim */
+body.quick .pie-centre { left: -52px; top: -52px; width: 104px; height: 104px; padding: 0; gap: 0; border: 1px solid var(--line-strong); border-radius: 52px; background: var(--bg); }
+body.quick .pie-q { width: 84px; border-color: transparent; background: none; font-size: 13px; }
+body.quick .pie-q::placeholder { color: var(--text-2); opacity: 1; }
+body.quick .pie-q:focus, body.quick .pie-q:focus-visible { border-color: transparent; }
+body.quick .pie-q-i { color: var(--accent); }
+body.quick .pie-q-i .svg-i { width: 16px; height: 16px; }
+body.quick .pie-c-k { max-width: 84px; font-size: 10px; }
+.pie-say { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; border-radius: 52px; background: var(--bg); text-align: center; opacity: 0; pointer-events: none; }
+.pie-say b { font-size: 13px; line-height: 1.2; color: var(--text); }
+.pie-say span { font-size: 10.5px; color: var(--text-2); }
+.pie-rim { position: absolute; inset: -2px; opacity: 0; pointer-events: none; }
+.pie-rim svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pie-rim path { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; transform: rotate(var(--turn, 0deg)); }
+.pie.aiming .pie-say, .pie.aiming .pie-rim { opacity: 1; }
+body.quick .pie-x { left: 134px; top: -158px; background: var(--bg-raised); border-color: var(--line-strong); }
+/* the search: one bar with its list under it, the cancel inside the bar */
+body.quick .pie.searching .pie-centre { left: -157px; top: -150px; width: 314px; height: 42px; padding: 0 44px 0 12px; gap: 8px; border: 1px solid var(--line-strong); border-radius: 14px 14px 0 0; background: var(--bg-raised); }
+body.quick .pie.searching .pie-q { height: 40px; padding: 0; font-size: 15px; font-weight: 500; }
+.pie.searching .pie-say, .pie.searching .pie-rim { display: none; }
+body.quick .pie.searching .pie-x { left: 122px; top: -143px; border: 0; background: none; }
+body.quick .pie.searching .pie-res { left: -157px; top: -109px; width: 314px; max-height: 262px; border: 1px solid var(--line-strong); border-top-color: var(--line); border-radius: 0 0 14px 14px; background: var(--bg-raised); }
+.pie-res-item .pn b { font-weight: 700; }
+body.quick .pie-res-item { grid-template-columns: 18px minmax(0, 1fr) auto; grid-template-rows: auto; column-gap: 9px; min-height: 31px; padding: 3px 9px; border-radius: 9px; }
+body.quick .pie-res-item .svg-i, body.quick .pie-res-item .ws { grid-row: 1; }
+body.quick .pie-res-item .pn { font-size: 12.5px; line-height: 1.25; color: var(--text-2); }
+body.quick .pie-res-item .pn b { color: var(--text); }
+body.quick .pie-res-item .ws { font-size: 10.5px; white-space: nowrap; }
+body.quick .pie-res-item[aria-selected="true"] { background: var(--accent); }
+body.quick .pie-res-item[aria-selected="true"] > *, body.quick .pie-res-item[aria-selected="true"] .pn b { color: var(--accent-ink); }
+.pie-res-foot kbd { display: inline-block; margin-right: 3px; padding: 1px 5px; border-radius: 5px; background: var(--bg-active); color: var(--text); font-family: inherit; font-size: 10.5px; line-height: 1.4; }
+body.quick .pie-res-foot { flex: none; flex-wrap: nowrap; gap: 14px; align-items: center; min-height: 34px; padding: 5px 12px; font-size: 11px; white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .pie-rim path { transition: transform 130ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  body.quick .pie-slot > * { animation: pie-chip 170ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+}
+@keyframes pie-chip { from { opacity: 0; transform: scale(0.82); } }
 @media (prefers-reduced-motion: no-preference) { .pie { animation: pie-in 90ms ease-out; } }
 @keyframes pie-in { from { opacity: 0; } to { opacity: 1; } }
 /* Home: suggestions for the current selection */
@@ -1916,12 +1960,8 @@ html.moe-scrub-x, html.moe-scrub-x * { cursor: ew-resize !important; -webkit-use
 /* v1.12 MOE Quick: an After Effects command shows its own shortcut under its name (the pie is the cheat sheet) */
 /* the shortcut shows on the slice where there is room (MOE Quick's own window, its Home); in the small in-panel pie
    it shows in the centre while you point at the slice */
-.pie.standalone .pie-slot.has-kbd, .qh-slot.has-kbd { height: 64px; margin-top: -32px; gap: 2px; }
 .pie:not(.standalone) .pie-kbd { display: none; }
 .pie-kbd { padding: 1px 4px; border: 1px solid var(--line); border-radius: 4px; font: 600 10px/1.2 ui-monospace, Consolas, monospace; color: var(--text-3); white-space: nowrap; }
-.pie-slot.hot .pie-kbd { color: var(--text-2); border-color: var(--line-strong); }
-.pie.standalone .pie-slot.has-kbd, .qh-slot.has-kbd { width: 86px; margin-left: -43px; }
-.pie.standalone .pie-slot.has-kbd .pie-l, .qh-slot.has-kbd .pie-l { max-width: 84px; }
 
 /* v1.17 Smart Null — one button in the Motion Control rail, under Anchor and Align (docs/features/SMART_NULL.md) */
 .kit-null.mini { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }

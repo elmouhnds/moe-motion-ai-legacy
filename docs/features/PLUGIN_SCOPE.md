@@ -68,7 +68,7 @@ A plugin's Settings:
 - **Its own home.** Window › Extensions › **MOE Quick Home** (`views/quickHome.js`, `panel-quick.html`).
 - **The stage** is the real pie for a picked selection: Keys · Layer · Layers · Text · Shapes · Nothing. A dot marks
   what you have selected.
-- **Three modes**: After Effects (default) · MOE · My pie.
+- **Three modes**: After Effects (default) · MOE · My pie. Since v1.25 MOE needs a MOE plugin on the computer (QUICK_REACH.md).
 - **Click a slice** to see what it is, its shortcut, and what it needs. Run it, or put another command or MOE tool
   there.
 - **Open it**: the global shortcut as key caps, Own window / In the panel, and Bare · Hold Q · Right hold as lights.

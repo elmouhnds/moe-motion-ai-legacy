@@ -52,6 +52,8 @@ completely opaque. The region is what replaced it. Only numbers cross to either 
 unloading it, and the extension host keeps the page alive, so a new build of its CSS or JS does not reach it until
 After Effects starts again (killing the host process leaves CEP unable to load the extension at all until then).
 
+**v1.25** changed the wheel's sizes, the ranking, and where the catalogue is kept: docs/features/QUICK_REACH.md.
+
 ## Status — be honest
 Tests: `tests/quickapply.test.js`, `tests/workflow.test.js`, `tests/quickhotkey.test.js`, `tests/quickbare.test.js`
 (the chips never touch and fit the window), `tests/quickshape.test.js` (what may cross to the shape helper).

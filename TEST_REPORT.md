@@ -1,5 +1,11 @@
 # Test Report
 
+## 1.25.0 - MOE Quick on its own (2026-12-26)
+- Mock and browser preview only. New: `tests/quickreach.test.js` (what Quick may run, the gate, the search, the wheel, the ranking, the saved list);
+  `quickbare`, `quickshape` and `plugins.scope` follow the new wheel. Search over 4,700 made-up effects and presets: 9 to 18 ms for each key.
+- **Not in After Effects yet**: whether After Effects lists the other MOE plugins (`getExtensions`), the window's outline with the search open,
+  the time to open with the saved list, and the real names of the commands.
+
 ## UXP test panel (2026-12-24)
 - Mock only: Smart Null and the 21 tools pass through the UXP layer (`tests/uxp.test.js`). Not run in After Effects (Beta) yet.
 

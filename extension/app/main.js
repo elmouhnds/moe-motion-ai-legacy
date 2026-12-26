@@ -56,6 +56,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
          drawing changes: the wheel, the search with its results, the toast a run leaves behind. Whatever is drawn
          at this moment is the window; when nothing is, the window is one pixel, because a shape that outlives its
          drawing is a row of empty black silhouettes sitting over After Effects (the owner saw exactly that). */
+      const { partOf } = require('../core/platform/shapeWin');
       const SHAPED = '.pie-slot, .pie-centre, .pie-x, .pie-res, .toast';
       const NOTHING = [{ x: 0, y: 0, w: 1, h: 1, r: 0 }];
       const drawn = () => {
@@ -66,9 +67,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
           if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return;
           const b = el.getBoundingClientRect();
           if (b.width < 2 || b.height < 2) return;
-          const rad = parseFloat(cs.borderTopLeftRadius) || 0;
-          // one pixel of air so an anti-aliased edge is not cut off
-          parts.push({ x: (b.left - 1) * d, y: (b.top - 1) * d, w: (b.width + 2) * d, h: (b.height + 2) * d, r: Math.min(rad, b.width / 2, b.height / 2) * d });
+          parts.push(partOf(b, parseFloat(cs.borderTopLeftRadius) || 0, parseFloat(cs.borderBottomLeftRadius) || 0, d));
         });
         return parts;
       };

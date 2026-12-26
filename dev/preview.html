@@ -38,6 +38,12 @@
           }, hostDelay);
         }
       };
+      // MOE Quick installed on its own (v1.25): ?mode=quick&alone=1 - or &alone=look,animate for the plugins beside it
+      if (q.get('alone')) {
+        var beside = q.get('alone').split(',');
+        cs.getExtensionID = function () { return 'tv.madtomato.moe.quick.window'; };
+        cs.getExtensions = function (ids) { return ids.filter(function (x) { return beside.indexOf(x.split('.')[3]) >= 0; }).map(function (id) { return { id: id }; }); };
+      }
       var demoUp = q.get('demoUpdate') ? require('/dev/demo-update.js') : null;
       var platform = mem.createMemPlatform(q.get('demoAI') ? { apiKey: 'sk-ant-preview-demo', http: require('/dev/demo-ai.js') } : (demoUp ? { http: demoUp.http, system: demoUp.system } : {}));
       window.__MOE_PREVIEW = true; // dom.ownsFocus: no After Effects here to take the focus from

@@ -879,18 +879,12 @@
 .qh-l { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .qh-stage { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-sunken); }
 .qh-stage .en-life.qh-mode { position: static; align-self: flex-start; }
-.qh-pie { position: relative; height: 330px; }
-.qh-disc { position: absolute; left: 50%; top: 50%; width: 284px; height: 284px; margin: -142px 0 0 -142px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--bg-raised); }
-.qh-hl { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; margin: -150px 0 0 -150px; pointer-events: none; }
-.qh-hl svg { width: 100%; height: 100%; overflow: visible; }
-.qh-hl path { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; }
-.qh-centre { position: absolute; left: 50%; top: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 92px; height: 92px; margin: -46px 0 0 -46px; border: 1px solid var(--line); border-radius: 50%; background: var(--bg); color: var(--text-3); text-align: center; }
+.qh-pie { position: relative; height: 322px; }
+.qh-centre { position: absolute; left: 50%; top: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 104px; height: 104px; margin: -52px 0 0 -52px; border: 1px solid var(--line); border-radius: 50%; background: var(--bg); color: var(--text-3); text-align: center; }
 .qh-centre b { max-width: 80px; font: 700 11px/1.15 var(--display, inherit); color: var(--text); }
 .qh-centre span { font-size: 10px; }
 .qh-centre .qh-now { color: var(--accent); }
 .qh-slot { z-index: 1; }
-.qh-slot[aria-pressed="true"] { color: var(--text); }
-.qh-slot[aria-pressed="true"] .svg-i { color: var(--accent); }
 .qh-kinds { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .qh-kind { position: relative; display: inline-flex; align-items: center; gap: 4px; height: var(--h-s); padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text-2); font: 600 11px var(--ui, inherit); cursor: pointer; }
 .qh-kind:hover { color: var(--text); border-color: var(--line-strong); }
@@ -918,6 +912,10 @@
 .qh-open .en-life { position: static; flex: 1 1 auto; }
 .qh-leds { display: flex; flex-wrap: wrap; gap: 6px; }
 .qh-why { color: var(--text-3); font-size: 11px; line-height: 1.4; }
+.qh-works { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-raised); }
+.qh-pl { display: flex; flex-wrap: wrap; gap: 6px; }
+.qh-p { display: inline-flex; align-items: center; gap: 5px; height: var(--h-m); padding: 0 12px; border: 1px dashed var(--line-strong); border-radius: 999px; color: var(--text-3); font-size: 12px; }
+.qh-p.on { border-style: solid; border-color: var(--accent); color: var(--text); }
 
 /* ---------- v1.13 Motion tab blocks: Wiggle · Trim Paths · Delay (app/ui/motionBlocks.js) ---------- */
 .cc-wide.mb { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; cursor: default; }

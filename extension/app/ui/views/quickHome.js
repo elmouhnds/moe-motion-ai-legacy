@@ -17,6 +17,7 @@ const A = require('../actions');
 const Q = require('../quickPie');
 const X = require('../ccControls');
 const P = require('../pie');
+const SC = require('../scope');
 
 const KINDS = [['keys', 'Keys'], ['layer', 'Layer'], ['layers', 'Layers'], ['text', 'Text'], ['shapes', 'Shapes'], ['none', 'Nothing']];
 const COMBOS = [['ctrl+shift+space', ['Ctrl', 'Shift', 'Space']], ['ctrl+alt+space', ['Ctrl', 'Alt', 'Space']], ['ctrl+alt+q', ['Ctrl', 'Alt', 'Q']], ['off', ['Off']]];
@@ -30,34 +31,41 @@ const setSt = (app, patch) => app.state.set((s) => ({ [KEY]: Object.assign({}, s
 const kindOf = (app) => stOf(app).kind || fold(A.profile(app.state.get().ctx));
 const fold = (k) => (k === 'shapesMany' ? 'layers' : k);
 
+/** Ready here: a tool of a MOE plugin that is not on this computer says where it is. */
+function readyHere(app, a) {
+  if (!a) return { ok: false, hint: 'empty slot' };
+  const m = SC.missing(app, a);
+  return m ? { ok: false, away: true, hint: `in ${m}` } : a.ready(app);
+}
+/** The MOE set needs a MOE plugin beside Quick. */
+const modesHere = (app) => { const r = SC.reach(app); return Q.MODES.filter(([id]) => id !== 'moe' || !r || r.length); };
+
 /** The stage: the real pie, drawn still, slots at their eight directions. */
 function stage(app, s, pie, kind) {
   const st = stOf(app);
-  const refs = Q.slotsForKind(kind, pie);
-  const mode = Q.modeOf(pie);
+  const refs = Q.slotsHere(app, kind, pie);
+  const mode = Q.modeHere(app, pie);
   const now = fold(A.profile(s.ctx));
-  const R0 = 98;
+  // v1.25: the window's own wheel, chip for chip. In a narrow panel the chips narrow with it, on an oval (css .qh-slot)
   const slots = refs.map((r, i) => {
     const a = A.resolve(r);
     const ang = (i * 45 - 90) * Math.PI / 180;
-    const rd = a ? a.ready(app) : { ok: false, hint: 'empty' };
+    const rd = readyHere(app, a);
     return h('button', {
-      class: `pie-slot qh-slot ${a ? '' : 'empty'} ${kind === now && a && !rd.ok ? 'blocked' : ''} ${a && a.kbd ? 'has-kbd' : ''} ${st.slot === i ? 'hot' : ''}`,
+      class: `pie-slot qh-slot ${a ? '' : 'empty'} ${a && !rd.ok && (kind === now || rd.away) ? 'blocked' : ''} ${a && a.kbd ? 'has-kbd' : ''}`,
       'data-key': `qh-slot-${i}`, 'aria-pressed': String(st.slot === i),
       title: a ? `${i + 1} · ${a.label}${a.kbd ? ` · After Effects: ${a.kbd}` : ''}` : `Slot ${i + 1} is empty`,
-      style: { left: `calc(50% + ${(R0 * Math.cos(ang)).toFixed(1)}px)`, top: `calc(50% + ${(R0 * Math.sin(ang)).toFixed(1)}px)` },
+      style: { left: `calc(50% + ${Math.cos(ang).toFixed(4)} * min(${P.R_BARE}px, 37.5%))`, top: `calc(50% + ${(P.R_BARE * Math.sin(ang)).toFixed(1)}px)` },
       onclick: () => setSt(app, { slot: st.slot === i ? null : i }),
       ondblclick: (e) => { e.preventDefault(); if (a && rd.ok) a.run(app, e); }
-    }, a ? icon(a.icon || 'bolt') : icon('plus'), h('span', { class: 'pie-l' }, a ? a.label : '—'), h('span', { class: 'pie-n' }, String(i + 1)), a && a.kbd ? h('span', { class: 'pie-kbd' }, a.kbd) : null);
+    }, a ? icon(a.icon || 'bolt') : icon('plus'), h('span', { class: 'pie-l' }, a ? a.label : '—'), a && a.kbd ? h('span', { class: 'pie-kbd' }, a.kbd.split('+').join(' ')) : null);
   });
-  const hl = st.slot != null ? h('span', { class: 'qh-hl', 'aria-hidden': 'true', html: `<svg viewBox="-150 -150 300 300"><path d="${P.sectorPath(st.slot, 46, 138)}"/></svg>` }) : null;
   return h('div', { class: 'en-stage qh-stage', 'data-key': 'qh-stage' },
-    h('div', { class: 'en-life qh-mode', role: 'radiogroup', 'aria-label': 'What the pie holds', 'data-key': 'qh-mode' }, Q.MODES.map(([id, label, title]) => h('button', {
+    h('div', { class: 'en-life qh-mode', role: 'radiogroup', 'aria-label': 'What the pie holds', 'data-key': 'qh-mode' }, modesHere(app).map(([id, label, title]) => h('button', {
       class: 'en-life-b', role: 'radio', 'aria-checked': String(mode === id), 'data-key': `qh-mode-${id}`, title,
       onclick: () => setPie(app, Object.assign({ qmode: id }, id === 'mine' && !(pie.mine || []).some(Boolean) ? { mine: Q.slotsForKind(kind, Object.assign({}, pie, { qmode: 'ae' })) } : {}))
     }, label))),
     h('div', { class: 'qh-pie', 'data-key': 'qh-pie' },
-      h('span', { class: 'qh-disc', 'aria-hidden': 'true' }), hl,
       h('div', { class: 'qh-centre', 'data-key': 'qh-centre' }, icon('search', 'sm'), h('b', {}, mode === 'mine' ? 'My pie' : (A.CONTEXT_LABEL[kind] || 'Nothing selected')),
         h('span', {}, mode === 'ae' ? 'After Effects' : mode === 'moe' ? 'MOE' : 'the same eight'), kind === now && mode !== 'mine' ? h('span', { class: 'qh-now' }, 'your selection') : null),
       slots),
@@ -72,12 +80,12 @@ function stage(app, s, pie, kind) {
 function slotCard(app, s, pie, kind) {
   const st = stOf(app);
   if (st.slot == null) return h('div', { class: 'qh-hint', 'data-key': 'qh-card' }, 'Click a slice to see it · double-click runs it on your selection');
-  const mode = Q.modeOf(pie);
-  const refs = Q.slotsForKind(kind, pie);
+  const mode = Q.modeHere(app, pie);
+  const refs = Q.slotsHere(app, kind, pie);
   const a = A.resolve(refs[st.slot]);
-  const rd = a ? a.ready(app) : { ok: false, hint: 'empty slot' };
+  const rd = readyHere(app, a);
   const keys = a && a.kbd ? a.kbd.split('+') : [];
-  const groups = mode === 'mine' ? pickerGroups() : null;
+  const groups = mode === 'mine' ? pickerGroups(app, refs[st.slot]) : null;
   return h('div', { class: 'qh-card', 'data-key': 'qh-card' },
     h('div', { class: 'qh-card-h' }, a ? icon(a.icon || 'bolt', 'sm') : icon('plus', 'sm'), h('b', {}, a ? a.label : `Slot ${st.slot + 1} is empty`),
       h('span', { class: 'qh-dir' }, ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'][st.slot], ' · key ', String(st.slot + 1))),
@@ -90,8 +98,10 @@ function slotCard(app, s, pie, kind) {
         groups.map(([g, items]) => h('optgroup', { label: g }, items.map((c) => h('option', { value: c.ref, selected: c.ref === refs[st.slot] }, c.label)))))
         : h('button', { class: 'btn ghost sm', 'data-key': 'qh-copy', title: 'Start My pie from these eight', onclick: () => setPie(app, { qmode: 'mine', mine: refs.slice() }) }, icon('copy', 'xs'), 'Make it mine')));
 }
-function pickerGroups() {
-  const moe = A.catalog().filter((c) => !/^(cmd:copilot|kit:|recipe)/.test(c.ref));
+/** What a slot of My pie may hold: After Effects' commands and what runs here (a slot keeps what it already holds). */
+function pickerGroups(app, held) {
+  const r = app ? SC.reach(app) : null;
+  const moe = A.catalog().filter((c) => !/^(cmd:copilot|kit:|recipe)/.test(c.ref) && (!r || c.ref === held || (r.length && !SC.missing(app, A.resolve(c.ref)))));
   const by = new Map();
   for (const c of Q.catalog().concat(moe)) { if (!by.has(c.group)) by.set(c.group, []); by.get(c.group).push(c); }
   return [...by.entries()];
@@ -123,12 +133,22 @@ function openIt(app, pie) {
     h('div', { class: 'qh-why' }, 'Tap: a press shorter than this keeps the pie open to type or click; longer is a hold — release on a slice to run it.'));
 }
 
+/** The MOE plugins on this computer: Quick runs their tools too (docs/features/QUICK_REACH.md). */
+function works(app) {
+  const r = SC.reach(app), on = r || SC.PAID;
+  return h('section', { class: 'qh-works', 'data-key': 'qh-works', 'aria-label': 'Works with' },
+    h('div', { class: 'cc-cap' }, 'Runs your plugins'),
+    h('div', { class: 'qh-pl' }, SC.PAID.map((p) => h('span', { class: `qh-p ${on.includes(p) ? 'on' : ''}`, 'data-key': `qh-p-${p}`, title: on.includes(p) ? `${SC.NAMES[p]}: its tools are in Quick's search and wheel` : `${SC.NAMES[p]} is not on this computer` },
+      on.includes(p) ? icon('check', 'xs') : null, SC.NAMES[p].replace('MOE ', '')))),
+    h('div', { class: 'qh-why' }, on.length ? 'Search, MOE and My pie also run the tools of the plugins with a check.' : 'Quick finds After Effects\' effects, presets and commands. Add a MOE plugin and its tools appear here too.'));
+}
+
 function render(app) {
   const s = app.state.get();
   const pie = pieOf(app);
-  const kind = Q.modeOf(pie) === 'mine' ? 'none' : kindOf(app);
+  const kind = Q.modeHere(app, pie) === 'mine' ? 'none' : kindOf(app);
   return h('div', { class: 'view cc-page qh', 'data-key': 'qh' },
-    h('div', { class: 'qh-top' }, h('div', { class: 'qh-l' }, stage(app, s, pie, kind), slotCard(app, s, pie, kind)), openIt(app, pie)));
+    h('div', { class: 'qh-top' }, h('div', { class: 'qh-l' }, stage(app, s, pie, kind), slotCard(app, s, pie, kind)), h('div', { class: 'qh-l' }, openIt(app, pie), works(app))));
 }
 
 module.exports = { render, KINDS, COMBOS, KEY, kindOf, pickerGroups };

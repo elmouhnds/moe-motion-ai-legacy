@@ -14,13 +14,15 @@
  */
 const { h, icon } = require('./dom');
 const actions = require('./actions');
+const SC = require('./scope');
 
 const R = 86;          // slice centres from the pie centre
 /* v1.0.2 MOE Quick: with no disc behind it (the wheel floats over After Effects, see css/app.css), each slice is
    one of the panel's own chips - and eight 64 px chips do not fit on a ring of 86: the diagonal neighbours are
-   only 66 px apart, so they would overlap. The bare wheel uses a wider ring, which the 330 x 344 window still
-   holds (116 + 32 = 148 < 165). Inside the panel nothing changes. */
-const R_BARE = 116;
+   only 66 px apart, so they would overlap. The bare wheel uses a wider ring. v1.25: every chip is the same 82 x 60
+   (they were 64 or 86 wide, and the wide ones overlapped); on 122 px none touch and the 330 x 344 window still holds
+   them (122 + 41 = 163 < 165). Inside the panel nothing changes. tests/quickbare.test.js checks these numbers. */
+const R_BARE = 122;
 const DEAD = 22;       // centre zone: no slice
 const HOLE = 46;       // v1.0: the centre disc that holds the search box
 const OUTER = R + 58;  // a click further out closes the pie
@@ -69,28 +71,36 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   const onGone = [];
   const QS = require('./quickSearch');
   const s = app.state.get();
-  const plugin = require('./scope').pluginOf(app);
+  const plugin = SC.pluginOf(app);
   // v1.12: My pie belongs to MOE Quick (and the full panel); a plugin's pie is always its own smart set
   const pieSet = plugin && plugin !== 'quick' ? { mode: 'smart' } : (app.services.settings.get().ui.pie || {});
   const refs = plugin === 'quick' ? require('./quickPie').slotsFor(app, s.ctx, pieSet) : actions.slotsFor(s.ctx, pieSet, plugin);
   const slots = refs.map((r) => actions.resolve(r));
-  const ready = slots.map((a) => (a ? a.ready(app) : { ok: false, hint: 'Empty slot' }));
-  const qm = plugin === 'quick' ? require('./quickPie').modeOf(pieSet) : pieSet.mode;
+  // v1.25: a slice may hold a tool of a MOE plugin that is not on this computer - it says where it is
+  const ready = slots.map((a) => { if (!a) return { ok: false, hint: 'Empty slot' }; const m = SC.missing(app, a); return m ? { ok: false, hint: `in ${m}` } : a.ready(app); });
+  const qm = plugin === 'quick' ? require('./quickPie').modeHere(app, pieSet) : pieSet.mode;
   const ctxName = qm === 'mine' ? 'My pie' : `${qm === 'ae' ? 'After Effects · ' : ''}${actions.CONTEXT_LABEL[actions.profile(s.ctx)]}`;
   const last = s.last;
   let hi = -2; // -2 = nothing yet, -1 = centre
   const opened = Date.now();
   let moved = false;
-  let found = [], sel = 0;
+  let found = [], sel = 0, turn = 0;
+  // v1.25 MOE Quick's window: how much is selected, in the centre; shortcuts as plain words ("Ctrl Shift F9")
+  const c0 = s.ctx || {}, nk = (c0.properties || []).reduce((n, p) => n + ((p.selectedKeys || []).length), 0), nl = (c0.layers || []).length;
+  const ctxLine = nk ? `${nk} key${nk > 1 ? 's' : ''}` : nl ? `${nl} layer${nl > 1 ? 's' : ''}` : 'No selection';
+  const keysOf = (k) => (standalone ? String(k).split('+').join(' ') : k);
 
   const input = h('input', { class: 'pie-q', type: 'text', placeholder: 'Search…', spellcheck: 'false', 'aria-label': 'Search MOE tools, After Effects effects, presets and commands', 'data-fresh': '' });
   const centreCtx = h('span', { class: 'pie-c-k' }, ctxName);
-  const rep = last ? h('button', { class: 'pie-rep', title: `Repeat ${last.label} (F4)`, 'aria-label': `Repeat ${last.label}`, onclick: () => { close(); app.repeatLast(); } }, icon('repeat', 'xs'), h('span', {}, last.label)) : null;
-  const centre = h('div', { class: 'pie-centre' }, h('span', { class: 'pie-q-i' }, icon('search', 'xs')), input, centreCtx, rep);
+  const rep = last && !standalone ? h('button', { class: 'pie-rep', title: `Repeat ${last.label} (F4)`, 'aria-label': `Repeat ${last.label}`, onclick: () => { close(); app.repeatLast(); } }, icon('repeat', 'xs'), h('span', {}, last.label)) : null;
+  // v1.25: where you point, said in the centre, with an arc on its rim that turns to the slice
+  const say = standalone ? h('div', { class: 'pie-say', 'aria-hidden': 'true' }) : null;
+  const rim = standalone ? h('span', { class: 'pie-rim', 'aria-hidden': 'true', html: '<svg viewBox="-54 -54 108 108"><path d="M -18.7 -45.2 A 48.9 48.9 0 0 1 18.7 -45.2"/></svg>' }) : null;
+  const centre = h('div', { class: 'pie-centre' }, h('span', { class: 'pie-q-i' }, icon('search', 'xs')), input, centreCtx, rep, say, rim);
   const cancel = h('button', { class: 'pie-x', title: 'Cancel — nothing runs (Esc)', 'aria-label': 'Cancel', onclick: () => close() }, icon('x', 'sm'));
   const list = h('div', { class: 'pie-res-list', role: 'listbox' });
-  const res = h('div', { class: 'pie-res' }, list, h('div', { class: 'pie-res-foot' },
-    h('span', {}, h('b', {}, 'Enter'), ' run'), h('span', {}, h('b', {}, 'Ctrl+Enter'), ' effect on a new adjustment layer'), h('span', {}, h('b', {}, 'Esc'), ' cancel')));
+  const foot = h('div', { class: 'pie-res-foot' });
+  const res = h('div', { class: 'pie-res' }, list, foot);
 
   // Background ring + highlight sector (updated by setAttribute, no re-render).
   const svg = document.createElementNS(SVGNS, 'svg');
@@ -116,7 +126,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
       onclick: () => choose(i)
     }, a ? icon(a.icon || 'bolt') : icon('plus'), h('span', { class: 'pie-l' }, a ? a.label : '—'), h('span', { class: 'pie-n' }, String(i + 1)),
       // v1.12 MOE Quick: an After Effects command shows its own shortcut — the pie is also the cheat sheet
-      a && a.kbd ? h('span', { class: 'pie-kbd' }, a.kbd) : null);
+      a && a.kbd ? h('span', { class: 'pie-kbd' }, keysOf(a.kbd)) : null);
     return b;
   });
 
@@ -157,6 +167,15 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     buttons.forEach((b, k) => b.classList.toggle('hot', k === i));
     if (i >= 0) { hl.setAttribute('d', sectorPath(i, HOLE, R + 34)); hl.style.display = ''; } else hl.style.display = 'none';
     const a = i >= 0 ? slots[i] : null;
+    if (standalone) {
+      centreCtx.textContent = ctxLine;
+      pie.classList.toggle('aiming', !!a);
+      if (!a) return;
+      let d = (i * 45 - turn) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; turn += d; // the short way round, like a hand
+      rim.style.setProperty('--turn', `${turn}deg`);
+      say.replaceChildren(h('b', {}, a.label), h('span', {}, ready[i].ok ? (a.kbd ? keysOf(a.kbd) : `press ${i + 1}`) : ready[i].hint));
+      return;
+    }
     centreCtx.textContent = a ? (ready[i].ok ? `${a.label}${a.kbd ? ` · ${a.kbd}` : ''}` : `${a.label} — ${ready[i].hint}`) : ctxName;
   }
   highlight(-1);
@@ -171,13 +190,29 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     found.forEach((it, i) => list.appendChild(h('div', {
       class: 'pie-res-item', role: 'option', 'aria-selected': String(i === sel),
       onmouseenter: () => mark(i), onclick: (e) => runFound(i, e)
-    }, icon(it.icon || 'tools', 'sm'), h('span', { class: 'pn' }, it.name), h('span', { class: 'pd' }, it.desc || ''), h('span', { class: 'ws' }, it.ws || ''))));
+    }, icon(it.icon || 'tools', 'sm'), h('span', { class: 'pn' }, marked(it)), standalone ? null : h('span', { class: 'pd' }, it.desc || ''), h('span', { class: 'ws' }, standalone ? it.tag : it.ws || ''))));
     if (loading && found.length) list.appendChild(h('div', { class: 'pie-res-empty' }, 'Still reading After Effects’ effects and presets…'));
-    const cur = list.children[sel];
-    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+    mark(sel);
     shapeSoon();
   }
-  function mark(i) { sel = i; [...list.children].forEach((el, k) => el.setAttribute('aria-selected', String(k === sel))); }
+  /** The name with the letters that matched in bold. */
+  function marked(it) {
+    const out = []; let at = 0;
+    (it.hit || []).slice().sort((a, b) => a[0] - b[0]).forEach(([a, b]) => { if (a < at) return; out.push(it.name.slice(at, a), h('b', {}, it.name.slice(a, b))); at = b; });
+    return out.concat(it.name.slice(at)).filter((x) => x !== '');
+  }
+  /** What Enter will do, and to how much, before it is pressed. */
+  function footer() {
+    const it = found[sel], k = (...t) => t.map((x) => h('kbd', {}, x));
+    const on = it && /^ae-(effect|preset)$/.test(it.kind);
+    foot.replaceChildren(...(!it ? [h('span', {}, k('Esc'), ' cancel')] : [
+      h('span', {}, k('Enter'), on ? (nl ? ` on ${nl} layer${nl > 1 ? 's' : ''}` : ' needs a layer') : ' run'),
+      it.kind === 'ae-effect' ? h('span', {}, k('Ctrl', 'Enter'), ' adjustment layer') : h('span', {}, k('Esc'), ' cancel')]));
+  }
+  function mark(i) {
+    sel = i; [...list.children].forEach((el, k) => { if (el.getAttribute('role') === 'option') el.setAttribute('aria-selected', String(k === sel)); });
+    footer();
+  }
   function search() { found = QS.results(app, input.value); sel = 0; drawResults(); }
   function runFound(i, e) {
     const it = found[i];

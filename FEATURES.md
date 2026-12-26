@@ -1,5 +1,7 @@
 # Features (v0.26.0)
 
+**MOE Quick on its own** (v1.25): all of After Effects from one wheel and one search, plus the tools of the MOE plugins on the computer; ready on the first letter, forgives typos, knows Arabic words, learns what you use (docs/features/QUICK_REACH.md).
+
 **Licence** (built, switched off): a 14-day trial or a key on 2 computers, 30 days with no internet (docs/features/LICENCE.md).
 
 **Send the problem** (next release): a tool that did not finish can be reported: Send opens the person's own email with the problem written in it, names and paths left out (docs/features/SEND_PROBLEM.md).

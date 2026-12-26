@@ -41,7 +41,7 @@ const TOOLS = {
     'compositing.analyze', 'compositing.grade', 'compositing.lookAssist', 'compositing.matchColor', 'compositing.keySetup',
     'generate.greenPrompt', 'generate.importKey'
   ],
-  // MOE Quick searches and runs everything (that is its job), plus After Effects' own items
+  // MOE Quick: After Effects' own items, plus the tools of the MOE plugins on this computer (reach / has below)
   quick: null
 };
 /* Tools every plugin keeps without showing them: Relink follows a renamed layer whatever page made the link. */
@@ -110,7 +110,61 @@ function pluginOf(app) {
   return env.mode === 'panel' && NAMES[env.panel] ? env.panel : null;
 }
 
-/** Does this tool belong here? (always true in the full panel and in MOE Quick) */
+/*
+ * v1.25 (docs/features/QUICK_REACH.md - the owner: MOE Quick is free, the other plugins are not). Installed on its own,
+ * Quick is all of After Effects. Each MOE plugin on this computer adds its own tools to Quick's search and wheel; the
+ * full MOE Motion AI adds everything. The Quick window that comes WITH the full panel is part of it and keeps everything.
+ */
+const PAID = ['animate', 'mograph', 'design', 'look'];
+const FULL = 'tv.madtomato.moe.motionai', QUICK = 'tv.madtomato.moe.quick';
+const bundleOf = (p) => `tv.madtomato.moe.${p}`;
+/** What Quick itself runs, and what only takes MOE's own work away or repairs it. */
+const QUICKS = ['quick.applyEffect', 'quick.applyPreset', 'quick.runCommand', 'kit.trash', 'kit.removeRig'].concat(SHARED);
+const seen = new WeakMap();
+
+/** The bundle ids of the MOE products here: After Effects' own list of extensions + the folders beside this one. */
+function bundlesHere(app) {
+  const out = new Set(), cs = app.env && app.env.cs, sv = app.services || {}, sys = sv.platform && sv.platform.system;
+  try { cs.getExtensions(PAID.map((p) => `${bundleOf(p)}.panel`).concat(`${FULL}.panel`)).forEach((x) => out.add(String(x.id).replace(/\.[a-z]+$/, ''))); } catch (_) { /* no list: the folders */ }
+  // a plugin installed while After Effects is open is on the disk before After Effects lists it
+  try { sys.siblings(sv.rootPath).filter((x) => x.linked || x.install).forEach((x) => out.add(x.bundle)); } catch (_) { /* preview */ }
+  return out;
+}
+
+/** Whose tools MOE Quick may run here: null = every tool, else the ids of the installed plugins ([] = none). */
+function reach(app) {
+  if (pluginOf(app) !== 'quick') return null;
+  let own = ''; try { own = app.env.cs.getExtensionID(); } catch (_) { /* preview */ }
+  const product = ((app.services || {}).updater || {}).product;
+  if (product !== QUICK && String(own).indexOf(`${QUICK}.`) !== 0) return null;
+  const c = seen.get(app);
+  if (c && Date.now() - c.at < 5000) return c.v;
+  const b = bundlesHere(app), v = b.has(FULL) ? null : PAID.filter((p) => b.has(bundleOf(p)));
+  seen.set(app, { at: Date.now(), v });
+  return v;
+}
+
+/** May this tool run here? A plugin: its own tools. MOE Quick: After Effects' items + the installed plugins' tools. */
+function has(app, toolId) {
+  const r = reach(app);
+  if (!r) return hasTool(pluginOf(app), toolId);
+  return QUICKS.includes(toolId) || r.includes(homeOf(toolId));
+}
+
+/** Where an action (actions.resolve) lives when it cannot run here: 'MOE Look' / 'the full panel'; '' = it runs here. */
+function missing(app, a) {
+  if (!a || !reach(app) || String(a.id).indexOf('ae:') === 0) return '';
+  const tool = a.tool || (/^brand:/.test(a.id) ? 'brand.applyAll' : '');
+  if (tool) return has(app, tool) ? '' : NAMES[homeOf(tool)] || 'the full panel';
+  return a.recipe || a.nav ? 'the full panel' : '';
+}
+
+/** The executor asks this before every run (core/executor.js): '' = go on, else the reason in words. */
+function refuses(app, toolId) {
+  return has(app, toolId) || !reach(app) ? '' : `This tool is in ${NAMES[homeOf(toolId)] || 'the full MOE Motion AI'}, which is not on this computer`;
+}
+
+/** Does this tool belong here? (always true in the full panel; MOE Quick asks has(), which knows what is installed) */
 function hasTool(plugin, toolId) {
   if (!plugin || !TOOLS[plugin]) return true;
   return TOOLS[plugin].includes(toolId) || SHARED.includes(toolId);
@@ -142,4 +196,4 @@ function filterTools(plugin, list, idOf = (x) => x.id) {
   return plugin && TOOLS[plugin] ? list.filter((x) => hasTool(plugin, idOf(x))) : list;
 }
 
-module.exports = { TOOLS, SHARED, VIEWS, EVERYWHERE, AI, NAMES, PIE, pluginOf, hasTool, opens, homeOf, hasAI, pieSet, filterTools };
+module.exports = { PAID, reach, has, missing, refuses, TOOLS, SHARED, VIEWS, EVERYWHERE, AI, NAMES, PIE, pluginOf, hasTool, opens, homeOf, hasAI, pieSet, filterTools };

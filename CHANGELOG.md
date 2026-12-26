@@ -2,6 +2,15 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.25.0] - 2026-12-26
+MOE Quick, the five changes the owner approved on a live preview (docs/features/QUICK_REACH.md):
+- **Quick on its own is After Effects.** It finds and runs effects, animation presets and menu commands. Each MOE plugin on the computer adds its own
+  tools; the full panel, and the Quick that comes with it, keep everything. One gate in the executor holds for the search, the wheel, recipes and repeat.
+- **The wheel**: every slice is the same size and none overlap, the shortcut is plain words, the middle names the slice and says how much is selected.
+- **The search**: typos, first letters, Arabic, bold matches, what you use first, and a foot that says what Enter will do.
+- **Ready on the first letter**: the list of effects, presets and commands is kept on the disk and read from After Effects only when it is old.
+- **Quick Home**: the same wheel, *Runs your plugins*, and a picker that offers only what runs here.
+
 ## [Unreleased]
 - A separate UXP test panel (`npm run uxp`, docs/features/UXP_TEST.md): Smart Null and the Tool Check on After Effects' UXP beta with the same host files. Not part of the plugin.
 - The licence (still switched off): the store is Polar, and the server's part that talks to it is written (docs/features/LICENCE.md).

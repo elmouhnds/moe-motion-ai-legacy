@@ -17,6 +17,7 @@
  * Edit › Keyboard Shortcuts sees the default here.
  */
 const A = require('./actions');
+const SC = require('./scope');
 
 /* [menu name (as After Effects names it), label, default Windows shortcut or '', icon, needs] —
    needs: 'keys' selected keyframes · 'layer' ≥ 1 layer · 'text' a text layer · 'comp' an open comp */
@@ -81,7 +82,27 @@ function slotsForKind(kind, pie) {
   if (m === 'moe') return (A.SETS[kind] || A.SETS.none).slice();
   return (SETS[kind] || SETS.none).map(ref);
 }
-function slotsFor(app, ctx, pie) { return slotsForKind(A.profile(ctx), pie); }
+/**
+ * v1.25 (docs/features/QUICK_REACH.md): the mode this computer can show. MOE's own set needs a MOE plugin beside Quick.
+ */
+function modeHere(app, pie) {
+  const m = modeOf(pie), r = SC.reach(app);
+  return m === 'moe' && r && !r.length ? 'ae' : m;
+}
+/** The eight here: MOE's set keeps the tools that are installed and fills the rest from the installed plugins' own pies, then with After Effects' commands. */
+function slotsHere(app, kind, pie) {
+  const m = modeHere(app, pie), r = SC.reach(app), list = slotsForKind(kind, Object.assign({}, pie, { qmode: m }));
+  if (m !== 'moe' || !r) return list;
+  const fits = (x) => { const a = x && !/^(nav|cmd):/.test(x) && A.resolve(x); return !!a && !SC.missing(app, a); };
+  const out = list.map((x) => (fits(x) ? x : null)), sets = r.map((p) => SC.pieSet(p, kind) || []), own = (SETS[kind] || SETS.none).map(ref);
+  for (let i = 0; i < 8; i++) {
+    if (out[i]) continue;
+    const pool = sets.map((s) => s[i]).concat(...sets);
+    out[i] = pool.find((x) => fits(x) && !out.includes(x)) || own.find((x) => !out.includes(x)) || null; // no more of MOE's: After Effects' own
+  }
+  return out;
+}
+function slotsFor(app, ctx, pie) { return slotsHere(app, A.profile(ctx), pie); }
 
 /** Pure: is a command possible on this selection? → { ok, hint } */
 function readyOn(needs, ctx) {
@@ -119,4 +140,4 @@ function resolve(r) {
 /** Everything My pie may hold from After Effects (Quick's slot picker). */
 function catalog() { return COMMANDS.map(([name, label, keys]) => ({ ref: ref(name), group: 'After Effects', label: keys ? `${label} · ${keys}` : label })); }
 
-module.exports = { COMMANDS, SETS, MODES, modeOf, slotsFor, slotsForKind, readyOn, resolve, catalog, knownName };
+module.exports = { COMMANDS, SETS, MODES, modeOf, modeHere, slotsHere, slotsFor, slotsForKind, readyOn, resolve, catalog, knownName };

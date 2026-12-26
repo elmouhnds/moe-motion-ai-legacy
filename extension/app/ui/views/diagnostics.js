@@ -17,7 +17,7 @@ const TT_KEY = 'tiletest-last';
 /** v1.12 (app/ui/scope.js): a MOE plugin tests and renders only its own tiles. */
 function ownTiles(app, tiles) {
   const SC = require('../scope'), P = SC.pluginOf(app);
-  return P ? tiles.filter((t) => SC.hasTool(P, t.tool)) : tiles;
+  return P ? tiles.filter((t) => SC.has(app, t.tool)) : tiles;
 }
 
 async function runTileTestInner(app) {
