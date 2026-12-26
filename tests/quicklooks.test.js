@@ -176,3 +176,9 @@ test('the shape holds a wheel on a 300 % screen', () => {
   assert.equal(shape.spec([p]).split(',').length, 5);
   assert.match(shape.script(), new RegExp(`rr > ${shape.MAX_R}\\b`));
 });
+
+test('the window waits for its answer: a run that begins a moment late does not lose it', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8');
+  assert.match(src, /!st\.toast \? \(app\.quickPicked \? 900 : 0\) : st\.toastKind && st\.toastKind !== 'ok' \? 3200 : 1500/);
+  assert.match(src, /if \(!st\.toast && \(services\.executor\.running \|\| app\.state\.get\(\)\.toast\)\) \{ tick\(\); return; \}/);
+});

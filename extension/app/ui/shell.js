@@ -411,8 +411,9 @@ function createApp(root, services, env = {}) {
         if (pie.isOpen()) return;
         if ((services.executor.running || Date.now() - started < 400) && Date.now() - started < 600000) { setTimeout(tick, 250); return; }
         // v1.26: long enough to read the answer - longer when something stopped it
-        const st = app.state.get(), stay = !st.toast ? 0 : st.toastKind && st.toastKind !== 'ok' ? 3200 : 1500;
-        setTimeout(() => { if (pie.isOpen()) return; try { if (env.cs && env.cs.closeExtension) env.cs.closeExtension(); } catch (_) { /* preview */ } }, stay);
+        // (something was picked and no answer yet: wait for it a little, and start again if it begins in that time)
+        const st = app.state.get(), stay = !st.toast ? (app.quickPicked ? 900 : 0) : st.toastKind && st.toastKind !== 'ok' ? 3200 : 1500;
+        setTimeout(() => { if (pie.isOpen()) return; if (!st.toast && (services.executor.running || app.state.get().toast)) { tick(); return; } try { if (env.cs && env.cs.closeExtension) env.cs.closeExtension(); } catch (_) { /* preview */ } }, stay);
       };
       tick();
     };
