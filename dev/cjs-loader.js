@@ -20,6 +20,7 @@
       return cache[abs].exports;
     }
     var file = /\.js$/.test(abs) ? abs : abs + '.js';
+    if (cache[file]) return cache[file].exports; // like Node: a loaded module is not read again
     var src;
     try { src = fetchText(file); } catch (e) { file = abs + '/index.js'; src = fetchText(file); }
     if (cache[file]) return cache[file].exports;
