@@ -167,3 +167,11 @@ test('1.16.0 (the owner\'s installer report): a plugin installer\'s read-back ch
   // the full panel keeps checking index.html
   assert.match(NSI(), /\$\{OrIfNot\} \$\{FileExists\} "\$INSTDIR\\index\.html"/);
 });
+
+test('v1.25: in its own installer MOE Quick knows it stands alone, even when no extension id can be read', () => {
+  const at = (id, rel) => require(path.join(staged(id), rel));
+  const app = (id) => ({ env: { mode: 'quick', cs: {} }, services: { updater: at(id, 'core/updater').createUpdater({ version: '1.25.0' }) } });
+  assert.equal(app('quick').services.updater.product, E.QUICK_BUNDLE);
+  assert.deepEqual(at('quick', 'app/ui/scope').reach(app('quick')), [], "After Effects' items only");
+  assert.ok(fs.existsSync(path.join(staged('quick'), 'app/ui/quickRank.js')));
+});
