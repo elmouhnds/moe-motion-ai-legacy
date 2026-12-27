@@ -13,6 +13,12 @@ const REQUEST = 'tv.madtomato.moe.quick.request';
 const SHOW = 'tv.madtomato.moe.quick.show';
 const WINDOW = 'tv.madtomato.moe.quick.window'; // the page → the panel that holds the shortcut
 const HEARD = 'tv.madtomato.moe.quick.heard';   // … and its answer
+/* v1.28 (docs/features/QUICK_SETTINGS.md): the settings are in the wheel's window too, and the shortcut is held by a panel -
+   MOE Quick Home or another MOE plugin. RENEW asks the holder to take the shortcut from the settings again; what it answers is
+   KEY_STATE in the shared data folder, and CHANGED tells every page of Quick to read the settings again. */
+const RENEW = 'tv.madtomato.moe.quick.renew';
+const CHANGED = 'tv.madtomato.moe.quick.changed';
+const KEY_STATE = 'quick-key';
 /**
  * v1.0.2: the selection, handed from this panel to the MOE Quick window through the shared data folder.
  * MOE Quick is a second CEP window with its own everything, and reading the comp itself costs a host connection -
@@ -36,6 +42,8 @@ function windowOf(cs, startOwn, wait = 500) {
   return {
     shape(parts) { const s = require('../core/platform/shapeWin').spec(parts); if (!s || s === last) return; last = s; drawn = parts; say(`shape ${s}`); put(); },
     clear() { last = 'all'; say('shape all'); put(); },
+    /** How solid the window is (hotkeyWin.alphaFor). An older holder does not know the line and keeps its own number. */
+    alpha(n) { send(cs, WINDOW, `alpha ${n}`); },
     ready() { send(cs, WINDOW, 'ready'); },
     // the window is opened again: say the shape again even when it is the same, to a helper that has forgotten it
     again() { heard = false; last = ''; },
@@ -134,33 +142,47 @@ function attachShared(app, cs, deps) {
 
 function attachOne(app, cs, deps = {}) {
   const services = app.services;
-  let hk = { tell: () => false, stop() {} };
-  let onRequest = () => { hk.tell('open'); openQuick(cs, app); };
+  let hk = { tell: () => false, stop() {} }, over = false, turn = 0, held = null, heldT = null;
+  const letGo = () => { clearTimeout(heldT); if (held) held.stop(); held = null; };
+  // v1.28: a new shortcut takes a second or two to start listening; until it does, the old one still opens the window and cuts it
+  const tell = (l) => { const a = held ? held.tell(l) : false; return (a && l === 'open') || hk.tell(l) || a; };
+  let onRequest = () => { tell('open'); openQuick(cs, app); };
   if (cs.addEventListener) cs.addEventListener(REQUEST, (e) => onRequest(e));
-  if (cs.addEventListener) cs.addEventListener(WINDOW, (e) => { if (hk.tell(e && e.data)) send(cs, HEARD, 'ok'); });
+  if (cs.addEventListener) cs.addEventListener(WINDOW, (e) => { if (tell(e && e.data)) send(cs, HEARD, 'ok'); });
+  if (cs.addEventListener) cs.addEventListener(RENEW, () => { if (!over) apply(); });
   const apply = () => {
-    hk.stop();
+    const mine = ++turn, was = hk;
+    letGo();
     /* v1.0.2: the default is Ctrl+Shift+Space (the owner, after his own test). Ctrl+Alt+Space was the default and
        RegisterHotKey refused it on his machine with FAIL 1409 - another program already holds it - which is a quiet
        way to ship a shortcut that does nothing. Both are still in the list in Settings. */
     const combo = ((services.settings.get().ui.pie || {}).globalKey) || 'ctrl+shift+space';
+    if (was.combo && was.combo !== combo && combo !== 'off') { held = was; heldT = setTimeout(letGo, 20000); if (heldT.unref) heldT.unref(); } else was.stop();
     hk = require('../core/platform/hotkeyWin').start({
       combo, spawn: deps.spawn || require('child_process').spawn, platform: deps.platform || process.platform,
       // v1.0.2: bare = no frame, no title bar, no background — only the wheel and its search float over After
       // Effects. The helper does it from outside (the page cannot), so it is a switch here, not a stylesheet.
       bare: ((services.settings.get().ui.pie || {}).bare) !== false,
+      // v1.28: only MOE Quick's own plugin has the number; the full panel's Quick stays as it was
+      alpha: QUICK_ID.indexOf('.motionai.') < 0 ? require('../core/platform/hotkeyWin').alphaFor(require('./ui/quickSettings').own(app).glass) : undefined,
       // v1.14.1: the shortcut is the user's own act — the panel may read for it for a moment (shell.js gate, intentAt)
       onKey: () => { app.intentAt = Date.now(); openFor(cs, app); },
       // v1.0.2: the helper answers a second or two after the page drew Settings, so the line there ("Listening: …" /
       // "Not listening: …") kept the state it had at render time — it read "Not listening: stopped." while the
       // shortcut was working. The state belongs on screen the moment it changes.
-      onState: (st) => { app.quickKey = st; services.logger.info('quick', `global shortcut ${st.on ? `on (${st.label})` : `off: ${st.reason}`}`); if (app.scheduleRender) app.scheduleRender(); }
+      onState: (st) => { if (mine !== turn) return; if (held) { clearTimeout(heldT); heldT = setTimeout(letGo, 1000); if (heldT.unref) heldT.unref(); } app.quickKey = st; if (!over) { try { services.store.set(KEY_STATE, { combo, on: !!st.on, reason: st.reason || '', at: Date.now() }); } catch (_) { /* only the word beside the shortcut */ } send(cs, CHANGED, 'key'); } services.logger.info('quick', `global shortcut ${st.on ? `on (${st.label})` : `off: ${st.reason}`}`); if (app.scheduleRender) app.scheduleRender(); }
     });
+    hk.combo = combo;
   };
   apply();
   app.applyQuickKey = apply;
-  if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => hk.stop());
-  return { stop: () => { hk.stop(); onRequest = () => {}; } };
+  if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => { letGo(); hk.stop(); });
+  return { stop: () => { over = true; turn++; letGo(); hk.stop(); onRequest = () => {}; app.applyQuickKey = null; app.quickKey = null; } };
 }
 
-module.exports = { windowOf, WINDOW, HEARD, quickInstalled, claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };
+/** After a change of the shortcut: this panel's own helper, or the panel that holds it. */
+function renew(app, cs) { if (app.applyQuickKey) app.applyQuickKey(); else if (cs && cs.dispatchEvent) send(cs, RENEW, 'key'); }
+/** After any change in Quick's settings: its other page reads them again. */
+function changed(cs, who) { if (cs && cs.dispatchEvent) send(cs, CHANGED, who); }
+
+module.exports = { renew, changed, RENEW, CHANGED, KEY_STATE, windowOf, WINDOW, HEARD, quickInstalled, claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };

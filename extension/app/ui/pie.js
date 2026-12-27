@@ -68,8 +68,9 @@ function close() {
 const TAP = { min: 150, max: 700, def: 350 };
 const tapMs = (app) => { const v = Number(((app.services.settings.get().ui || {}).pie || {}).tapMs); return Number.isFinite(v) ? Math.max(TAP.min, Math.min(TAP.max, v)) : TAP.def; };
 
-function open(app, clientX, clientY, { hold = null, onClose = null, standalone = false, onShape = null } = {}) {
+function open(app, clientX, clientY, { hold = null, onClose = null, standalone = false, onShape = null, still = false } = {}) {
   close();
+  document.querySelectorAll('.pie-ov.gone').forEach((el) => el.remove());
   const onGone = [];
   const QS = require('./quickSearch');
   const s = app.state.get();
@@ -102,6 +103,8 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   const say = standalone ? h('div', { class: 'pie-say', 'aria-hidden': 'true' }) : null;
   const centre = h('div', { class: 'pie-centre' }, h('span', { class: 'pie-q-i' }, icon('search', 'xs')), input, centreCtx, rep, say);
   const cancel = h('button', { class: 'pie-x', title: 'Cancel — nothing runs (Esc)', 'aria-label': 'Cancel', onclick: () => close() }, icon('x', 'sm'));
+  // v1.28 the settings, across from the cancel (docs/features/QUICK_SETTINGS.md): in the plugin's own window only
+  const gear = standalone && require('./scope').quickAlone(app) ? h('button', { class: 'pie-set', title: 'Settings', 'aria-label': 'Settings', onclick: () => { app.quickSheet = true; close(); require('./quickSettings').open(app); } }, icon('gear', 'sm')) : null;
   const list = h('div', { class: 'pie-res-list', role: 'listbox' });
   const foot = h('div', { class: 'pie-res-foot' });
   const res = h('div', { class: 'pie-res' }, list, foot);
@@ -148,7 +151,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   if (L && L.onPlace) L.onPlace((i, x, y) => {
     if (grips[i]) grips[i].setAttribute('transform', `rotate(${(Math.atan2(x, -y) * 180 / Math.PI).toFixed(2)})`); buttons[i].style.left = `${x.toFixed(1)}px`; buttons[i].style.top = `${y.toFixed(1)}px`; });
 
-  const pie = h('div', { class: `pie${standalone ? ` standalone qk-wheel look-${K.idOf(pieSet)}` : ''}`, role: 'menu', 'aria-label': `Pie menu · ${ctxName}` }, svg, buttons, centre, cancel, res);
+  const pie = h('div', { class: `pie${standalone ? ` standalone${still ? ' still' : ''} qk-wheel look-${K.idOf(pieSet)}` : ''}`, role: 'menu', 'aria-label': `Pie menu · ${ctxName}` }, svg, buttons, centre, cancel, gear, res);
   const overlay = h('div', { class: 'overlay pie-ov', 'data-fresh': '' }, pie);
   document.body.appendChild(overlay);
   // Coordinates relative to the overlay (it is the panel window in AE; a frame in the web preview).
@@ -290,7 +293,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   let pull = null, pulled = false;
   function startPull(e) {
     pulled = false;
-    if (!L || e.button !== 0 || searching() || e.target.closest('.pie-centre, .pie-x, .pie-res')) return;
+    if (!L || e.button !== 0 || searching() || e.target.closest('.pie-set, .pie-centre, .pie-x, .pie-res')) return;
     const c = centreAbs(), dx = e.clientX - c.x, dy = e.clientY - c.y, i = hi, s2 = i >= 0 && amounts[i];
     if (!s2 || Math.hypot(dx, dy) > K.BOX) return;
     const [ux, uy] = K.polar(i * 45, 1), p = pull = { i, spec: s2, on: false, d: 0, raw: s2.from, x: e.clientX, y: e.clientY, v: null };
@@ -340,7 +343,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   if (L) overlay.addEventListener('click', (e) => {
     const c = centreAbs();
     if (pulled) return;
-    if (!searching() && hi >= 0 && !e.target.closest('.pie-slot, .pie-centre, .pie-x, .pie-res') && Math.hypot(e.clientX - c.x, e.clientY - c.y) <= K.BOX) choose(hi);
+    if (!searching() && hi >= 0 && !e.target.closest('.pie-slot, .pie-set, .pie-centre, .pie-x, .pie-res') && Math.hypot(e.clientX - c.x, e.clientY - c.y) <= K.BOX) choose(hi);
   });
   const release = () => {
     // Marking-menu release: a slice under the pointer runs; anywhere else the pie STAYS open to type in (never forced)
@@ -397,7 +400,10 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
       document.removeEventListener('keyup', onKeyUp, true);
       window.removeEventListener('blur', onBlur);
       onGone.forEach((f) => { try { f(); } catch (_) { /* going anyway */ } });
-      overlay.remove();
+      /* v1.28 (the owner: nothing black may appear and vanish): the window is cut by a helper a moment after this page asks.
+         Taking the picture out first leaves the window's own black in the old shape for that moment, so in MOE Quick's
+         window the picture stays, out of the measuring (main.js SHAPED), until the cut has landed. */
+      if (onShape) { overlay.classList.add('gone'); setTimeout(() => overlay.remove(), 150); } else overlay.remove();
       if (onClose) { try { onClose(); } catch (_) { /* the window may already be going */ } }
     }
   };

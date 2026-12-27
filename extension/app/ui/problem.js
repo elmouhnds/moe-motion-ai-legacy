@@ -71,8 +71,10 @@ function card(app, s) {
 }
 
 /* ---------- the sheet ---------- */
+/** A new report, nothing written yet. */
+function fresh(subject) { Object.assign(st, { phase: 'edit', note: '', id: R.newId(), subject, error: '', whole: true }); }
 function open(app, subject) {
-  Object.assign(st, { phase: 'edit', note: '', id: R.newId(), subject, error: '', whole: true });
+  fresh(subject);
   app.state.set({ modal: 'report' });
 }
 function reportOf(app) {
@@ -116,4 +118,4 @@ function sheet(app) {
       h('button', { class: 'btn primary', 'data-key': 'pb-send', title: 'Opens your email program with the report written in it', onclick: () => send(app, 'app') }, icon('send', 'sm'), 'Send'), gmail(app), copy(app)))];
 }
 
-module.exports = { watch, after, absorb, card, open, sheet, send, st, namesOf, reportOf, ownLabel };
+module.exports = { fresh, watch, after, absorb, card, open, sheet, send, st, namesOf, reportOf, ownLabel };

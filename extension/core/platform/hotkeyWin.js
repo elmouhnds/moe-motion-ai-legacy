@@ -18,6 +18,11 @@ const AE_PROCESS = /^(AfterFX|CEPHtmlEngine)$/i;
    that never draws, and when it stops waiting for the page's "ready" once the shape is there. */
 const LOOK = 3, PAINT = 34, GIVE_UP = 5000, READY_BY = 260;
 
+/** A whole number the window may wear, 153 to 255, or 0. */
+const alphaOf = (v) => { const n = /^\d{3}$/.test(String(v)) ? Number(v) : 0; return n >= 153 && n <= 255 ? n : 0; };
+/** See-through in percent (0 to 40) as that number. */
+const alphaFor = (glass) => Math.round(255 * (1 - Math.max(0, Math.min(40, Number(glass) || 0)) / 100));
+
 /**
  * v1.27.2 no black window (the owner: "a black screen for half a second behind the circles").
  * After Effects opens the window as a black rectangle with a frame, and the page draws in it later. So from the press until
@@ -25,10 +30,10 @@ const LOOK = 3, PAINT = 34, GIVE_UP = 5000, READY_BY = 260;
  * milliseconds; one After Effects kept hidden is veiled before it is shown again), takes the frame off, puts it under the
  * pointer and waits. The page says its shape and then that it has painted; the window is cut, given two frames, and shown whole.
  * Alpha, not only the region: a region that grows shows what is behind the page first, an alpha shows a finished picture.
- * The lines it reads are "shape <numbers>", "shape all", "ready" and "open"; anything else is ignored. No input left =
+ * The lines it reads are "shape <numbers>", "shape all", "alpha <153-255>", "ready" and "open"; anything else is ignored. No input left =
  * the panel is gone, so it ends too.
  */
-function script(mods, vk, bare) {
+function script(mods, vk, bare, alpha = 220) {
   return [
     'Add-Type -TypeDefinition @"',
     'using System; using System.Runtime.InteropServices; using System.Diagnostics; using System.Threading;',
@@ -52,12 +57,14 @@ function script(mods, vk, bare) {
     '  static readonly object gate = new object();',
     '  static int press = 0;',
     '  static bool veiled = false; static bool ready = false;',
+    // v1.28: how solid the bare window is, 153 to 255 (See-through 40 % to 0): changed by an "alpha N" line
+    `  static byte solid = ${alphaOf(alpha) || 220};`,
     '  static string shape = null; static string idle = null;',
     '  const string NOTHING = "0,0,1,1,0";',
     '  static long Now() { return Stopwatch.GetTimestamp() * 1000 / Stopwatch.Frequency; }',
     /* GWL_STYLE -16 loses WS_CAPTION, WS_THICKFRAME, WS_BORDER and WS_DLGFRAME; GWL_EXSTYLE -20 gains WS_EX_LAYERED and
        loses the edge styles, or a hairline rectangle is left drawn around nothing. LWA_ALPHA blends the whole window
-       over After Effects (220 of 255). LWA_COLORKEY is not used: it does nothing on a CEP window (measured in After
+       over After Effects (`solid` of 255, the user's See-through). LWA_COLORKEY is not used: it does nothing on a CEP window (measured in After
        Effects 26.5.3x9 on 2026-11-22, docs/features/QUICK_APPLY.md). The alpha goes on before anything else. */
     '  static void Alpha(IntPtr w, byte a) {',
     '    long ex = GetWindowLongPtr(w, -20).ToInt64();',
@@ -111,7 +118,7 @@ function script(mods, vk, bare) {
     '          if (painted || over) {',
     '            lock (gate) {',
     '              string end = shape != null ? shape : idle; if (end != null && end != worn) { Apply(end); }',
-    '              Alpha(w, BARE ? (byte)220 : (byte)255); veiled = false;',
+    '              Alpha(w, BARE ? solid : (byte)255); veiled = false;',
     '            }',
     '            Console.Out.WriteLine((painted ? "SHOWN " : "SHOWN LATE ") + (Now() - t0)); Console.Out.Flush(); return;',
     '          }',
@@ -131,6 +138,12 @@ function script(mods, vk, bare) {
     '      line = line.Trim();',
     '      if (line == "ready") { lock (gate) { ready = true; } }',
     '      else if (line == "open") { POINT p; GetCursorPos(out p); Open(p); }',
+    '      else if (line.StartsWith("alpha ")) {',
+    '        int a; if (int.TryParse(line.Substring(6), out a) && a >= 153 && a <= 255) {',
+    // a veiled window stays at 0 until its wheel is painted, and takes this number then
+    '          lock (gate) { solid = (byte)a; if (BARE && !veiled) { IntPtr w = Quick(); if (w != IntPtr.Zero && IsWindowVisible(w)) { Alpha(w, solid); } } }',
+    '        }',
+    '      }',
     '      else if (line.StartsWith("shape ")) {',
     '        string s = line.Substring(6);',
     '        lock (gate) {',
@@ -170,13 +183,13 @@ function script(mods, vk, bare) {
 
 /**
  * Start listening. spawn: child_process.spawn (injected for tests). onKey(): After Effects was in front.
- * tell(line): what MOE Quick's page says ("shape 1,2,3,4,5;…", "shape all", "ready") or "open"; true = the helper took it.
+ * tell(line): what MOE Quick's page says ("shape 1,2,3,4,5;…", "shape all", "alpha 219", "ready") or "open"; true = the helper took it.
  */
 const OFF = { tell: () => false, stop() {} };
-function start({ combo, spawn, onKey, onState, bare, platform = process.platform }) {
+function start({ combo, spawn, onKey, onState, bare, alpha, platform = process.platform }) {
   const c = COMBOS[combo];
   if (!c || platform !== 'win32') { if (onState) onState({ on: false, reason: platform !== 'win32' ? 'Windows only' : 'off' }); return OFF; }
-  const encoded = Buffer.from(script(c.mods, c.vk, bare !== false), 'utf16le').toString('base64');
+  const encoded = Buffer.from(script(c.mods, c.vk, bare !== false, alpha), 'utf16le').toString('base64');
   let child;
   try { child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }); } catch (e) { if (onState) onState({ on: false, reason: e.message }); return OFF; }
   let buf = '';
@@ -201,7 +214,7 @@ function start({ combo, spawn, onKey, onState, bare, platform = process.platform
   return {
     child,
     tell(line) {
-      const s = String(line), m = /^shape (.+)$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : s === 'ready' || s === 'open';
+      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open';
       if (!up || !ok || !child.stdin) return false;
       try { child.stdin.write(`${m ? `shape ${ok}` : s}\r\n`); return true; } catch (_) { return false; }
     },
@@ -209,4 +222,4 @@ function start({ combo, spawn, onKey, onState, bare, platform = process.platform
   };
 }
 
-module.exports = { start, script, COMBOS, AE_PROCESS };
+module.exports = { start, script, alphaFor, COMBOS, AE_PROCESS };

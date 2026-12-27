@@ -14,14 +14,23 @@ const EDITION_PANELS = false;
 async function start({ cs, root, platform, mount, ui, mode, panel }) {
   const plat = platform || require('../core/platform/node').createNodePlatform();
   const services = createServices({ platform: plat, evalScript: (script, cb) => cs.evalScript(script, cb), rootPath: root });
+  let app = null;
+  const dress = () => (app ? app.applyAppearance() : theme.apply(services.settings.get().ui));
   // Appearance: follow AE's interface brightness unless the user picked a theme.
   if (cs.getHostEnvironment) {
     theme.readHost(cs);
-    cs.addEventListener('com.adobe.csxs.events.ThemeColorChanged', () => { theme.readHost(cs); theme.apply(services.settings.get().ui); });
+    cs.addEventListener('com.adobe.csxs.events.ThemeColorChanged', () => { theme.readHost(cs); dress(); });
   }
   if (ui) services.settings.update({ ui }); // preview / tests: appearance overrides
-  theme.apply(services.settings.get().ui);
-  const app = createApp(mount || document.getElementById('app'), services, { cs, mode: mode || 'main', panel: panel || null });
+  dress();
+  app = createApp(mount || document.getElementById('app'), services, { cs, mode: mode || 'main', panel: panel || null });
+  // v1.28 (docs/features/QUICK_SETTINGS.md): MOE Quick as its own plugin wears its own settings, and hears its other page change them
+  if (require('./ui/scope').quickAlone(app)) {
+    app.applyAppearance();
+    // the switch for a frame around the wheel is gone: a copy that had it off would be left with a frame
+    if ((services.settings.get().ui.pie || {}).bare === false) services.settings.update({ ui: { pie: { bare: true } } });
+    if (cs.addEventListener) cs.addEventListener(require('./quickLauncher').CHANGED, (e) => { if (e && e.data === require('./ui/quickSettings').ME) return; app.applyAppearance(); app.render(); });
+  }
   /*
    * v1.0.2 MOE Quick: the window IS the pie, so the pie is the first thing painted — nothing else.
    *
@@ -58,12 +67,13 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
          at this moment is the window; when nothing is, the window is one pixel, because a shape that outlives its
          drawing is a row of empty black silhouettes sitting over After Effects (the owner saw exactly that). */
       const { partOf } = require('../core/platform/shapeWin');
-      const SHAPED = '.pie-ring .pie-disc, .pie-centre, .pie-x, .pie-res, .qk-done'; // v1.26: the slices are on the disc
+      const SHAPED = '.pie-ring .pie-disc, .pie-centre, .pie-x, .pie-set, .pie-res, .qk-done, .qs'; // v1.26: the slices are on the disc
       const NOTHING = [{ x: 0, y: 0, w: 1, h: 1, r: 0 }];
       const drawn = () => {
         const d = window.devicePixelRatio || 1;
         const parts = [];
         document.querySelectorAll(SHAPED).forEach((el) => {
+          if (el.closest('.gone')) return; // still painted for a moment, no longer part of the window
           const cs = window.getComputedStyle(el);
           if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return;
           const b = el.getBoundingClientRect();
@@ -91,6 +101,8 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       const b = shaper && isBare();
       if (shaper) shaper.again();
       app.quickShape = b ? cut : null;
+      require('./ui/quickSettings').drop(app); // the settings were open: the shortcut always brings the wheel
+      if (require('./ui/scope').quickAlone(app)) { app.applyAppearance(); app.quickAlpha = shaper ? shaper.alpha : null; require('./ui/quickSettings').solid(app); }
       app.showQuick();
       if (shaper && !b) shaper.clear(); // an ordinary window: its rectangle, and no shape of an earlier, bare, run
       return new Promise((ok) => { setTimeout(ok, 600); requestAnimationFrame(() => requestAnimationFrame(() => { if (shaper) shaper.ready(); ok(); })); });
@@ -110,7 +122,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
     });
     // the host, behind the pie — and if it brings a different selection before the user has touched anything, redraw
     // (v1.27.2 not before the wheel is on the screen: loading the host's scripts holds After Effects, and the window with it)
-    first.then(() => new Promise((ok) => setTimeout(ok, 90))).then(() => app.reconnect()).then(() => { const p = require('./ui/pie'); if (p.isOpen() && !p.aiming()) app.showQuick(); }).catch(() => { /* the pie says what is missing */ });
+    first.then(() => new Promise((ok) => setTimeout(ok, 90))).then(() => app.reconnect()).then(() => { const p = require('./ui/pie'); if (p.isOpen() && !p.aiming()) app.showQuick({ still: true }); }).catch(() => { /* the pie says what is missing */ });
     return app;
   }
   app.render();

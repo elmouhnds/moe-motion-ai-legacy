@@ -112,7 +112,7 @@ test('a redraw waits only for a hand that is choosing: a trembling pointer still
   open(app); assert.equal(P.aiming(), false);
   $('.pie-ov').dispatchEvent(ev('pointermove', 9, 4)); assert.equal(P.untouched(), false); assert.equal(P.aiming(), false);
   point(3); assert.equal(P.aiming(), true); P.close(); assert.equal(P.aiming(), false);
-  assert.match(fs.readFileSync(path.join(__dirname, '../extension/app/main.js'), 'utf8'), /p\.isOpen\(\) && !p\.aiming\(\)\) app\.showQuick\(\)/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../extension/app/main.js'), 'utf8'), /p\.isOpen\(\) && !p\.aiming\(\)\) app\.showQuick\(\{ still: true \}\)/);
 });
 
 test('the search remembers: Everyday first, then what was run last, MOE tools too; what is gone is left out', async () => {

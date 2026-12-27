@@ -35,15 +35,17 @@ test('the window is invisible first, and shown only when the shape is on and the
   const veil = t.slice(t.indexOf('static void Veil('), t.indexOf('static void Open('));
   const at = (s) => { const i = veil.indexOf(s); assert.ok(i >= 0, s); return i; };
   assert.ok(at('Alpha(w, 0)') < at('Undress(w); }\r\n          if (fresh || frame)'), 'invisible before the frame comes off or it moves');
-  assert.ok(at('Alpha(w, 0)') < at('Alpha(w, BARE ? (byte)220'));
+  assert.ok(at('Alpha(w, 0)') < at('Alpha(w, BARE ? solid'));
   assert.match(veil, /bool painted = worn != null && vis && Now\(\) - cut >= \d+ && \(rd \|\|/);
   assert.match(veil, /bool over = Now\(\) - t0 > \d+;/, 'and it never stays invisible for good');
   assert.match(veil, /vis && !shown/, 'a window After Effects kept hidden is veiled again when it comes back');
   assert.doesNotMatch(t, /Thread\.Sleep\(60\)/, 'the 60 ms steps in which a black window could be seen are gone');
   assert.match(HK.script(6, 32, false), /const bool BARE = false;/);
+  assert.match(t, /static byte solid = 220;/); assert.match(HK.script(6, 32, true, 178), /static byte solid = 178;/);
+  for (const bad of [0, 152, 256, '200; calc', null]) assert.match(HK.script(6, 32, true, bad), /static byte solid = 220;/, 'only a checked number reaches the script');
 });
 
-test('the helper takes only the four lines it knows, with numbers that were checked', () => {
+test('the helper takes only the lines it knows, with numbers that were checked', () => {
   const h = helper();
   const hk = HK.start({ combo: 'ctrl+shift+space', spawn: h.spawn, onKey() {}, platform: 'win32' });
   assert.equal(hk.tell('ready'), false, 'not before it has said that it runs');
@@ -52,8 +54,9 @@ test('the helper takes only the four lines it knows, with numbers that were chec
   assert.equal(hk.tell('shape all'), true);
   assert.equal(hk.tell('ready'), true);
   assert.equal(hk.tell('open'), true);
-  for (const bad of ['shape 1,2;calc', 'shape', 'shape 1,2,3', 'exit', '', null, 'shape 1,2,3,4,5\r\nopen', 'shape 0,0,99999,10,0']) assert.equal(hk.tell(bad), false, String(bad));
-  assert.deepEqual(h.wrote, ['shape 8,15,314,314,157', 'shape all', 'ready', 'open']);
+  assert.equal(hk.tell('alpha 219'), true);
+  for (const bad of ['alpha 0', 'alpha 152', 'alpha 256', 'alpha 200;1', 'alpha', 'shape 1,2;calc', 'shape', 'shape 1,2,3', 'exit', '', null, 'shape 1,2,3,4,5\r\nopen', 'shape 0,0,99999,10,0']) assert.equal(hk.tell(bad), false, String(bad));
+  assert.deepEqual(h.wrote, ['shape 8,15,314,314,157', 'shape all', 'ready', 'open', 'alpha 219']);
   h.child.emit('exit');
   assert.equal(hk.tell('ready'), false, 'and nobody is told that a dead helper listened');
   assert.equal(S.check('1,2,3,4,5;6,7,8,9,1'), '1,2,3,4,5;6,7,8,9,1');

@@ -1,5 +1,15 @@
 # Test Report
 
+## 1.28.0 - MOE Quick's own settings (2026-12-27)
+- Mock, jsdom and Chromium only. `tests/quicksettings.test.js` (10): the gear, own theme, See-through, the shortcut's real state, slices, update, problem, reset, keys, and
+  the page's talk with the window's helper (the card's shape and `alpha 255`, the wheel's number before `ready`).
+- `tools/audit-quick.js`: 80 pictures (5 themes, 8 states, the wheel's window and Home): no cut word, nothing under 10 px, every control answers 12 px from its centre.
+- The helper's C# compiles with Mono for both ways, and its new line was run with stand-ins for Windows' functions: a number is worn at once by a visible window, never by
+  a veiled one, which stays at 0 until the wheel is painted and then takes it; numbers outside 153 to 255 change nothing. Not on Windows.
+- Closing the wheel, opening the card, going back: the old picture is still on the page when the window is asked for its new shape, and the card is measured only after it is painted
+  (jsdom, the page's real talk). Chromium: a press on an open page draws the wheel in 4 to 19 ms and has it painted in about 33 ms.
+- **Not in After Effects yet**: no black and no delay on the owner's computer, the card in the real window, See-through on the real window, and a shortcut changed from the wheel.
+
 ## 1.27.2 - no black window behind the wheel (2026-12-27)
 - The helper itself, compiled from the shipped script and run against a real Win32 window under **Wine 9 + Wine Mono** (a stand-in for After Effects that opens
   "MOE Quick" black and paints it 350 ms later, watched every ms). Time in which the black window could be seen: 1.27.1 **377 ms** on the first open and

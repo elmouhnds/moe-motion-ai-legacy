@@ -1,0 +1,8 @@
+إعدادات MOE Quick بقت على العجلة نفسها.
+MOE Quick's settings are now on the wheel itself.
+
+• Click the small gear beside the close button: look, theme, colour, shortcut and slices, right where you are.
+• See-through: choose how much of After Effects shows through the wheel, from 0 to 40 %.
+• MOE Quick has its own theme and colour now. It starts black.
+• My eight: fill the eight slices without leaving the wheel.
+• About: check for an update, or send us a problem in your own words.

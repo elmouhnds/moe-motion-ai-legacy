@@ -49,7 +49,13 @@ const THEMES = ['dark', 'light'];
     await p.evaluate(() => { const c = require('/extension/app/ui/liveUpdate.js').cover('9.0.0'); c.id = 'live-t'; document.body.appendChild(c); }); await check('live update', ['.live-cover']); await p.evaluate(() => document.getElementById('live-t').remove());
     await check('assistant button', ['.as-core']);
     await p.keyboard.press('`'); await p.waitForTimeout(500); await check('assistant', ['.as-sheet']); await p.keyboard.press('`');
-    await p.close();
+    // v1.28 MOE Quick's settings, where the wheel is
+    const w = await b.newPage({ viewport: { width: 330, height: 344 } }); w.on('pageerror', (e) => errs.push(`${theme} quick: ${e.message}`));
+    await w.goto(`${BASE}?mode=quick&alone=1`); await w.waitForFunction(() => !!window.__app); await w.waitForTimeout(400);
+    await w.evaluate((t) => { window.__app.services.settings.update({ ui: { quick: { theme: t } } }); }, theme); await w.click('.pie-set'); await w.waitForTimeout(400);
+    const a = await w.evaluate(() => { const c = getComputedStyle(document.querySelector('.qs')), m = /rgba\([^)]*,\s*([\d.]+)\)/.exec(c.backgroundColor); return (m ? Number(m[1]) : 1) * Number(c.opacity); });
+    seen[`${theme} quick settings`] = a; if (a < 0.97) bad.push(`${theme} quick settings: ${Math.round(a * 100)} % opaque`);
+    await w.close(); await p.close();
   }));
   await b.close();
   const n = Object.keys(seen).length, shown = Object.keys(seen).filter((k) => seen[k] !== 'not shown').length;

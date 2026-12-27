@@ -96,12 +96,13 @@ function newId(random = Math.random) {
 
 /**
  * The report itself. subject: { kind: 'problem', toolId, toolName, label, params, args, error, code }
- *                         or  { kind: 'check', check } (the result of Diagnostics' tool check).
+ *                         or  { kind: 'check', check } (the result of Diagnostics' tool check)
+ *                         or  { kind: 'note' } (v1.28: only what the person wrote, from MOE Quick's settings).
  */
 function build({ id, subject, note, names, version, product, ae, system, at }) {
   const m = nameMatcher(names), s = subject || {};
   const out = {
-    app: 'moe-motion', v: 1, id, kind: s.kind === 'check' ? 'check' : 'problem', at: at || new Date().toISOString(),
+    app: 'moe-motion', v: 1, id, kind: s.kind === 'check' || s.kind === 'note' ? s.kind : 'problem', at: at || new Date().toISOString(),
     versions: { moe: String(version || ''), product: String(product || ''), afterEffects: String(ae || ''), system: String(system || '') },
     note: scrub(String(note || '').trim().slice(0, MAX_NOTE))
   };
@@ -113,7 +114,7 @@ function build({ id, subject, note, names, version, product, ae, system, at }) {
     // a text too long to send keeps every row's result and drops only the numbers
     if (JSON.stringify(check).length > MAX_CHECK) check.rows = check.rows.map((r) => ({ id: r.id, status: r.status, detail: String(r.detail || '').slice(0, 200), moe: r.moe }));
     out.check = check;
-  } else {
+  } else if (out.kind === 'problem') {
     // label = the tile's or button's own name in MOE; a preset the user named themselves is redacted like any name
     out.tool = { id: String(s.toolId || ''), name: String(s.toolName || ''), label: redact(s.label || '', m) };
     out.settings = settingsOf(s.params, s.args);
@@ -139,13 +140,14 @@ function asText(r) {
     if (r.check.reader) L.push(`Colours read through: ${r.check.reader.via || 'nothing worked'}  ${JSON.stringify(r.check.reader.tries).slice(0, 400)}`);
     L.push('');
     for (const x of of('pass')) L.push(`pass  ${x.id}: ${one(x.detail)}`);
-  } else {
+  } else if (r.kind === 'problem') {
     L.push(`Tool: ${r.tool.name} (${r.tool.id})`, `Error: ${r.error.message}${r.error.code ? ` [${r.error.code}]` : ''}`, `Settings: ${JSON.stringify(r.settings)}`);
   }
   return L.join('\n');
 }
 const titleOf = (r) => {
   const t = (r.check && r.check.totals) || {};
+  if (r.kind === 'note') return `${r.id} · A problem in ${r.versions.product || 'MOE'}`;
   return `${r.id} · ${r.kind === 'check' ? `Tool check: ${t.pass || 0} passed, ${t.fail || 0} failed${t.unread ? `, ${t.unread} not read` : ''}` : `${r.tool.label || r.tool.name} did not finish`}`;
 };
 const versionsOf = (r) => `MOE ${r.versions.moe} (${r.versions.product}) · After Effects ${r.versions.afterEffects || 'not read'} · ${r.versions.system}`;

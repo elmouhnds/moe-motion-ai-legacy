@@ -181,7 +181,8 @@ function createApp(root, services, env = {}) {
     app.state.set({ toast: msg, toastKind: kind });
     toastTimer = setTimeout(() => app.state.set({ toast: null, toastKind: null }), ms);
   };
-  app.applyAppearance = () => theme.apply(services.settings.get().ui);
+  // v1.28: MOE Quick keeps its own theme, colour and motion, apart from the ones the other plugins share
+  app.applyAppearance = () => (require('./scope').quickAlone(app) ? require('./quickSettings').wear(app) : theme.apply(services.settings.get().ui));
   /** First paint: splash (optional), then What's New once per version. */
   app.boot = (again) => {
     const ui = services.settings.get().ui;
@@ -384,20 +385,23 @@ function createApp(root, services, env = {}) {
       h('span', { class: 'qk-t' }, h('b', {}, name), h('span', {}, bad || plain ? why : [on, on && p.undo ? ' · ' : '', p.undo ? [h('kbd', {}, 'Ctrl Z'), ' undoes it'] : on ? '' : 'Done'])));
   }
   function renderQuickPanel(s) {
-    const appEl = h('div', { class: 'app app-quick' }, s.toast && !require('./pie').isOpen() ? doneCard(s) : null);
+    const appEl = h('div', { class: 'app app-quick' }, s.toast && !require('./pie').isOpen() && !app.quickSheet ? doneCard(s) : null);
     if (root.firstChild && root.firstChild.classList && root.firstChild.classList.contains('app')) morph(root.firstChild, appEl);
     else { clear(root); root.appendChild(appEl); }
     /* v1.0.2: the window is the shape of what is drawn, and a toast after a run is drawn — so the window becomes
        the toast, and goes back to nothing when it does. */
+    if (app.quickSheet) require('./quickSettings').draw(app);
     if (app.quickShape) requestAnimationFrame(app.quickShape);
   }
   // v1.0.2: this paints at once and waits for nothing. The selection is handed over by the panel that opened the
   // window (quickLauncher's QUICK_CTX), and main.js redraws the pie if the host later disagrees — reading the comp
   // here first is what kept the window grey.
-  app.showQuick = () => {
+  app.closeQuick = () => { try { if (env.cs && env.cs.closeExtension) env.cs.closeExtension(); } catch (_) { /* preview */ } };
+  app.showQuick = (o) => {
     // the window closes when what was picked has FINISHED (closing it would stop its run) — at once after a cancel
     const pie = require('./pie');
     const close = () => {
+      if (app.quickSheet) return; // the settings took the wheel's place: the window stays
       const started = Date.now();
       /* v1.0.2: the window is SHAPED like what this page draws (core/platform/shapeWin.js), and the pie has just
          been taken out of the page — so the window must stop being the pie NOW, or the chips stay behind as empty
@@ -408,16 +412,16 @@ function createApp(root, services, env = {}) {
       const tick = () => {
         // v1.0.2: a pie is open again — this close came from REPLACING the pie (the selection arrived and it was
         // redrawn), not from the user leaving. Without this the window shut itself about a second after it opened.
-        if (pie.isOpen()) return;
+        if (pie.isOpen() || app.quickSheet) return;
         if ((services.executor.running || Date.now() - started < 400) && Date.now() - started < 600000) { setTimeout(tick, 250); return; }
         // v1.26: long enough to read the answer - longer when something stopped it
         // (something was picked and no answer yet: wait for it a little, and start again if it begins in that time)
         const st = app.state.get(), stay = !st.toast ? (app.quickPicked ? 900 : 0) : st.toastKind && st.toastKind !== 'ok' ? 3200 : 1500;
-        setTimeout(() => { if (pie.isOpen()) return; if (!st.toast && (services.executor.running || app.state.get().toast)) { tick(); return; } try { if (env.cs && env.cs.closeExtension) env.cs.closeExtension(); } catch (_) { /* preview */ } }, stay);
+        setTimeout(() => { if (pie.isOpen() || app.quickSheet) return; if (!st.toast && (services.executor.running || app.state.get().toast)) { tick(); return; } try { if (env.cs && env.cs.closeExtension) env.cs.closeExtension(); } catch (_) { /* preview */ } }, stay);
       };
       tick();
     };
-    pie.open(app, 0, 0, { standalone: true, onClose: close, onShape: app.quickShape || null });
+    pie.open(app, 0, 0, { standalone: true, onClose: close, onShape: app.quickShape || null, still: !!(o && o.still) });
   };
 
   /* ---------- host / context ---------- */

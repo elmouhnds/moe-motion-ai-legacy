@@ -85,6 +85,7 @@ function render(app) {
 }
 /** v1.12: a MOE plugin's Settings — Updates · Appearance · its pie gestures · its presets · Claude (only where used) · Data. */
 function pluginSettings(app, st, P, SC, keyInput, key) {
+  if (P === 'quick') return h('div', { class: 'view' }, require('../quickSettings').page(app)); // v1.28 docs/features/QUICK_SETTINGS.md
   const upd = (patch) => { app.services.settings.update(patch); app.render(); };
   const updUi = (patch) => { app.services.settings.update({ ui: patch }); app.applyAppearance(); app.render(); };
   const pie = Object.assign({ holdQ: true, rightHold: true }, st.ui.pie);
@@ -99,13 +100,13 @@ function pluginSettings(app, st, P, SC, keyInput, key) {
       h('div', { class: 'field' }, h('label', {}, 'Accent'), h('div', { class: 'accent-row', role: 'radiogroup', 'aria-label': 'Accent colour' },
         theme.ACCENTS.map(([id, label, hex]) => h('button', { class: `accent-sw ${(st.ui.accent || 'moe') === id ? 'on' : ''}`, role: 'radio', 'aria-checked': String((st.ui.accent || 'moe') === id), title: label, 'aria-label': label, style: { background: hex }, onclick: () => updUi({ accent: id }) })))),
       h('div', { class: 'field', title: 'Previews play under the mouse (Calm), always (Full) or not at all (Off)' }, h('label', {}, 'Motion'), seg([['calm', 'Calm'], ['full', 'Full'], ['reduced', 'Off']], st.ui.motion || 'calm', (v) => updUi({ motion: v })))),
-    P === 'quick' ? null : [
+    [
       h('div', { class: 'section-h' }, 'Pie'),
       h('div', { class: 'set-group' },
         h('div', { class: 'field', title: 'Hold Q over this plugin, point toward a slice, release' }, h('label', {}, 'Hold Q'), h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(pie.holdQ !== false), 'aria-label': 'Open the pie with the Q key', onclick: () => setPie({ holdQ: pie.holdQ === false }) })),
         h('div', { class: 'field', title: 'Hold the right mouse button over this plugin' }, h('label', {}, 'Right hold'), h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(pie.rightHold !== false), 'aria-label': 'Open the pie by holding the right mouse button', onclick: () => setPie({ rightHold: pie.rightHold === false }) })),
         h('div', { class: 'why' }, `The pie here holds ${SC.NAMES[P]}'s own tools for what you selected. Its shortcut anywhere in After Effects, My pie and After Effects' own commands are in MOE Quick Home.`))],
-    P === 'quick' ? null : [
+    [
       h('div', { class: 'section-h' }, 'My Presets'),
       h('div', { class: 'set-group' },
         h('div', { class: 'why' }, `${mine.length} preset${mine.length === 1 ? '' : 's'} of ${SC.NAMES[P]} saved. Packs are plain JSON (format "moe-presets") — share them with your team.`),

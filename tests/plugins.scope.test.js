@@ -172,7 +172,7 @@ test('Settings, About and History follow the plugin', async () => {
   const lk = await appFor('look');
   assert.ok(heads(settings.render(lk)).includes('Claude'), 'Look has Look Assist and the green-screen prompt');
   const qk = await appFor('quick');
-  assert.deepEqual(heads(settings.render(qk)), ['Updates', 'Appearance', 'Data'], 'MOE Quick keeps its pie settings on its Home');
+  assert.ok(settings.render(qk).querySelector('.qs.page'), 'v1.28: MOE Quick has its own settings (tests/quicksettings.test.js)');
   lk.state.set({ modal: 'about' });
   const about = chrome.sheet ? chrome.sheet(lk, 'about') : null;
   if (about) { assert.equal(about.querySelector('.about-name').textContent, 'MOE Look'); assert.ok(about.textContent.includes('About MOE Look')); }
@@ -183,15 +183,15 @@ test('Settings, About and History follow the plugin', async () => {
   assert.ok(h.includes('Soft Shadow') && !h.includes('Grid Builder'));
 });
 
-test('MOE Quick Home: the real wheel for a picked selection, its shortcut caps, the looks, the Tap time and My pie', async () => {
+test('MOE Quick Home: the real wheel for a picked selection, its shortcut caps and My pie', async () => {
   const QH = require('../extension/app/ui/views/quickHome');
   const app = await appFor('quick');
   const keys = (el) => [...el.querySelectorAll('[data-key]')].map((x) => x.getAttribute('data-key'));
-  app.state.set({ [QH.KEY]: { more: true } }); // v1.26: how it opens is one line until Change
   let el = QH.render(app);
   const k = keys(el);
   for (let i = 0; i < 8; i++) assert.ok(k.includes(`qh-slot-${i}`));
-  for (const want of ['qh-mode-ae', 'qh-mode-moe', 'qh-mode-mine', 'qh-k-keys', 'qh-k-none', 'qh-c-ctrl+shift+space', 'qh-c-off', 'qh-w-window', 'qh-sw-bare', 'qh-sw-holdq', 'qh-sw-right', 'ccx-n-qh-tap', 'qh-look-screen', 'qh-look-halo']) assert.ok(k.includes(want), want);
+  for (const want of ['qh-mode-ae', 'qh-mode-mine', 'qh-k-keys', 'qh-k-none', 'qh-key']) assert.ok(k.includes(want), want);
+  assert.doesNotMatch(el.textContent, /MOE (Animate|MoGraph|Design|Look)|plugin/, 'v1.28: it names no other plugin');
   // the preview fixture has keyframes selected: the stage shows After Effects' key commands, with F9 on Easy Ease
   assert.ok(el.querySelector('[data-key="qh-slot-0"]').textContent.includes('F9'));
   // pick another selection kind
@@ -205,19 +205,13 @@ test('MOE Quick Home: the real wheel for a picked selection, its shortcut caps, 
   assert.equal(pie.qmode, 'mine');
   assert.equal(pie.mine[0], 'ae:Solid...');
   // v1.26: what a slice holds is found with the wheel's own search
-  app.state.set({ [QH.KEY]: { slot: 1, pick: true, more: true } });
+  app.state.set({ [QH.KEY]: { slot: 1, pick: true } });
   el = QH.render(app);
   const q = el.querySelector('[data-key="qh-pick"]');
   q.value = 'easy ease'; q.dispatchEvent(new dom.window.Event('input'));
   el.querySelector('.qh-pick-i').click();
   assert.equal(app.services.settings.get().ui.pie.mine[1], 'ae:Easy Ease');
   assert.ok(QH.pickItems(app, 'pop in', null).some((x) => /^tile:/.test(x.ref)), 'and MOE’s tools');
-  // the look is a setting of the wheel
-  el.querySelector('[data-key="qh-look-fan"]').click();
-  assert.equal(app.services.settings.get().ui.pie.look, 'fan');
-  // the global shortcut is a key-cap choice
-  el.querySelector('[data-key="qh-c-ctrl+alt+q"]').click();
-  assert.equal(app.services.settings.get().ui.pie.globalKey, 'ctrl+alt+q');
 });
 
 test('Pie Tap / Hold: the setting is clamped and read by the pie', () => {

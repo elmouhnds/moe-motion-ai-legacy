@@ -131,6 +131,14 @@ function bundlesHere(app) {
   return out;
 }
 
+/** v1.28 (docs/features/QUICK_SETTINGS.md) MOE Quick as its own plugin - not the Quick window that comes with the full panel. */
+function quickAlone(app) {
+  if (pluginOf(app) !== 'quick') return false;
+  if (app.env.mode === 'panel') return true; // MOE Quick Home exists only in the plugin
+  let own = ''; try { own = app.env.cs.getExtensionID(); } catch (_) { /* preview */ }
+  return ((app.services || {}).updater || {}).product === QUICK || String(own).indexOf(`${QUICK}.`) === 0;
+}
+
 /** Whose tools MOE Quick may run here: null = every tool, else the ids of the installed plugins ([] = none). */
 function reach(app) {
   if (pluginOf(app) !== 'quick') return null;
@@ -196,4 +204,4 @@ function filterTools(plugin, list, idOf = (x) => x.id) {
   return plugin && TOOLS[plugin] ? list.filter((x) => hasTool(plugin, idOf(x))) : list;
 }
 
-module.exports = { PAID, reach, has, missing, refuses, TOOLS, SHARED, VIEWS, EVERYWHERE, AI, NAMES, PIE, pluginOf, hasTool, opens, homeOf, hasAI, pieSet, filterTools };
+module.exports = { PAID, quickAlone, reach, has, missing, refuses, TOOLS, SHARED, VIEWS, EVERYWHERE, AI, NAMES, PIE, pluginOf, hasTool, opens, homeOf, hasAI, pieSet, filterTools };

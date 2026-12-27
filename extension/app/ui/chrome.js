@@ -35,9 +35,11 @@ const PLUGIN_NEWS = {
     ['layers', 'Only Look', 'Search, the pie (hold Q), History and Settings show Look’s own tools. Apply Effect / Preset is MOE Quick’s search.']
   ],
   quick: [
+    ['gear', 'Its settings, on the wheel (1.28)', 'The small gear beside the close button: look, theme, colour, shortcut and slices, without leaving the wheel.'],
+    ['eye', 'See-through (1.28)', 'Choose how much of After Effects shows through the wheel, 0 to 40 %.'],
     ['bolt', 'Type the number too (1.27)', 'Click the middle and type blur 40, opacity 50, scale 120, easy ease 80 or fill #ff5a3c. Enter does it.'],
     ['resize', 'Pull a slice (1.27)', 'A slice with three dots takes a number: press it, pull outward, let go. Ctrl for small steps, Esc to cancel.'],
-    ['pie', 'Five looks (1.26)', 'Live screen plays what a command does; Fan, Lamp, Timeline and Halo are a click away in MOE Quick Home. A colour says what a slice does.'],
+    ['pie', 'Five looks (1.26)', 'Live screen plays what a command does; Fan, Lamp, Timeline and Halo are a click away in its settings. A colour says what a slice does.'],
     ['check', 'It answers you (1.26)', 'After a run: what ran, on how many layers, and that Ctrl+Z takes it back. A slice that cannot run keeps the wheel open and says what it needs.'],
     ['search', 'It remembers (1.26)', 'Click the middle for what you used last. In My pie a slice can hold any effect or animation preset; drag one on another to swap them.'],
     ['search', 'A search that understands (1.25)', 'It is ready on the first letter, forgives a typo, knows short forms (gb) and Arabic words, and learns what you use. The foot says what Enter will do.'],
@@ -256,4 +258,4 @@ function splash(onDone) {
   return el;
 }
 
-module.exports = { sheet, splash, WHATS_NEW, SHORTCUTS };
+module.exports = { PLUGIN_NEWS, sheet, splash, WHATS_NEW, SHORTCUTS };

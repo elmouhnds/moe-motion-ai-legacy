@@ -4,18 +4,15 @@
  * whose defaults are After Effects' own shortcuts, and smart ones"). Its page (Window › Extensions › MOE Quick Home):
  *   the wheel     the real one for the selection you pick (or the one you have), in the look you chose
  *   the slot      click a slice: what it does, its shortcut, what it needs; run it now; in My pie, change it
- *   the look      the five of quickLooks.js (v1.26, docs/features/QUICK_LOOKS.md)
- *   how it opens  one line with the shortcut; Change shows the rest
+ *   the shortcut  and the way to the settings (v1.28, quickSettings.js: look, shortcut, slices, updates)
  * v1.26 My pie: what a slice holds is found with the wheel's own search (an effect and a preset too), and a slice
  * dragged on another changes places with it.
  * Nothing here calls the host except Run (a registered tool), the search's one read of After Effects' names after a
- * click, and the shortcut helper's own start / stop.
+ * click.
  */
 const { h, icon, focusOwn } = require('../dom');
 const A = require('../actions');
 const Q = require('../quickPie');
-const X = require('../ccControls');
-const P = require('../pie');
 const SC = require('../scope');
 const K = require('../quickLooks');
 const SCRUB = require('../scrub');
@@ -26,7 +23,7 @@ const KEY = 'quick-home';
 
 const pieOf = (app) => Object.assign({ holdQ: true, rightHold: true, mine: [] }, app.services.settings.get().ui.pie || {});
 const setPie = (app, patch) => { app.services.settings.update({ ui: { pie: Object.assign({}, pieOf(app), patch) } }); app.render(); };
-const stOf = (app) => Object.assign({ kind: null, slot: null, pick: false, more: false }, app.state.get()[KEY] || {});
+const stOf = (app) => Object.assign({ kind: null, slot: null, pick: false }, app.state.get()[KEY] || {});
 const setSt = (app, patch) => app.state.set((s) => ({ [KEY]: Object.assign({}, stOf(app), patch) }));
 /** The kind of selection the stage shows: the one picked, or what is selected now. */
 const kindOf = (app) => stOf(app).kind || fold(A.profile(app.state.get().ctx));
@@ -38,8 +35,8 @@ function readyHere(app, a) {
   const m = SC.missing(app, a);
   return m ? { ok: false, away: true, hint: `in ${m}` } : a.ready(app);
 }
-/** The MOE set needs a MOE plugin beside Quick. */
-const modesHere = (app) => { const r = SC.reach(app); return Q.MODES.filter(([id]) => id !== 'moe' || !r || r.length); };
+/** v1.28: its own eight, or yours. A wheel that was set to MOE's tools stays so until one of these is picked. */
+const MODES = Q.MODES.filter(([id]) => id !== 'moe');
 
 const eight = (pie) => Array.from({ length: 8 }, (_, i) => (pie.mine || [])[i] || null);
 
@@ -84,7 +81,7 @@ function stage(app, s, pie, kind) {
   const centre = a ? [screen && screen.el, h('b', {}, a.label), h('span', {}, off[on] ? rds[on].hint : a.kbd ? a.kbd.split('+').join(' ') : `press ${on + 1}`)]
     : [icon('search', 'sm'), h('b', {}, mode === 'mine' ? 'My pie' : (A.CONTEXT_LABEL[kind] || 'Nothing selected')), h('span', {}, mode === 'ae' ? 'After Effects' : mode === 'moe' ? 'MOE' : 'the same eight')];
   return h('div', { class: 'qh-stage', 'data-key': 'qh-stage' },
-    h('div', { class: 'qh-seg qh-mode', role: 'radiogroup', 'aria-label': 'What the wheel holds', 'data-key': 'qh-mode' }, modesHere(app).map(([id, label, title]) => h('button', {
+    h('div', { class: 'qh-seg qh-mode', role: 'radiogroup', 'aria-label': 'What the wheel holds', 'data-key': 'qh-mode' }, MODES.map(([id, label, title]) => h('button', {
       class: 'qh-segb', role: 'radio', 'aria-checked': String(mode === id), 'data-key': `qh-mode-${id}`, title,
       onclick: () => { setSt(app, { slot: null, pick: false }); setPie(app, Object.assign({ qmode: id }, id === 'mine' && !(pie.mine || []).some(Boolean) ? { mine: Q.slotsForKind(kind, Object.assign({}, pie, { qmode: 'ae' })) } : {})); }
     }, label))),
@@ -134,6 +131,8 @@ function pickItems(app, q, held) {
   return q.trim() ? RK.rank(all, q, { moe: false }).slice(0, 8) : FIRST.map((n) => all.find((x) => x.name === n)).filter(Boolean);
 }
 const PIC = { 'ae-effect': ['fx', 'wand'], 'ae-preset': ['preset', 'presets'], 'ae-command': ['cmd', 'menu'], moe: ['moe', 'bolt'] };
+/** Open the search for slice i, empty and ready to type in. */
+function pickFor(app, i) { typed = ''; wantFocus = true; setSt(app, { slot: i, pick: true }); }
 function picker(app, st, held) {
   const QS = require('../quickSearch'), cat = QS.catalogOf(app);
   const put = (ref) => { const mine = eight(pieOf(app)); mine[st.slot] = ref; setSt(app, { pick: false }); setPie(app, { mine }); };
@@ -165,52 +164,11 @@ function pickerGroups(app, held) {
   return [...by.entries()];
 }
 
-/** The five looks of the wheel over After Effects. */
-function looks(app, pie) {
-  const at = K.idOf(pie), name = K.LOOKS.find(([id]) => id === at);
-  return h('section', { class: 'qh-box', 'data-key': 'qh-looks' },
-    h('div', { class: 'qh-box-h' }, h('b', {}, 'Look'), h('span', {}, (pie.globalTarget || 'window') === 'window' ? name[2] : 'For the wheel that opens at the mouse')),
-    h('div', { class: 'qh-looks', role: 'radiogroup', 'aria-label': 'Look of the wheel' }, K.LOOKS.map(([id, label, hint]) => h('button', {
-      class: 'qh-look', role: 'radio', 'aria-checked': String(at === id), 'data-key': `qh-look-${id}`, title: `${label} — ${hint}`, onclick: () => setPie(app, { look: id }) },
-    h('span', { class: `qk-wheel look-${id} aiming` }, K.picture(id, 1), id === 'screen' ? h('i', { class: 'qh-tv' }, icon('play', 'xs')) : null), h('span', { class: 'qh-look-n' }, label)))));
-}
-
-/** How it opens: one line with the shortcut; Change opens the rest, in plain words. */
-function openLine(app, pie) {
-  const st = stOf(app), key = pie.globalKey || 'ctrl+shift+space', caps = (COMBOS.find(([id]) => id === key) || COMBOS[0])[1], where = pie.globalTarget || 'window', q = app.quickKey;
-  const apply = () => { if (app.applyQuickKey) app.applyQuickKey(); };
-  const sw = (id, on, label, sub, patch) => h('button', { class: 'qh-sw', role: 'switch', 'aria-checked': String(on), 'data-key': `qh-sw-${id}`, onclick: () => { setPie(app, patch); if (id === 'bare') apply(); } }, h('span', {}, h('b', {}, label), h('small', {}, sub)), h('i', { 'aria-hidden': 'true' }));
-  const why = key === 'off' ? 'No shortcut' : q && !q.on ? `Not listening: ${q.reason}` : 'Opens over After Effects';
-  return h('section', { class: 'qh-box', 'data-key': 'qh-open' },
-    h('button', { class: 'qh-line', 'aria-expanded': String(!!st.more), 'data-key': 'qh-more', onclick: () => setSt(app, { more: !st.more }) },
-      h('span', { class: 'qh-line-t' }, h('small', { class: q && !q.on && key !== 'off' ? 'warn' : '' }, why), h('span', { class: 'qh-caps' }, caps.map((c) => h('kbd', {}, c)))), h('span', { class: 'qh-line-m' }, st.more ? 'Done' : 'Change')),
-    st.more ? h('div', { class: 'qh-more', 'data-key': 'qh-more-b' },
-      h('div', { class: 'qh-f' }, h('b', {}, 'Shortcut'), h('div', { class: 'qh-combos', role: 'radiogroup', 'aria-label': 'Shortcut' }, COMBOS.map(([id, cp]) => h('button', {
-        class: `qh-combo ${key === id ? 'on' : ''}`, role: 'radio', 'aria-checked': String(key === id), 'data-key': `qh-c-${id}`,
-        title: id === 'off' ? 'No global shortcut — hold Q over a MOE plugin instead' : `Press ${cp.join('+')} over the timeline or the viewer (Windows)`,
-        onclick: () => { setPie(app, { globalKey: id }); apply(); } }, cp.map((c) => h('kbd', {}, c)))))),
-      h('div', { class: 'qh-f' }, h('b', {}, 'Opens'), h('div', { class: 'qh-seg', role: 'radiogroup', 'aria-label': 'Opens' }, [['window', 'At the mouse', 'The wheel over the timeline or the viewer'], ['panel', 'In this panel', 'No second window: the wheel opens where MOE Quick Home is docked']].map(([id, label, title]) => h('button', {
-        class: 'qh-segb', role: 'radio', 'aria-checked': String(where === id), 'data-key': `qh-w-${id}`, title, onclick: () => setPie(app, { globalTarget: id }) }, label)))),
-      where === 'window' ? sw('bare', pie.bare !== false, 'Only the wheel', 'No window frame around it', { bare: pie.bare === false }) : null,
-      sw('holdq', pie.holdQ !== false, 'Hold Q', 'Over a MOE plugin: hold, point, let go', { holdQ: pie.holdQ === false }),
-      sw('right', pie.rightHold !== false, 'Hold the right mouse button', 'The same, without the keyboard', { rightHold: pie.rightHold === false }),
-      h('div', { class: 'qh-f' }, h('b', {}, 'A quick press keeps the wheel open'), X.slider('qh-tap', { label: 'Quick is under', unit: 'ms', value: Number.isFinite(Number(pie.tapMs)) ? Number(pie.tapMs) : P.TAP.def, min: P.TAP.min, max: P.TAP.max, step: 10, reset: P.TAP.def,
-        commit: (v) => setPie(app, { tapMs: Math.round(v / 10) * 10 }) }))) : null);
-}
-
-/** The MOE plugins on this computer: Quick runs their tools too (docs/features/QUICK_REACH.md). */
-function worksLine(app) {
-  const r = SC.reach(app), on = r || SC.PAID;
-  return h('div', { class: 'qh-works', 'data-key': 'qh-works' }, h('small', {}, on.length ? 'Also runs your MOE plugins' : 'Add a MOE plugin and its tools appear here too'),
-    h('div', {}, SC.PAID.map((p) => h('span', { class: on.includes(p) ? 'on' : '', 'data-key': `qh-p-${p}`, title: on.includes(p) ? `${SC.NAMES[p]}: its tools are in Quick's search and wheel` : `${SC.NAMES[p]} is not on this computer` }, on.includes(p) ? icon('check', 'xs') : null, SC.NAMES[p].replace('MOE ', '')))));
-}
-
 function render(app) {
-  const s = app.state.get();
-  const pie = pieOf(app);
-  const kind = Q.modeHere(app, pie) === 'mine' ? 'none' : kindOf(app);
-  return h('div', { class: 'view cc-page qh', 'data-key': 'qh' },
-    h('div', { class: 'qh-top' }, h('div', { class: 'qh-l' }, stage(app, s, pie, kind), slotCard(app, s, pie, kind)), h('div', { class: 'qh-l' }, looks(app, pie), openLine(app, pie), worksLine(app))));
+  const s = app.state.get(), pie = pieOf(app), kind = Q.modeHere(app, pie) === 'mine' ? 'none' : kindOf(app), key = pie.globalKey || 'ctrl+shift+space';
+  return h('div', { class: 'view cc-page qh', 'data-key': 'qh' }, h('div', { class: 'qh-l' }, stage(app, s, pie, kind), slotCard(app, s, pie, kind),
+    h('button', { class: 'qh-key', 'data-key': 'qh-key', title: 'Look, shortcut, slices and updates', onclick: () => { require('../quickSettings').tab('open'); app.go('settings'); } },
+      h('span', { class: 'qh-caps' }, (COMBOS.find(([id]) => id === key) || COMBOS[0])[1].map((c) => h('kbd', {}, c))), h('span', {}, 'Settings'))));
 }
 
-module.exports = { render, KINDS, COMBOS, KEY, kindOf, pickerGroups, pickItems };
+module.exports = { picker, pickFor, stOf, setSt, render, KINDS, COMBOS, KEY, kindOf, pickerGroups, pickItems };

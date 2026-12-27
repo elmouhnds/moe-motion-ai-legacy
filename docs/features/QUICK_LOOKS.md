@@ -35,7 +35,7 @@ fourteen, and six changes around them. The other nine are not built.
   and offers the same list; Enter runs nothing until one is picked. A small picture says effect, preset, menu command or MOE.
 - **My pie** (Quick Home): a slice is filled with the wheel's own search, so it can hold an effect (`fx:<match name>|<name>`) or a preset
   (`pr:<file>`). Drag a slice on another to swap them.
-- **Quick Home**: the same drawing as the window, the look, one line for the shortcut with *Change*, one line for the plugins.
+- **Quick Home**: the same drawing as the window. Since v1.28 the look and the shortcut are in Quick's own settings (docs/features/QUICK_SETTINGS.md).
 
 ## Faults fixed
 - A pointer that trembled as the window opened kept the wheel on an old selection: only a slice pointed at, or typing, holds the redraw now (`pie.aiming`).

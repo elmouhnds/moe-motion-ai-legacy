@@ -2,6 +2,17 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.28.0] - 2026-12-27
+A trial for the owner; not published. MOE Quick's own settings, the three ideas the owner approved on a live preview (docs/features/QUICK_SETTINGS.md):
+- **A small gear on the wheel**, beside the close button (the owner moved it there from the other side).
+- **Nothing black between the pictures**: closing the wheel, opening the settings and going back keep the old picture until the window has its new shape; the wheel no longer plays its entrance twice; a changed shortcut keeps the old one until the new one listens.
+- **The settings open where the wheel is**: Look, Shortcut, Slices, About.
+- **See-through**: how much of After Effects shows through the wheel, 0 to 40 % (14 % as before).
+- **MOE Quick Home names no other plugin**, and Quick keeps its own theme, colour and motion. It starts black.
+- The shortcut can be changed from the wheel's window; it says *Ready* only when the panel that holds it said so.
+- *Send a problem* from About: the person's own words in their own email.
+- The Quick that comes with the full panel is as it was.
+
 ## [1.27.2] - 2026-12-27
 A trial for the owner; not published. His first report on MOE Quick from After Effects: a black screen for about half a second behind the wheel.
 - **No black window any more.** After Effects opens the window as a black rectangle and the page draws in it later. The helper that hears the shortcut now

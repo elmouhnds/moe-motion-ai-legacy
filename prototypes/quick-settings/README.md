@@ -1,4 +1,4 @@
-# Preview: MOE Quick's own settings (2026-12-27, waiting for the owner)
+# Preview: MOE Quick's own settings (2026-12-27, approved by the owner and built in 1.28.0)
 
 The real panel of this branch on the test After Effects, patched before the page is built. Nothing here is in the plugin.
 
