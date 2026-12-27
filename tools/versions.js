@@ -1,20 +1,19 @@
 'use strict';
 /**
  * Every version of MOE, kept on GitHub (docs/VERSIONS.md). One repository holds the full panel and its five plugins, and
- * each version is a tag: v1.24.11. A plugin is not a branch: it is built from the version (tools/edition.js).
+ * the list names the commit of each version. A plugin is not a branch: it is built from the version (tools/edition.js).
  *
- *   npm run versions                              tag what has no tag yet and write docs/VERSIONS.md
- *   npm run versions -- --push                    and send the tags to GitHub
+ *   npm run versions                              write docs/VERSIONS.md (commit it with the version)
  *   npm run versions -- --build 1.24.11 --for animate      build that version's installer into dist/versions/ (nothing else changes)
  *
- * A tag is the last commit that changed what is installed under that version, and once made it never moves.
+ * A version is the last commit that changed what is installed under its number; once listed it never moves.
  */
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const ROOT = path.resolve(__dirname, '..'), DOC = path.join(ROOT, 'docs/VERSIONS.md');
+const ROOT = path.resolve(__dirname, '..'), DOC = path.join(ROOT, 'docs/VERSIONS.md'), CODE = 'https://github.com/elmouhnds/moe-motion-ai-legacy/tree/', BRANCHES = ['editions/panels', 'plugin/quick'];
 const git = (args, o) => execFileSync('git', args, Object.assign({ cwd: ROOT, maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] }, o)).toString('utf8').trim();
 const PLUGINS = ['full', 'animate', 'mograph', 'design', 'look', 'quick'];
 
@@ -50,24 +49,27 @@ function read() {
   return versionsOf(commits);
 }
 
-/** This branch's versions and the tagged ones of other branches (MOE Quick has its own); a tag that exists is never argued with. */
-function together(mine, tagged) {
-  const all = new Map(mine.map((v) => [v.version, v])); tagged.forEach((v) => all.set(v.version, Object.assign({}, all.get(v.version), v)));
+/** The versions a list already names: [{ version, hash, date }]. */
+const listed = (md) => [...md.matchAll(/^\| \[([\d.]+)\]\(\S+\/([0-9a-f]{40})\) \| (\S+) \|/gm)].map((m) => ({ version: m[1], hash: m[2], date: m[3] }));
+
+/** This branch's versions and the ones already listed, here or on the other branch (MOE Quick has its own); a listed one never moves. */
+function together(mine, known) {
+  const all = new Map(mine.map((v) => [v.version, v])); known.forEach((v) => all.set(v.version, Object.assign({}, all.get(v.version), v)));
   const n = (v) => v.version.split('.').map(Number);
   return [...all.values()].sort((a, b) => { const x = n(a), y = n(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
 }
 
 function doc(list) {
   const log = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  const rows = list.slice().reverse().map((v) => `| \`v${v.version}\` | ${v.date} | ${titleOf(log, v.version).replace(/\|/g, '/')} |`);
+  const rows = list.slice().reverse().map((v) => `| [${v.version}](${CODE}${v.hash}) | ${v.date} | ${titleOf(log, v.version).replace(/\|/g, '/')} |`);
   return `# Every version of MOE
 
-Written by \`npm run versions\` - do not edit. ${list.length} versions, each a tag of this repository.
+Written by \`npm run versions\` - do not edit. ${list.length} versions; each number opens its code on GitHub.
 
 ## Going back to one
-- **An installer of an old version:** \`npm run versions -- --build 1.24.11 --for animate\` (or \`full\`, \`mograph\`, \`design\`, \`look\`, \`quick\`). It builds from the tag, beside
-  the present work, into \`dist/versions/\`. The separate plugins exist since \`v1.2.0\`.
-- **Its code:** \`git switch -c back-to-1.24.11 v1.24.11\`.
+- **An installer of an old version:** \`npm run versions -- --build 1.24.11 --for animate\` (or \`full\`, \`mograph\`, \`design\`, \`look\`, \`quick\`). It builds from the version's own commit, beside
+  the present work, into \`dist/versions/\`. The separate plugins exist since 1.2.0.
+- **Its code:** open the number below (GitHub's *Code* button downloads it), or \`git switch -c back-to-1.24.11 <its commit>\`.
 - **For customers:** an installed copy only goes up, so an old version is sent as a new, higher number built from its code (docs/features/UPDATES.md).
 
 ## What the repository holds
@@ -88,16 +90,25 @@ Written by \`npm run versions\` - do not edit. ${list.length} versions, each a t
 | \`trial\` | the owner's own computer |
 
 ## The versions
-| Tag | Date | What it brought |
+| Version | Date | What it brought |
 |---|---|---|
 ${rows.join('\n')}
 `;
 }
 
+/** Listed in this copy, or on the branches as last fetched. */
+function known() {
+  const texts = [fs.existsSync(DOC) ? fs.readFileSync(DOC, 'utf8') : ''];
+  for (const b of BRANCHES) { try { texts.push(git(['show', `refs/remotes/origin/${b}:docs/VERSIONS.md`])); } catch (e) { /* no list there */ } }
+  return [...new Map(texts.flatMap(listed).map((v) => [v.version, v])).values()];
+}
+
 function build(version, id) {
   if (!/^\d+\.\d+\.\d+$/.test(version || '') || !PLUGINS.includes(id)) throw new Error(`Say a version and one of: ${PLUGINS.join(', ')}`);
+  const v = known().find((x) => x.version === version); if (!v) throw new Error(`${version} is not in docs/VERSIONS.md`);
+  try { git(['cat-file', '-e', `${v.hash}^{commit}`]); } catch (e) { git(['fetch', '-q', '--depth', '1', 'origin', v.hash]); } // a copy without the whole history
   const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'moe-version-')), 'src'), out = path.join(ROOT, 'dist/versions', version);
-  git(['worktree', 'add', '--detach', dir, `v${version}`]);
+  git(['worktree', 'add', '--detach', dir, v.hash]);
   try {
     if (id !== 'full' && !fs.existsSync(path.join(dir, 'tools/edition.js'))) throw new Error(`${version} is from before the separate plugins: build "full"`);
     const nm = path.join(ROOT, 'node_modules'); if (fs.existsSync(nm)) fs.symlinkSync(nm, path.join(dir, 'node_modules'));
@@ -112,16 +123,12 @@ function build(version, id) {
 function main(argv) {
   const at = argv.indexOf('--build');
   if (at >= 0) { const f = argv.indexOf('--for'); return build(argv[at + 1], f < 0 ? 'full' : argv[f + 1]); }
-  try { git(['fetch', '-q', '--tags', 'origin']); } catch (e) { console.log('GitHub was not reached: using the tags of this copy'); }
-  const tags = git(['for-each-ref', 'refs/tags/v*', '--format=%(refname:short)|%(objectname)|%(committerdate:short)']).split('\n').filter(Boolean).map((l) => l.split('|'));
-  const have = new Set(tags.map((t) => t[0])), list = together(read(), tags.map(([t, hash, date]) => ({ version: t.slice(1), hash, date })));
-  const fresh = list.filter((v) => !have.has(`v${v.version}`));
-  fresh.forEach((v) => git(['tag', `v${v.version}`, v.hash]));
+  for (const b of BRANCHES) { try { git(['fetch', '-q', 'origin', `+refs/heads/${b}:refs/remotes/origin/${b}`]); } catch (e) { /* not there yet, or no network: the copy at hand */ } }
+  const old = known(), list = together(read(), old);
   fs.writeFileSync(DOC, doc(list));
-  console.log(`${list.length} versions, ${fresh.length} new tags, docs/VERSIONS.md written`);
-  if (argv.includes('--push')) { git(['push', '-q', 'origin', '--tags']); console.log('tags are on GitHub'); }
+  console.log(`${list.length} versions in docs/VERSIONS.md, ${list.length - old.length} new`);
   return null;
 }
 
 if (require.main === module) { try { main(process.argv.slice(2)); } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); } }
-module.exports = { together, versionsOf, titleOf, PLUGINS };
+module.exports = { listed, together, versionsOf, titleOf, PLUGINS };

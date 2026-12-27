@@ -119,5 +119,5 @@ Update (or a trial, when nobody is at the panel) → downloaded and verified →
 - If the source repository becomes private, give the Vercel project a read-only `SOURCE_TOKEN`; the panels are not affected.
 
 ## Every version on GitHub (2026-12-27)
-Each version is a tag, and `npm run versions -- --build <version> --for <plugin>` builds its installer again beside the present work: docs/VERSIONS.md. Tried on 0.99.5 (full),
+docs/VERSIONS.md names the commit of each version, and `npm run versions -- --build <version> --for <plugin>` builds its installer again beside the present work. Tried on 0.99.5 (full),
 1.2.0 and 1.26.0 (Quick), 1.14.0 (MoGraph) and 1.24.11 (Animate): each made its installer. They were not installed on Windows again.
