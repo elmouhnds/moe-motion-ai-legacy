@@ -1,5 +1,14 @@
 # Test Report
 
+## 1.27.2 - no black window behind the wheel (2026-12-27)
+- The helper itself, compiled from the shipped script and run against a real Win32 window under **Wine 9 + Wine Mono** (a stand-in for After Effects that opens
+  "MOE Quick" black and paints it 350 ms later, watched every ms). Time in which the black window could be seen: 1.27.1 **377 ms** on the first open and
+  62 ms on the next; 1.27.2 **0 ms** and **0 ms**. A page that never answers is given up after 5 s; the helper ends when its panel is gone.
+- `tests/quickveil.test.js` (6): the order (invisible, frame off, placed, shape, painted, shown), what may cross to the helper, one helper instead of two.
+- Chromium, the real page with a stand-in for the panel's events: the shape, then `ready`, with the disc whole on the screen at that moment; the same after Esc and
+  a second press; the same press said four times opens one wheel. 240 names in 5 looks, none cut. `npm run check`: 944 passed.
+- **Not in After Effects yet**: that CEP's own window behaves like that stand-in, and how long the first opening after a start takes.
+
 ## 1.27.1 - MOE Quick for people (2026-12-27)
 - Mock and browser preview only. Chromium, the real page, Quick alone: 20 uses (point, click, pull, Esc, My pie, numbers, Arabic, a colour, Ctrl+Enter, last used,
   nothing found, refused, 1-8, the answer of a real run) x 5 looks x 2 themes = 200 of 200.

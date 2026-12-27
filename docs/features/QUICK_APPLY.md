@@ -48,6 +48,19 @@ colour (#010203, read back off the screen) and the COLORREF is right, but After 
 child surface a layered window's per-pixel key never reaches — with the alpha taken away the window came out
 completely opaque. The region is what replaced it. Only numbers cross to either helper; both scripts are fixed text.
 
+## No black window (v1.27.2, the owner's report)
+After Effects opens the window as a black rectangle with a frame; the page needs a moment to draw in it, and the shape waited for its own PowerShell to start and
+compile. That was the black screen behind the wheel. Now one helper does all of it, the one that already runs to hear the shortcut (`hotkeyWin.js`):
+1. On the press it looks for the window every 3 ms and makes it invisible (alpha 0) the moment it exists or comes back.
+2. Still invisible: the frame goes, it is moved under the pointer.
+3. The page says its shape, and `ready` two frames after the wheel was drawn. They travel as CSXS events to the panel that holds the shortcut
+   (`quickLauncher.windowOf` / `WINDOW`), which checks the numbers again (`shapeWin.check`) and writes them to the helper.
+4. The window is cut to the shape, given 34 ms to be painted, and shown whole.
+A page that never answers is given up after 5 s. When no panel answers the page (opened from the menu with no MOE Quick Home open), the page starts
+`shapeWin.js` itself as before; the black can still be seen there, because nobody knows of the window before it opens.
+An open page is asked for the wheel at once (it was 350 ms later); one press carries one id, so it is answered once. After Effects itself is called only after the
+wheel is on the screen.
+
 **Changing anything in the MOE Quick window needs After Effects restarted.** CEP hides that window instead of
 unloading it, and the extension host keeps the page alive, so a new build of its CSS or JS does not reach it until
 After Effects starts again (killing the host process leaves CEP unable to load the extension at all until then).
@@ -56,7 +69,7 @@ After Effects starts again (killing the host process leaves CEP unable to load t
 
 ## Status — be honest
 Tests: `tests/quickapply.test.js`, `tests/workflow.test.js`, `tests/quickhotkey.test.js`, `tests/quickbare.test.js`
-(the chips never touch and fit the window), `tests/quickshape.test.js` (what may cross to the shape helper).
+(the chips never touch and fit the window), `tests/quickshape.test.js` (what may cross to the shape helper), `tests/quickveil.test.js` (nothing black is seen).
 
 **Seen in After Effects 26.5.3x9 (2026-11-22, the owner's machine):** the global shortcut over the timeline, the
 window under the pointer with no frame, the chips with no disc, the search state, the shape (the timeline is visible

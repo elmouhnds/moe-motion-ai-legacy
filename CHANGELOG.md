@@ -2,6 +2,14 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.27.2] - 2026-12-27
+A trial for the owner; not published. His first report on MOE Quick from After Effects: a black screen for about half a second behind the wheel.
+- **No black window any more.** After Effects opens the window as a black rectangle and the page draws in it later. The helper that hears the shortcut now
+  holds the window invisible until the wheel is painted, and then shows it whole, cut to its shape (docs/features/QUICK_APPLY.md).
+- **Faster**: the shape no longer waits for a second PowerShell to start, and an open page is asked for the wheel at once instead of after 350 ms.
+- After Effects is not called until the wheel is on the screen.
+- A shortcut another program holds is tried again quietly and works as soon as it is free.
+
 ## [1.27.1] - 2026-12-27
 The first release of **MOE Quick** for people (the owner asked for a copy to send, with its updates). It is MOE Quick alone: the full panel and Animate stay at 1.24.11.
 - A release for `quick` alone no longer takes the full panel with it.

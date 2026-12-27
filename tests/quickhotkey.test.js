@@ -100,5 +100,7 @@ test('1.0.2 review: the helpers touch a "MOE Quick" window only when After Effec
   assert.match(shape, /IntPtr w = Quick\(\);/);
   assert.match(shape, /n == "AfterFX" \|\| n == "CEPHtmlEngine"/);
   const hk = HK.script(3, 32, true);
-  assert.match(hk, /wn != "AfterFX" && wn != "CEPHtmlEngine"/);
+  assert.match(hk, /static IntPtr Quick\(\)/);
+  assert.match(hk, /n == "AfterFX" \|\| n == "CEPHtmlEngine"/);
+  assert.match(hk, /if \(w != IntPtr\.Zero && w != last\) \{ w = Quick\(\); \}/, 'a window it has not met is checked before anything is done to it');
 });

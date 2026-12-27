@@ -876,6 +876,8 @@ body.quick .pie-res-foot { flex: none; flex-wrap: nowrap; gap: 14px; align-items
 }
 @keyframes pie-chip { from { opacity: 0; transform: scale(0.82); } }
 @media (prefers-reduced-motion: no-preference) { .pie { animation: pie-in 90ms ease-out; } }
+/* v1.27.2: MOE Quick's window appears whole. A disc that fades in there shows the window's black through it. */
+body.quick .pie.standalone { animation: none; }
 @keyframes pie-in { from { opacity: 0; } to { opacity: 1; } }
 /* Home: suggestions for the current selection */
 /* Settings › Pie menu */

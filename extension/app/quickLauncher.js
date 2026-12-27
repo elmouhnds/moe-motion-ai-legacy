@@ -11,6 +11,8 @@ const QUICK_ID = 'tv.madtomato.moe.motionai.quick';
 const PANEL_ID = 'tv.madtomato.moe.motionai.panel';
 const REQUEST = 'tv.madtomato.moe.quick.request';
 const SHOW = 'tv.madtomato.moe.quick.show';
+const WINDOW = 'tv.madtomato.moe.quick.window'; // the page → the panel that holds the shortcut
+const HEARD = 'tv.madtomato.moe.quick.heard';   // … and its answer
 /**
  * v1.0.2: the selection, handed from this panel to the MOE Quick window through the shared data folder.
  * MOE Quick is a second CEP window with its own everything, and reading the comp itself costs a host connection -
@@ -19,11 +21,35 @@ const SHOW = 'tv.madtomato.moe.quick.show';
  */
 const QUICK_CTX = 'quick-ctx';
 
+const send = (cs, type, data) => { try { const e = new CSEvent(type, 'APPLICATION'); e.data = data; cs.dispatchEvent(e); } catch (_) { /* preview */ } };
+
+/**
+ * The page's side of the window's shape (v1.27.2). The panel that heard the shortcut has a helper that is already
+ * running and holds the window invisible until the wheel is painted (core/platform/hotkeyWin.js), so the page tells
+ * it. When nobody answers (the window was opened from the menu, or by an older MOE plugin) the page starts its own helper, as before.
+ */
+function windowOf(cs, startOwn, wait = 500) {
+  let own = null, last = '', drawn = null, timer = null, heard = false;
+  if (cs.addEventListener) cs.addEventListener(HEARD, () => { heard = true; clearTimeout(timer); timer = null; });
+  const say = (line) => { send(cs, WINDOW, line); if (!heard && !own && !timer) timer = setTimeout(() => { timer = null; if (heard || own) return; own = startOwn(); put(); }, wait); };
+  const put = () => { if (own && last) { if (last === 'all') own.clear(); else own.set(drawn); } };
+  return {
+    shape(parts) { const s = require('../core/platform/shapeWin').spec(parts); if (!s || s === last) return; last = s; drawn = parts; say(`shape ${s}`); put(); },
+    clear() { last = 'all'; say('shape all'); put(); },
+    ready() { send(cs, WINDOW, 'ready'); },
+    // the window is opened again: say the shape again even when it is the same, to a helper that has forgotten it
+    again() { heard = false; last = ''; },
+    stop() { clearTimeout(timer); if (own) own.stop(); }
+  };
+}
+
 function openQuick(cs, app) {
-  if (app) { try { app.services.store.set(QUICK_CTX, { at: Date.now(), ctx: app.state.get().ctx || null }); } catch (_) { /* the store is optional */ } }
+  const id = `p${Date.now()}`; // one press: the page answers it once, however often it hears of it
+  if (app) { try { app.services.store.set(QUICK_CTX, { at: Date.now(), id, ctx: app.state.get().ctx || null }); } catch (_) { /* the store is optional */ } }
   try { cs.requestOpenExtension(QUICK_ID, ''); } catch (_) { /* not in a panel */ }
-  // already open: the window is not opened twice — ask it to show its pie again
-  setTimeout(() => { try { const e = new CSEvent(SHOW, 'APPLICATION'); e.data = ''; cs.dispatchEvent(e); } catch (_) { /* preview */ } }, 350);
+  /* v1.27.2: After Effects keeps the page of a closed window alive, and it used to be asked for the wheel once, 350 ms
+     after the press: 350 ms of a black window. Now it is asked at once, and again in case it was not listening yet. */
+  for (const ms of [0, 60, 160, 350]) setTimeout(() => send(cs, SHOW, id), ms);
 }
 
 /**
@@ -108,9 +134,10 @@ function attachShared(app, cs, deps) {
 
 function attachOne(app, cs, deps = {}) {
   const services = app.services;
-  let onRequest = () => openQuick(cs, app);
+  let hk = { tell: () => false, stop() {} };
+  let onRequest = () => { hk.tell('open'); openQuick(cs, app); };
   if (cs.addEventListener) cs.addEventListener(REQUEST, (e) => onRequest(e));
-  let hk = { stop() {} };
+  if (cs.addEventListener) cs.addEventListener(WINDOW, (e) => { if (hk.tell(e && e.data)) send(cs, HEARD, 'ok'); });
   const apply = () => {
     hk.stop();
     /* v1.0.2: the default is Ctrl+Shift+Space (the owner, after his own test). Ctrl+Alt+Space was the default and
@@ -136,4 +163,4 @@ function attachOne(app, cs, deps = {}) {
   return { stop: () => { hk.stop(); onRequest = () => {}; } };
 }
 
-module.exports = { quickInstalled, claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };
+module.exports = { windowOf, WINDOW, HEARD, quickInstalled, claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };

@@ -14,84 +14,152 @@ const COMBOS = {
 };
 const AE_PROCESS = /^(AfterFX|CEPHtmlEngine)$/i;
 
+/* The veil's clock, in ms: how often it looks, how long the wheel gets to be painted, how long it waits for a page
+   that never draws, and when it stops waiting for the page's "ready" once the shape is there. */
+const LOOK = 3, PAINT = 34, GIVE_UP = 5000, READY_BY = 260;
+
+/**
+ * v1.27.2 no black window (the owner: "a black screen for half a second behind the circles").
+ * After Effects opens the window as a black rectangle with a frame, and the page draws in it later. So from the press until
+ * the wheel is there, this helper keeps the window at alpha 0: it finds it the moment it exists (it looks every few
+ * milliseconds; one After Effects kept hidden is veiled before it is shown again), takes the frame off, puts it under the
+ * pointer and waits. The page says its shape and then that it has painted; the window is cut, given two frames, and shown whole.
+ * Alpha, not only the region: a region that grows shows what is behind the page first, an alpha shows a finished picture.
+ * The lines it reads are "shape <numbers>", "shape all", "ready" and "open"; anything else is ignored. No input left =
+ * the panel is gone, so it ends too.
+ */
 function script(mods, vk, bare) {
   return [
     'Add-Type -TypeDefinition @"',
-    'using System; using System.Runtime.InteropServices; using System.Diagnostics;',
+    'using System; using System.Runtime.InteropServices; using System.Diagnostics; using System.Threading;',
     'public static class MoeHotkey {',
     `  const bool BARE = ${bare ? 'true' : 'false'};`,
+    ...require('./shapeWin').CORE,
     '  [StructLayout(LayoutKind.Sequential)] public struct MSG { public IntPtr hwnd; public uint message; public UIntPtr wParam; public IntPtr lParam; public uint time; public int x; public int y; }',
     '  [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);',
     '  [DllImport("user32.dll")] static extern int GetMessage(out MSG lpMsg, IntPtr hWnd, uint min, uint max);',
     '  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();',
-    '  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);',
-    /* v1.0.2: put the window where the hand already is. After Effects owns that window completely - the page
-       inside it cannot move, resize or see through itself (all three measured in 26.5.3x9) - but the window is
-       still a window, so the helper that heard the key moves it to the pointer with the documented SetWindowPos.
-       It is found by its exact title and only while After Effects is in front, and it is never activated or
-       resized: SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE. */
-    '  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X; public int Y; }',
-    '  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }',
     '  [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);',
-    '  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);',
-    '  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);',
+    '  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);',
     '  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);',
     '  [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);',
+    '  [DllImport("user32.dll")] static extern int GetWindowRgnBox(IntPtr h, out RECT r);',
     '  [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern IntPtr GetWindowLongPtr(IntPtr h, int n);',
     '  [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern IntPtr SetWindowLongPtr(IntPtr h, int n, IntPtr v);',
     '  [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);',
-    /* Take the frame off and make the window see-through. GWL_STYLE -16 loses WS_CAPTION, WS_THICKFRAME, WS_BORDER
-       and WS_DLGFRAME; GWL_EXSTYLE -20 gains WS_EX_LAYERED. The edge styles (DLGMODALFRAME, WINDOWEDGE, CLIENTEDGE,
-       STATICEDGE) go with it or a hairline rectangle is left drawn around nothing, and SWP_FRAMECHANGED makes the
-       new style take. Only ever the window titled "MOE Quick".
-
-       LWA_ALPHA (220 of 255) is what makes it see-through: the whole window is blended over After Effects, so the
-       wheel sits in the interface instead of on top of it.
-
-       LWA_COLORKEY is asked for too, and it does NOTHING here - measured in After Effects 26.5.3x9 on 2026-11-22.
-       The page really does paint exactly #010203 (read back off the screen: #010203 x8690 in a 330 x 344 window,
-       beside the chips' #2A2A2A), and COLORREF is 0x00BBGGRR, so 0x00030201 is the right key - but After Effects'
-       CEP window draws through a child surface the layered window's per-pixel key never reaches: with LWA_ALPHA
-       taken away the window came out completely opaque. It is left in because it costs nothing and would start
-       working if that ever changes; the only way to get rid of the window's own faint rectangle is to give the
-       window a SHAPE (SetWindowRgn around the chips), which has to follow what the page draws. */
-    '  static void Undress(IntPtr w) {',
-    '    IntPtr st = GetWindowLongPtr(w, -16);',
-    '    long want = st.ToInt64() & ~0x00C00000L & ~0x00040000L & ~0x00800000L & ~0x00400000L;',
-    '    if (want != st.ToInt64()) { SetWindowLongPtr(w, -16, new IntPtr(want)); }',
-    '    IntPtr ex = GetWindowLongPtr(w, -20);',
-    '    long wantEx = ex.ToInt64() | 0x00080000L;',
-    '    wantEx = wantEx & ~0x00000001L & ~0x00000100L & ~0x00000200L & ~0x00020000L;',
-    '    SetWindowLongPtr(w, -20, new IntPtr(wantEx));',
-    '    SetLayeredWindowAttributes(w, 0x00030201, 220, 0x1 | 0x2);',
+    '  [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);',
+    '  [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);',
+    '  static readonly object gate = new object();',
+    '  static int press = 0;',
+    '  static bool veiled = false; static bool ready = false;',
+    '  static string shape = null; static string idle = null;',
+    '  const string NOTHING = "0,0,1,1,0";',
+    '  static long Now() { return Stopwatch.GetTimestamp() * 1000 / Stopwatch.Frequency; }',
+    /* GWL_STYLE -16 loses WS_CAPTION, WS_THICKFRAME, WS_BORDER and WS_DLGFRAME; GWL_EXSTYLE -20 gains WS_EX_LAYERED and
+       loses the edge styles, or a hairline rectangle is left drawn around nothing. LWA_ALPHA blends the whole window
+       over After Effects (220 of 255). LWA_COLORKEY is not used: it does nothing on a CEP window (measured in After
+       Effects 26.5.3x9 on 2026-11-22, docs/features/QUICK_APPLY.md). The alpha goes on before anything else. */
+    '  static void Alpha(IntPtr w, byte a) {',
+    '    long ex = GetWindowLongPtr(w, -20).ToInt64();',
+    '    if ((ex & 0x00080000L) == 0) { SetWindowLongPtr(w, -20, new IntPtr(ex | 0x00080000L)); }',
+    '    SetLayeredWindowAttributes(w, 0, a, 0x2);',
     '  }',
-    '  static void PlaceAtCursor(POINT p) {',
-    '    for (int i = 0; i < 25; i++) {',
-    '      IntPtr w = FindWindow(null, "MOE Quick");',
-    /* 1.0.2 (review): only a "MOE Quick" window that After Effects (or its CEP host) owns is ever touched */
-    '      if (w != IntPtr.Zero) { uint wp; GetWindowThreadProcessId(w, out wp); string wn = ""; try { wn = Process.GetProcessById((int)wp).ProcessName; } catch { } if (wn != "AfterFX" && wn != "CEPHtmlEngine") { w = IntPtr.Zero; } }',
-    '      if (w != IntPtr.Zero) {',
-    '        RECT r; if (!GetWindowRect(w, out r)) { return; }',
-    '        int cw = r.Right - r.Left, ch = r.Bottom - r.Top;',
-    '        int vx = GetSystemMetrics(76), vy = GetSystemMetrics(77), vw = GetSystemMetrics(78), vh = GetSystemMetrics(79);',
-    '        int x = p.X - cw / 2, y = p.Y - ch / 2;',
-    '        if (x < vx) { x = vx; }',
-    '        if (y < vy) { y = vy; }',
-    '        if (x + cw > vx + vw) { x = vx + vw - cw; }',
-    '        if (y + ch > vy + vh) { y = vy + vh - ch; }',
-    '        if (BARE) { Undress(w); }',
-    '        SetWindowPos(w, IntPtr.Zero, x, y, 0, 0, 0x0001 | 0x0004 | 0x0010 | (BARE ? 0x0020u : 0u));',
-    '        return;',
+    '  static bool Dressed(IntPtr w) { return (GetWindowLongPtr(w, -16).ToInt64() & 0x00CC0000L) != 0; }',
+    '  static void Undress(IntPtr w) {',
+    '    long st = GetWindowLongPtr(w, -16).ToInt64();',
+    '    long want = st & ~0x00C00000L & ~0x00040000L & ~0x00800000L & ~0x00400000L;',
+    '    if (want != st) { SetWindowLongPtr(w, -16, new IntPtr(want)); }',
+    '    long ex = GetWindowLongPtr(w, -20).ToInt64();',
+    '    long wantEx = (ex | 0x00080000L) & ~0x00000001L & ~0x00000100L & ~0x00000200L & ~0x00020000L;',
+    '    if (wantEx != ex) { SetWindowLongPtr(w, -20, new IntPtr(wantEx)); }',
+    '  }',
+    /* Under the pointer, inside the screens; never activated or resized: SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+       and SWP_FRAMECHANGED so a style that changed takes. Nothing is sent when it already stands there. */
+    '  static void Place(IntPtr w, POINT p, bool frame) {',
+    '    RECT r; if (!GetWindowRect(w, out r)) { return; }',
+    '    int cw = r.Right - r.Left, ch = r.Bottom - r.Top;',
+    '    int vx = GetSystemMetrics(76), vy = GetSystemMetrics(77), vw = GetSystemMetrics(78), vh = GetSystemMetrics(79);',
+    '    int x = p.X - cw / 2, y = p.Y - ch / 2;',
+    '    if (x + cw > vx + vw) { x = vx + vw - cw; }',
+    '    if (y + ch > vy + vh) { y = vy + vh - ch; }',
+    '    if (x < vx) { x = vx; }',
+    '    if (y < vy) { y = vy; }',
+    '    if (frame || x != r.Left || y != r.Top) { SetWindowPos(w, IntPtr.Zero, x, y, 0, 0, 0x0001u | 0x0004u | 0x0010u | (frame ? 0x0020u : 0u)); }',
+    '  }',
+    '  static void Veil(int id, POINT p) {',
+    '    timeBeginPeriod(1);',
+    '    try {',
+    '      long t0 = Now(); long cut = 0; string worn = null; IntPtr last = IntPtr.Zero; bool shown = false; bool first = true;',
+    '      while (id == press) {',
+    '        IntPtr w = FindWindow(null, "MOE Quick");',
+    '        if (w != IntPtr.Zero && w != last) { w = Quick(); }',
+    '        if (w != IntPtr.Zero) {',
+    '          bool vis = IsWindowVisible(w);',
+    // the wheel is already on the screen: it only comes to the pointer (a window cut to one pixel is not)
+    '          RECT b; bool cutAway = GetWindowRgnBox(w, out b) > 0 && b.Right - b.Left < 20;',
+    '          if (first && vis && !cutAway) { lock (gate) { veiled = false; } if (BARE) { Undress(w); } Place(w, p, BARE); return; }',
+    '          bool fresh = w != last || (vis && !shown);',
+    '          if (fresh) { Alpha(w, 0); cut = 0; worn = null; }',
+    '          bool frame = BARE && (fresh || Dressed(w));',
+    '          if (frame) { Undress(w); }',
+    '          if (fresh || frame) { Place(w, p, frame); }',
+    '          last = w; shown = vis;',
+    '          string s; bool rd; lock (gate) { s = shape; rd = ready; }',
+    '          if (s != null && s != worn) { Apply(s); worn = s; if (cut == 0) { cut = Now(); } }',
+    `          bool painted = worn != null && vis && Now() - cut >= ${PAINT} && (rd || Now() - cut >= ${READY_BY});`,
+    `          bool over = Now() - t0 > ${GIVE_UP};`,
+    '          if (painted || over) {',
+    '            lock (gate) {',
+    '              string end = shape != null ? shape : idle; if (end != null && end != worn) { Apply(end); }',
+    '              Alpha(w, BARE ? (byte)220 : (byte)255); veiled = false;',
+    '            }',
+    '            Console.Out.WriteLine((painted ? "SHOWN " : "SHOWN LATE ") + (Now() - t0)); Console.Out.Flush(); return;',
+    '          }',
+    `        } else if (Now() - t0 > ${GIVE_UP}) { lock (gate) { veiled = false; } return; }`,
+    '        first = false;',
+    `        Thread.Sleep(${LOOK});`,
     '      }',
-    '      System.Threading.Thread.Sleep(60);',
+    '    } finally { timeEndPeriod(1); }',
+    '  }',
+    '  static void Open(POINT p) {',
+    '    int id; lock (gate) { id = ++press; veiled = true; ready = false; shape = null; idle = null; }',
+    '    Thread t = new Thread(delegate() { Veil(id, p); }); t.IsBackground = true; t.Start();',
+    '  }',
+    '  static void Listen() {',
+    '    string line;',
+    '    while ((line = Console.In.ReadLine()) != null) {',
+    '      line = line.Trim();',
+    '      if (line == "ready") { lock (gate) { ready = true; } }',
+    '      else if (line == "open") { POINT p; GetCursorPos(out p); Open(p); }',
+    '      else if (line.StartsWith("shape ")) {',
+    '        string s = line.Substring(6);',
+    '        lock (gate) {',
+    '          if (!veiled) { Apply(s); }',
+    // a page with nothing drawn yet is not a wheel: the window stays veiled
+    '          else if (s == NOTHING && shape == null) { idle = s; }',
+    '          else { shape = s; }',
+    '        }',
+    '      }',
     '    }',
+    '    Process.GetCurrentProcess().Kill();',
     '  }',
     '  public static void Run(uint mods, uint vk) {',
-    '    if (!RegisterHotKey(IntPtr.Zero, 1, mods | 0x4000, vk)) { Console.WriteLine("FAIL " + Marshal.GetLastWin32Error()); return; }',
-    '    Console.WriteLine("READY");',
+    '    Thread t = new Thread(Listen); t.IsBackground = true; t.Start();',
+    /* taken by another program (or by another MOE copy): said once, and tried again quietly until it is free */
+    '    bool said = false;',
+    '    while (!RegisterHotKey(IntPtr.Zero, 1, mods | 0x4000, vk)) {',
+    '      if (!said) { said = true; Console.Out.WriteLine("FAIL " + Marshal.GetLastWin32Error()); Console.Out.Flush(); }',
+    '      Thread.Sleep(3000);',
+    '    }',
+    '    Console.Out.WriteLine("READY"); Console.Out.Flush();',
     '    MSG m;',
     '    while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) {',
-    '      if (m.message == 0x0312) { uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); string n = ""; try { n = Process.GetProcessById((int)pid).ProcessName; } catch { } POINT cp; GetCursorPos(out cp); Console.WriteLine("HOTKEY " + n); if (n == "AfterFX" || n == "CEPHtmlEngine") { PlaceAtCursor(cp); } }',
+    '      if (m.message == 0x0312) {',
+    '        POINT cp; GetCursorPos(out cp); uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); string n = "";',
+    '        try { n = Process.GetProcessById((int)pid).ProcessName; } catch { }',
+    '        if (n == "AfterFX" || n == "CEPHtmlEngine") { Open(cp); }',
+    '        Console.Out.WriteLine("HOTKEY " + n); Console.Out.Flush();',
+    '      }',
     '    }',
     '  }',
     '}',
@@ -100,31 +168,45 @@ function script(mods, vk, bare) {
   ].join('\r\n');
 }
 
-/** Start listening. spawn: child_process.spawn (injected for tests). onKey(): After Effects was in front. */
+/**
+ * Start listening. spawn: child_process.spawn (injected for tests). onKey(): After Effects was in front.
+ * tell(line): what MOE Quick's page says ("shape 1,2,3,4,5;…", "shape all", "ready") or "open"; true = the helper took it.
+ */
+const OFF = { tell: () => false, stop() {} };
 function start({ combo, spawn, onKey, onState, bare, platform = process.platform }) {
   const c = COMBOS[combo];
-  if (!c || platform !== 'win32') { if (onState) onState({ on: false, reason: platform !== 'win32' ? 'Windows only' : 'off' }); return { stop() {} }; }
+  if (!c || platform !== 'win32') { if (onState) onState({ on: false, reason: platform !== 'win32' ? 'Windows only' : 'off' }); return OFF; }
   const encoded = Buffer.from(script(c.mods, c.vk, bare !== false), 'utf16le').toString('base64');
   let child;
-  try { child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { if (onState) onState({ on: false, reason: e.message }); return { stop() {} }; }
+  try { child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }); } catch (e) { if (onState) onState({ on: false, reason: e.message }); return OFF; }
   let buf = '';
   // v1.0.2: RegisterHotKey fails -> the script prints FAIL and RETURNS, so PowerShell exits a moment later. The exit
   // handler used to replace that reason with the useless "stopped", which is exactly what the owner's machine showed
   // for the default Ctrl+Alt+Space (FAIL 1409 = the combo is already registered by another program). Once the helper
   // has said why it is not listening, nothing may overwrite it.
-  let said = false;
+  let said = false, up = false; // up: compiled and reading
   child.stdout.on('data', (d) => {
     buf += String(d);
     let i;
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-      if (line === 'READY') { if (onState) onState({ on: true, label: c.label }); }
+      if (line === 'READY' || /^FAIL/.test(line)) up = true;
+      if (line === 'READY') { said = false; if (onState) onState({ on: true, label: c.label }); }
       else if (/^FAIL/.test(line)) { said = true; if (onState) onState({ on: false, reason: `${c.label} is taken by another program (${line})` }); }
       else if (/^HOTKEY/.test(line)) { const who = line.slice(7).trim(); if (AE_PROCESS.test(who)) onKey(); }
     }
   });
-  child.on('exit', () => { if (said) return; if (onState) onState({ on: false, reason: 'stopped' }); });
-  return { stop() { try { child.kill(); } catch (_) { /* gone */ } }, child };
+  child.on('exit', () => { up = false; if (said) return; if (onState) onState({ on: false, reason: 'stopped' }); });
+  if (child.stdin && child.stdin.on) child.stdin.on('error', () => { up = false; });
+  return {
+    child,
+    tell(line) {
+      const s = String(line), m = /^shape (.+)$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : s === 'ready' || s === 'open';
+      if (!up || !ok || !child.stdin) return false;
+      try { child.stdin.write(`${m ? `shape ${ok}` : s}\r\n`); return true; } catch (_) { return false; }
+    },
+    stop() { up = false; try { child.kill(); } catch (_) { /* gone */ } }
+  };
 }
 
 module.exports = { start, script, COMBOS, AE_PROCESS };

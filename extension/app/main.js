@@ -45,13 +45,14 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
     /* v1.0.2: nothing around the tools (the owner). The frame and the title bar come off in hotkeyWin.js; the
        window's own rectangle goes here - the pie measures what it drew and the helper clips the window to it
        (core/platform/shapeWin.js). Only while the wheel is bare: with its frame on, the window keeps its shape. */
-    const bare = ((services.settings.get().ui.pie || {}).bare) !== false;
-    let shaper = null;
+    const isBare = () => ((services.settings.get().ui.pie || {}).bare) !== false;
+    let shaper = null, cut = null;
     try {
-      shaper = require('../core/platform/shapeWin').start({
-        spawn: require('child_process').spawn,
+      const { spawn } = require('child_process');
+      shaper = require('./quickLauncher').windowOf(cs, () => require('../core/platform/shapeWin').start({
+        spawn,
         onState: (st) => services.logger.info('quick', `window shape ${st.on ? 'on' : 'off'}${st.line ? `: ${st.line}` : ''}${st.reason ? `: ${st.reason}` : ''}`)
-      });
+      }));
       /* The window is exactly what this page draws, and nothing else — measured here, never assumed, because the
          drawing changes: the wheel, the search with its results, the toast a run leaves behind. Whatever is drawn
          at this moment is the window; when nothing is, the window is one pixel, because a shape that outlives its
@@ -73,27 +74,43 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
         });
         return parts;
       };
-      if (bare) app.quickShape = () => { const p = drawn(); shaper.set(p.length ? p : NOTHING); };
-      else shaper.clear();  // it may still be wearing the shape of an earlier, bare, run
+      cut = () => { const p = drawn(); shaper.shape(p.length ? p : NOTHING); };
       // v1.26: a font that arrives after the measuring makes its words wider than the window: read them now, and measure
       // again whenever one arrives
       try { document.fonts.load('700 14px "MOE Display"'); document.fonts.addEventListener('loadingdone', () => { if (app.quickShape) app.quickShape(); }); } catch (_) { /* no font list: the first measuring stands */ }
       if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => shaper.stop());
     } catch (e) { services.logger.warn('quick', 'the window keeps its rectangle', { message: e.message }); }
     const QL = require('./quickLauncher');
-    const handed = () => { try { const h = services.store.get(QL.QUICK_CTX, null); return h && Date.now() - h.at < 60000 ? h.ctx : null; } catch (_) { return null; } };
-    const show = () => { const c = handed(); if (c) app.state.set({ ctx: c }); app.showQuick(); };
-    show();
+    const handed = () => { try { const h = services.store.get(QL.QUICK_CTX, null); return h && Date.now() - h.at < 60000 ? h : {}; } catch (_) { return {}; } };
+    /* v1.27.2: the window is invisible until the wheel is really painted (quickLauncher.windowOf): two frames after it was
+       drawn - a page that is not shown yet gets no frames, so "ready" is never said for a picture nobody made. */
+    let seen = null;
+    const show = () => {
+      const c = handed(); seen = c.id || seen;
+      if (c.ctx) app.state.set({ ctx: c.ctx });
+      const b = shaper && isBare();
+      if (shaper) shaper.again();
+      app.quickShape = b ? cut : null;
+      app.showQuick();
+      if (shaper && !b) shaper.clear(); // an ordinary window: its rectangle, and no shape of an earlier, bare, run
+      return new Promise((ok) => { setTimeout(ok, 600); requestAnimationFrame(() => requestAnimationFrame(() => { if (shaper) shaper.ready(); ok(); })); });
+    };
+    const first = show();
     services.logger.info('app', `MOE Quick ${services.version}`, plat.info);
-    if (cs.addEventListener) cs.addEventListener(QUICK_EVENT, () => {
-      if (require('./ui/pie').isOpen()) return;
+    if (cs.addEventListener) cs.addEventListener(QUICK_EVENT, (e) => {
+      const id = (e && e.data) || null; // one press is asked for several times and answered once
+      if (id && id === seen) return;
+      if (id) seen = id;
+      const P = require('./ui/pie');
+      if (P.isOpen() && (!id || P.aiming())) return;
       // v1.24.9: replaced by a live update since this window was loaded - it loads again and opens as the new version
       const v = services.updater.installedVersion();
       if (v && require('../core/updater').compare(v, services.version) > 0 && app.live.reload(v)) return;
       show();
     });
     // the host, behind the pie — and if it brings a different selection before the user has touched anything, redraw
-    app.reconnect().then(() => { const p = require('./ui/pie'); if (p.isOpen() && !p.aiming()) app.showQuick(); }).catch(() => { /* the pie says what is missing */ });
+    // (v1.27.2 not before the wheel is on the screen: loading the host's scripts holds After Effects, and the window with it)
+    first.then(() => new Promise((ok) => setTimeout(ok, 90))).then(() => app.reconnect()).then(() => { const p = require('./ui/pie'); if (p.isOpen() && !p.aiming()) app.showQuick(); }).catch(() => { /* the pie says what is missing */ });
     return app;
   }
   app.render();
