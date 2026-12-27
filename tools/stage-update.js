@@ -72,7 +72,7 @@ function manifestOf({ version, ids, dir, live = null, published, code = '', note
 function serverConfig(commit, repo = 'elmouhnds/moe-motion-ai-legacy') {
   if (!/^[a-f0-9]{40}$/.test(commit || '')) throw new Error('--commit needs the full 40-character commit id');
   const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'server/updates/vercel.json'), 'utf8'));
-  cfg.buildCommand = `S=https://raw.githubusercontent.com/${repo}/${commit}; curl -fsSLO $S/build.js -O $S/release.json && MOE_SOURCE=$S node build.js`;
+  cfg.buildCommand = `S=https://raw.githubusercontent.com/${repo}/${commit}; curl -fsSL \${SOURCE_TOKEN:+-H "Authorization: token $SOURCE_TOKEN"} -O $S/build.js -O $S/release.json && MOE_SOURCE=$S node build.js`;
   if (cfg.buildCommand.length > 256) throw new Error('the build command is longer than Vercel takes (256)');
   return cfg;
 }

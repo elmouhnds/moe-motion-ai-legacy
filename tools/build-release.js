@@ -22,6 +22,13 @@ const EXT = path.join(ROOT, 'extension');
 const TRIAL = process.argv.includes('--trial');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
+/** The private address trials are read from (server/trial). While the repository is public it is given by hand, never committed. */
+function trialFrom(env = process.env, file = path.join(ROOT, 'server/trial/address')) {
+  const from = String(env.MOE_TRIAL_FROM || (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '')).trim();
+  if (from && !/^https:\/\/[a-z0-9.-]+\/t\/[A-Za-z0-9_-]{32,}\/$/.test(from)) throw new Error('The trial address is https://<server>/t/<key>/ with a key of 32 characters or more');
+  return from ? { from } : {};
+}
+
 function versions() {
   const pkg = JSON.parse(read('package.json')).version;
   const found = {
@@ -68,7 +75,7 @@ function buildOne(version, E, ED) {
   const stage = path.join(stageRoot, 'extension');
   // .debug opens a remote-debugging port — development only.
   copyDir(EXT, stage, (name) => name === '.debug' || name === '.DS_Store' || name === 'install.json' || name === 'trial.json');
-  if (TRIAL) fs.writeFileSync(path.join(stage, 'trial.json'), '{"trial":true}'); // tools/trial.js only: never in a release
+  if (TRIAL) fs.writeFileSync(path.join(stage, 'trial.json'), JSON.stringify(Object.assign({ trial: true }, trialFrom()))); // tools/trial.js only: never in a release
   let nsiPath = path.join(ROOT, 'installer/moe-motion-ai.nsi');
   if (E) {
     console.log(`${E.name}: ${ED.apply(stage, version, E).length} files rewritten`);
@@ -130,4 +137,4 @@ function main() {
 if (require.main === module) {
   try { main(); } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); }
 }
-module.exports = { versions, notes, sha256 };
+module.exports = { versions, notes, sha256, trialFrom };

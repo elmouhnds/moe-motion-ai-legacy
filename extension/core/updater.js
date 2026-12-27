@@ -23,6 +23,7 @@ const SERVER = 'https://updates.moemotion.com/';
  * copy (built with --trial, it carries trial.json) also looks here, downloads by itself and installs when After Effects
  * closes. A released copy never carries trial.json, so a customer's panel never reads this address.
  */
+/* Trials also come from a private address the trial copy itself carries (server/trial), so the source repository can be private. It is never written in this file. */
 const TRIAL = 'https://raw.githubusercontent.com/elmouhnds/moe-motion-ai-legacy/trial/';
 /** Every MOE product: its bundle id (= its extension folder) → name and feed file (tools/build-release.js writes them). */
 const SUITE = {
@@ -112,6 +113,11 @@ function createUpdater({ http, system, getSettings, current, logger, root, store
     get server() { return server(); },
     /** Is this computer on trial versions? (settings.updates.trial - set by the first trial copy, switched off in Settings) */
     get trial() { return (getSettings().updates || {}).trial === true; },
+    /** Where trials are read: the private address a trial copy brought, and the branch while it can be read. */
+    trialSources() {
+      const from = String((getSettings().updates || {}).trialFrom || '');
+      return [/^https:\/\/[^\s?#]+$/.test(from) ? from.replace(/\/*$/, '/') : null, TRIAL].filter(Boolean);
+    },
     installInfo() {
       const info = system && system.extensionInfo ? system.extensionInfo(root) : null;
       return Object.assign({ kind: installKind(info) }, info || {});
@@ -143,8 +149,8 @@ function createUpdater({ http, system, getSettings, current, logger, root, store
       const got = await Promise.all(list.map(async (x) => {
         const feed = SUITE[x.product].feed, live = read(server() + feed, x.product, x.version);
         if (!U.trial) return live;
-        const [a, b] = await Promise.all([live, read(TRIAL + feed, x.product, x.version)]);
-        return b.ok && (!a.ok || compare(b.update.version, a.update.version) > 0) ? b : a; // the newer of released and trial
+        const all = await Promise.all([live, ...U.trialSources().map((s) => read(s + feed, x.product, x.version))]);
+        return all.reduce((a, b) => (b.ok && (!a.ok || compare(b.update.version, a.update.version) > 0) ? b : a)); // the newest of released and trial
       }));
       const items = list.map((x, i) => ({ product: x.product, name: SUITE[x.product].name, from: x.version, update: got[i].update, newer: got[i].ok && got[i].newer })).filter((x) => x.newer);
       log('checked all', { products: list.length, newer: items.map((x) => `${x.name} ${x.update.version}`).join(', ') });

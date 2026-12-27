@@ -2,6 +2,11 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [Unreleased]
+Getting ready to make the source repository private before anything is sold. Nothing a customer sees changes, and nothing is switched yet (docs/features/UPDATES.md, "Making the repository private").
+- **Trials** can come from a private address of the owner's own server (`server/trial`) that a trial copy carries; GitHub stays as the second place until then.
+- **Preparing a release** reads the private repository with a read-only token (`SOURCE_TOKEN`), and works as before without one.
+
 ## [1.28.0] - 2026-12-27
 A trial for the owner; not published. MOE Quick's own settings, the three ideas the owner approved on a live preview (docs/features/QUICK_SETTINGS.md):
 - **A small gear on the wheel**, beside the close button (the owner moved it there from the other side).

@@ -66,10 +66,29 @@ commit → npm run trial -- --for full,animate --push → branch "trial" → the
 - Nothing is pressed because the owner asked for that on their own computer. Everyone else still presses *Update*.
 - It reads both addresses and takes the newer, so an approved release reaches this computer too.
 - Same checks as any update: product, version, size, SHA-256, HTTPS. Whoever can push to the repository can reach this computer.
-- A trial is not a release: `updates.moemotion.com` and `update-live` do not move, and no approval is needed. If the
-  repository becomes private, move the `TRIAL` address first, with one last trial.
+- A trial is not a release: `updates.moemotion.com` and `update-live` do not move, and no approval is needed.
+  The repository becomes private only through the steps below.
 - Raise the version for every trial; the installed copy only goes up.
 - A trial names its plugins, and the others keep the trial they have (`tools/trial.js carried`), so MOE Quick's own chat never touches MOE Motion or MOE Animate.
+
+## Making the repository private (before the licence is on)
+```
+npm run trial -- --push → branch "trial" (as today) → server/trial reads it with a read-only token → https://<server>/t/<key>/ → the owner's panel
+```
+- `server/trial/api/trial.js` hands on the trial feeds and installers only; a wrong key and a wrong file get the same empty 404, and a token that ran out gets 502.
+- The address is in the trial copy (`trial.json`), never in the code: a released copy would show it to everyone. While the repository is public it is given as
+  `MOE_TRIAL_FROM`; afterwards it is the file `server/trial/address`, which Quick's chat needs too.
+- A panel asks both places while `updater.js TRIAL` exists, so one that is wrong stops nothing.
+
+In this order:
+1. The owner makes a GitHub token: fine-grained, this one repository, *Contents: read-only*, with an end date written down. It goes only into Vercel, never into a chat.
+2. A Vercel project for `server/trial` with `SOURCE_TOKEN` and `TRIAL_KEY`; `SOURCE_TOKEN` on `moe-updates` for preview and production.
+3. Read all the trial feeds and installers through the new address, SHA-256 compared.
+4. One trial of every product on the owner's computer with `MOE_TRIAL_FROM`; its panel must arrive at it.
+5. The owner makes the repository private. Then: one more trial (it can only come from the new address), and one release preview built with the token.
+6. Then commit `server/trial/address` and take `TRIAL` out of `updater.js`. The key was in a public trial for a while: change it here.
+
+Tried so far: the handler on this computer against the real GitHub (public) gave the three trials whole. The token, Vercel and a private repository are not tried yet.
 
 ## Live update (v1.24.9, the owner's choice)
 ```
@@ -116,7 +135,7 @@ Update (or a trial, when nobody is at the panel) → downloaded and verified →
 - Copies older than 1.23.0 do not know the server: 1.23.0 is the last one installed by hand.
 - The address is built into every copy. Keep the domain and its renewal; the host behind it may change.
 - The installers are not code-signed, and their links are not protected: anyone who has a link can download one.
-- If the source repository becomes private, give the Vercel project a read-only `SOURCE_TOKEN`; the panels are not affected.
+- What customers download is on the update server itself: making the source repository private does not touch it.
 
 ## Every version on GitHub (2026-12-27)
 docs/VERSIONS.md names the commit of each version, and `npm run versions -- --build <version> --for <plugin>` builds its installer again beside the present work. Tried on 0.99.5 (full),

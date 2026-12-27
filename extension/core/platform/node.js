@@ -154,6 +154,7 @@ function extensionInfo(root) {
   try { out.linked = fs.lstatSync(root).isSymbolicLink(); } catch (e) { /* unknown */ }
   try { out.install = JSON.parse(fs.readFileSync(path.join(root, 'install.json'), 'utf8')); } catch (e) { out.install = null; }
   out.trial = fs.existsSync(path.join(root, 'trial.json')); // v1.24.2: only a copy built with --trial has it
+  try { out.trialFrom = JSON.parse(fs.readFileSync(path.join(root, 'trial.json'), 'utf8')).from || null; } catch (e) { out.trialFrom = null; } // the owner's private address
   return out;
 }
 
