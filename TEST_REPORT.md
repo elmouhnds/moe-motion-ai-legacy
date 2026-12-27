@@ -1,5 +1,11 @@
 # Test Report
 
+## 1.27.1 - MOE Quick for people (2026-12-27)
+- Mock and browser preview only. Chromium, the real page, Quick alone: 20 uses (point, click, pull, Esc, My pie, numbers, Arabic, a colour, Ctrl+Enter, last used,
+  nothing found, refused, 1-8, the answer of a real run) x 5 looks x 2 themes = 200 of 200.
+- The names on the wheel, 5 looks x 6 kinds of selection: 240, none cut, none on a keyframe (1.27.0 had one on the Timeline look).
+- **Not in After Effects yet**: everything 1.25.0, 1.26 and 1.27.0 still wait for (below).
+
 ## 1.27.0 - MOE Quick by number (2026-12-26)
 - Mock and browser preview only. New: `tests/quicknumbers.test.js` (13): the words, the table against the recording of After Effects 26.5.3, one undo step, refusals before
   a write, a missing parameter cleaned up, another language, keys, mirrored layers, expressions and locks, the search, and the pull in the five looks.

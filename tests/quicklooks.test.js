@@ -191,3 +191,9 @@ test('the full panel has MOE Quick’s window but no Quick Home: Settings choose
   s.value = 'halo'; s.dispatchEvent(new dom.window.Event('change'));
   assert.equal(app.services.settings.get().ui.pie.look, 'halo');
 });
+
+test('the Timeline look: a slice ends before the keyframes of the ring, so no name lies on one', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../extension/css/app.css'), 'utf8'), m = /\.look-playhead \.pie-slot \{ width: (\d+)px;[^}]*margin: -26px 0 0 -(\d+)px/.exec(css);
+  assert.ok(m, 'its own width'); assert.equal(Number(m[1]), 2 * Number(m[2]), 'in the middle');
+  assert.ok(K.create('playhead', { hold: true }).r + Number(m[2]) <= 134 - 6.5, 'the ring of keyframes is at 134, each 6.5 to a side');
+});

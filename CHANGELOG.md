@@ -2,6 +2,10 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.27.1] - 2026-12-27
+The first release of **MOE Quick** for people (the owner asked for a copy to send, with its updates). For customers of the full panel it carries 1.25.0 to 1.27.0 too.
+- **Timeline look**: a name no longer lies on a keyframe of the ring (*Expression to Keys*), and a filled slice holds its whole name.
+
 ## [1.27.0] - 2026-12-26
 A trial for the owner; not published. The two of seven ideas the owner approved on a live preview (docs/features/QUICK_NUMBERS.md):
 - **Type a name and a number** in MOE Quick: `blur 40`, `opacity 50`, `scale 120`, `rotate 45`, `easy ease 80`, `fill #ff5a3c`, Arabic words and digits.
