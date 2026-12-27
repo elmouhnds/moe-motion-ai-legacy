@@ -38,6 +38,17 @@ test('every plugin\'s feed and installer pass through whole; anything else is th
   assert.equal(w.asked.length, n);
 });
 
+test('the log names the file a MOE panel took, and nothing else', async (t) => {
+  const lines = [], real = console.log; console.log = (m) => lines.push(m);
+  try {
+    for (const ua of ['curl/8', 'x MOE-Motion-AI-Updater']) {
+      const res = { setHeader() {}, end() {} };
+      await trial({ method: 'HEAD', url: `/t/${KEY}/latest.json`, headers: { 'user-agent': ua } }, res, { env, get: async () => new Response(FEED('2.0.0')) });
+    }
+  } finally { console.log = real; }
+  assert.deepEqual(lines, ['trial: a panel took latest.json']);
+});
+
 test('a token that ran out is an error to see, not "no trial"; without its settings the server gives nothing', async (t) => {
   const w = await served(t, () => new Response('Bad credentials', { status: 401 }));
   const r = await w.at(`/t/${KEY}/latest.json`);
