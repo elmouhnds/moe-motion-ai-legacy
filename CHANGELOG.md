@@ -4,6 +4,10 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.28.3] - 2026-12-27
+A trial for the owner; not published. MOE Quick only, from the same recording:
+- **Camera, Light and Solid**: when their window is closed without OK, MOE Quick says nothing was added. It said "Done".
+
 ## [1.28.2] - 2026-12-27
 A trial for the owner; not published. MOE Quick only: what the owner's own recording of 1.28.0 in After Effects showed.
 - **No black quarter when the wheel opens.** The window was cut before it had its size; now it waits until the wheel stands in the middle.

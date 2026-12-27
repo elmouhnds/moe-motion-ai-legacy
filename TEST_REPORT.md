@@ -1,5 +1,9 @@
 # Test Report
 
+## 1.28.3 - a closed window is not "Done" (2026-12-27)
+- Seen in After Effects in the owner's recording of 1.28.0 (at 2:31): Camera Settings closed with its X, then "New Camera - Done". Now the layers are counted before and after.
+- The mock only (`tests/quickapply.test.js`): no new layer is said, a new layer is done. Not in After Effects yet.
+
 ## 1.28.2 - what the owner's recording showed (2026-12-27)
 - **In After Effects** (the owner's recording of 1.28.0, 170 s, 30 frames a second, read frame by frame): opening, the settings, themes, looks, `Gaussian Blur 50` and the answer card
   worked. Faults seen: a black upper left quarter for 2 to 4 frames at most openings; the wheel black for 1 to 2 frames at two of the closings looked at; the search box black for 5 frames or more

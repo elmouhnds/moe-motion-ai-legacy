@@ -89,7 +89,12 @@ const runCommand = {
   requires: {}, permissions: ['modify.layers'], recovery: 'undo', ai: null,
   uses: { hostOps: ['quick.runCommand'], network: false }, compatibility: { minAE: '25.0' }, ui: { primaryLabel: 'Run' },
   prepare(args) { return args.command ? { ok: true, preview: { summary: `Run ${args.command}`, items: [] } } : { ok: false, error: 'Pick a command' }; },
-  async execute({ args, host }) { return host.call('quick.runCommand', { name: args.command }); },
+  async execute({ args, host }) {
+    const r = await host.call('quick.runCommand', { name: args.command });
+    // v1.28.3 (the owner's recording): Camera Settings closed with its X still said Done
+    if (/^(Camera|Light|Solid)(\.\.\.|\u2026)$/.test(args.command) && r.made === 0) throw Object.assign(new Error('Its window was closed, so nothing was added'), { code: 'CANCELLED' });
+    return r;
+  },
   verify({ result }) { return { ok: !!result.ran, checks: [{ ok: true, label: result.ran, detail: 'run by After Effects' }] }; },
   summarize(r) { return r.ran; }
 };

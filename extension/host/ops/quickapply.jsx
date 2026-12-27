@@ -240,7 +240,12 @@
             try { id = app.findMenuCommandId(name); } catch (eF) { id = 0; }
             if (!id) { U.fail('NO_COMMAND', 'After Effects has no menu command "' + name + '".'); }
             if (/^(Undo|Redo)/.test(name)) { U.fail('NOT_ALLOWED', 'Undo / Redo are not run from Quick Apply.'); }
-            return U.withUndo('MOE: ' + name, function () { app.executeCommand(id); return { ran: name }; });
+            return U.withUndo('MOE: ' + name, function () {
+                // v1.28.3: how many layers it made, so a window the person closed is never called done
+                var it = app.project ? app.project.activeItem : null, n = it instanceof CompItem ? it.numLayers : -1;
+                app.executeCommand(id);
+                return { ran: name, made: n < 0 ? null : it.numLayers - n };
+            });
         }
     };
 }($.global));

@@ -65,6 +65,15 @@ test('quick.runCommand: finds the command again by NAME; Undo / Redo are refused
   assert.notEqual(u.status, 'success');
 });
 
+test('v1.28.3: a camera whose window was closed is not called done', async () => {
+  const t = await createTestServices(Object.assign({}, FX, { menuCommands: FX.menuCommands.concat('Camera...') })), run = () => t.services.executor.run('quick.runCommand', { command: 'Camera...' }, { origin: 'user' });
+  const no = await run();
+  assert.equal(no.status, 'failed'); assert.equal(no.code, 'CANCELLED'); assert.match(no.errors[0], /nothing was added/); assert.ok(!require('../extension/core/report').isProblem(no), 'never offered as a problem to send');
+  const comp = t.env.project.activeItem, was = t.sandbox.app.executeCommand;
+  t.sandbox.app.executeCommand = (id) => { was(id); comp.layers.addNull(); };
+  assert.equal((await run()).status, 'success');
+});
+
 test('rank: every word must match; names beat descriptions; MOE first among equals', () => {
   const items = [{ kind: 'ae-effect', name: 'Glow', desc: 'Effect · Stylize' }, { kind: 'tool', name: 'Glow Up', desc: 'MOE' }, { kind: 'ae-effect', name: 'Fast Box Blur', desc: 'Effect · Blur & Sharpen' }];
   assert.deepEqual(QS.rank(items, 'glow').map((x) => x.name), ['Glow', 'Glow Up']);
