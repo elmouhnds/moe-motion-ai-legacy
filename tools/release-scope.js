@@ -91,13 +91,17 @@ function affected(files) {
   return { ids: IDS.filter((id) => reasons[id]), reasons, silent };
 }
 
-/** "animate, look" / "all" → ids, the full panel always among them. */
+/**
+ * "animate, look" / "all" → ids. The full panel holds the paid plugins' tools, so it goes along with any of them; MOE Quick is a
+ * free product of its own (the owner, 2026-12-27): "quick" alone is Quick alone, and nobody else's copy moves.
+ */
 function parse(text) {
   const want = String(text || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
   if (!want.length) throw new Error(`Say who gets it: --for ${IDS.join(',')} (or all)`);
   const bad = want.filter((x) => x !== 'all' && !IDS.includes(x));
   if (bad.length) throw new Error(`Unknown: ${bad.join(', ')} — use ${IDS.join(', ')} or all`);
-  return IDS.filter((id) => id === 'full' || want.includes('all') || want.includes(id));
+  const alone = want.every((x) => x === 'quick');
+  return IDS.filter((id) => (id === 'full' && !alone) || want.includes('all') || want.includes(id));
 }
 
 module.exports = { IDS, PLUGINS, PAGES, affected, reach, parse, ownersOf };

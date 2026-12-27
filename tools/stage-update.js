@@ -3,7 +3,7 @@
  * Prepare a release for the update server (docs/features/UPDATES.md). It publishes NOTHING.
  *
  *   npm run release:update -- --suggest [--since <ref>]      who needs what changed since their last approved release
- *   npm run release:update -- --for animate,look             build these (the full MOE Motion always goes along)
+ *   npm run release:update -- --for animate,look             build these (the full MOE Motion goes along; "quick" alone does not take it)
  *       [--skip-check]   the rest keeps the release the owner approved last — byte for byte, taken from "update-live"
  *   npm run release:update -- --push                         one commit on "update-files" + the one file to deploy
  *   npm run release:update -- --approved <commit>            AFTER the owner's yes and the promotion: "update-live" = it

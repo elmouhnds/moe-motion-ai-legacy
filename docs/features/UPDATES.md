@@ -29,6 +29,8 @@ All six products are built from one source, so releases are made in **one place*
 | A page only one plugin shows | that plugin · MOE Motion |
 | Shared: the shell, styles, updates, the installer | all six |
 
+- **MOE Quick is a free product of its own** (the owner, 2026-12-27): `--for quick` releases Quick alone and the full panel stays where it is.
+  Any paid plugin still takes the full panel along.
 - `--suggest` works this out from the files changed since each product's last approved release (`tools/release-scope.js`
   reads `app/ui/scope.js`) and gives its reasons. The owner decides.
 - One version line: 1.24 for Animate leaves Look at 1.23; Look's next release is 1.25. A version always means one source.

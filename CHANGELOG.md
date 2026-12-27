@@ -3,7 +3,8 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [1.27.1] - 2026-12-27
-The first release of **MOE Quick** for people (the owner asked for a copy to send, with its updates). For customers of the full panel it carries 1.25.0 to 1.27.0 too.
+The first release of **MOE Quick** for people (the owner asked for a copy to send, with its updates). It is MOE Quick alone: the full panel and Animate stay at 1.24.11.
+- A release for `quick` alone no longer takes the full panel with it.
 - **Timeline look**: a name no longer lies on a keyframe of the ring (*Expression to Keys*), and a filled slice holds its whole name.
 
 ## [1.27.0] - 2026-12-26

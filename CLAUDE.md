@@ -175,7 +175,7 @@ Permanent rules for anyone (human or AI) working in this repository.
 
 ## Updates (v1.23, docs/features/UPDATES.md — the owner)
 - The update server is updates.moemotion.com (Vercel project `moe-updates`). **Only the owner publishes**: prepare (`npm run release:update`), push the files, deploy a PREVIEW, and promote it to production only after the owner says yes to THAT version. A `production` deployment is only ever a redeploy of the approved preview (`deploymentId`), never new files.
-- Every release names its plugins (`--for`, after `--suggest` and the owner's word); the rest is carried from `update-live`, which moves ONLY after a promotion (`--approved <commit>`). Releases are made from one session, never from side sessions.
+- Every release names its plugins (`--for`, after `--suggest` and the owner's word); the rest is carried from `update-live`, which moves ONLY after a promotion (`--approved <commit>`). MOE Quick is separate from the full bundle (the owner): `--for quick` moves nobody else. Releases are made from one session, never from side sessions.
 - `updater.js SERVER` is in every installed copy: never change it. Each product reads its own feed (`SUITE`); a new product is a new entry there.
 - Trial versions (v1.24.2, the owner): `npm run trial -- --for full,animate --push` reaches ONLY the owner's computer (branch
   `trial`) and installs there without a press. Use it for every trial instead of sending installers. Never put `trial.json` in a

@@ -340,6 +340,7 @@ test('Who needs a release: the tool\'s plugin, MOE Quick (it runs every tool) an
   assert.deepEqual(of('CHANGELOG.md', 'tools/x.js', 'extension/features/selftest/runner.js'), []);
   for (const list of Object.values(R.PAGES)) for (const p of list) assert.ok(fs.existsSync(path.join(__dirname, '../extension/app/ui', `${p}.js`)), p);
   assert.deepEqual(R.parse('Look, animate'), ['full', 'animate', 'look']); assert.deepEqual(R.parse('all'), R.IDS);
+  assert.deepEqual(R.parse('quick'), ['quick'], 'MOE Quick is its own product: its release moves nobody else'); assert.deepEqual(R.parse('quick,look'), ['full', 'look', 'quick']);
   assert.throws(() => R.parse(''), /Say who gets it/); assert.throws(() => R.parse('luck'), /Unknown: luck/);
 });
 
