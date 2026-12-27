@@ -18,7 +18,7 @@ const FEED = (v) => JSON.stringify({ format: 'moe-update', version: 1, product: 
 
 async function served(t, github, e = env) {
   const asked = [], errors = [], real = console.error; console.error = (m) => errors.push(m); t.after(() => { console.error = real; });
-  const s = http.createServer((q, r) => { const m = /^\/t\/([^/]*)\/([^/]*)$/.exec(new URL(q.url, 'http://x').pathname) || []; q.url = `/api/trial?key=${m[1] || ''}&file=${m[2] || ''}`; trial(q, r, { env: e, get: async (u, o) => { asked.push([u, o.headers.authorization]); return github(u); } }); });
+  const s = http.createServer((q, r) => { const m = /^\/t\/([^/]*)\/([^/]*)$/.exec(new URL(q.url, 'http://x').pathname) || []; if (!/Quick-latest/.test(q.url)) q.url = `/api/trial?key=${m[1] || ''}&file=${m[2] || ''}`; trial(q, r, { env: e, get: async (u, o) => { asked.push([u, o.headers.authorization]); return github(u); } }); });
   await new Promise((r) => s.listen(0, '127.0.0.1', r)); t.after(() => s.close());
   return { asked, errors, at: (p, method = 'GET') => new Promise((ok, no) => http.request({ host: '127.0.0.1', port: s.address().port, path: p, method, agent: false }, (r) => { const b = []; r.on('data', (c) => b.push(c)).on('end', () => ok({ status: r.statusCode, body: Buffer.concat(b), headers: r.headers })); }).on('error', no).end()) };
 }

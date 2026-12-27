@@ -88,7 +88,9 @@ In this order:
 5. The owner makes the repository private. Then: one more trial (it can only come from the new address), and one release preview built with the token.
 6. Then commit `server/trial/address` and take `TRIAL` out of `updater.js`. The key was in a public trial for a while: change it here.
 
-Tried so far: the handler on this computer against the real GitHub (public) gave the three trials whole. The token, Vercel and a private repository are not tried yet.
+Where it stands (2026-12-27): step 2 is half done. The Vercel project `moe-trial` (`prj_jzFYgV4QJknODDsy879ccyfNFdv6`, https://moe-trial.vercel.app) runs this folder and has its
+`TRIAL_KEY`; it answers 503 until the owner adds `SOURCE_TOKEN` and it is deployed once more (a variable reaches only new deployments). The key is read in Vercel, never written here.
+Before that, the handler on this computer against the real GitHub (public) gave the three trials whole.
 
 ## Live update (v1.24.9, the owner's choice)
 ```

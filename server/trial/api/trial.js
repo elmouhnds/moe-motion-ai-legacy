@@ -13,11 +13,12 @@ const FILE = /^(latest\.json|MOE-(Animate|MoGraph|Design|Look|Quick)-latest\.jso
 const same = (a, b) => crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(), crypto.createHash('sha256').update(b).digest());
 
 module.exports = async (req, res, { env = process.env, get = fetch } = {}) => {
-  const q = new URL(req.url, 'http://x').searchParams, file = q.get('file') || '';
+  const u = new URL(req.url, 'http://x'), way = /^\/t\/([^/]+)\/([^/]+)$/.exec(u.pathname) || []; // the address as asked, or as the rewrite passes it
+  const key = way[1] || u.searchParams.get('key') || '', file = way[2] || u.searchParams.get('file') || '';
   const end = (status) => { res.statusCode = status; res.setHeader('cache-control', 'no-store'); res.end(); };
   if (req.method !== 'GET' && req.method !== 'HEAD') return end(405);
   if (!env.SOURCE_TOKEN || String(env.TRIAL_KEY || '').length < 32) { console.error('trial: not set up'); return end(503); }
-  if (!same(q.get('key') || '', env.TRIAL_KEY) || !FILE.test(file)) return end(404);
+  if (!same(key, env.TRIAL_KEY) || !FILE.test(file)) return end(404);
   let r;
   try { r = await get(`${FROM}${file}?ref=trial`, { headers: { authorization: `Bearer ${env.SOURCE_TOKEN}`, accept: 'application/vnd.github.raw', 'user-agent': 'trial-server' } }); } catch (e) { r = { status: 0 }; }
   if (r.status === 404) return end(404);
