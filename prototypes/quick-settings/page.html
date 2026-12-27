@@ -1,0 +1,261 @@
+<title>اقتراحات MOE Motion</title>
+<meta name="claude:search" content="Live before and after previews of 16 proposed changes to the MOE Motion panel, with approve, edit or reject for each.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: index | the proposal and its decision | the live panel. On a phone: chips, panel, proposal. */
+@font-face { font-family: "Alex"; src: url("data:font/woff2;base64,/*AR*/") format("woff2"); font-weight: 100 900; unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+@font-face { font-family: "Alex"; src: url("data:font/woff2;base64,/*LA*/") format("woff2"); font-weight: 100 900; unicode-range: U+0000-00FF, U+2000-200B, U+2010-206F, U+2190-2193; }
+:root { color-scheme: light; --bg: #f3f2f6; --panel: #ffffff; --sunk: #e8e6ee; --line: #d9d6e2; --text: #17151d; --dim: #5d5968; --ac: #6433e6; --ac-ink: #fff; --ac-soft: #ebe4ff; --ok: #0d7044; --ok-soft: #dcf3e7; --ed: #875200; --ed-soft: #fbeccb; --no: #b3261e; --no-soft: #fbe1df; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg: #0b0a0e; --panel: #16141b; --sunk: #211e29; --line: #2f2b3a; --text: #f3f1f8; --dim: #a29db0; --ac: #9a76ff; --ac-ink: #0f0820; --ac-soft: #271c47; --ok: #5fd39c; --ok-soft: #12301f; --ed: #f0be5c; --ed-soft: #352810; --no: #ff8d85; --no-soft: #3b1a18; } }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #0b0a0e; --panel: #16141b; --sunk: #211e29; --line: #2f2b3a; --text: #f3f1f8; --dim: #a29db0; --ac: #9a76ff; --ac-ink: #0f0820; --ac-soft: #271c47; --ok: #5fd39c; --ok-soft: #12301f; --ed: #f0be5c; --ed-soft: #352810; --no: #ff8d85; --no-soft: #3b1a18; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 15px/1.75 "Alex", system-ui, sans-serif; }
+button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+.wrap { max-width: 1380px; margin: 0 auto; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); }
+.top { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 32px; margin-bottom: 20px; }
+h1 { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.4; }
+.top p { margin: 0; color: var(--dim); max-width: 62ch; }
+.count { margin-inline-start: auto; text-align: end; }
+.count b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.count span { display: block; color: var(--dim); font-size: 13px; line-height: 1.4; }
+.grid { display: grid; grid-template-columns: 250px minmax(300px, 1fr) minmax(0, var(--pw, 420px)); gap: 28px; align-items: start; }
+.grid > * { min-width: 0; }
+/* index */
+.idx { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+.idx h2 { margin: 18px 0 4px; padding: 0 10px; font-size: 13px; font-weight: 600; color: var(--dim); }
+.idx h2:first-child { margin-top: 0; }
+.idx button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 4px 10px; border: 0; border-radius: 8px; background: none; text-align: start; font-size: 14px; line-height: 1.45; }
+.idx button:hover { background: var(--sunk); }
+.idx button[aria-current="true"] { background: var(--ac-soft); font-weight: 600; }
+.mk { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; font-weight: 700; }
+.mk.approve { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.mk.edit { background: var(--ed-soft); border-color: var(--ed); color: var(--ed); }
+.mk.reject { background: var(--no-soft); border-color: var(--no); color: var(--no); }
+/* proposal */
+.prop h3 { margin: 0 0 10px; font-size: 22px; font-weight: 700; line-height: 1.5; text-wrap: balance; }
+.prop dl { margin: 0; display: grid; gap: 12px; }
+.prop dt { font-size: 13px; font-weight: 600; color: var(--dim); line-height: 1.5; }
+.prop dd { margin: 0; max-width: 58ch; }
+.warn { margin: 14px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--ed-soft); font-size: 13.5px; max-width: 60ch; }
+.vars { margin-top: 16px; display: grid; gap: 6px; }
+.vars button { display: grid; grid-template-columns: 18px 1fr; gap: 0 10px; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); text-align: start; }
+.vars button[aria-checked="true"] { border-color: var(--ac); background: var(--ac-soft); }
+.vars i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--dim); }
+.vars [aria-checked="true"] i { border: 4.5px solid var(--ac); }
+.vars small { grid-column: 2; color: var(--dim); font-size: 13px; line-height: 1.6; }
+.dec { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.dec-b { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 460px; }
+.dec-b button { min-height: 46px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); font-weight: 600; }
+.dec-b .approve:hover, .dec-b .approve[aria-pressed="true"] { border-color: var(--ok); color: var(--ok); } .dec-b .approve[aria-pressed="true"] { background: var(--ok-soft); }
+.dec-b .edit:hover, .dec-b .edit[aria-pressed="true"] { border-color: var(--ed); color: var(--ed); } .dec-b .edit[aria-pressed="true"] { background: var(--ed-soft); }
+.dec-b .reject:hover, .dec-b .reject[aria-pressed="true"] { border-color: var(--no); color: var(--no); } .dec-b .reject[aria-pressed="true"] { background: var(--no-soft); }
+.note { display: block; width: 100%; max-width: 460px; min-height: 76px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); resize: vertical; }
+.note::placeholder { color: var(--dim); opacity: 1; }
+.foot { display: flex; align-items: center; gap: 14px; max-width: 460px; margin-top: 8px; min-height: 40px; }
+.save { color: var(--dim); font-size: 13px; }
+.save.bad { color: var(--no); }
+.next { margin-inline-start: auto; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--ac); color: var(--ac-ink); font-weight: 600; }
+.done { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: var(--ok-soft); max-width: 460px; }
+.done b { display: block; }
+.copy { min-height: 36px; margin-top: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 14px; }
+/* stage */
+.stage { position: sticky; top: 16px; width: 100%; }
+.sw { display: flex; padding: 4px; border-radius: 12px; background: var(--sunk); margin-bottom: 10px; }
+.sw button { flex: 1; min-height: 38px; border: 0; border-radius: 9px; background: none; font-weight: 600; color: var(--dim); }
+.sw button[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.sub { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.sub button, .wid button { min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 13px; }
+.sub button[aria-pressed="true"], .wid button[aria-pressed="true"] { border-color: var(--ac); background: var(--ac-soft); }
+.fr { position: relative; height: min(820px, calc(100vh - 205px)); min-height: 520px; border-radius: 12px; overflow: hidden; background: #0b0b0b; border: 1px solid var(--line); }
+.fr iframe { display: block; width: 100%; height: 100%; border: 0; background: #0b0b0b; }
+.load { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; text-align: center; background: #0b0b0b; color: #cfcbd9; font-size: 14px; }
+.load[hidden] { display: none; }
+.load button { min-height: 36px; padding: 0 16px; border: 1px solid #4a4558; border-radius: 8px; background: #1c1924; color: #fff; }
+.wid { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--dim); font-size: 13px; }
+/* the plan */
+.plan { height: 100%; overflow: auto; padding: 20px; background: var(--panel); color: var(--text); }
+.plan ol { list-style: none; margin: 0; padding: 0; }
+.plan li { position: relative; padding: 0 0 22px; padding-inline-start: 34px; }
+.plan li::before { content: ""; position: absolute; inset-inline-start: 6px; top: 26px; bottom: -4px; width: 2px; background: var(--line); }
+.plan li:last-child::before { display: none; }
+.plan li > i { position: absolute; inset-inline-start: 0; top: 7px; width: 14px; height: 14px; border-radius: 50%; background: var(--ac); }
+.plan li.later > i { background: none; border: 2px solid var(--dim); }
+.plan b { font-size: 16px; }
+.plan p { margin: 2px 0 8px; font-size: 14px; }
+.plan span { display: block; font-size: 13px; color: var(--dim); }
+@media (max-width: 1080px) {
+  .grid { grid-template-columns: minmax(270px, 1fr) minmax(0, var(--pw, 420px)); gap: 22px; }
+  .idx { grid-column: 1 / -1; position: static; max-height: none; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
+  .idx h2 { display: none; }
+  .idx button { width: auto; flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+}
+@media (max-width: 760px) {
+  .grid { grid-template-columns: minmax(0, 1fr) !important; gap: 16px; }
+  .stage { position: static; width: 100%; order: 1; } .prop { order: 2; }
+  .fr { height: 600px; min-height: 0; } .wid { display: none; }
+  h1 { font-size: 22px; } .count { margin-inline-start: 0; text-align: start; }
+}
+</style>
+<div class="wrap" dir="rtl" lang="ar">
+  <header class="top">
+    <div><h1>شوف كل اقتراح شغّال، وقرّر</h1>
+    <p>ده البانل نفسه بكوده، شغّال على After Effects تجريبي جوّه الصفحة. اضغط وجرّب براحتك: البلجن اللي عندك ما اتغيّرش، ومفيش حاجة هتتبني غير اللي توافق عليه.</p></div>
+    <div class="count" aria-live="polite"><b id="n">0</b> <span id="nt"></span></div>
+  </header>
+  <div class="grid">
+    <nav class="idx" id="idx" aria-label="الاقتراحات"></nav>
+    <main class="prop" id="prop"></main>
+    <section class="stage" id="stage" aria-label="البريفيو">
+      <div class="sw" id="sw" role="group" aria-label="قبل أو بعد"></div>
+      <div class="sub" id="sub" role="group" aria-label="صفحات وحالات"></div>
+      <div class="fr" id="fr"><div id="hold" style="height:100%"></div><div id="plan" class="plan" hidden></div><div class="load" id="load"><span id="loadt">البانل بيفتح…</span></div></div>
+      <div class="wid" id="wid" role="group" aria-label="عرض البانل">عرض البانل <button data-w="340">ضيق</button><button data-w="420">عادي</button><button data-w="600">عريض</button></div>
+    </section>
+  </div>
+</div>
+<script type="application/json" id="panel-src">/*PANEL*/</script>
+<script>
+(function () {
+  'use strict';
+  /* id, group, title, now, after, try, warn, plugin, scene, variants [[id, name, why]], subs [[id, label, onlyWhen]] */
+  var G = { new: 'جديد، مستني قرارك', ui: 'ترتيب الصفحات', ctl: 'الأزرار والأرقام', sell: 'التجربة والبيع', dir: 'الاتجاه' };
+  var P = [
+    { id: 'liveupd', g: 'new', t: 'التحديث من غير ما تقفل After Effects', now: 'التحديث بينزل، وبعدين يستناك تقفل After Effects وتفتحه وترجع لمشروعك.', after: 'البلجن بيتبدّل وهو مفتوح: غطا على البانل كام ثانية، وبعدها النسخة الجديدة قدامك. After Effects ما بيتقفلش.', tr: 'اضغط Update واستنى. وبعدها بدّل لـ «قبل» واضغط نفس الزرار.', warn: 'النسخة 1.25.0 والوقت هنا مثال. تبديل الملفات اتجرّب على محاكي Windows بس، ولسه ما اتجرّبش في After Effects عندك. هيتبني بحيث لو التبديل فشل، النسخة القديمة تفضل شغّالة والتحديث يستنى القفل زي دلوقتي. الخطوط الجديدة أو اسم بلجن جديد في القايمة لسه محتاجين تقفل وتفتح.', plug: 'animate', scene: 'title', v: [['press', 'بضغطة Update', 'العميل بيختار الوقت. ترشيحي: كده للعملاء، ونسخ التجربة على جهازك تتبدّل لوحدها.'], ['auto', 'لوحده للكل', 'من غير أي ضغطة، لما تكون مش شغّال في البانل. استنى ثانيتين وهتشوفه.']] },
+    { id: 'sliders3', g: 'new', t: 'السلايدر: اليد شكل كيفريم', now: 'دواير صغيرة بتلفّها لفوق وتحت.', after: 'الشكل اللي اخترته، الرقم الكبير وتحته خط رفيع، واليد بقت كيفريم بدل الدايرة. القيمة المعتادة قريبة من نص المشوار.', tr: 'شدّ الكيفريم في البانل. دبل كليك ترجّع الأصل، وCtrl للحركة الدقيقة، واضغط على الرقم عشان تكتبه.', warn: 'ده تعديلك على «الرقم الكبير». مفيش حاجة منه اتبنت في البلجن لسه.', plug: 'animate', scene: 'layout', v: [['key', 'كيفريم عادي', 'المعيّن المعروف في التايم لاين. أبسطهم وأوضحهم. ترشيحي.'], ['pair', 'اتنين كيفريم', 'واحد رمادي على القيمة المعتادة، وواحد أبيض على قيمتك. اللون بينهم بيقول بعدت قد إيه.'], ['ease', 'كيفريم Easy Ease', 'شكل الساعة الرملية بتاع F9.']], subs: [['entry', 'Entry'], ['cc-move', 'Motion']] },
+    { id: 'text1', g: 'ui', t: 'تاب Text واحد', now: 'لما تفتح مكتبة التيكست، بيظهر تاب تاني اسمه Text جنب الأول.', after: 'المكتبة بقت جهة رابعة جوّه نفس التاب، اسمها My presets.', tr: 'اضغط على Animate وTools وNumbers وارجع لـ My presets.', plug: 'animate', scene: 'studio' },
+    { id: 'reveals', g: 'ui', t: 'Presets تبقى Reveals', now: 'التاب فيه حركات دخول وخروج موجودة أصلاً في Entry، والـ Reveals مدفونة تحتها.', after: 'Entry للحركات، والتاب ده للكشف بس: 80 بريسيت في 6 أقسام.', tr: 'غيّر بين Organic وShapes وWipe، وحط الماوس على أي مربع يشتغل.', warn: 'Depth وShake مش كشف بالظبط. لو شايفهم مكانهم Entry، اكتبها في التعديل.', plug: 'animate', scene: 'layout' },
+    { id: 'templates', g: 'ui', t: 'صفحة Templates واحدة', now: 'نفس الـ 12 تمبلت في مكانين: صفحة Design، وصفحة Templates بتفتح في تاب زيادة.', after: 'مكان واحد باسمه الصريح.', tr: 'اضغط على التابات فوق، وانزل لآخر الصفحة.', plug: 'design', scene: 'layout', v: [['on', 'تاب Templates بس', 'وتحته لينكات Shapes وProduct UI وBrand. ده ترشيحي.'], ['tabs', 'كل صفحة ليها تاب', 'أسرع في الوصول، بس 6 تابات في البانل الضيق.']] },
+    { id: 'hero', g: 'ui', t: 'الصورة الكبيرة تملا مكانها', now: 'الصورة فوق في Deliver وDesign صغيرة ومحشورة في السقف، وتحتها فراغ.', after: 'الصورة بتملا المساحة، والاسم تحتها.', tr: 'اختار أي مربع تحت وشوف صورته الكبيرة.', plug: 'design', scene: 'layout', subs: [['cc-design', 'Design'], ['cc-deliver', 'Deliver']] },
+    { id: 'deliver', g: 'ui', t: 'أيقونة Deliver', now: 'نوتة موسيقى، فاللي يشوفها يفتكرها صوت.', after: 'أيقونة بتقول تسليم.', tr: 'بص على آخر تاب فوق.', plug: 'design', scene: 'layout', v: [['screens', 'شاشات', 'المقاسات والسوشيال، وده شغل الصفحة. ترشيحي.'], ['send', 'إرسال', ''], ['clap', 'كلاكيت', '']] },
+    { id: 'bgcap', g: 'ui', t: 'سطر الخلفيات', now: 'الكلام «loops every 8 s» داخل تحت دواير الألوان.', after: 'كل حاجة ليها مكانها، ومفيش حاجة فوق حاجة.', tr: 'جرّب العرض الضيق.', plug: 'design', scene: 'layout' },
+    { id: 'head', g: 'ui', t: 'شكل واحد لأول البانل', now: 'صفحات أولها سطر رفيع وصفحات أولها عنوان كبير، فالتابات بتنط لما تنقل.', after: 'نفس الأول في كل الصفحات، والتابات ثابتة مكانها.', tr: 'انقل بين Motion وExpressions وراقب التابات.', plug: 'animate', scene: 'title', v: [['strip', 'السطر الرفيع', 'بيوفّر مساحة لشغلك. ترشيحي.'], ['big', 'العنوان الكبير', 'بيبيّن اللي مختاره أوضح.']], subs: [['cc-move', 'Motion'], ['expressions', 'Expressions']] },
+    { id: 'looknum', g: 'ctl', t: 'أرقام Look', now: 'شكلها سلايدر، بس لو شديتها ما بتتحركش.', after: 'يا تبقى سلايدر بجد، يا تبقى أرقام واضحة إنها أرقام.', tr: 'شدّ Refraction أو Bevel وشوف الزجاج بيتغيّر فوق.', warn: 'السلايدر محتاج شغل زيادة في الأداة نفسها عشان القيمة توصل After Effects.', plug: 'look', scene: 'studio', v: [['sliders', 'سلايدر شغّال', 'تظبط قبل ما تطبّق. ترشيحي.'], ['numbers', 'أرقام بس', 'أبسط، والتعديل بعد التطبيق.']], subs: [['cc-looks', 'Looks'], ['cc-styles', 'Styles']] },
+    { id: 'apply', g: 'ctl', t: 'كلمة واحدة على الزرار', now: 'الزرار الأساسي ليه 94 اسم مختلف: Make Thick Glass، Add Style، Build، Trim…', after: 'Apply في كل صفحة. اسم اللي هيتعمل مكتوب جنبه.', tr: 'انقل بين Looks وStyles وبص على الزرار تحت.', plug: 'look', scene: 'studio', subs: [['cc-looks', 'Looks'], ['cc-styles', 'Styles']] },
+    { id: 'effector', g: 'ctl', t: 'إعدادات الـ Effector', now: 'صفحة Effect نفسها نضيفة، بس المربعات اللي تحت More بتفتح 12 إعداد مرة واحدة.', after: 'اللي المربع بيستخدمه بس، والباقي تحت More settings.', tr: 'افتح More settings، واختار مربع تاني.', plug: 'mograph', scene: 'layout' },
+    { id: 'check', g: 'sell', t: 'فحص الـ 21 أداة الجديدة', now: 'مفيش فحص بيغطيهم جوّه After Effects.', after: 'زرار واحد في كل بلجن: بيجرّب كل أداة، يقرا النتيجة من After Effects، ويعمل Ctrl+Z.', tr: 'اضغط Check 21 tools، وبعدها Send the result.', warn: 'النتيجة اللي هتشوفها مثال على الشكل، مش نتيجة حقيقية من After Effects.', plug: 'animate', scene: 'layout' },
+    { id: 'report', g: 'sell', t: 'زرار «ابعت المشكلة»', now: 'رسالة خطأ بتختفي، والمستخدم بيصوّر الشاشة ويبعتلك.', after: 'زرار بيبعت المشكلة بتفاصيلها، ويقول للمستخدم إيه اللي بيتبعت وإيه لأ.', tr: 'اضغط Send the problem وكمّل لحد الآخر.', warn: 'مفيش حاجة بتتبعت من هنا. قبل البناء محتاج أعرف توصلك فين: إيميل ولا صفحة.', plug: 'look', scene: 'studio' },
+    { id: 'licence', g: 'sell', t: 'شاشة الترخيص', now: 'أي حد معاه ملف التسطيب يقدر يستخدم البلجن.', after: 'تجربة مجانية، أو مفتاح من الإيميل.', tr: 'اضغط Try a sample key وبعدها Activate.', warn: '14 يوم وجهازين و30 يوم من غير نت: دي أرقام مقترحة. اكتب أرقامك في التعديل.', plug: 'animate', scene: 'layout', subs: [['first', 'أول مرة', 1], ['on', 'مفعّل', 1], ['over', 'التجربة خلصت', 1]] },
+    { id: 'onestyle', g: 'dir', t: 'ستايل Control بس', now: 'النسخة الكاملة فيها 4 ستايلات، وكل تعديل بيتعمل ويتفحص 4 مرات.', after: 'ستايل واحد، زي البلجنز المنفصلة بالظبط.', tr: 'في «قبل»: اضغط على Bento وGlass وMOE واتأكد إنك مستغني عنهم.', warn: 'اللي شغّال على ستايل تاني هيفتح على Control بعد التحديث.', plug: '', scene: 'layout', subs: [['', 'الإعدادات'], ['bento', 'Bento', 0], ['glass', 'Glass', 0], ['moe', 'MOE', 0]] },
+    { id: 'plan', g: 'dir', t: 'ترتيب الشغل', now: 'بنضيف أدوات جديدة أسرع ما بنثبت إن القديمة شغّالة.', after: 'أربع خطوات بالترتيب، ومفيش أداة جديدة قبل ما الأولى تخلص.', tr: 'لو عايز خطوة قبل خطوة، اكتبها في التعديل.', plan: true }
+  ];
+  var PLAN = [['إثبات', 'فحص الـ 21 أداة على جهازك وتصليح اللي يقع.', 'هتستلم: نسخة 1.24 وتقرير من After Effects'], ['توحيد', 'اللي وافقت عليه من «ترتيب الصفحات» و«الأزرار والأرقام».', 'هتستلم: تحديث واحد للواجهة كلها'], ['بيع', 'الترخيص، وتوقيع ملف التسطيب عشان ويندوز ما يحذّرش منه، و«ابعت المشكلة»، وتجربة مع 5 مصممين.', 'هتستلم: نسخة تتباع'], ['المستقبل', 'أداة واحدة على UXP كتجربة، وبعدها قرار الماك.', 'السبب: Adobe أعلنت إن CEP هيتقفل افتراضياً في ديسمبر 2028', 1]];
+  var ST = { approve: ['موافق', '✓'], edit: ['عدّل', '✎'], reject: ['ارفض', '✕'] };
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, a, kids) { var e = document.createElement(tag); for (var k in a || {}) { if (k === 'on') e.addEventListener('click', a.on); else if (k === 'text') e.textContent = a.text; else if (a[k] !== null && a[k] !== undefined) e.setAttribute(k, a[k]); } (kids || []).forEach(function (c) { if (c) e.appendChild(c); }); return e; }
+  var D = {}, cur = P[0], view = {}, pick = {}, sub = {}, db = null, mode = 'wait', touched = {};
+  P.forEach(function (p) { pick[p.id] = p.v ? p.v[0][0] : 'on'; view[p.id] = 'after'; sub[p.id] = p.subs ? p.subs[0][0] : ''; });
+
+  /* ---------- the live panel ---------- */
+  var src = JSON.parse($('panel-src').textContent), frame = null, key = '', ready = false, way = 0, timer = null, tm = null;
+  function load(m, retry) { var L = $('load'); L.hidden = !m; $('loadt').textContent = m || ''; [].slice.call(L.querySelectorAll('button')).forEach(function (b) { b.remove(); }); if (retry) L.appendChild(el('button', { text: 'افتحه تاني', on: function () { way = 0; key = ''; show(true); } })); }
+  function open(p) {
+    var html = src.replace('{/*OPTS*/}', JSON.stringify({ plug: p.plug, scene: p.scene }));
+    ready = false; load('البانل بيفتح…'); $('hold').textContent = '';
+    frame = el('iframe', { title: 'بانل MOE Motion، نسخة تجريبية' });
+    if (way === 0) { frame.srcdoc = html; $('hold').appendChild(frame); }
+    else if (way === 1) { frame.src = URL.createObjectURL(new Blob([html], { type: 'text/html' })); $('hold').appendChild(frame); }
+    else { $('hold').appendChild(frame); try { var d = frame.contentWindow.document; d.open(); d.write(html); d.close(); } catch (e) { /* the timer says so */ } }
+    clearTimeout(timer);
+    timer = setTimeout(function () { if (ready) return; if (way < 2) { way++; open(cur); } else load('البانل ما فتحش في المتصفح ده.', true); }, 9000);
+  }
+  function show(fresh) {
+    var p = cur; $('plan').hidden = !p.plan; $('hold').hidden = !!p.plan; $('wid').hidden = !!p.plan; $('sw').hidden = !!p.plan;
+    $('wid').style.display = $('sw').style.display = p.plan ? 'none' : '';
+    if (p.plan) { load(''); return; }
+    var k = p.plug + '|' + p.scene;
+    if (k !== key) { key = k; open(p); return; }
+    if (!ready) return;
+    frame.contentWindow.postMessage({ t: 'show', id: p.id, v: view[p.id] === 'before' ? 'before' : pick[p.id], sub: sub[p.id], fresh: fresh ? 1 : 0 }, '*');
+  }
+  window.addEventListener('message', function (e) {
+    var d = e.data || {}; if (!d.moe || !frame || e.source !== frame.contentWindow) return;
+    if (d.t === 'ready') { ready = true; clearTimeout(timer); show(true); }
+    if (d.t === 'shown') load('');
+  });
+
+  /* ---------- decisions ---------- */
+  var LS = 'moe-proposals';
+  function save(id) {
+    touched[id] = true;
+    if (!db) { try { localStorage.setItem(LS, JSON.stringify(D)); } catch (e) { /* private window */ } state(mode === 'wait' ? 'بيتحفظ…' : 'محفوظ على الجهاز ده بس. انسخ القرارات وابعتهالي', mode !== 'wait'); return; }
+    var q = save.q[id] = save.q[id] || { busy: false, again: false };
+    if (q.busy) { q.again = true; return; }
+    q.busy = true; state('بيتحفظ…');
+    var body = { decision: D[id].decision || '', variant: D[id].variant || '', note: D[id].note || '', title: D[id].title, at: new Date().toISOString() };
+    db.doc('decisions/' + id).set(body).then(function () { q.busy = false; if (q.again) { q.again = false; save(id); } else state('اتحفظ'); }, function () { q.busy = false; mode = 'local'; try { localStorage.setItem(LS, JSON.stringify(D)); } catch (e) { /* */ } state('ما اتحفظش. انسخ القرارات وابعتهالي', true); copyBtn(); });
+  }
+  save.q = {};
+  var last = ['', false];
+  function state(t, bad) { last = [t, bad]; var s = $('save'); if (s) { s.textContent = t; s.className = 'save' + (bad ? ' bad' : ''); } }
+  function setD(id, patch) { var p = P.filter(function (x) { return x.id === id; })[0]; D[id] = Object.assign({ decision: '', note: '' }, D[id], patch, { title: p.t, variant: p.v ? pick[id] : '' }); save(id); }
+  function text() { return P.map(function (p, i) { var d = D[p.id] || {}; var v = p.v && d.variant ? ' (' + p.v.filter(function (x) { return x[0] === d.variant; })[0][1] + ')' : ''; return (i + 1) + '. ' + p.t + ': ' + (d.decision ? ST[d.decision][0] + v : 'لسه') + (d.note ? ' — ' + d.note : ''); }).join('\n'); }
+  function copyBtn() { if ($('copy') || !$('dec')) return; var b = el('button', { class: 'copy', id: 'copy', text: 'انسخ كل القرارات', on: function () { var done = function () { b.textContent = 'اتنسخت'; }; var alt = function () { var a = el('textarea', { class: 'note', readonly: '' }); a.value = text(); $('dec').appendChild(a); a.select(); }; try { navigator.clipboard.writeText(text()).then(done, alt); } catch (e) { alt(); } } }); $('dec').appendChild(b); }
+
+  /* ---------- drawing ---------- */
+  function drawIdx() {
+    var box = $('idx'), sc = box.scrollLeft; box.textContent = ''; var g = '';
+    P.forEach(function (p) {
+      if (p.g !== g) { g = p.g; box.appendChild(el('h2', { text: G[g] })); }
+      var d = (D[p.id] || {}).decision;
+      box.appendChild(el('button', { 'aria-current': String(p === cur), 'data-id': p.id, on: function () { go(p); } }, [el('span', { class: 'mk ' + (d || ''), text: d ? ST[d][1] : '', 'aria-hidden': 'true' }), el('span', { text: p.t }), d ? el('span', { text: '، ' + ST[d][0], style: 'position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden' }) : null]));
+    });
+    box.scrollLeft = sc;
+    var n = P.filter(function (p) { return (D[p.id] || {}).decision; }).length;
+    $('n').textContent = n + ' من ' + P.length; $('nt').textContent = n === P.length ? 'خلصت كل القرارات' : 'قرار اتاخد';
+  }
+  function drawSw() {
+    var p = cur, box = $('sw'); box.textContent = '';
+    if (!p.plan) [['before', 'قبل'], ['after', 'بعد']].forEach(function (x) { box.appendChild(el('button', { 'aria-pressed': String(view[p.id] === x[0]), text: x[1], on: function () { view[p.id] = x[0]; fixSub(); drawSw(); show(true); } })); });
+    var s = $('sub'); s.textContent = '';
+    var list = (p.subs || []).filter(function (x) { return x[2] === undefined || x[2] === (view[p.id] === 'after' ? 1 : 0); });
+    s.style.display = list.length > 1 ? '' : 'none';
+    if (list.length > 1) list.forEach(function (x) { s.appendChild(el('button', { dir: 'auto', 'aria-pressed': String(sub[p.id] === x[0]), text: x[1], on: function () { sub[p.id] = x[0]; drawSw(); show(true); } })); });
+  }
+  function fixSub() { var p = cur; if (!p.subs) return; var ok = p.subs.filter(function (x) { return x[2] === undefined || x[2] === (view[p.id] === 'after' ? 1 : 0); }); if (ok.length && !ok.some(function (x) { return x[0] === sub[p.id]; })) sub[p.id] = ok[0][0]; }
+  function drawProp() {
+    var p = cur, d = D[p.id] || {}, box = $('prop'); box.textContent = '';
+    box.appendChild(el('h3', { text: p.t }));
+    box.appendChild(el('dl', {}, [['دلوقتي', p.now], ['الاقتراح', p.after], [p.plan ? 'التعديل' : 'جرّب بنفسك', p.tr]].map(function (r) { return el('div', {}, [el('dt', { text: r[0] }), el('dd', { text: r[1] })]); })));
+    if (p.warn) box.appendChild(el('p', { class: 'warn', text: p.warn }));
+    if (p.v) box.appendChild(el('div', { class: 'vars', role: 'radiogroup', 'aria-label': 'الاختيارات' }, p.v.map(function (v) {
+      return el('button', { role: 'radio', 'aria-checked': String(pick[p.id] === v[0]), on: function () { pick[p.id] = v[0]; view[p.id] = 'after'; if ((D[p.id] || {}).decision) setD(p.id, {}); drawProp(); drawSw(); show(true); } }, [el('i', { 'aria-hidden': 'true' }), el('span', { text: v[1] }), v[2] ? el('small', { text: v[2] }) : null]);
+    })));
+    var note = el('textarea', { class: 'note', id: 'note', 'aria-label': 'ملاحظتك', placeholder: d.decision === 'edit' ? 'عايز تغيّر إيه بالظبط؟' : d.decision === 'reject' ? 'ليه؟ (لو حابب)' : 'ملاحظة (لو حابب)' }); note.value = d.note || '';
+    note.addEventListener('input', function () { clearTimeout(tm); state('…'); tm = setTimeout(flush, 900); });
+    var flush = function () { clearTimeout(tm); tm = null; if ((D[p.id] || {}).note !== note.value && (note.value || D[p.id])) setD(p.id, { note: note.value }); };
+    note.addEventListener('blur', flush);
+    var dec = el('div', { class: 'dec', id: 'dec' }, [
+      el('div', { class: 'dec-b', role: 'group', 'aria-label': 'قرارك' }, ['approve', 'edit', 'reject'].map(function (k) { return el('button', { class: k, 'aria-pressed': String(d.decision === k), text: ST[k][0], on: function () { clearTimeout(tm); var off = (D[p.id] || {}).decision === k; setD(p.id, { decision: off ? '' : k, note: note.value }); drawIdx(); drawProp(); if (k === 'edit' && !off) $('note').focus(); } }); })),
+      note,
+      el('div', { class: 'foot' }, [el('span', { class: 'save' + (last[1] ? ' bad' : ''), id: 'save', role: 'status', text: last[0] }), el('button', { class: 'next', text: 'اللي بعده', on: function () { var i = P.indexOf(p), k; for (k = 1; k <= P.length; k++) { var q = P[(i + k) % P.length]; if (!(D[q.id] || {}).decision) { go(q); return; } } go(P[(i + 1) % P.length]); } })])]);
+    box.appendChild(dec);
+    if (P.every(function (x) { return (D[x.id] || {}).decision; })) dec.appendChild(el('div', { class: 'done' }, [el('b', { text: 'خلصنا، كل الاقتراحات ليها قرار.' }), el('span', { text: mode === 'db' ? 'ارجع للشات واكتب «ابدأ»، وهقرا قراراتك من هنا.' : 'انسخ القرارات وابعتهالي في الشات.' })]));
+    if (mode === 'local') copyBtn();
+  }
+  function go(p) {
+    var n = $('note'); if (n) n.blur();
+    cur = p; last = ['', false]; view[p.id] = 'after'; fixSub(); drawIdx(); drawProp(); drawSw(); show(true);
+    var b = $('idx').querySelector('[data-id="' + p.id + '"]'); if (b && window.innerWidth <= 1080) { var bx = $('idx').getBoundingClientRect(), r = b.getBoundingClientRect(); $('idx').scrollLeft += r.left - bx.left - (bx.width - r.width) / 2; }
+    if (window.innerWidth <= 760) window.scrollTo({ top: Math.max(0, $('idx').getBoundingClientRect().top + window.scrollY - 8) });
+  }
+  $('plan').appendChild(el('ol', {}, PLAN.map(function (r) { return el('li', { class: r[3] ? 'later' : '' }, [el('i', { 'aria-hidden': 'true' }), el('b', { text: r[0] }), el('p', { text: r[1] }), el('span', { text: r[2] })]); })));
+  $('wid').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) width(b.dataset.w); });
+  function width(w) { document.querySelector('.grid').style.setProperty('--pw', w + 'px'); [].forEach.call($('wid').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.w === String(w))); }); }
+  width(420); fixSub(); drawIdx(); drawProp(); drawSw(); show(true);
+
+  function local() { if (mode !== 'wait') return; mode = 'local'; try { var s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s) for (var k in s) if (!D[k]) D[k] = s[k]; } catch (e) { /* none */ } if (Object.keys(touched).length) state('محفوظ على الجهاز ده بس. انسخ القرارات وابعتهالي', true); drawIdx(); drawProp(); }
+  if (!window.claude || !window.claude.use) local();
+  else window.claude.use('db').then(function (x) {
+    if (!x) { local(); return; }
+    db = x; mode = 'db';
+    Object.keys(touched).forEach(save);
+    db.collection('decisions').onSnapshot(function (snap) {
+      var ch = false;
+      snap.docs.forEach(function (doc) { var b = doc.data(); if (!b || touched[doc.id] || !P.some(function (p) { return p.id === doc.id; })) return; D[doc.id] = { decision: ST[b.decision] ? b.decision : '', note: String(b.note || ''), variant: String(b.variant || ''), title: String(b.title || '') }; var p = P.filter(function (p) { return p.id === doc.id; })[0]; if (p.v && p.v.some(function (v) { return v[0] === b.variant; })) pick[doc.id] = b.variant; ch = true; });
+      if (ch) { drawIdx(); if (document.activeElement !== $('note')) drawProp(); }
+    }, function () { /* the writes say when saving fails */ });
+  }, local);
+}());
+</script>

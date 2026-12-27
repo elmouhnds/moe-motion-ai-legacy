@@ -1,0 +1,8 @@
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch();const src=fs.readFileSync(__dirname+'/quick.html','utf8');
+const S=[['gear-after',{id:'gear',v:'on',plug:'win'},2600],['look',{id:'sheet',v:'on',plug:'win',sub:'look'},3000],['open',{id:'sheet',v:'on',plug:'win',sub:'open'},900],['slices',{id:'sheet',v:'on',plug:'win',sub:'slices'},900],['about',{id:'sheet',v:'on',plug:'win',sub:'about'},900],['home-b',{id:'home',v:'before',plug:'home'},700],['home-a',{id:'home',v:'on',plug:'home'},700],['set-b',{id:'home',v:'before',plug:'home',go:'settings'},700],['set-a',{id:'home',v:'on',plug:'home',go:'settings'},700]];
+const only=process.argv[2];
+await Promise.all(S.filter(x=>!only||x[0].startsWith(only)).map(async([n,o,w])=>{const home=o.plug==='home';const p=await b.newPage({viewport:{width:home?420:640,height:home?820:560}});p.on('pageerror',e=>console.log(n,'ERR',e.message));
+ fs.writeFileSync(__dirname+'/_'+n+'.html',src.replace('{/*OPTS*/}',()=>JSON.stringify(Object.assign({scene:'layers',theme:'black',sub:''},o))));
+ await p.goto('file://'+__dirname+'/_'+n+'.html');await p.waitForFunction(()=>window.__app&&window.__app.state.get().ctx,null,{timeout:15000}).catch(()=>console.log(n,'no ctx'));await p.waitForTimeout(w);await p.screenshot({path:__dirname+'/s-'+n+'.png'});
+ const cut=await p.evaluate(()=>{const c=document.querySelector('.qs-b');return c?[c.scrollHeight,c.clientHeight,[...c.querySelectorAll('*')].filter(e=>e.scrollWidth>e.clientWidth+1&&e.clientWidth>0).map(e=>e.className).slice(0,5)]:null});if(cut)console.log(n,JSON.stringify(cut))}));await b.close()})();

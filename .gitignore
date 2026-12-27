@@ -9,3 +9,7 @@ dist/
 
 .update-stage/
 .trial-stage/
+/prototypes/*/quick.html
+/prototypes/*/index.html
+/prototypes/*/*.png
+/prototypes/*/_*.html
