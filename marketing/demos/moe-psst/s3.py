@@ -1,0 +1,30 @@
+from world import *
+n=120;reset(n=n);mats();N=range(n)
+nl=alley(neon=False,bin_=False);kl=key3();d=dealer((-.95,0,0));coat(d,N,lambda f:.0)
+t1=70
+S_=empty('star',loc=(.95,-.25,.0));I=empty('I',parent=S_,loc=(0,0,.86))
+sm=mat('star','#8d7c50',rough=.35,coat=.5,emit=.001,ecol='#ffae00');bs=sm.node_tree.nodes['Principled BSDF'].inputs
+R=.86;flat('st',rnd([((R if i%2==0 else R*.52)*math.sin(i*math.pi/5),(R if i%2==0 else R*.52)*math.cos(i*math.pi/5)) for i in range(10)],.16),.16,.1,sm,parent=I)
+E_,B_=eyes(I,-.29,(-.17,.17),.08,1.05,mad=-.5);sm_=tube('smile',[(-.15+.03*i,-.29,-.17-.075*math.sin(i/10*math.pi)) for i in range(11)],.024,M['blk'],parent=I);sd=tube('sad',[(-.11+.022*i,-.29,-.22+.05*math.sin(i/10*math.pi)) for i in range(11)],.022,M['blk'],parent=I)
+on=lambda f:0 if f<t1 else (.35 if f in(t1,t1+1,t1+4) else .05 if f in(t1+2,t1+3,t1+5) else 1)
+L=light('POINT',(1.0,1.35,1.3),(0,0,0),0,size=.5,col='#ffb340');L2=light('AREA',(1.2,1.5,1.4),(1.2,2.2,2.5),0,size=1.2,col='#ff9a2a');L2.rotation_euler=(TH,0,0)
+for f in N:
+    o=on(f)*(1+.08*math.sin(f*.5));L.data.energy=210*o;L.data.keyframe_insert('energy',frame=f);L2.data.energy=1.5*o;L2.data.keyframe_insert('energy',frame=f)
+    bs['Emission Strength'].default_value=1.5*o;bs['Emission Strength'].keyframe_insert('default_value',frame=f);c=bs['Base Color'];c.default_value=hexc('#ff9d0a') if o>.3 else hexc('#8d7c50');c.keyframe_insert('default_value',frame=f)
+hop=lambda f:0 if f<t1+7 else .62*abs(math.sin((f-t1-7)*.19))*math.exp(-(f-t1-7)/60)
+ease(I,'location',N,lambda f:(0,0,.82-.05*(f<t1)+.02*math.sin(f*.1)+hop(f)))
+ease(I,'rotation_euler',N,lambda f:(.18*(f<t1),(.13+.02*math.sin(f*.1))*(f<t1)+(2*math.pi*eio((f-t1-7)/17))+.1*math.sin((f-t1)*.19)*(f>t1+24),-.22))
+ease(sm_,'scale',N,lambda f:(1,1,1) if f>=t1 else (.0001,)*3);ease(sd,'scale',N,lambda f:(1,1,1) if f<t1 else (.0001,)*3)
+act(E_,B_,N,lambda f:(-.03,.0) if f>=t1 else (-.04,-.05+.05*st(f,28,6)),lambda f:(.72 if f<28 else 1)*bl(14,50,t1,100)(f),lambda f:.06*(f>=t1),lambda f:-.5 if f<t1 else -.15)
+lk=lambda f:(.09-.03*st(f,30,6),-.05+.05*st(f,t1+6,8)*math.cos(f*.19)*.6)
+act(d['E'],d['B'],N,lk,bl(10,44,t1+1,t1+3,104),lambda f:.02+.07*st(f,t1,4),lambda f:.12+.16*st(f,34,6)-.35*st(f,t1,4))
+ease(d['HD'],'rotation_euler',N,lambda f:(.06,.05*math.sin(f*.06)-.12*st(f,t1,5)*(1-st(f,t1+18,10)),.36));ease(d['D'],'location',N,lambda f:(-.95-.1*st(f,t1,4)*(1-st(f,t1+18,14)),0,.02*math.sin(f*.13)))
+g=glove(d['D'],'open',1.05,flip=-1);ease(g,'location',N,lambda f:(.62+.28*st(f,54,8),-.95,1.05+.12*st(f,50,8)+.34*(st(f,t1-9,4)-st(f,t1-2,14))));ease(g,'rotation_euler',N,lambda f:(0,.9-.7*(st(f,t1-9,4)-st(f,t1-2,14)),0))
+c=coin(7,None,1.55)
+def cl(f):
+    if f<t1-8:return (-.95+.62+.28*st(f,54,8)+.22,-1.05,1.05+.12*st(f,50,8)+.30)
+    u=clamp((f-t1+8)/8);p=Vector((.17,-1.05,1.47)).lerp(Vector((1.02,-.6,.9)),u);return (p.x,p.y,p.z+4*u*(1-u))
+ease(c,'location',N,cl);ease(c,'rotation_euler',N,lambda f:(0,0,.5*math.sin(f*.12) if f<t1-8 else (f-t1+8)*.8));ease(c,'scale',N,lambda f:(1.55*(.0001+st(f,46,8)),)*3 if f<t1 else (.0001,)*3)
+ui=light('AREA',(0,-1.0,5.2),(0,0,1),0,size=1.6,col='#9a7bff')
+for f in N:ui.data.energy=70*(st(f,14,6)-st(f,62,8));ui.data.keyframe_insert('energy',frame=f)
+camera(lambda f:((.25-.35*f/n,-10.6+.5*f/n,2.7),(.1,0,2.95),(0,0,1)),N,lens=56,fstop=2.8);finish('s3',n)

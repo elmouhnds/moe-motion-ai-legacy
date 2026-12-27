@@ -1,0 +1,18 @@
+{"shots":[["s1",132],["s2",132],["s3",120],["s4",112],["s5",116],["s6",192]],
+"lines":[
+{"s":"s1","a":14,"b":46,"who":"dealer","ar":"بِسّ بِسّ!","en":"Psst, psst!","x":600,"y":1640,"tail":"up","psst":1},
+{"s":"s1","a":76,"b":130,"who":"dealer","ar":"عندي كل اللي نفسك فيه.","en":"I've got the good stuff.","x":540,"y":1490,"tail":"up"},
+{"s":"s2","a":6,"b":34,"who":"dealer","ar":"ماشي زي الروبوت ليه؟","en":"Why so stiff?","x":740,"y":720,"tail":"left"},
+{"s":"s2","a":56,"b":88,"who":"dealer","ar":"خد Easy Ease ٨٠٪.","en":"Take 80% Easy Ease.","x":760,"y":880,"tail":"left"},
+{"s":"s2","a":101,"b":131,"who":"dia","ar":"أيوه كدا يا ناعم!","en":"Ohh, that's smooth!","x":700,"y":800,"tail":"downr"},
+{"s":"s3","a":4,"b":26,"who":"dealer","ar":"مالك مطفي؟","en":"Why so dim?","x":740,"y":760,"tail":"left"},
+{"s":"s3","a":32,"b":64,"who":"dealer","ar":"اكتبها عربي عادي.","en":"Type it. Even in Arabic.","x":750,"y":760,"tail":"left"},
+{"s":"s3","a":82,"b":119,"who":"star","ar":"نوّرت الحارة!","en":"I'm glowing!","x":700,"y":850,"tail":"downr"},
+{"s":"s4","a":4,"b":26,"who":"dealer","ar":"وإنتوا؟ كلكم؟","en":"All five of you?","x":740,"y":900,"tail":"left"},
+{"s":"s4","a":38,"b":61,"who":"dealer","ar":"Ctrl Enter. مرة للكل!","en":"Ctrl Enter. Once for all!","x":760,"y":905,"tail":"left"},
+{"s":"s4","a":74,"b":111,"who":"five","ar":"بقى لينا ضِل!","en":"We've got shadows!","x":700,"y":1250,"tail":"downr"},
+{"s":"s5","a":17,"b":45,"who":"dealer","ar":"يا نهار أبيض، السعر!","en":"Uh-oh, the PRICE!","x":470,"y":400,"tail":"down"},
+{"s":"s5","a":68,"b":100,"who":"cop","ar":"مين بيوزّع ببلاش؟!","en":"Who's giving it out FREE?!","x":640,"y":400,"tail":"downr"},
+{"s":"s6","a":32,"b":52,"who":"dealer","ar":"مشي؟","en":"Is he gone?","x":790,"y":610,"tail":"downl"},
+{"s":"s6","a":60,"b":94,"who":"dealer","ar":"لسه ببلاش. الحق!","en":"Still free. Hurry!","x":770,"y":570,"tail":"downl"}],
+"end":{"at":92,"ar":{"l":"إفكتات وبريستات وقوايم، تحت بالطو واحد.","b":"حمّله ببلاش","t":"لفترة محدودة","v":"After Effects 2025 والأحدث · Windows"},"en":{"l":"Effects, presets and menus. One coat.","b":"Get it free","t":"For a limited time","v":"After Effects 2025 and later · Windows"}}}
