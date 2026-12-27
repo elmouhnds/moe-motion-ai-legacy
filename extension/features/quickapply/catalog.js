@@ -19,7 +19,10 @@ const MENU = [
   'Create Masks from Text', 'Auto-trace...', 'Duplicate', 'Select All', 'Deselect All', 'Open Layer', 'Open Layer Source',
   'Reveal Layer Source in Project', 'Reveal in Project', 'Reduce Project', 'Remove Unused Footage', 'Consolidate All Footage',
   'Collect Files...', 'Track Camera', 'Track Motion', 'Stabilize Motion', 'Solid...', 'Null Object', 'Adjustment Layer',
-  'Shape Layer', 'Camera...', 'Light...', 'Text', 'Increment and Save', 'Save', 'Scripts'
+  'Shape Layer', 'Camera...', 'Light...', 'Text', 'Increment and Save', 'Save', 'Scripts',
+  // v1.29 (docs/features/QUICK_PICTURES.md)
+  'Flip Horizontal', 'Flip Vertical', 'Center In View', 'Bring Layer to Front', 'Send Layer to Back', 'New Mask', 'Copy', 'Cut', 'Paste', 'Copy Expression Only',
+  'Copy with Property Links', 'Remove All', 'New Composition...', 'Time Stretch...', 'Keyframe Velocity...'
 ];
 const ASKED = [...new Set(MENU.flatMap((n) => (/\.\.\.$/.test(n) ? [n, n.replace(/\.\.\.$/, '…')] : [n])))];
 
@@ -40,7 +43,7 @@ function createCatalog(host, { saved = null, now = Date.now } = {}) {
     let d = null; try { d = saved.read(); } catch (e) { /* optional */ }
     if (d && Array.isArray(d.effects) && d.effects.length) {
       data = { effects: list(d.effects, ['n', 'm', 'c']), presets: list(d.presets, ['n', 'p', 'c']), roots: d.roots || [], truncated: !!d.truncated,
-        commands: (d.commands || []).filter((c) => typeof c === 'string'), errors: [], at: Number(d.at) || 0, saved: true };
+        commands: (d.commands || []).filter((c) => typeof c === 'string'), errors: [], at: d.asked === ASKED.length ? Number(d.at) || 0 : 0, saved: true }; // a list that asked for fewer commands is read again
     }
     return data;
   }
@@ -58,7 +61,7 @@ function createCatalog(host, { saved = null, now = Date.now } = {}) {
       effects,
       presets: pr.presets || (old ? old.presets : []), roots: pr.roots || [], truncated: !!pr.truncated,
       commands: cm.commands ? cm.commands.map((c) => c.name) : (old ? old.commands : []),
-      errors, at: errors.length ? 0 : now()
+      errors, asked: ASKED.length, at: errors.length ? 0 : now()
     };
     if (saved && effects.length && !errors.length) { try { saved.write(data); } catch (e) { /* optional */ } }
     return data;

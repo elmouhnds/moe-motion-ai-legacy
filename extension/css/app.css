@@ -789,7 +789,7 @@ body.quick .pie.searching .pie-ring { display: none; }
 .pie-area { fill: none; stroke: var(--accent); stroke-width: 6; opacity: 0; } .pie-area.on { opacity: 1; } .pie-area.no { stroke: var(--text-3); }
 .pie-key { fill: var(--text-3); } .pie-key.on { fill: var(--accent); } .pie-key.on.no { fill: var(--text); } .pie-head { fill: var(--text); } .pie-head.no { fill: var(--text-3); }
 .look-playhead .pie-slot { width: 64px; height: 52px; margin: -26px 0 0 -32px; gap: 4px; } .look-playhead .pie-slot .svg-i { width: 18px; height: 18px; }
-.look-playhead .pie-l { font-size: 10.5px; } .look-playhead .pie-slot:not(.hot) .pie-l { color: var(--text-2); }
+.look-playhead .pie-l { font-size: 10.5px; letter-spacing: -.02em; } .look-playhead .pie-slot:not(.hot) .pie-l { color: var(--text-2); }
 .look-playhead .pie-slot.hot .pie-l, .look-playhead .pie-slot.hot .svg-i, .look-halo .pie-slot.hot .pie-l { color: var(--text); }
 /* halo */
 .pie-halo { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; opacity: 0; } .pie-halo.on { opacity: 1; } .pie-halo.no { stroke: var(--text-3); }

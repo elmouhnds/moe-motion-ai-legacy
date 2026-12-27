@@ -38,6 +38,9 @@ const MAP = {
   scissors: 'scissors', square: 'square', camera: 'camera', pause: 'pause', fitFrame: 'scaling', lineBars: 'rows-3', spline: 'spline', highlighter: 'highlighter', kashida: 'unfold-horizontal', wholeWord: 'whole-word', split: 'split', snowflake: 'snowflake'
 };
 
+// v1.29 MOE Quick: an icon of its own for every command, effect and preset of the wheel (app/ui/quickPictures.js)
+require('../extension/app/ui/quickPictures').ICONS.forEach((n) => { MAP[`lu-${n}`] = n; });
+
 const SRC = path.join(__dirname, '..', 'extension', 'assets', 'icons', 'lucide.json');
 const OUT = path.join(__dirname, '..', 'extension', 'app', 'ui', 'icons-ui.js');
 

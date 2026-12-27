@@ -1,0 +1,7 @@
+MOE Quick بقى عنده صورة متحركة لكل حاجة تحطها على العجلة.
+MOE Quick now has a moving picture for everything you put on the wheel.
+
+• Every command, effect and preset plays a small picture of what it does, in the Live screen look.
+• Each one has its own icon, and long names are no longer cut.
+• 15 more commands for your slices and the search, like Flip Horizontal, New Mask, Paste and New Comp.
+• Close the New Comp window without OK, and MOE Quick says nothing was added.

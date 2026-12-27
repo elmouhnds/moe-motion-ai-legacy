@@ -242,9 +242,9 @@
             if (/^(Undo|Redo)/.test(name)) { U.fail('NOT_ALLOWED', 'Undo / Redo are not run from Quick Apply.'); }
             return U.withUndo('MOE: ' + name, function () {
                 // v1.28.3: how many layers it made, so a window the person closed is never called done
-                var it = app.project ? app.project.activeItem : null, n = it instanceof CompItem ? it.numLayers : -1;
+                var it = app.project ? app.project.activeItem : null, n = it instanceof CompItem ? it.numLayers : -1, all = app.project ? app.project.numItems : 0;
                 app.executeCommand(id);
-                return { ran: name, made: n < 0 ? null : it.numLayers - n };
+                return { ran: name, made: n < 0 ? null : it.numLayers - n, items: app.project ? app.project.numItems - all : null };
             });
         }
     };

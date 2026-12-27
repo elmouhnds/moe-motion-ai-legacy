@@ -17,6 +17,7 @@ const theme = require('./theme');
 const DISC = 156;                 // the round surface; the drawing is 314 across
 const BOX = 157;
 const GRIP = 146;                 // v1.27: where the three dots of a slice that takes a number sit (a look may say its own)
+const PICS = require('./quickPictures');
 const SVGNS = 'http://www.w3.org/2000/svg';
 const EIGHT = [0, 1, 2, 3, 4, 5, 6, 7];
 const LOOKS = [
@@ -31,7 +32,7 @@ const idOf = (pie) => { const v = (pie || {}).look; return LOOKS.some(([id]) => 
 
 /* What a slice does, as one of four quiet colours (--k-*, css/tokens.css): keys · time · make · place. */
 const FAM = { ease: 'key', easeCurve: 'key', kHold: 'key', expr: 'key', reverse: 'time', clock: 'time', snowflake: 'time', scissors: 'time', stagger: 'time', target: 'make', square: 'make', grade: 'make', shapes: 'make', type: 'make', camera: 'make', clone: 'make' };
-const famOf = (a) => FAM[(a || {}).icon] || 'place';
+const famOf = (a) => (a || {}).fam || FAM[(a || {}).icon] || 'place';
 
 const S = (tag, a) => { const e = document.createElementNS(SVGNS, tag); Object.keys(a || {}).forEach((k) => e.setAttribute(k, a[k])); return e; };
 const disc = () => S('circle', { r: DISC, class: 'pie-disc' });
@@ -169,8 +170,8 @@ const DEMO = (function () {
   };
 }());
 
-/** The command an action runs ('ae:Easy Ease' → 'Easy Ease'), when the screen knows it. */
-const demoOf = (a) => { const id = String((a || {}).id || ''); return id.indexOf('ae:') === 0 ? DEMO[id.slice(3)] || null : null; };
+/** The picture of an action: the wheel's own 29 above, everything else from the library (v1.29, quickPictures.js). null = a MOE tool. */
+const demoOf = (a) => { const id = String((a || {}).id || ''), n = id.slice(3).replace(/…$/, '...'); if (id.indexOf('ae:') === 0 && Object.prototype.hasOwnProperty.call(DEMO, n)) return DEMO[n]; const p = PICS.of(id); return p && p.play; };
 const LOOP = 1700;
 /** A canvas that plays a demo. hold = one frame of it. */
 function player(hold) {

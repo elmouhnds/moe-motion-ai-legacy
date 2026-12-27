@@ -72,6 +72,11 @@ test('v1.28.3: a camera whose window was closed is not called done', async () =>
   const comp = t.env.project.activeItem, was = t.sandbox.app.executeCommand;
   t.sandbox.app.executeCommand = (id) => { was(id); comp.layers.addNull(); };
   assert.equal((await run()).status, 'success');
+  // v1.29 the same for New Composition: it makes an item of the project, not a layer
+  const t2 = await createTestServices(Object.assign({}, FX, { menuCommands: FX.menuCommands.concat('New Composition...') })), comp2 = () => t2.services.executor.run('quick.runCommand', { command: 'New Composition...' }, { origin: 'user' });
+  assert.equal((await comp2()).code, 'CANCELLED');
+  const old = t2.sandbox.app.executeCommand; t2.sandbox.app.executeCommand = (id) => { old(id); t2.sandbox.app.project.items.addComp('New', 100, 100, 1, 1, 25); };
+  assert.equal((await comp2()).status, 'success');
 });
 
 test('rank: every word must match; names beat descriptions; MOE first among equals', () => {

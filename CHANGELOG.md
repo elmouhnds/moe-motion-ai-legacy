@@ -3,6 +3,15 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
+
+## [1.29.0] - 2026-12-27
+A trial for the owner; not published. MOE Quick only: the library of pictures, the three ideas the owner approved on a live preview (docs/features/QUICK_PICTURES.md):
+- **A moving picture for everything a slice may hold**: all 67 commands, 164 effects (in After Effects of any language), 16 kinds of preset. Another maker's effect gets
+  the picture of its category. Before, only the wheel's own 29 commands had one.
+- **An icon of its own for each**, and long names shortened so that none is cut on the wheel. Before, all effects shared one icon.
+- **15 more commands** for the wheel and the search: Flip Horizontal / Vertical, Centre in View, Bring to Front, Send to Back, New Mask, Copy, Cut, Paste, Copy Expression,
+  Copy with Links, Remove Effects, New Comp, Time Stretch, Key Velocity. One this After Effects does not know is not offered.
+- Fixed: New Comp whose window is closed is not called done; *Ctrl Z undoes it* is said only where it is known.
 - **Preparing a release** asks GitHub again when it answers 503 or 429 now and then (two test builds stopped on one such answer), instead of stopping. What a customer has was never touched.
 
 ## [1.28.3] - 2026-12-27

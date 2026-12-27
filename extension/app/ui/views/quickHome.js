@@ -160,7 +160,7 @@ function pickerGroups(app, held) {
   const r = app ? SC.reach(app) : null;
   const moe = A.catalog().filter((c) => !/^(cmd:copilot|kit:|recipe)/.test(c.ref) && (!r || c.ref === held || (r.length && !SC.missing(app, A.resolve(c.ref)))));
   const by = new Map();
-  for (const c of Q.catalog().concat(moe)) { if (!by.has(c.group)) by.set(c.group, []); by.get(c.group).push(c); }
+  for (const c of Q.catalog(app).concat(moe)) { if (!by.has(c.group)) by.set(c.group, []); by.get(c.group).push(c); }
   return [...by.entries()];
 }
 

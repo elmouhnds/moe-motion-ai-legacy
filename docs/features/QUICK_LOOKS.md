@@ -22,8 +22,8 @@ fourteen, and six changes around them. The other nine are not built.
 - The fan goes by direction only, and its open slice always covers the direction that opened it, so it does not tremble.
 - The lamp mixes solid colours from the theme and the accent and takes less light when a name would drop under 4.5 : 1 (`lampColours`, tested
   on every theme and accent).
-- The live screen's pictures (`DEMO`) are drawings of the idea, never the user's layers, one for each command of the default wheel. A slice with no
-  picture shows its name and shortcut.
+- The live screen's pictures (`DEMO`) are drawings of the idea, never the user's layers, one for each command of the default wheel. Since v1.29
+  everything else a slice may hold has one too (docs/features/QUICK_PICTURES.md); only a MOE tool keeps its name there.
 - Loops stop by themselves when nothing moves, and when the wheel closes. Reduced motion (After Effects panel setting or Windows') holds everything still.
 
 ## Around them

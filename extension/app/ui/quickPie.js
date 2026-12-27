@@ -18,9 +18,11 @@
  */
 const A = require('./actions');
 const SC = require('./scope');
+const PICS = require('./quickPictures');
 
 /* [menu name (as After Effects names it), label, default Windows shortcut or '', icon, needs] —
-   needs: 'keys' selected keyframes · 'layer' ≥ 1 layer · 'text' a text layer · 'comp' an open comp */
+   v1.29: the library (quickPictures.js) adds 38 more; what this After Effects does not know is not offered.
+   needs: 'any' nothing · 'keys' selected keyframes · 'layer' ≥ 1 layer · 'text' a text layer · 'comp' an open comp */
 const COMMANDS = [
   ['Easy Ease', 'Easy Ease', 'F9', 'ease', 'keys'],
   ['Easy Ease In', 'Easy Ease In', 'Shift+F9', 'easeCurve', 'keys'],
@@ -51,7 +53,10 @@ const COMMANDS = [
   ['Camera...', 'New Camera', 'Ctrl+Alt+Shift+C', 'camera', 'comp'],
   ['Composition Settings...', 'Comp Settings', 'Ctrl+K', 'gear', 'comp'],
   ['Add to Render Queue', 'Render Queue', 'Ctrl+M', 'download', 'comp']
-];
+].concat(PICS.COMMANDS.map(([name, label, keys, ic, needs]) => [name, label, keys, `lu-${PICS.iconOf(ic)}`, needs]));
+/* the quiet colour of a new one (quickLooks.famOf); the rest are 'place' */
+const FAM = { 'Convert Audio to Keyframes': 'key', 'Keyframe Velocity...': 'key', 'Lift Work Area': 'time', 'Extract Work Area': 'time', 'Time Stretch...': 'time',
+  'Light...': 'make', 'New Mask': 'make', 'New Composition...': 'make', 'Create Shapes from Vector Layer': 'make', 'Auto-trace...': 'make' };
 const BY = new Map(COMMANDS.map((c) => [c[0], c]));
 
 /* Eight directions per selection (N, NE, E, SE, S, SW, W, NW) — opposites face each other. */
@@ -92,6 +97,8 @@ function modeHere(app, pie) {
 /** The eight here: MOE's set keeps the tools that are installed and fills the rest from the installed plugins' own pies, then with After Effects' commands. */
 function slotsHere(app, kind, pie) {
   const m = modeHere(app, pie), r = SC.reach(app), list = slotsForKind(kind, Object.assign({}, pie, { qmode: m }));
+  // another maker's effect gets the picture of its category: that is in the catalogue, read only when a slice needs it
+  if (list.some((x) => x && x.indexOf('fx:') === 0 && !PICS.known(x.slice(3, x.lastIndexOf('|')), x.slice(x.lastIndexOf('|') + 1)))) { try { PICS.learn(require('./quickSearch').catalogOf(app).data.effects); } catch (_) { /* the general picture */ } }
   if (m !== 'moe' || !r) return list;
   const fits = (x) => { const a = x && !/^(nav|cmd):/.test(x) && A.resolve(x); return !!a && !SC.missing(app, a); };
   const out = list.map((x) => (fits(x) ? x : null)), sets = r.map((p) => SC.pieSet(p, kind) || []), own = (SETS[kind] || SETS.none).map(ref);
@@ -107,6 +114,7 @@ function slotsFor(app, ctx, pie) { return slotsHere(app, A.profile(ctx), pie); }
 /** Pure: is a command possible on this selection? → { ok, hint } */
 function readyOn(needs, ctx) {
   const c = ctx || {};
+  if (needs === 'any') return { ok: true };
   if (!c.comp) return { ok: false, hint: 'open a comp' };
   const keys = (c.properties || []).reduce((n, p) => n + ((p.selectedKeys || []).length), 0);
   const layers = (c.layers || []).filter((l) => !/^(camera|light)$/.test(l.type));
@@ -132,13 +140,15 @@ function resolveItem(r) {
   const fx = r.indexOf('fx:') === 0, body = r.slice(3), cut = body.lastIndexOf('|');
   const it = fx ? { kind: 'ae-effect', matchName: cut > 0 ? body.slice(0, cut) : body, name: cut > 0 ? body.slice(cut + 1) : body } : { kind: 'ae-preset', path: body, name: body.split(/[\\/]/).pop().replace(/\.ffx$/i, '') };
   if (!body) return null;
-  return { id: r, label: it.name, icon: fx ? 'wand' : 'presets', where: 'After Effects', kbd: null, hint: fx ? 'After Effects effect' : 'Animation preset',
+  return { id: r, label: (fx && PICS.SHORT[it.name]) || it.name, icon: PICS.of(r).icon, where: 'After Effects', kbd: null, hint: fx ? 'After Effects effect' : 'Animation preset',
     tool: fx ? 'quick.applyEffect' : 'quick.applyPreset', args: fx ? { matchName: it.matchName, effectName: it.name } : { path: it.path, presetName: it.name },
     ready: (app) => readyOn('layer', app.state.get().ctx), run: (app) => require('./quickSearch').runAe(app, it, {}) };
 }
 
-/* Menu commands Ctrl+Z does not take back (they change the selection, or a list outside the comp). */
-const NO_UNDO = ['Select All', 'Deselect All', 'Add to Render Queue'];
+/* Menu commands Ctrl+Z does not take back, or that nobody has seen it take back: they change the selection, the clipboard, a view, a
+   file or a list outside the comp, or go on working after the command (tracking). The answer promises nothing for them. */
+const NO_UNDO = ['Select All', 'Deselect All', 'Add to Render Queue', 'Copy', 'Copy Expression Only', 'Copy with Property Links', 'Open Layer', 'Open Layer Source', 'Reveal Layer Source in Project', 'Reveal in Project',
+  'Reduce Project', 'Remove Unused Footage', 'Consolidate All Footage', 'Track Camera', 'Track Motion', 'Stabilize Motion', 'Increment and Save', 'Save', 'Scripts'];
 const base = (n) => String(n || '').replace(/(\.\.\.|…)$/, '');
 const many = (n, w) => (n ? `on ${n} ${w}${n > 1 ? 's' : ''}` : '');
 /** v1.26: what the wheel's answer says after a run: the name, on what, and whether Ctrl+Z takes it back. x = a slice's
@@ -165,12 +175,16 @@ function resolve(r) {
   const name = r.slice(3);
   const c = BY.get(name) || COMMANDS.find((x) => base(x[0]) === base(name)); // "Solid..." and "Solid…" are one
   const [, label, keys, ic, needs] = c || [name, name.replace(/(\.\.\.|…)$/, ''), '', 'menu', 'comp'];
-  return { id: r, label, icon: ic, where: 'After Effects', kbd: keys || null, hint: keys ? `After Effects: ${keys}` : 'After Effects menu command', tool: 'quick.runCommand', args: { command: name },
+  return { id: r, label, icon: ic, fam: c && FAM[c[0]], where: 'After Effects', kbd: keys || null, hint: keys ? `After Effects: ${keys}` : 'After Effects menu command', tool: 'quick.runCommand', args: { command: name },
     ready: (app) => readyOn(needs, app.state.get().ctx),
     run: (app) => require('./quickSearch').runAe(app, { kind: 'ae-command', command: knownName(app, name), name: label }) };
 }
 
 /** Everything My pie may hold from After Effects (Quick's slot picker). */
-function catalog() { return COMMANDS.map(([name, label, keys]) => ({ ref: ref(name), group: 'After Effects', label: keys ? `${label} · ${keys}` : label })); }
+function catalog(app) {
+  // a command of the library is offered once this After Effects has said it knows the name
+  const cat = app && require('./quickSearch').catalogOf(app).data, has = new Set(((cat && cat.commands) || []).map(base));
+  return COMMANDS.filter((c, i) => i < COMMANDS.length - PICS.COMMANDS.length || !app || has.has(base(c[0]))).map(([name, label, keys]) => ({ ref: ref(name), group: 'After Effects', label: keys ? `${label} · ${keys}` : label }));
+}
 
 module.exports = { refOf, picked, COMMANDS, SETS, MODES, modeOf, modeHere, slotsHere, slotsFor, slotsForKind, readyOn, resolve, catalog, knownName };

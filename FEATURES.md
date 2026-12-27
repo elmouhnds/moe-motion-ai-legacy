@@ -1,5 +1,7 @@
 # Features (v0.26.0)
 
+**MOE Quick's pictures** (v1.29): every command, effect and preset on a slice has a moving picture, its own icon and a whole name; 15 more commands (docs/features/QUICK_PICTURES.md).
+
 **MOE Quick's own settings** (v1.28): a gear on the wheel opens Look, Shortcut, Slices and About where the wheel is, with a See-through number; its theme and colour are its own (docs/features/QUICK_SETTINGS.md).
 
 **MOE Quick by number** (v1.27): type `blur 40`, `opacity 50`, `scale 120`, `easy ease 80` or `fill #ff5a3c`, or press a slice with three dots and pull it outward for its number (docs/features/QUICK_NUMBERS.md).

@@ -1,5 +1,10 @@
 # Test Report
 
+## 1.29.0 - MOE Quick's library of pictures (2026-12-27)
+- `tests/quickpictures.test.js` (mock): every command and effect has a picture, an icon and a whole name; the match names are those of the After Effects Scripting Guide.
+- `tools/audit-pictures.js` (Chromium): 240 slices on each of the five looks, no name cut; every picture moves, in the black and the light theme.
+- **Not in After Effects yet**: the version itself, whether After Effects knows the 15 new menu names, and how smooth the pictures are there. They are drawings, not After Effects' render.
+
 ## 1.28.3 - a closed window is not "Done" (2026-12-27)
 - Seen in After Effects in the owner's recording of 1.28.0 (at 2:31): Camera Settings closed with its X, then "New Camera - Done". Now the layers are counted before and after.
 - The mock only (`tests/quickapply.test.js`): no new layer is said, a new layer is done. Not in After Effects yet.

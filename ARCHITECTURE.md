@@ -450,6 +450,7 @@ manifest and installer, sharing the data folder `%APPDATA%\MOE Panels`. A plugin
 
 ## UXP test (`uxp/`)
 `uxp/src/host.js` runs the same `extension/host/*.jsx` on `require("aftereffects")`; `tools/build-uxp.js` bundles it with the core and the tools. See docs/features/UXP_TEST.md.
+- MOE Quick's pictures (v1.29, docs/features/QUICK_PICTURES.md): `app/ui/quickPictures.js` is one table of picture, icon and name; `quickPie` resolves slices from it, `quickLooks.demoOf` plays it.
 - MOE Quick's own settings (v1.28, docs/features/QUICK_SETTINGS.md): `app/ui/quickSettings.js` draws one card for the wheel's window and for Home, on `ui.quick` and `ui.pie`.
   `scope.quickAlone` tells the plugin from the Quick of the full panel. `quickLauncher`: `RENEW` / `CHANGED` events, `quick-key` in the store; `hotkeyWin`: the line `alpha N`.
 - MOE Quick by number (v1.27, docs/features/QUICK_NUMBERS.md): `quickapply/amounts.js` (pure) is the one table of what takes a number and reads the words; `quickSearch.numbers`

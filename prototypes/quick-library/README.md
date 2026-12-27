@@ -1,5 +1,7 @@
 # MOE Quick: a picture for everything on the wheel (proposal)
 
+**Approved and built in 1.29.0** (docs/features/QUICK_PICTURES.md). To build this page again, check out ccd1f46: the source it patches has moved on.
+
 The owner asked (2026-12-27) for a library of shapes and motion for most of what a person may put on their own wheel.
 In 1.28.3 only the wheel's own 29 commands have a moving picture; the other 23 commands, every effect and every preset show a name, and all
 effects share one icon.

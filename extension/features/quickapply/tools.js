@@ -92,7 +92,7 @@ const runCommand = {
   async execute({ args, host }) {
     const r = await host.call('quick.runCommand', { name: args.command });
     // v1.28.3 (the owner's recording): Camera Settings closed with its X still said Done
-    if (/^(Camera|Light|Solid)(\.\.\.|\u2026)$/.test(args.command) && r.made === 0) throw Object.assign(new Error('Its window was closed, so nothing was added'), { code: 'CANCELLED' });
+    if (/^(Camera|Light|Solid)(\.\.\.|\u2026)$/.test(args.command) && r.made === 0 || (/^New Composition(\.\.\.|\u2026)$/.test(args.command) && r.items === 0)) throw Object.assign(new Error('Its window was closed, so nothing was added'), { code: 'CANCELLED' });
     return r;
   },
   verify({ result }) { return { ok: !!result.ran, checks: [{ ok: true, label: result.ran, detail: 'run by After Effects' }] }; },

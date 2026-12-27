@@ -71,7 +71,7 @@ test('the live screen: every picture belongs to a command Quick knows, and every
   const names = Q.COMMANDS.map((c) => c[0]);
   for (const n of Object.keys(K.DEMO)) assert.ok(names.includes(n), `${n} is no command of the wheel`);
   for (const set of Object.values(Q.SETS)) for (const n of set) assert.ok(K.demoOf({ id: `ae:${n}` }), `no picture for ${n}`);
-  assert.equal(K.demoOf({ id: 'fx:ADBE Gaussian Blur 2|Gaussian Blur' }), null, 'what it has no picture for keeps its name');
+  assert.equal(K.demoOf({ id: 'grid.build' }), null, 'what it has no picture for (a MOE tool) keeps its name');
 });
 
 test('the lamp keeps names readable on every theme and accent', () => {

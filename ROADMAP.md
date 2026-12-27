@@ -7,6 +7,8 @@
 4. **Future**: [x] one tool on UXP is built, with the Tool Check in it (docs/features/UXP_TEST.md, mock only) - [ ] its report from After Effects (Beta) 27.1 - [ ] the Mac decision
 No new tools before step 1 is finished.
 
+**MOE Quick's pictures** (v1.29, docs/features/QUICK_PICTURES.md): [x] the library, icons, 15 commands - [ ] a trial in After Effects - [ ] publish, on the owner's word.
+
 **MOE Quick's own settings** (v1.28, docs/features/QUICK_SETTINGS.md): [x] the gear, the card, Quick on its own terms - [ ] a trial in After Effects - [ ] publish, on the owner's word.
 
 **MOE Quick by number** (v1.27, docs/features/QUICK_NUMBERS.md): [x] a name with its number, a slice pulled for it - [ ] the Tool Check's three new tools in After Effects - [ ] publish, on the owner's word.
