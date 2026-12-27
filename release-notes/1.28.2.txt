@@ -1,0 +1,6 @@
+MOE Quick بقى أنضف وهو بيفتح ويقفل.
+MOE Quick opens and closes cleanly.
+
+• The wheel appears whole, and nothing black stays behind when it closes or applies an effect.
+• The settings open in one go.
+• A new shortcut works at once. If another program already uses it, MOE Quick tells you and keeps the one you had.

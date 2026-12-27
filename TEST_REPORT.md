@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.28.2 - what the owner's recording showed (2026-12-27)
+- **In After Effects** (the owner's recording of 1.28.0, 170 s, 30 frames a second, read frame by frame): opening, the settings, themes, looks, `Gaussian Blur 50` and the answer card
+  worked. Faults seen: a black upper left quarter for 2 to 4 frames at most openings; the wheel black for 1 to 2 frames at two of the closings looked at; the search box black for 5 frames or more
+  while an effect was applied; the settings cut to the wheel's circle for 3 to 5 frames or more; Ctrl Alt Space refused after about 8 s, and nothing opened for about 30 s after the card was closed.
+- The fixes ran in jsdom (`tests/quickveil.test.js`, `tests/quicksettings.test.js`), and the helper's own C# with stand-ins for Windows' functions under Mono: the window was at alpha 0
+  at every change of outline after a "hide", and a refused shortcut left the old one registered.
+- **Not in After Effects yet**: 1.28.2 itself.
+
 ## Clean Setup for MOE Quick 1.28.0 (2026-12-27)
 - `tools/clean-quick.nsi`, run in Wine (a stand-in, not Windows): with "AfterFX.exe" running it stopped (exit 2). With it closed, two MOE Quick folders (one under another name) and an
   old MOE Panels folder went and 1.28.0 was installed; the settings, MOE Motion AI, MOE Animate, another maker's panel and a folder without a manifest stayed.
@@ -14,6 +22,10 @@
 - Closing the wheel, opening the card, going back: the old picture is still on the page when the window is asked for its new shape, and the card is measured only after it is painted
   (jsdom, the page's real talk). Chromium: a press on an open page draws the wheel in 4 to 19 ms and has it painted in about 33 ms.
 - **Not in After Effects yet**: no black and no delay on the owner's computer, the card in the real window, See-through on the real window, and a shortcut changed from the wheel.
+
+## 1.28.1 - trials from trial.moemotion.com (2026-12-27)
+- Real server, real token: three feeds and three installers downloaded, size and SHA-256 equal to the feeds; MoGraph, Design and Look have no trial (404); wrong key 404.
+- Not seen yet: the owner's own panel arriving at the new address, and a private repository.
 
 ## 1.27.2 - no black window behind the wheel (2026-12-27)
 - The helper itself, compiled from the shipped script and run against a real Win32 window under **Wine 9 + Wine Mono** (a stand-in for After Effects that opens

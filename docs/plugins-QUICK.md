@@ -4,7 +4,8 @@ This branch, `plugin/quick`, is where MOE Quick is made. The rest of MOE is on `
 finished version is merged back there.
 
 ## State
-- **1.28.0** is the newest: MOE Quick's own settings (docs/features/QUICK_SETTINGS.md), approved by the owner on the preview. A trial; not in After Effects yet.
+- **1.28.2** is the newest: what the owner's recording of 1.28.0 in After Effects showed is put right (black at open, close and apply; a refused shortcut). A trial; not in After Effects yet.
+- **1.28.0**: MOE Quick's own settings (docs/features/QUICK_SETTINGS.md), approved by the owner on the preview. A trial; not in After Effects yet.
 - **1.27.2**: the window stays invisible until the wheel is painted (docs/features/QUICK_APPLY.md, "No black window"). Measured on a Windows stand-in: 377 ms of black before, 0 after. The
   owner's word from After Effects is awaited. Opening the wheel from the Window menu with MOE Quick Home closed can still show black.
 - **Customers have no MOE Quick on the update server yet.** 1.27.1 was prepared and must not be promoted: it has the black window.

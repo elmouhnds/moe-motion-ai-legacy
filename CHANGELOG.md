@@ -3,11 +3,22 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
-Getting ready to make the source repository private before anything is sold. Nothing a customer sees changes, and nothing is switched yet (docs/features/UPDATES.md, "Making the repository private").
+
+## [1.28.2] - 2026-12-27
+A trial for the owner; not published. MOE Quick only: what the owner's own recording of 1.28.0 in After Effects showed.
+- **No black quarter when the wheel opens.** The window was cut before it had its size; now it waits until the wheel stands in the middle.
+- **Nothing black when it closes or runs something.** Cutting the window waits for After Effects, so the box stayed black while an effect was applied. The window
+  now goes out of sight first, then the command starts.
+- **The settings open whole**, not cut to the wheel's circle for a moment.
+- **Another shortcut works at once.** One that another program holds is refused in the same moment, it is said, and the one that worked stays.
+- **`tools/clean-quick.nsi`** (the owner): a Setup that takes every old copy of MOE Quick off the computer, then installs the new one.
+
+## [1.28.1] - 2026-12-27
+A trial for the owner; not published. The full panel and Animate, from the code of 1.27.2 (1.28.0 is MOE Quick's own). Getting ready to make the source repository private
+before anything is sold: nothing a customer sees changes (docs/features/UPDATES.md, "Making the repository private").
+- **trial.moemotion.com** runs with the owner's read-only token; this is the first copy that carries its address.
 - **Trials** can come from a private address of the owner's own server (`server/trial`) that a trial copy carries; GitHub stays as the second place until then.
 - **Preparing a release** reads the private repository with a read-only token (`SOURCE_TOKEN`), and works as before without one.
-- **MOE Quick**: changing the shortcut says "One moment" at once, not "Open MOE Quick Home" for a blink (found while recording its videos; not in a build yet).
-- **`tools/clean-quick.nsi`** (the owner): a Setup that takes every old copy of MOE Quick off the computer, then installs the new one.
 
 ## [1.28.0] - 2026-12-27
 A trial for the owner; not published. MOE Quick's own settings, the three ideas the owner approved on a live preview (docs/features/QUICK_SETTINGS.md):
