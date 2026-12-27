@@ -1,5 +1,10 @@
 # Test Report
 
+## Clean Setup for MOE Quick 1.28.0 (2026-12-27)
+- `tools/clean-quick.nsi`, run in Wine (a stand-in, not Windows): with "AfterFX.exe" running it stopped (exit 2). With it closed, two MOE Quick folders (one under another name) and an
+  old MOE Panels folder went and 1.28.0 was installed; the settings, MOE Motion AI, MOE Animate, another maker's panel and a folder without a manifest stayed.
+- Not run on Windows, and not on the owner's computer. Not tried: a linked developer copy, a copy for all users.
+
 ## 1.28.0 - MOE Quick's own settings (2026-12-27)
 - Mock, jsdom and Chromium only. `tests/quicksettings.test.js` (10): the gear, own theme, See-through, the shortcut's real state, slices, update, problem, reset, keys, and
   the page's talk with the window's helper (the card's shape and `alpha 255`, the wheel's number before `ready`).

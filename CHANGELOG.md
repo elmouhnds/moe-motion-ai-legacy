@@ -6,6 +6,8 @@ All notable changes. Versioning: semver, independent of other MOE products.
 Getting ready to make the source repository private before anything is sold. Nothing a customer sees changes, and nothing is switched yet (docs/features/UPDATES.md, "Making the repository private").
 - **Trials** can come from a private address of the owner's own server (`server/trial`) that a trial copy carries; GitHub stays as the second place until then.
 - **Preparing a release** reads the private repository with a read-only token (`SOURCE_TOKEN`), and works as before without one.
+- **MOE Quick**: changing the shortcut says "One moment" at once, not "Open MOE Quick Home" for a blink (found while recording its videos; not in a build yet).
+- **`tools/clean-quick.nsi`** (the owner): a Setup that takes every old copy of MOE Quick off the computer, then installs the new one.
 
 ## [1.28.0] - 2026-12-27
 A trial for the owner; not published. MOE Quick's own settings, the three ideas the owner approved on a live preview (docs/features/QUICK_SETTINGS.md):

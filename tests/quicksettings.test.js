@@ -88,6 +88,7 @@ test('the shortcut: said "Ready" only when the panel that holds it said so', asy
   claim(Date.now());
   $k('qs-c-ctrl+alt+q').click();
   assert.equal(ui(app).pie.globalKey, 'ctrl+alt+q'); assert.ok(app.said.some(([t]) => t === QL.RENEW), 'the panel that holds it is asked');
+  assert.match($k('qs-key-say').textContent, /One moment/, 'said at once: never a warning about a shortcut that is only starting (1.28.1)');
   assert.match(say(), /One moment/, 'the old answer is about the old shortcut');
   st.set(QL.KEY_STATE, { combo: 'ctrl+alt+q', on: true }); assert.match(say(), /Ready/);
   $k('qs-c-off').click(); assert.match(say(), /No shortcut/); assert.doesNotMatch(say(), /Ready/);
