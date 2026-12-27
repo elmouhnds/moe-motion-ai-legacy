@@ -19,15 +19,24 @@ function news() {
   return [...by].map(([t, names]) => `<div class="n"><p class="w">${names.map(esc).join(' · ')}</p>${esc(t).split('\n').map((l) => `<p dir="auto">${l || '&nbsp;'}</p>`).join('')}</div>`).join('');
 }
 
+/** GitHub answers 5xx or 429 now and then (seen 2026-12-27: two builds stopped on a single 503): ask again, 6 times in about 30 s. A 401 or 404 is an answer. */
+async function bring(url, headers, wait = Number(process.env.MOE_RETRY_MS) || 1000) {
+  for (let i = 0; ; i++) {
+    let r;
+    try { r = await fetch(url, { headers }); if (r.ok) return Buffer.from(await r.arrayBuffer()); } catch (e) { r = { status: `nothing (${e.message})` }; }
+    if (i === 5 || (r.status >= 400 && r.status < 500 && r.status !== 429)) throw new Error(`${path.basename(url)}: the source answered ${r.status}`);
+    console.log(`${path.basename(url)}: the source answered ${r.status}, asking again`);
+    await new Promise((ok) => setTimeout(ok, wait * 2 ** i));
+  }
+}
+
 async function main() {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
   const headers = process.env.SOURCE_TOKEN ? { authorization: `token ${process.env.SOURCE_TOKEN}` } : {};
   for (const p of rel.products) {
     const from = `${String(process.env.MOE_SOURCE || rel.source).replace(/\/*$/, '/')}${p.setup}`;
-    const r = await fetch(from, { headers });
-    if (!r.ok) throw new Error(`${p.setup}: the source answered ${r.status}`);
-    const buf = Buffer.from(await r.arrayBuffer());
+    const buf = await bring(from, headers);
     const sha = crypto.createHash('sha256').update(buf).digest('hex');
     if (sha !== p.sha256 || buf.length !== p.size) throw new Error(`${p.setup}: size or SHA-256 does not match release.json`);
     fs.writeFileSync(path.join(OUT, p.setup), buf);

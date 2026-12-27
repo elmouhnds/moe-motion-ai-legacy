@@ -93,6 +93,8 @@ Where it stands (2026-12-27): steps 1 to 3 are done, step 4 is on its way.
   `SOURCE_TOKEN` is saved there and on `moe-updates` as a sensitive value nobody can read back. The key is not written here.
 - MOE Motion 1.27.2, Animate 1.27.2 and Quick 1.28.0 came through it whole (size and SHA-256); a wrong key and a file that is not a trial got 404.
 - 1.28.1 (full panel and Animate) carries the address. The settings are shared, so an installed MOE Quick reads it too.
+- A release preview was built on `moe-updates` with the token set (`dpl_5hUKPKGgyT6ZW5aGz3tYgHaBBSSZ`, the files customers already have; never promote it). Two builds before it stopped on a
+  single 503 from GitHub, so the build now asks again (`server/updates/build.js bring`). A public repository cannot show that the token opens a private one: that is step 5's first check.
 - **Before step 5, change the token**: the first one passed through a chat. Regenerate it on GitHub, save it over `SOURCE_TOKEN` in both projects, deploy `moe-trial` again.
 
 ## Live update (v1.24.9, the owner's choice)

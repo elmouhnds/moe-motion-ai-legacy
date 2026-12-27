@@ -3,6 +3,7 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
+- **Preparing a release** asks GitHub again when it answers 503 or 429 now and then (two test builds stopped on one such answer), instead of stopping. What a customer has was never touched.
 
 ## [1.28.3] - 2026-12-27
 A trial for the owner; not published. MOE Quick only, from the same recording:

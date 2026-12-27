@@ -260,14 +260,15 @@ test('A release needs words for customers; the server build copies only files th
   assert.ok(S.customerNotes(require('../package.json').version).length > 40);
   assert.throws(() => S.customerNotes('0.0.1'), /release-notes\/0\.0\.1\.txt/);
   assert.throws(() => S.serverConfig('main'), /40-character/);
-  assert.match(S.serverConfig('a'.repeat(40)).buildCommand, /^S=https:\/\/raw\.githubusercontent\.com\/[^;]+\/a{40}; curl -fsSL \$\{SOURCE_TOKEN:\+-H "Authorization: token \$SOURCE_TOKEN"\} -O \$S\/build\.js -O \$S\/release\.json && MOE_SOURCE=\$S node build\.js$/);
+  assert.match(S.serverConfig('a'.repeat(40)).buildCommand, /^S=https:\/\/raw\.githubusercontent\.com\/[^;]+\/a{40}; curl -fsSL --retry 5 \$\{SOURCE_TOKEN:\+-H "Authorization: token \$SOURCE_TOKEN"\} -O \$S\/build\.js -O \$S\/release\.json && MOE_SOURCE=\$S node build\.js$/);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-srv-')), files = path.join(dir, 'files');
   fs.mkdirSync(files);
   for (const s of Object.values(U.SUITE)) fs.writeFileSync(path.join(files, `${s.file}-Setup-2.0.0.exe`), crypto.randomBytes(2000));
-  const http = require('http').createServer((q, r) => { const f = path.join(files, path.basename(q.url)); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.end(fs.readFileSync(f)); });
+  let faults = 0, asked = 0;
+  const http = require('http').createServer((q, r) => { asked++; if (faults > 0) { faults--; r.writeHead(503); return r.end(); } const f = path.join(files, path.basename(q.url)); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.end(fs.readFileSync(f)); });
   await new Promise((r) => http.listen(0, '127.0.0.1', r));
   const { execFile } = require('child_process');
-  const build = () => new Promise((r) => execFile(process.execPath, [path.join(dir, 'build.js')], { env: Object.assign({}, process.env, { NODE_USE_ENV_PROXY: '', HTTP_PROXY: '', http_proxy: '' }) }, (e, out, err) => r({ code: e ? e.code : 0, out: out + err })));
+  const build = () => new Promise((r) => execFile(process.execPath, [path.join(dir, 'build.js')], { env: Object.assign({}, process.env, { NODE_USE_ENV_PROXY: '', HTTP_PROXY: '', http_proxy: '', MOE_RETRY_MS: '1' }) }, (e, out, err) => r({ code: e ? e.code : 0, out: out + err })));
   fs.copyFileSync(path.join(__dirname, '../server/updates/build.js'), path.join(dir, 'build.js'));
 const rel = S.manifestOf({ version: '2.0.0', ids: S.PRODUCTS.map((p) => p.id), dir: files, published: '2027-01-01T00:00:00Z', notes: () => 'New <b>things</b>' });
   rel.source = `http://127.0.0.1:${http.address().port}`;
@@ -281,6 +282,11 @@ const rel = S.manifestOf({ version: '2.0.0', ids: S.PRODUCTS.map((p) => p.id), d
       assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, 'public', `${s.file}-Setup-2.0.0.exe`))).digest('hex'), p.update.sha256);
     }
     assert.match(fs.readFileSync(path.join(dir, 'public/index.html'), 'utf8'), /New &lt;b&gt;things/);
+    // GitHub's odd 503 is asked again; a fault that stays, or a file that is not there, stops the build
+    faults = 3; const again = await build(); assert.equal(again.code, 0, again.out); assert.match(again.out, /answered 503, asking again/);
+    faults = 99; assert.equal((await build()).code, 1); faults = 0;
+    const gone = path.join(files, 'MOE-Look-Setup-2.0.0.exe'); fs.renameSync(gone, `${gone}.x`); asked = 0;
+    const missing = await build(); assert.equal(missing.code, 1); assert.match(missing.out, /MOE-Look-Setup-2\.0\.0\.exe: the source answered 404/); assert.ok(asked <= S.PRODUCTS.length); fs.renameSync(`${gone}.x`, gone);
     fs.appendFileSync(path.join(files, 'MOE-Look-Setup-2.0.0.exe'), 'x');
     const bad = await build(); assert.equal(bad.code, 1); assert.match(bad.out, /MOE-Look-Setup-2\.0\.0\.exe: size or SHA-256/);
   } finally { http.close(); }
