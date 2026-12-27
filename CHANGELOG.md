@@ -2,6 +2,11 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [Unreleased]
+Getting ready to make the source repository private before anything is sold. Nothing a customer sees changes, and nothing is switched yet (docs/features/UPDATES.md, "Making the repository private").
+- **Trials** can come from a private address of the owner's own server (`server/trial`) that a trial copy carries; GitHub stays as the second place until then.
+- **Preparing a release** reads the private repository with a read-only token (`SOURCE_TOKEN`), and works as before without one.
+
 ## [1.27.2] - 2026-12-27
 A trial for the owner; not published. His first report on MOE Quick from After Effects: a black screen for about half a second behind the wheel.
 - **No black window any more.** After Effects opens the window as a black rectangle and the page draws in it later. The helper that hears the shortcut now

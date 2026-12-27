@@ -47,6 +47,6 @@ activations* 2. The server's settings: `POLAR_TOKEN` (only license_keys:read and
 1. [x] The store: Polar. [ ] The owner's account there: identity, the bank in Saudi Arabia, the products and prices.
 2. [x] The adapter, tested against a stand-in for Polar. [ ] The same against Polar's sandbox.
 3. A key pair: the private key goes only into the server's environment, the public one into `PUBLIC_KEY`.
-4. The server at licence.moemotion.com (preview first), the repository private, `BUY_URL`, then `LIVE = true`.
+4. The server at licence.moemotion.com (preview first), the repository private (docs/features/UPDATES.md, "Making the repository private"), `BUY_URL`, then `LIVE = true`.
 5. A trial version for the owner: trial, key, second computer, Remove, 30 days, on Windows in After Effects.
    Decide first what people who already have MOE get: today they would start at the 14-day trial.

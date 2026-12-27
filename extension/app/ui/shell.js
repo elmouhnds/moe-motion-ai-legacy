@@ -785,6 +785,7 @@ function createApp(root, services, env = {}) {
     const now = services.updater.arrived();
     if (now) setTimeout(() => app.toast(`Updated to ${now}`, 5000, 'ok'), 1500);
     if (info.trial && typeof (services.settings.get().updates || {}).trial !== 'boolean') services.settings.update({ updates: { trial: true } });
+    if (info.trialFrom && (services.settings.get().updates || {}).trialFrom !== info.trialFrom) services.settings.update({ updates: { trialFrom: info.trialFrom } });
     const auto = () => (services.settings.get().updates || {}).autoCheck !== false;
     if (info.kind !== 'installer' && info.kind !== 'manual') return; // a developer link follows git; a preview has nothing to update
     const quiet = () => { if (auto()) app.checkUpdates(false).catch(() => {}); };
