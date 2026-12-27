@@ -30,7 +30,8 @@ const alphaFor = (glass) => Math.round(255 * (1 - Math.max(0, Math.min(40, Numbe
  * milliseconds; one After Effects kept hidden is veiled before it is shown again), takes the frame off, puts it under the
  * pointer and waits. The page says its shape and then that it has painted; the window is cut, given two frames, and shown whole.
  * Alpha, not only the region: a region that grows shows what is behind the page first, an alpha shows a finished picture.
- * The lines it reads are "shape <numbers>", "shape all", "alpha <153-255>", "ready" and "open"; anything else is ignored. No input left =
+ * The lines it reads are "shape <numbers>", "shape all", "alpha <153-255>", "ready", "open", "hide" (v1.28.2: the wheel is gone; see Hide) and
+ * "key <mods> <vk>" (another shortcut, in this same process); anything else is ignored. No input left =
  * the panel is gone, so it ends too.
  */
 function script(mods, vk, bare, alpha = 220) {
@@ -56,7 +57,7 @@ function script(mods, vk, bare, alpha = 220) {
     '  [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);',
     '  static readonly object gate = new object();',
     '  static int press = 0;',
-    '  static bool veiled = false; static bool ready = false;',
+    '  static bool veiled = false; static bool ready = false; static bool hid = false;',
     // v1.28: how solid the bare window is, 153 to 255 (See-through 40 % to 0): changed by an "alpha N" line
     `  static byte solid = ${alphaOf(alpha) || 220};`,
     '  static string shape = null; static string idle = null;',
@@ -104,7 +105,7 @@ function script(mods, vk, bare, alpha = 220) {
     '          bool vis = IsWindowVisible(w);',
     // the wheel is already on the screen: it only comes to the pointer (a window cut to one pixel is not)
     '          RECT b; bool cutAway = GetWindowRgnBox(w, out b) > 0 && b.Right - b.Left < 20;',
-    '          if (first && vis && !cutAway) { lock (gate) { veiled = false; } if (BARE) { Undress(w); } Place(w, p, BARE); return; }',
+    '          if (first && vis && !cutAway && !hid) { lock (gate) { veiled = false; } if (BARE) { Undress(w); } Place(w, p, BARE); return; }',
     '          bool fresh = w != last || (vis && !shown);',
     '          if (fresh) { Alpha(w, 0); cut = 0; worn = null; }',
     '          bool frame = BARE && (fresh || Dressed(w));',
@@ -118,7 +119,7 @@ function script(mods, vk, bare, alpha = 220) {
     '          if (painted || over) {',
     '            lock (gate) {',
     '              string end = shape != null ? shape : idle; if (end != null && end != worn) { Apply(end); }',
-    '              Alpha(w, BARE ? solid : (byte)255); veiled = false;',
+    '              Alpha(w, BARE ? solid : (byte)255); veiled = false; hid = false;',
     '            }',
     '            Console.Out.WriteLine((painted ? "SHOWN " : "SHOWN LATE ") + (Now() - t0)); Console.Out.Flush(); return;',
     '          }',
@@ -132,11 +133,37 @@ function script(mods, vk, bare, alpha = 220) {
     '    int id; lock (gate) { id = ++press; veiled = true; ready = false; shape = null; idle = null; }',
     '    Thread t = new Thread(delegate() { Veil(id, p); }); t.IsBackground = true; t.Start();',
     '  }',
+    /* v1.28.2 (the owner's own recording in After Effects, 2026-12-27): when the wheel closed, its circle or the search box stayed
+     black - for as long as After Effects was busy with what was picked. Cutting the window waits for After Effects; its alpha does
+     not. So the page says "hide" first: the window is invisible at once, and is cut after that. What the page draws next (the
+     answer) is cut first and shown when it is painted. */
+    '  static void Hide() {',
+    '    if (!BARE) { return; }',
+    '    lock (gate) { ++press; veiled = true; hid = true; ready = false; shape = null; idle = null; IntPtr w = Quick(); if (w != IntPtr.Zero) { Alpha(w, 0); } }',
+    '  }',
+    '  static void Back(int id) {',
+    '    string s; lock (gate) { if (id != press) { return; } s = shape; }',
+    '    Apply(s);',
+    `    Thread.Sleep(${PAINT});`,
+    '    lock (gate) {',
+    '      if (id != press) { return; }',
+    '      IntPtr w = Quick(); if (w == IntPtr.Zero) { return; }',
+    '      if (shape != s) { Apply(shape); }',
+    '      Alpha(w, solid); veiled = false; hid = false;',
+    '    }',
+    '  }',
     '  static void Listen() {',
     '    string line;',
     '    while ((line = Console.In.ReadLine()) != null) {',
     '      line = line.Trim();',
-    '      if (line == "ready") { lock (gate) { ready = true; } }',
+    '      if (line == "ready") {',
+    '        lock (gate) { ready = true; if (hid && shape != null) { int id = press; Thread b = new Thread(delegate() { Back(id); }); b.IsBackground = true; b.Start(); } }',
+    '      }',
+    '      else if (line == "hide") { Hide(); }',
+    '      else if (line.StartsWith("key ")) {',
+    '        string[] k = line.Split(new char[] { \' \' }); uint km; uint kv;',
+    '        if (k.Length == 3 && uint.TryParse(k[1], out km) && uint.TryParse(k[2], out kv) && km < 16 && kv < 256) { PostThreadMessage(home, 0x8001, new UIntPtr(km), new IntPtr(kv)); }',
+    '      }',
     '      else if (line == "open") { POINT p; GetCursorPos(out p); Open(p); }',
     '      else if (line.StartsWith("alpha ")) {',
     '        int a; if (int.TryParse(line.Substring(6), out a) && a >= 153 && a <= 255) {',
@@ -149,25 +176,41 @@ function script(mods, vk, bare, alpha = 220) {
     '        lock (gate) {',
     '          if (!veiled) { Apply(s); }',
     // a page with nothing drawn yet is not a wheel: the window stays veiled
-    '          else if (s == NOTHING && shape == null) { idle = s; }',
+    '          else if (s == NOTHING && shape == null) { idle = s; if (hid) { Apply(s); } }',
     '          else { shape = s; }',
     '        }',
     '      }',
     '    }',
+    // the panel is gone: a window that was hidden must not stay invisible for whoever opens it next
+    '    if (hid) { Apply(NOTHING); IntPtr h = Quick(); if (h != IntPtr.Zero) { Alpha(h, solid); } }',
     '    Process.GetCurrentProcess().Kill();',
     '  }',
+    '  [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);',
+    '  [DllImport("user32.dll")] static extern bool PeekMessage(out MSG m, IntPtr h, uint min, uint max, uint remove);',
+    '  [DllImport("user32.dll")] static extern bool PostThreadMessage(uint thread, uint msg, UIntPtr w, IntPtr l);',
+    '  [DllImport("user32.dll")] static extern UIntPtr SetTimer(IntPtr h, UIntPtr id, uint ms, IntPtr f);',
+    '  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();',
+    '  static uint home = 0; static int held = 0; static uint wantM = 0; static uint wantK = 0;',
+    /* v1.28.2 a new shortcut is asked for while the old one still works, and the old one goes only when Windows gave the new one:
+     a shortcut another program holds changes nothing (the recording: a refused one left the wheel with no shortcut at all). */
+    '  static bool Take(uint m, uint k, bool say) {',
+    '    int id = held == 1 ? 2 : 1;',
+    '    if (held != 0 && m == wantM && k == wantK) { if (say) { Say("READY"); } return true; }',
+    '    if (!RegisterHotKey(IntPtr.Zero, id, m | 0x4000, k)) { if (say) { Say("FAIL " + Marshal.GetLastWin32Error()); } return false; }',
+    '    if (held != 0) { UnregisterHotKey(IntPtr.Zero, held); }',
+    '    held = id; wantM = m; wantK = k; Say("READY"); return true;',
+    '  }',
+    '  static void Say(string s) { Console.Out.WriteLine(s); Console.Out.Flush(); }',
     '  public static void Run(uint mods, uint vk) {',
+    '    MSG m; PeekMessage(out m, IntPtr.Zero, 0, 0, 0); home = GetCurrentThreadId();',
     '    Thread t = new Thread(Listen); t.IsBackground = true; t.Start();',
     /* taken by another program (or by another MOE copy): said once, and tried again quietly until it is free */
-    '    bool said = false;',
-    '    while (!RegisterHotKey(IntPtr.Zero, 1, mods | 0x4000, vk)) {',
-    '      if (!said) { said = true; Console.Out.WriteLine("FAIL " + Marshal.GetLastWin32Error()); Console.Out.Flush(); }',
-    '      Thread.Sleep(3000);',
-    '    }',
-    '    Console.Out.WriteLine("READY"); Console.Out.Flush();',
-    '    MSG m;',
+    '    wantM = mods; wantK = vk; Take(mods, vk, true);',
+    '    SetTimer(IntPtr.Zero, UIntPtr.Zero, 3000, IntPtr.Zero);',
     '    while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) {',
-    '      if (m.message == 0x0312) {',
+    '      if (m.message == 0x0113) { if (held == 0) { Take(wantM, wantK, false); } }',
+    '      else if (m.message == 0x8001) { uint nm = (uint)m.wParam.ToUInt64(), nk = (uint)m.lParam.ToInt64(); if (held == 0) { wantM = nm; wantK = nk; } Take(nm, nk, true); }',
+    '      else if (m.message == 0x0312) {',
     '        POINT cp; GetCursorPos(out cp); uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); string n = "";',
     '        try { n = Process.GetProcessById((int)pid).ProcessName; } catch { }',
     '        if (n == "AfterFX" || n == "CEPHtmlEngine") { Open(cp); }',
@@ -185,9 +228,9 @@ function script(mods, vk, bare, alpha = 220) {
  * Start listening. spawn: child_process.spawn (injected for tests). onKey(): After Effects was in front.
  * tell(line): what MOE Quick's page says ("shape 1,2,3,4,5;…", "shape all", "alpha 219", "ready") or "open"; true = the helper took it.
  */
-const OFF = { tell: () => false, stop() {} };
+const OFF = { tell: () => false, key: () => false, stop() {} };
 function start({ combo, spawn, onKey, onState, bare, alpha, platform = process.platform }) {
-  const c = COMBOS[combo];
+  let c = COMBOS[combo], next = null;
   if (!c || platform !== 'win32') { if (onState) onState({ on: false, reason: platform !== 'win32' ? 'Windows only' : 'off' }); return OFF; }
   const encoded = Buffer.from(script(c.mods, c.vk, bare !== false, alpha), 'utf16le').toString('base64');
   let child;
@@ -197,26 +240,36 @@ function start({ combo, spawn, onKey, onState, bare, alpha, platform = process.p
   // handler used to replace that reason with the useless "stopped", which is exactly what the owner's machine showed
   // for the default Ctrl+Alt+Space (FAIL 1409 = the combo is already registered by another program). Once the helper
   // has said why it is not listening, nothing may overwrite it.
-  let said = false, up = false; // up: compiled and reading
+  let said = false, on = false, up = false; // up: compiled and reading
   child.stdout.on('data', (d) => {
     buf += String(d);
     let i;
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
       if (line === 'READY' || /^FAIL/.test(line)) up = true;
-      if (line === 'READY') { said = false; if (onState) onState({ on: true, label: c.label }); }
+      if (next && up) { // the answer about another shortcut: refused = the one that worked still works
+        const n = next; next = null;
+        if (line === 'READY') c = n; else if (on) { if (onState) onState({ on: true, label: c.label, refused: n.label }); continue; } else c = n;
+      }
+      if (line === 'READY') { said = false; on = true; if (onState) onState({ on: true, label: c.label }); }
       else if (/^FAIL/.test(line)) { said = true; if (onState) onState({ on: false, reason: `${c.label} is taken by another program (${line})` }); }
       else if (/^HOTKEY/.test(line)) { const who = line.slice(7).trim(); if (AE_PROCESS.test(who)) onKey(); }
     }
   });
-  child.on('exit', () => { up = false; if (said) return; if (onState) onState({ on: false, reason: 'stopped' }); });
+  child.on('exit', () => { up = on = false; if (said) return; if (onState) onState({ on: false, reason: 'stopped' }); });
   if (child.stdin && child.stdin.on) child.stdin.on('error', () => { up = false; });
   return {
     child,
     tell(line) {
-      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open';
+      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide';
       if (!up || !ok || !child.stdin) return false;
       try { child.stdin.write(`${m ? `shape ${ok}` : s}\r\n`); return true; } catch (_) { return false; }
+    },
+    /** v1.28.2 another shortcut in the same helper: at once, and the old one stays until the new one is given. false = start a new helper. */
+    key(id) {
+      const n = COMBOS[id];
+      if (!up || !n || next || !child.stdin) return false;
+      try { child.stdin.write(`key ${n.mods} ${n.vk}\r\n`); next = n; return true; } catch (_) { return false; }
     },
     stop() { up = false; try { child.kill(); } catch (_) { /* gone */ } }
   };

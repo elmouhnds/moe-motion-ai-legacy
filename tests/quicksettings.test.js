@@ -88,7 +88,7 @@ test('the shortcut: said "Ready" only when the panel that holds it said so', asy
   claim(Date.now());
   $k('qs-c-ctrl+alt+q').click();
   assert.equal(ui(app).pie.globalKey, 'ctrl+alt+q'); assert.ok(app.said.some(([t]) => t === QL.RENEW), 'the panel that holds it is asked');
-  assert.match($k('qs-key-say').textContent, /One moment/, 'said at once: never a warning about a shortcut that is only starting (1.28.1)');
+  assert.match($k('qs-key-say').textContent, /One moment/, 'said at once: never a warning about a shortcut that is only starting (1.28.2)');
   assert.match(say(), /One moment/, 'the old answer is about the old shortcut');
   st.set(QL.KEY_STATE, { combo: 'ctrl+alt+q', on: true }); assert.match(say(), /Ready/);
   $k('qs-c-off').click(); assert.match(say(), /No shortcut/); assert.doesNotMatch(say(), /Ready/);
@@ -98,15 +98,22 @@ test('the panel that holds the shortcut takes the new one when it is asked, writ
   const { EventEmitter } = require('events');
   const kids = [], on = {}, t = await createTestServices(require('../dev/preview-fixture'));
   const cs = { requestOpenExtension() {}, addEventListener: (k, f) => { (on[k] = on[k] || []).push(f); }, dispatchEvent() {} };
-  const spawn = (c, a) => { const k = new EventEmitter(); k.stdout = new EventEmitter(); k.stdin = { on() {}, write() {} }; k.kill = () => { k.dead = true; }; k.src = Buffer.from(a[a.length - 1], 'base64').toString('utf16le'); kids.push(k); return k; };
+  const spawn = (c, a) => { const k = new EventEmitter(); k.stdout = new EventEmitter(); k.wrote = []; k.stdin = { on() {}, write(l) { k.wrote.push(l.trim()); } }; k.kill = () => { k.dead = true; }; k.src = Buffer.from(a[a.length - 1], 'base64').toString('utf16le'); kids.push(k); return k; };
   const app = { services: t.services, scheduleRender() {} }, h = QL.attach(app, cs, { spawn, platform: 'win32' });
-  t.services.settings.update({ ui: { pie: { globalKey: 'ctrl+alt+q' } } });
-  on[QL.RENEW].forEach((f) => f({ data: 'key' }));
-  assert.equal(kids.length, 2); assert.ok(!kids[0].dead, 'the old one opens and cuts the window until the new one listens'); assert.ok(kids[1].src.includes('Run(3, 81)'));
-  kids[1].stdout.emit('data', 'READY\r\n'); await new Promise((r) => setTimeout(r, 1100)); assert.ok(kids[0].dead); kids[0].emit('exit');
-  const s = t.services.store.get(QL.KEY_STATE); assert.equal(s.combo, 'ctrl+alt+q'); assert.equal(s.on, true);
+  const pick = (id) => { t.services.settings.update({ ui: { pie: { globalKey: id } } }); on[QL.RENEW].forEach((f) => f({ data: 'key' })); }, state = () => t.services.store.get(QL.KEY_STATE), says = (l) => kids[kids.length - 1].stdout.emit('data', `${l}\r\n`);
+  says('READY'); assert.equal(state().combo, 'ctrl+shift+space');
+  // v1.28.2: the same helper takes it, at once
+  pick('ctrl+alt+q'); assert.equal(kids.length, 1, 'no second helper to wait for'); assert.deepEqual(kids[0].wrote, ['key 3 81']);
+  says('READY'); assert.equal(state().combo, 'ctrl+alt+q'); assert.equal(state().on, true);
+  // the owner's recording: another program holds it. The one that works stays, in the settings too, and it is said
+  pick('ctrl+alt+space'); says('FAIL 1409');
+  assert.equal(t.services.settings.get().ui.pie.globalKey, 'ctrl+alt+q'); assert.equal(state().combo, 'ctrl+alt+q'); assert.equal(state().on, true); assert.equal(state().refused, 'Ctrl+Alt+Space');
+  assert.equal(S.keyState(app).on, true); assert.match(S.keyState(app).say, /^Ctrl Alt Space is used by another program\. This one still works\.$/);
+  pick('ctrl+shift+space'); says('READY'); assert.equal(state().combo, 'ctrl+shift+space'); assert.equal(state().refused, ''); assert.equal(S.keyState(app).say, null);
+  // a helper that has died cannot: a new one
+  kids[0].emit('exit'); pick('ctrl+alt+q'); assert.equal(kids.length, 2); assert.ok(kids[1].src.includes('Run(3, 81)'));
   h.stop(); on[QL.RENEW].forEach((f) => f({ data: 'key' }));
-  assert.equal(kids.length, 2);
+  assert.equal(kids.length, 2); assert.ok(kids[1].dead);
 });
 
 test('slices: my eight is filled with the wheel’s own search', async () => {
@@ -155,7 +162,9 @@ test('nothing in the card names another plugin, and Home shows the same card', a
 test('the real window’s talk: the wheel see-through, the card solid and cut to its own shape, the next press brings the wheel', async () => {
   S.drop({}); P.close(); document.body.innerHTML = '<div id="app"></div>';
   const t = await createTestServices(require('../dev/preview-fixture')), on = {}, told = [];
-  dom.window.Element.prototype.getBoundingClientRect = function () { const c = this.classList; const w = c.contains('qs') ? 314 : c.contains('pie-disc') ? 312 : 0; return { left: 8, top: 8, width: w, height: w ? (w === 314 ? 328 : 312) : 0, right: 8 + w, bottom: 336 }; };
+  let at = -156; // v1.28.2: the window has no size yet, the wheel stands round its corner
+  dom.window.Element.prototype.getBoundingClientRect = function () { const c = this.classList; const w = c.contains('qs') ? 314 : c.contains('pie-disc') ? 312 : 0; return { left: at, top: at, width: w, height: w ? (w === 314 ? 328 : 312) : 0, right: at + w, bottom: 336 }; };
+  Object.defineProperty(dom.window, 'innerWidth', { value: 328, configurable: true }); Object.defineProperty(dom.window, 'innerHeight', { value: 328, configurable: true });
   dom.window.Element.prototype.getClientRects = function () { return [1]; };
   const cs = { evalScript: (s, cb) => setTimeout(() => cb('EvalScript error.'), 1), getExtensionID: () => 'tv.madtomato.moe.quick.window', getExtensions: () => [], requestOpenExtension() {}, closeExtension() {},
     addEventListener: (k, f) => { (on[k] = on[k] || []).push(f); }, dispatchEvent: (e) => { if (e.type === QL.WINDOW) { told.push(e.data); (on[QL.HEARD] || []).forEach((f) => f({})); } } };
@@ -163,9 +172,13 @@ test('the real window’s talk: the wheel see-through, the card solid and cut to
   // the panel's own long clocks (updates, the licence) must not keep the test alive; the test's short waits do
   for (const k of ['setInterval', 'setTimeout']) { const real = global[k]; global[k] = (f, ms, ...a) => { const c = real(f, ms, ...a); if (ms > 1000 || k === 'setInterval') c.unref(); return c; }; }
   const app = await require('../extension/app/main').start({ cs, root: path.join(__dirname, '../extension'), platform: t.services.platform, mode: 'quick' });
-  await wait(120);
+  await wait(60);
+  assert.ok(!told.some((x) => /^shape/.test(x)), 'never cut to a quarter of the wheel');
+  at = 8; dom.window.dispatchEvent(new dom.window.Event('resize')); await wait(120);
+  assert.match(told.filter((x) => /^shape/.test(x)).pop(), /^shape 7,7,314,/);
   assert.ok(told.includes('alpha 219') && told.includes('ready')); assert.ok(told.indexOf('alpha 219') < told.indexOf('ready'), 'before it is shown');
   told.length = 0; $('.pie-set').click();
+  assert.ok($('.pie-ov.gone.over'), 'and on top of the card until then');
   assert.ok($('.pie-ov.gone'), 'the wheel stays painted until the window has the card’s shape'); assert.ok(!told.some((x) => /^shape/.test(x)), 'not cut to a card nobody painted');
   await wait(200); assert.equal($('.gone'), null);
   assert.ok(told.includes('alpha 255')); const shape = told.filter((x) => /^shape/.test(x)).pop();
@@ -173,6 +186,6 @@ test('the real window’s talk: the wheel see-through, the card solid and cut to
   told.length = 0; on[QL.SHOW].forEach((f) => f({ data: 'p2' })); await wait(120);
   assert.ok(!S.isOpen() && P.isOpen() && !app.quickSheet); assert.ok(told.includes('alpha 219') && told.includes('ready'));
   // Esc: one pixel at once, with the picture still there
-  told.length = 0; P.close(); assert.ok($('.pie-ov.gone')); await wait(20); assert.ok(told.includes('shape 0,0,1,1,0'));
+  told.length = 0; P.close(); assert.ok($('.pie-ov.gone')); await wait(20); assert.ok(told.includes('shape 0,0,1,1,0')); assert.ok(told.indexOf('hide') === 0, 'out of sight before it is cut');
   await wait(200); assert.equal($('.gone'), null);
 });

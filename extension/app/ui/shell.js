@@ -384,7 +384,12 @@ function createApp(root, services, env = {}) {
     return h('div', { class: `qk-done ${bad ? 'bad' : ''}`, role: 'status' }, h('span', { class: 'qk-ic' }, icon(bad ? 'info' : 'check')),
       h('span', { class: 'qk-t' }, h('b', {}, name), h('span', {}, bad || plain ? why : [on, on && p.undo ? ' · ' : '', p.undo ? [h('kbd', {}, 'Ctrl Z'), ' undoes it'] : on ? '' : 'Done'])));
   }
+  let answered = false;
   function renderQuickPanel(s) {
+    // v1.28.2: the answer is over - the window goes out of sight before the card leaves the page, or its shape stays there, black
+    const card = !!s.toast && !require('./pie').isOpen() && !app.quickSheet;
+    if (answered && !card && app.quickHide && !require('./pie').isOpen() && !app.quickSheet) { answered = false; app.quickHide().then(() => app.render()); return; }
+    answered = card;
     const appEl = h('div', { class: 'app app-quick' }, s.toast && !require('./pie').isOpen() && !app.quickSheet ? doneCard(s) : null);
     if (root.firstChild && root.firstChild.classList && root.firstChild.classList.contains('app')) morph(root.firstChild, appEl);
     else { clear(root); root.appendChild(appEl); }
@@ -408,7 +413,7 @@ function createApp(root, services, env = {}) {
          black silhouettes over After Effects until it closes (the owner saw that twice). The measuring is in
          main.js; a timeout of 0 is only so a redraw, which opens the next pie in this same breath, is measured
          with that pie in the page instead of between the two. */
-      if (app.quickShape) setTimeout(app.quickShape, 0);
+      if (app.quickShape) setTimeout(() => { if (app.quickHide && !pie.isOpen() && !app.quickSheet) app.quickHide(); if (app.quickShape) app.quickShape(); }, 0); // v1.28.2: out of sight first, cut after
       const tick = () => {
         // v1.0.2: a pie is open again — this close came from REPLACING the pie (the selection arrived and it was
         // redrawn), not from the user leaving. Without this the window shut itself about a second after it opened.

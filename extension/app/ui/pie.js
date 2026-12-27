@@ -176,6 +176,8 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     if (box.width && box.height) shapeNow();
     requestAnimationFrame(() => { recentre(); shapeNow(); });
     const onResize = () => { recentre(); shapeSoon(); };
+    // the window may have got its size with no resize event left to hear: look again for a moment
+    [40, 90, 160, 280].forEach((ms) => { const t = setTimeout(() => { recentre(); shapeNow(); }, ms); onGone.push(() => clearTimeout(t)); });
     window.addEventListener('resize', onResize);
     onGone.push(() => window.removeEventListener('resize', onResize));
   }
@@ -260,13 +262,15 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     highlight(-1); drawResults();
   }
   if (standalone) centre.addEventListener('click', () => { if (!searching()) showRecent(); });
+  // v1.28.2 what was picked can hold After Effects: the window is out of sight before it starts, or its last picture stays there, black
+  const go = (f) => { if (standalone && app.quickHide) app.quickHide().then(f); else f(); };
   function runFound(i, e) {
     const it = found[i];
     if (!it || it.pending) return;
     const mods = { adjustment: !!(e && (e.ctrlKey || e.metaKey)) };
     if (standalone) app.quickPicked = require('./quickPie').picked(app, it, mods);
     close();
-    it.run(mods);
+    go(() => it.run(mods));
   }
   input.addEventListener('input', search);
   // the catalogue of After Effects is read once per session; when it arrives, refresh what is on screen
@@ -284,7 +288,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     close();
     if (!a) { app.toast('Empty slot — fill it in MOE Quick Home › My pie', 3000, 'info'); return; }
     if (!ready[i].ok && !a.nav) { app.toast(`${a.label}: ${ready[i].hint}`, 4500, 'warn'); return; }
-    a.run(app);
+    go(() => a.run(app));
   }
 
   /* v1.27 the pull. Every drag goes through scrub.track: it hears a release outside the window, and Esc. The number starts
@@ -311,7 +315,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
         if (v === null || !current || current.pie !== pie) return; // it was a click, or the wheel is gone (the window lost After Effects' attention): nothing runs
         const a = slots[i], name = a.label;
         app.quickPicked = require('./quickPie').picked(app, { label: `${name} ${AM.show(s2, v)}`, spec: s2 });
-        close(); QS.runAmount(app, s2, name, v);
+        close(); go(() => QS.runAmount(app, s2, name, v));
       } });
   }
   function drawPull(p, v) {
@@ -403,7 +407,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
       /* v1.28 (the owner: nothing black may appear and vanish): the window is cut by a helper a moment after this page asks.
          Taking the picture out first leaves the window's own black in the old shape for that moment, so in MOE Quick's
          window the picture stays, out of the measuring (main.js SHAPED), until the cut has landed. */
-      if (onShape) { overlay.classList.add('gone'); setTimeout(() => overlay.remove(), 150); } else overlay.remove();
+      if (onShape) { overlay.classList.add('gone'); setTimeout(() => { if (!overlay.classList.contains('over')) overlay.remove(); }, 150); } else overlay.remove();
       if (onClose) { try { onClose(); } catch (_) { /* the window may already be going */ } }
     }
   };

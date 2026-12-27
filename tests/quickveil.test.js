@@ -105,3 +105,17 @@ test('a page that is alive is asked at once, and one press is one id', async () 
   assert.ok(all.length > 1 && new Set(all).size === 1, 'said again for a page that was not listening yet, as the same press');
   assert.equal(data[QL.QUICK_CTX].id, all[0]);
 });
+
+test('v1.28.2 out of sight first: what was picked starts after that, and the answer is shown when it is painted', async () => {
+  const b = bus(), told = []; let answer = true;
+  global.requestAnimationFrame = global.requestAnimationFrame || ((f) => setTimeout(f, 16));
+  b.cs.addEventListener(QL.WINDOW, (e) => { told.push(e.data); if (answer) b.cs.dispatchEvent(new CSEvent(QL.HEARD, 'APPLICATION')); });
+  const w = QL.windowOf(b.cs, () => ({ set() {}, clear() {}, stop() {} }), 20);
+  w.shape(WHEEL); await w.hide(); w.hide();
+  assert.deepEqual(told.slice(1), ['hide'], 'once');
+  w.shape([{ x: 0, y: 0, w: 1, h: 1, r: 0 }]); await wait(60); assert.ok(!told.includes('ready'), 'nothing drawn, nothing shown');
+  w.shape([{ x: 0, y: 0, w: 90, h: 40, r: 20 }]); await wait(60); assert.equal(told.pop(), 'ready');
+  answer = false; const t0 = Date.now(); await w.hide(); assert.ok(Date.now() - t0 < 200, 'an older plugin that does not know the line holds nothing up');
+  const t = HK.script(6, 32, true), hide = t.slice(t.indexOf('static void Hide('), t.indexOf('static void Back('));
+  assert.match(hide, /Alpha\(w, 0\)/); assert.doesNotMatch(hide, /Apply/, 'cutting waits for After Effects, the alpha does not');
+});

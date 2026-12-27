@@ -84,7 +84,11 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
         });
         return parts;
       };
-      cut = () => { const p = drawn(); shaper.shape(p.length ? p : NOTHING); };
+      /* v1.28.2 (the owner's recording): a window that has no size yet has its wheel round the top left corner, and was cut to that
+         quarter - black, for about a tenth of a second. Not cut before the wheel stands in the middle; pie.js asks again on resize. */
+      const settled = () => { const el = document.querySelector('.pie-ov:not(.gone) .pie-disc'); if (!el) return true; const b = el.getBoundingClientRect();
+        return !b.width || (window.innerWidth >= 100 && Math.abs(b.left + b.width / 2 - window.innerWidth / 2) < 9 && Math.abs(b.top + b.height / 2 - window.innerHeight / 2) < 9); };
+      cut = () => { if (!settled()) return; const p = drawn(); shaper.shape(p.length ? p : NOTHING); };
       // v1.26: a font that arrives after the measuring makes its words wider than the window: read them now, and measure
       // again whenever one arrives
       try { document.fonts.load('700 14px "MOE Display"'); document.fonts.addEventListener('loadingdone', () => { if (app.quickShape) app.quickShape(); }); } catch (_) { /* no font list: the first measuring stands */ }
@@ -101,6 +105,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       const b = shaper && isBare();
       if (shaper) shaper.again();
       app.quickShape = b ? cut : null;
+      app.quickHide = b ? shaper.hide : null; app.quickHeard = b ? shaper.heard : null;
       require('./ui/quickSettings').drop(app); // the settings were open: the shortcut always brings the wheel
       if (require('./ui/scope').quickAlone(app)) { app.applyAppearance(); app.quickAlpha = shaper ? shaper.alpha : null; require('./ui/quickSettings').solid(app); }
       app.showQuick();

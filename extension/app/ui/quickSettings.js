@@ -66,7 +66,7 @@ function keyState(app) {
   if (key === 'off') return { off: true };
   let q = app.quickKey ? Object.assign({ combo: key }, app.quickKey) : null;
   if (!q) { try { const c = app.services.store.get(QL.CLAIM_KEY, null); q = c && Date.now() - c.at < QL.CLAIM_MS ? app.services.store.get(QL.KEY_STATE, null) : null; } catch (_) { q = null; } }
-  if (q && q.combo === key && q.on) return { on: true };
+  if (q && q.combo === key && q.on) return { on: true, bad: !!q.refused, say: q.refused && Date.now() - (q.at || Date.now()) < 60000 ? `${q.refused.replace(/\+/g, ' ')} is used by another program. This one still works.` : null };
   if (Date.now() - asked < WAIT) return { say: 'One moment…' };
   if (q && q.combo === key) return { bad: true, say: /taken by another/.test(q.reason) ? 'Another program uses this one. Pick another.' : `Not listening: ${q.reason}` };
   if (app.env.mode === 'panel') return { bad: true, say: 'Not listening yet' };
@@ -174,8 +174,16 @@ function open(app, t) {
   app.quickSheet = true; peek = 0; wear(app);
   const el = card(app); document.querySelectorAll('.qs.gone').forEach((x) => x.remove()); document.body.appendChild(el); host = { el, app };
   solid(app);
-  // the card is larger than the wheel: the window grows to it once it is painted, never before (its corners would be black)
-  if (app.quickShape) requestAnimationFrame(() => requestAnimationFrame(() => { if (host && host.el === el && app.quickShape) app.quickShape(); }));
+  /* the card is larger than the wheel: the window grows to it once it is painted, never before (its corners would be black).
+     v1.28.2 (the owner's recording: the card, cut to the wheel's circle, for a fifth of a second): the wheel stays on top of the
+     card until the window has the card's outline, and goes then. */
+  if (!app.quickShape) return;
+  const old = document.querySelector('.pie-ov.gone'); if (old) old.classList.add('over');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const off = () => { if (old) old.remove(); };
+    if (!host || host.el !== el || !app.quickShape) { off(); return; }
+    const p = app.quickHeard ? app.quickHeard(300) : Promise.resolve(); app.quickShape(); p.then(() => setTimeout(off, 40));
+  }));
 }
 /** The card stays painted for a moment under what comes next, out of the window's shape (pie.js cleanup says why). */
 function drop(app) {
@@ -183,7 +191,7 @@ function drop(app) {
   const el = host.el; host = null; document.removeEventListener('keydown', onKey, true);
   if (app.quickShape) { el.classList.add('gone'); setTimeout(() => el.remove(), 150); } else el.remove();
 }
-function shut(app) { drop(app); if (app.quickShape) app.quickShape(); if (app.closeQuick) app.closeQuick(); }
+function shut(app) { drop(app); if (app.quickHide) app.quickHide(); if (app.quickShape) app.quickShape(); if (app.closeQuick) app.closeQuick(); }
 /** After a change: the same card, drawn again in place. */
 function draw(app) {
   if (!host) return;
