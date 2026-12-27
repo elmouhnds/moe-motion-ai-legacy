@@ -11,6 +11,7 @@
     "preview": "node tools/dev-server.js",
     "release:update": "node tools/stage-update.js",
     "trial": "node tools/trial.js",
+    "versions": "node tools/versions.js",
     "release": "node tools/build-release.js",
     "uxp": "node tools/build-uxp.js",
     "stress": "node tools/stress-ui.js",

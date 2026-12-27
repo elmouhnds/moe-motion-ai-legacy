@@ -69,6 +69,7 @@ commit → npm run trial -- --for full,animate --push → branch "trial" → the
 - A trial is not a release: `updates.moemotion.com` and `update-live` do not move, and no approval is needed. If the
   repository becomes private, move the `TRIAL` address first, with one last trial.
 - Raise the version for every trial; the installed copy only goes up.
+- A trial names its plugins, and the others keep the trial they have (`tools/trial.js carried`), so MOE Quick's own chat never touches MOE Motion or MOE Animate.
 
 ## Live update (v1.24.9, the owner's choice)
 ```
@@ -116,3 +117,7 @@ Update (or a trial, when nobody is at the panel) → downloaded and verified →
 - The address is built into every copy. Keep the domain and its renewal; the host behind it may change.
 - The installers are not code-signed, and their links are not protected: anyone who has a link can download one.
 - If the source repository becomes private, give the Vercel project a read-only `SOURCE_TOKEN`; the panels are not affected.
+
+## Every version on GitHub (2026-12-27)
+Each version is a tag, and `npm run versions -- --build <version> --for <plugin>` builds its installer again beside the present work: docs/VERSIONS.md. Tried on 0.99.5 (full),
+1.2.0 and 1.26.0 (Quick), 1.14.0 (MoGraph) and 1.24.11 (Animate): each made its installer. They were not installed on Windows again.
