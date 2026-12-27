@@ -1,5 +1,9 @@
 # Test Report
 
+## 1.28.1 - trials from trial.moemotion.com (2026-12-27)
+- Real server, real token: three feeds and three installers downloaded, size and SHA-256 equal to the feeds; MoGraph, Design and Look have no trial (404); wrong key 404.
+- Not seen yet: the owner's own panel arriving at the new address, and a private repository.
+
 ## 1.27.2 - no black window behind the wheel (2026-12-27)
 - The helper itself, compiled from the shipped script and run against a real Win32 window under **Wine 9 + Wine Mono** (a stand-in for After Effects that opens
   "MOE Quick" black and paints it 350 ms later, watched every ms). Time in which the black window could be seen: 1.27.1 **377 ms** on the first open and

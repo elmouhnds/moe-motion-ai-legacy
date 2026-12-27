@@ -3,7 +3,11 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
-Getting ready to make the source repository private before anything is sold. Nothing a customer sees changes, and nothing is switched yet (docs/features/UPDATES.md, "Making the repository private").
+
+## [1.28.1] - 2026-12-27
+A trial for the owner; not published. The full panel and Animate, from the code of 1.27.2 (1.28.0 is MOE Quick's own). Getting ready to make the source repository private
+before anything is sold: nothing a customer sees changes (docs/features/UPDATES.md, "Making the repository private").
+- **trial.moemotion.com** runs with the owner's read-only token; this is the first copy that carries its address.
 - **Trials** can come from a private address of the owner's own server (`server/trial`) that a trial copy carries; GitHub stays as the second place until then.
 - **Preparing a release** reads the private repository with a read-only token (`SOURCE_TOKEN`), and works as before without one.
 

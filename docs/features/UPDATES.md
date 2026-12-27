@@ -88,10 +88,12 @@ In this order:
 5. The owner makes the repository private. Then: one more trial (it can only come from the new address), and one release preview built with the token.
 6. Then commit `server/trial/address` and take `TRIAL` out of `updater.js`. The key was in a public trial for a while: change it here.
 
-Where it stands (2026-12-27): step 2 is half done. The Vercel project `moe-trial` (`prj_jzFYgV4QJknODDsy879ccyfNFdv6`), at
-https://trial.moemotion.com (the owner: everything of MOE is on their own site's address, never on vercel.app) runs this folder and has its
-`TRIAL_KEY`; it answers 503 until the owner adds `SOURCE_TOKEN` and it is deployed once more (a variable reaches only new deployments). The key is read in Vercel, never written here.
-Before that, the handler on this computer against the real GitHub (public) gave the three trials whole.
+Where it stands (2026-12-27): steps 1 to 3 are done, step 4 is on its way.
+- The Vercel project `moe-trial` (`prj_jzFYgV4QJknODDsy879ccyfNFdv6`) answers at https://trial.moemotion.com (the owner: everything of MOE is on their own site's address).
+  `SOURCE_TOKEN` is saved there and on `moe-updates` as a sensitive value nobody can read back. The key is not written here.
+- MOE Motion 1.27.2, Animate 1.27.2 and Quick 1.28.0 came through it whole (size and SHA-256); a wrong key and a file that is not a trial got 404.
+- 1.28.1 (full panel and Animate) carries the address. The settings are shared, so an installed MOE Quick reads it too.
+- **Before step 5, change the token**: the first one passed through a chat. Regenerate it on GitHub, save it over `SOURCE_TOKEN` in both projects, deploy `moe-trial` again.
 
 ## Live update (v1.24.9, the owner's choice)
 ```
