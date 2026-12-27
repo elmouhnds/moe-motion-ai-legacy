@@ -92,6 +92,9 @@ Update (or a trial, when nobody is at the panel) → downloaded and verified →
 - While one version waits, the panel keeps looking. A newer one starts its own installer; the older one leaves by itself.
 
 ## Where it stands
+- **1.27.1 is prepared, not published** (2026-12-27): the first MOE Quick for people, and the full panel, which `--for` always takes along.
+  Files `9e460c9`, preview `dpl_GmQY5Q9CFXmeWmtTKQCrD6qZdAv4` (`target: null`, both feeds read back from it). The owner sends the Quick installer by hand:
+  it is a release copy, so it takes any later version once Quick is on the server; until then its feed answers 404 = nothing new.
 - **1.24.11 is live for the full MOE Motion and MOE Animate** (approved by the owner 2026-12-24; files `434b0f1`, preview `dpl_AQtdUA96rPLrs3NLaDSyHyjqXLk8`,
   production `dpl_6s7h4tvBGGXkqgK8nPyTsRGvfaf3`). Both feeds were read back from updates.moemotion.com. Copies of the full panel at 1.23.1 cannot draw the offer:
   they install 1.24.11 by hand once.
