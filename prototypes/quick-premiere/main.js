@@ -1,0 +1,15 @@
+'use strict';
+const P = require('/extension/app/ui/pie.js'), ST = require('/stage.js'), T = require('/extension/app/ui/theme.js'), { h, icon } = require('/extension/app/ui/dom.js');
+let ui = { theme: 'black', accent: 'moe', motion: 'calm', pie: { qmode: 'ae', look: 'screen', tapMs: 350 } }, tt = null;
+const card = document.getElementById('done');
+const app = { quickPicked: null, services: { settings: { get: () => ({ ui }) }, registry: { get: () => null } }, state: { get: () => ({ ctx: { comp: {}, layers: ST.sel().map(() => ({ type: 'x' })), properties: [] } }) },
+  toast(m, ms, k) { const p = app.quickPicked || {}, bad = k && k !== 'ok'; clearTimeout(tt); card.replaceChildren(h('div', { class: `qk-done ${bad ? 'bad' : ''}`, role: 'status' }, h('span', { class: 'qk-ic' }, icon(bad ? 'info' : 'check')), h('span', { class: 'qk-t' }, h('b', {}, p.name || 'MOE Quick'), h('span', {}, bad ? m[0].toUpperCase() + m.slice(1) : [p.on || 'Done', p.undo ? ' · ' : '', p.undo ? [h('kbd', {}, 'Ctrl Z'), ' undoes it'] : ''])))); tt = setTimeout(() => card.replaceChildren(), ms || 2600); } };
+const say = (m) => { try { window.parent.postMessage(Object.assign({ pr: 1 }, m), '*'); } catch (_) { /* alone */ } };
+/* pie.js says "layers" and "After Effects" in a few fixed places; the real build takes these words from the host. */
+const WORDS = [[/^(\d+) layer(s?)$/, '$1 clip$2'], [/^ on (\d+) layer(s?)$/, ' on $1 clip$2'], [/^ needs a layer$/, ' needs a clip'], [/^ adjustment layer$/, '']];
+new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach(function w(n) { if (n.nodeType === 3) { for (const [a, b] of WORDS) if (a.test(n.data)) { n.data = n.data.replace(a, b); if (!b) n.parentNode.style.display = 'none'; break; } } else n.childNodes.forEach(w); }))).observe(document.body, { childList: true, subtree: true });
+function open() { P.close(); card.replaceChildren(); T.apply(ui); const t = performance.now(); P.open(app, 0, 0, { standalone: true }); requestAnimationFrame(() => requestAnimationFrame(() => say({ ms: Math.round(performance.now() - t) }))); }
+window.addEventListener('keydown', (e) => { if (e.ctrlKey && e.shiftKey && e.code === 'Space') { e.preventDefault(); e.stopImmediatePropagation(); open(); } else if (e.ctrlKey && e.code === 'KeyZ' && !P.isOpen()) { e.preventDefault(); ST.undo(); } }, true);
+window.addEventListener('message', (e) => { const d = e.data || {}; if (!d.prDo) return; if (d.look) ui.pie.look = d.look; if (d.mode) ui.pie.qmode = d.mode; if (d.theme) ui.theme = d.theme; if (d.sel) ST.reset(d.sel); if (d.prDo === 'undo') { P.close(); ST.undo(); return; } open(); if (d.type) { const i = document.querySelector('.pie-q'); let n = 0; const go = () => { if (!i.isConnected) return; i.value = d.type.slice(0, ++n); i.dispatchEvent(new Event('input', { bubbles: true })); if (n < d.type.length) setTimeout(go, 70); }; setTimeout(go, 350); } });
+document.body.classList.add('quick'); document.documentElement.classList.add('quick');
+ST.bind(app); ST.reset([2]); T.apply(ui); window.__pr = { app, open, ST }; say({ ready: 1 });

@@ -1,0 +1,12 @@
+html,body{height:100%;margin:0;overflow:hidden}html.quick,body.quick{background:#1b1b1b!important}
+.pr{position:fixed;inset:0;display:flex;flex-direction:column;font:11px/1.2 "Segoe UI",system-ui,sans-serif;color:#b9b9b9;user-select:none}
+.mon{flex:1;display:grid;place-items:center;min-height:0;padding:12px;background:#232323}#vw{position:relative;height:100%;aspect-ratio:16/9;max-width:100%;background:#000;overflow:hidden}
+.pic{position:absolute;inset:0}.sun{position:absolute;width:16%;aspect-ratio:1;border-radius:50%;right:16%;top:18%;background:#fff2c9}.nm{position:absolute;left:6%;bottom:9%;color:#fff;font:800 26px/1 "MOE Display",sans-serif}
+.mos{position:absolute;inset:0;background-image:conic-gradient(rgba(0,0,0,.28) 25%,rgba(255,255,255,.18) 0 50%,rgba(0,0,0,.28) 0 75%,rgba(255,255,255,.18) 0);backdrop-filter:blur(7px)}
+#tl{flex:0 0 118px;background:#1d1d1d;border-top:3px solid #111}.rul{position:relative;height:18px;margin-left:34px;background:repeating-linear-gradient(90deg,#4a4a4a 0 1px,transparent 1px 5%)}
+.mk{position:absolute;top:3px;width:9px;height:11px;margin-left:-4px;border-radius:2px 2px 5px 5px;background:#46c08a}.io{position:absolute;inset-block:0;background:rgba(150,170,255,.28)}
+.trk{display:flex;height:44px;border-bottom:1px solid #111}.tn{flex:0 0 34px;display:grid;place-items:center;background:#262626}.lane{position:relative;flex:1}
+.cl{position:absolute;top:3px;bottom:3px;border-radius:3px;overflow:hidden;color:#fff;cursor:pointer}.cl.s{box-shadow:inset 0 0 0 2px #fff}.cl.off{filter:grayscale(1) brightness(.55)}.ct{padding:5px 6px;white-space:nowrap}
+.cl .tr{position:absolute;left:0;bottom:0;max-width:90%;padding:2px 5px;background:#c9b07a;color:#221a08;font-size:10px;white-space:nowrap;overflow:hidden}
+.ph{position:absolute;top:-1px;bottom:-1px;width:2px;background:#5aa2ff;pointer-events:none}
+#done{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5}

@@ -13,3 +13,4 @@ dist/
 /prototypes/*/index.html
 /prototypes/*/*.png
 /prototypes/*/_*.html
+/prototypes/*/wheel.html
