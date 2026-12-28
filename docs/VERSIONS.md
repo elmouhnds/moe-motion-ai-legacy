@@ -1,6 +1,6 @@
 # Every version of MOE
 
-Written by `npm run versions` - do not edit. 181 versions; each number opens its code on GitHub.
+Written by `npm run versions` - do not edit. 182 versions; each number opens its code on GitHub.
 
 ## Going back to one
 - **An installer of an old version:** `npm run versions -- --build 1.24.11 --for animate` (or `full`, `mograph`, `design`, `look`, `quick`). It builds from the version's own commit, beside
@@ -28,6 +28,7 @@ Written by `npm run versions` - do not edit. 181 versions; each number opens its
 ## The versions
 | Version | Date | What it brought |
 |---|---|---|
+| [1.30.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/cf2dc1130cc7bfabf2a3ef02acc8a51a4deac50c) | 2026-12-28 | MOE Quick for After Effects |
 | [1.29.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/23f5b44ad015a88b34f9f8ad59b40432a5ee5791) | 2026-12-27 | A moving picture for everything a slice may hold |
 | [1.28.3](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/8bbd6d105f69a94ac0adfd0ce10717e6c35d7fc0) | 2026-12-27 | Camera, Light and Solid |
 | [1.28.2](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/42e4f5e67a72bde5249c6a31acccea4e2e82db74) | 2026-12-27 | No black quarter when the wheel opens |
