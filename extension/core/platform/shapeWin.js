@@ -17,6 +17,7 @@
  * NUMBERS cross over, one line per shape ("x,y,w,h,r;x,y,w,h,r;…" in the window's own pixels, or "all" to clear),
  * checked here before they are written and again in the script.
  */
+const W = require('./hostWin');
 const MAX_PARTS = 24;   // the pie draws 10; the rest is headroom, not an invitation
 const MAX_PX = 4000;
 const MAX_R = 1000;      // v1.26: the wheel is one circle, 157 px of radius - 471 on a 300 % screen
@@ -39,11 +40,11 @@ const CORE = [
   /* 1.0.2 (review): a window is MOE Quick only if it is titled so AND belongs to After Effects (its CEP host) -
      never another program that happens to use the same title. */
   '  static IntPtr Quick() {',
-  '    IntPtr w = FindWindow(null, "MOE Quick");',
+  `    IntPtr w = FindWindow(null, "${W.TITLE}");`,
   '    if (w == IntPtr.Zero) { return IntPtr.Zero; }',
   '    uint pid; GetWindowThreadProcessId(w, out pid); string n = "";',
   '    try { n = Process.GetProcessById((int)pid).ProcessName; } catch { }',
-  '    return (n == "AfterFX" || n == "CEPHtmlEngine") ? w : IntPtr.Zero;',
+  `    return (${W.PROCESSES.map((n) => `n == "${n}"`).join(' || ')}) ? w : IntPtr.Zero;`,
   '  }',
   '  public static string Apply(string spec) {',
   '    IntPtr w = Quick();',

@@ -1,0 +1,11 @@
+'use strict';
+/**
+ * What the Windows helpers (hotkeyWin.js, shapeWin.js) must know of the program they work for. Fixed text, like the scripts:
+ * MOE Quick for Premiere Pro replaces this file with premiere/overlay/core/platform/hostWin.js.
+ *
+ *   PROCESSES  who may own the wheel's window and be in front when the shortcut is pressed
+ *   RIVALS     the other program with a MOE Quick: while it is in front the shortcut is left to it (one shortcut, two wheels)
+ *   TITLE      the wheel's window
+ *   KEYS       may the helper press one of the program's own shortcuts? ("send"; Premiere has no command for everything)
+ */
+module.exports = { PROCESSES: ['AfterFX', 'CEPHtmlEngine'], RIVALS: ['Adobe Premiere Pro'], TITLE: 'MOE Quick', KEYS: false };

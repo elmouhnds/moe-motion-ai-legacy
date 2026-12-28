@@ -15,9 +15,9 @@ const A = require('../actions');
 const Q = require('../quickPie');
 const SC = require('../scope');
 const K = require('../quickLooks');
-const SCRUB = require('../scrub');
+const SCRUB = require('../scrub'), W = require('../host');
 
-const KINDS = [['keys', 'Keys'], ['layer', 'Layer'], ['layers', 'Layers'], ['text', 'Text'], ['shapes', 'Shapes'], ['none', 'Nothing']];
+const KINDS = W.KINDS;
 const COMBOS = [['ctrl+shift+space', ['Ctrl', 'Shift', 'Space']], ['ctrl+alt+space', ['Ctrl', 'Alt', 'Space']], ['ctrl+alt+q', ['Ctrl', 'Alt', 'Q']], ['off', ['Off']]];
 const KEY = 'quick-home';
 
@@ -68,7 +68,7 @@ function stage(app, s, pie, kind) {
     return h('button', {
       class: `pie-slot qh-slot ${a ? `fam-${K.famOf(a)}` : 'empty'} ${off[i] ? 'blocked' : ''} ${i === on ? 'hot' : ''} ${a && a.kbd ? 'has-kbd' : ''}`,
       'data-key': `qh-slot-${i}`, 'aria-pressed': String(st.slot === i), 'aria-label': a ? a.label : `Slot ${i + 1} is empty`,
-      title: a ? `${i + 1} · ${a.label}${a.kbd ? ` · After Effects: ${a.kbd}` : ''}` : `Slot ${i + 1} is empty`,
+      title: a ? `${i + 1} · ${a.label}${a.kbd ? ` · ${W.app}: ${a.kbd}` : ''}` : `Slot ${i + 1} is empty`,
       style: { left: `${(50 + x / K.BOX * 50).toFixed(2)}%`, top: `${(50 + y / K.BOX * 50).toFixed(2)}%` },
       onpointerdown: mode === 'mine' ? (e) => dragSlot(app, e, i) : undefined,
       onclick: () => { if (dragged) { dragged = false; return; } setSt(app, { slot: st.slot === i ? null : i, pick: false }); },
@@ -79,7 +79,7 @@ function stage(app, s, pie, kind) {
   let screen = null; if (demo) { const pl = K.player(true); pl.el.setAttribute('data-fresh', ''); screen = pl; }
   if (screen) setTimeout(() => { if (screen.el.isConnected) screen.play(demo); }, 0); // drawn once it is on the page (its colours come from there)
   const centre = a ? [screen && screen.el, h('b', {}, a.label), h('span', {}, off[on] ? rds[on].hint : a.kbd ? a.kbd.split('+').join(' ') : `press ${on + 1}`)]
-    : [icon('search', 'sm'), h('b', {}, mode === 'mine' ? 'My pie' : (A.CONTEXT_LABEL[kind] || 'Nothing selected')), h('span', {}, mode === 'ae' ? 'After Effects' : mode === 'moe' ? 'MOE' : 'the same eight')];
+    : [icon('search', 'sm'), h('b', {}, mode === 'mine' ? 'My pie' : (A.CONTEXT_LABEL[kind] || 'Nothing selected')), h('span', {}, mode === 'ae' ? W.app : mode === 'moe' ? 'MOE' : 'the same eight')];
   return h('div', { class: 'qh-stage', 'data-key': 'qh-stage' },
     h('div', { class: 'qh-seg qh-mode', role: 'radiogroup', 'aria-label': 'What the wheel holds', 'data-key': 'qh-mode' }, MODES.map(([id, label, title]) => h('button', {
       class: 'qh-segb', role: 'radio', 'aria-checked': String(mode === id), 'data-key': `qh-mode-${id}`, title,
@@ -106,8 +106,8 @@ function slotCard(app, s, pie, kind) {
   return h('div', { class: 'qh-card', 'data-key': 'qh-card' },
     h('div', { class: 'qh-card-h' }, a ? icon(a.icon || 'bolt', 'sm') : icon('plus', 'sm'), h('b', {}, a ? a.label : `Slot ${st.slot + 1} is empty`),
       h('span', { class: 'qh-dir' }, ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'][st.slot], ' · key ', String(st.slot + 1))),
-    a ? h('div', { class: 'qh-card-l' }, keys.length ? [h('span', { class: 'qh-caps' }, keys.map((k) => h('kbd', {}, k))), h('span', {}, 'in After Effects')]
-      : h('span', {}, a.where === 'After Effects' ? (/^ae:/.test(a.id) ? 'No default shortcut in After Effects — the wheel is the shortcut' : `${a.hint} · on the selected layers`) : `${a.where}${a.hint ? ` · ${a.hint}` : ''}`)) : null,
+    a ? h('div', { class: 'qh-card-l' }, keys.length ? [h('span', { class: 'qh-caps' }, keys.map((k) => h('kbd', {}, k))), h('span', {}, `in ${W.app}`)]
+      : h('span', {}, a.where === W.app ? (/^ae:/.test(a.id) ? `No default shortcut in ${W.app} — the wheel is the shortcut` : `${a.hint} · on the selected ${W.MANY}`) : `${a.where}${a.hint ? ` · ${a.hint}` : ''}`)) : null,
     am && !am.colour ? h('div', { class: 'qh-card-l' }, h('span', {}, `In the wheel, pull it outward to set its ${am.label}`)) : null,
     h('div', { class: 'qh-card-a' },
       a ? h('button', { class: 'btn primary sm', 'data-key': 'qh-run', disabled: !rd.ok, title: rd.ok ? `Run ${a.label} on your selection` : `Needs: ${rd.hint}`, onclick: (e) => a.run(app, e) }, icon('play', 'xs'), rd.ok ? 'Run now' : rd.hint) : null,
@@ -118,12 +118,12 @@ function slotCard(app, s, pie, kind) {
 
 /* ---------- what a slice of My pie holds: the wheel's own search ---------- */
 let typed = '', wantFocus = false;
-const FIRST = ['Gaussian Blur', 'Glow', 'Drop Shadow', 'Pre-compose', 'New Null', 'Easy Ease'];
+const FIRST = W.FIRST;
 /** Everything a slice may hold, as search items: After Effects' commands, effects and presets, and MOE's tools here. */
 function pickItems(app, q, held) {
   const QS = require('../quickSearch'), RK = require('../quickRank');
   const own = pickerGroups(app, held).reduce((l, [g, items]) => l.concat(items.map((c) => {
-    const ae = g === 'After Effects', cut = ae ? c.label.indexOf(' · ') : -1;
+    const ae = g === W.app, cut = ae ? c.label.indexOf(' · ') : -1;
     return { id: c.ref, ref: c.ref, name: cut > 0 ? c.label.slice(0, cut) : c.label, tag: ae ? (cut > 0 ? c.label.slice(cut + 3).split('+').join(' ') : 'Menu') : g, kind: ae ? 'ae-command' : 'moe', desc: '' };
   })), []);
   const have = new Set(own.filter((x) => x.kind === 'ae-command').map((x) => x.ref.slice(3).replace(/(\.\.\.|…)$/, '')));
@@ -144,7 +144,7 @@ function picker(app, st, held) {
     list.replaceChildren(...found.map((x, i) => h('button', { class: `qh-pick-i ${i ? '' : 'first'}`, role: 'option', 'aria-selected': String(!i), onclick: () => put(x.ref) },
       h('span', { class: `pie-kind k-${(PIC[x.kind] || PIC.moe)[0]}` }, icon((PIC[x.kind] || PIC.moe)[1], 'xs')), h('b', {}, x.name), h('span', {}, x.tag))));
     if (!found.length) list.append(h('div', { class: 'qh-why' }, `Nothing is called “${input.value.trim()}”`));
-    if (!cat.ready()) list.append(h('div', { class: 'qh-why' }, 'Reading After Effects’ effects and presets…'));
+    if (!cat.ready()) list.append(h('div', { class: 'qh-why' }, `Reading ${W.reading}…`));
   };
   input.addEventListener('input', () => { typed = input.value; draw(); });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && found[0]) put(found[0].ref); if (e.key === 'Escape') { e.stopPropagation(); setSt(app, { pick: false }); } });

@@ -11,12 +11,12 @@
  */
 const { h, icon, morph, focusOwn } = require('./dom');
 const K = require('./quickLooks'), X = require('./ccControls'), T = require('./theme'), P = require('./pie'), A = require('./actions'), Q = require('./quickPie');
-const QL = require('../quickLauncher');
+const QL = require('../quickLauncher'), W = require('./host');
 const HOME = () => require('./views/quickHome');
 
 const TABS = [['look', 'Look'], ['open', 'Shortcut'], ['slices', 'Slices'], ['about', 'About']];
 /** [id, name, what it means, the panel's grey, the surface on it] */
-const THEMES = [['auto', 'Auto', 'As After Effects', '#4a4a4a', '#1d1d1d'], ['black', 'Black', '', '#0b0b0b', '#1f1f1f'], ['dark', 'Dark', '', '#232323', '#383838'], ['midnight', 'Midnight', '', '#0f1524', '#27324d'], ['light', 'Light', '', '#f4f4f6', '#cfcfd6']];
+const THEMES = [['auto', 'Auto', `As ${W.app}`, '#4a4a4a', '#1d1d1d'], ['black', 'Black', '', '#0b0b0b', '#1f1f1f'], ['dark', 'Dark', '', '#232323', '#383838'], ['midnight', 'Midnight', '', '#0f1524', '#27324d'], ['light', 'Light', '', '#f4f4f6', '#cfcfd6']];
 const DEF = { theme: 'black', accent: 'moe', motion: 'calm', glass: 14 }, GLASS = 40, KEY = 'ctrl+shift+space';
 const ME = `w${Math.random().toString(36).slice(2, 10)}`; // this page: it does not answer its own news
 const PEEK = 1100, WAIT = 5000;
@@ -54,7 +54,7 @@ function look(app) {
       h('span', { class: `qk-wheel look-${id} aiming` }, K.picture(id, 1), id === 'screen' ? h('i', { class: 'qh-tv' }, icon('play', 'xs')) : null), h('span', { class: 'qh-look-n' }, label)))),
     row('Theme', h('div', { class: 'qs-dots', role: 'radiogroup', 'aria-label': 'Theme' }, THEMES.map(([id, label, hint, a, b]) => h('button', { class: 'qs-th', role: 'radio', 'aria-checked': String(o.theme === id), 'aria-label': label, title: hint ? `${label}: ${hint}` : label, 'data-key': `qs-t-${id}`, onclick: () => set(app, { theme: id }) }, h('i', { style: { background: `linear-gradient(135deg, ${a} 50%, ${b} 50%)` } })))), h('b', { class: 'qs-v' }, THEMES.find((x) => x[0] === o.theme)[1])),
     row('Colour', h('div', { class: 'qs-dots', role: 'radiogroup', 'aria-label': 'Colour' }, T.ACCENTS.map(([id, label, hex]) => h('button', { class: 'qs-ac', role: 'radio', 'aria-checked': String(o.accent === id), 'aria-label': label.replace('MOE ', ''), title: label.replace('MOE ', ''), 'data-key': `qs-a-${id}`, onclick: () => set(app, { accent: id }) }, h('i', { style: { background: hex } }))))),
-    X.slider('qs-glass', { label: 'See-through', unit: '%', value: o.glass, min: 0, max: GLASS, step: 1, reset: DEF.glass, title: 'How much of After Effects shows through the wheel',
+    X.slider('qs-glass', { label: 'See-through', unit: '%', value: o.glass, min: 0, max: GLASS, step: 1, reset: DEF.glass, title: `How much of ${W.app} shows through the wheel`,
       commit: (v) => { peek = Date.now() + PEEK; clearTimeout(peekT); peekT = setTimeout(() => solid(app), PEEK + 20); set(app, { glass: Math.round(v) }); solid(app); } }),
     sw('motion', 'Animation', '', o.motion !== 'reduced', () => set(app, { motion: o.motion === 'reduced' ? 'calm' : 'reduced' }))
   ];
@@ -84,8 +84,8 @@ function opens(app) {
 }
 
 function slices(app) {
-  const H = HOME(), p = pie(app), mine = Q.modeHere(app, p) === 'mine', st = H.stOf(app), refs = Q.slotsHere(app, 'layer', p);
-  const to = (m) => { H.setSt(app, { slot: null, pick: false }); setPie(app, Object.assign({ qmode: m }, m === 'mine' && !(p.mine || []).some(Boolean) ? { mine: Q.slotsForKind('layer', Object.assign({}, p, { qmode: 'ae' })) } : {})); };
+  const H = HOME(), p = pie(app), mine = Q.modeHere(app, p) === 'mine', st = H.stOf(app), refs = Q.slotsHere(app, W.first, p);
+  const to = (m) => { H.setSt(app, { slot: null, pick: false }); setPie(app, Object.assign({ qmode: m }, m === 'mine' && !(p.mine || []).some(Boolean) ? { mine: Q.slotsForKind(W.first, Object.assign({}, p, { qmode: 'ae' })) } : {})); };
   if (mine && st.pick && st.slot != null) return [h('div', { class: 'qs-pick-h' }, h('button', { class: 'qs-ib', title: 'Back to the eight', 'aria-label': 'Back to the eight', 'data-key': 'qs-pb', onclick: () => H.setSt(app, { pick: false }) }, icon('chevronLeft', 'sm')), h('b', {}, `Slice ${st.slot + 1}`)), H.picker(app, st, refs[st.slot])];
   return [
     seg('mode', 'What the wheel holds', [['ae', 'Fits the selection'], ['mine', 'My eight']], mine ? 'mine' : 'ae', to),
@@ -93,7 +93,7 @@ function slices(app) {
       const a = A.resolve(refs[i]), c = [h('i', {}, String(i + 1)), icon(a ? a.icon || 'bolt' : 'plus', 'sm'), h('span', {}, a ? a.label : 'Empty')];
       return mine ? h('button', { 'data-key': `qs-s-${i}`, title: `Change slice ${i + 1}`, onclick: () => H.pickFor(app, i) }, c) : h('div', { 'data-key': `qs-s-${i}` }, c);
     })),
-    h('p', { class: 'qs-p' }, mine ? 'Click one to change it. The wheel keeps these eight whatever is selected.' : 'These eight are for one layer. Keyframes, text and shapes get their own.')
+    h('p', { class: 'qs-p' }, mine ? 'Click one to change it. The wheel keeps these eight whatever is selected.' : W.eight)
   ];
 }
 
@@ -107,10 +107,10 @@ function update(app) {
     checking: ['refresh', 'Checking…'],
     current: ['check', 'You have the newest version', check],
     none: ['check', 'Nothing newer has been published', check],
-    available: ['download', items.length === 1 ? `Update to ${mine && mine.update.version}` : 'Update', () => app.updateNow(), items.length && `${items.map((x) => `${x.name} ${x.update.version}`).join(' · ')}. ${items.every((x) => up.canLive(x)) ? 'A few seconds, After Effects stays open.' : 'It installs when you close After Effects.'}`],
+    available: ['download', items.length === 1 ? `Update to ${mine && mine.update.version}` : 'Update', () => app.updateNow(), items.length && `${items.map((x) => `${x.name} ${x.update.version}`).join(' · ')}. ${items.every((x) => up.canLive(x)) ? `A few seconds, ${W.app} stays open.` : `It installs when you close ${W.app}.`}`],
     downloading: ['download', `Downloading… ${Math.round((u.progress || 0) * 100)} %`],
     installing: ['download', 'Installing…'],
-    scheduled: ['check', 'Ready: close After Effects to install it', check],
+    scheduled: ['check', `Ready: close ${W.app} to install it`, check],
     error: ['refresh', 'Try again', () => (items.length ? app.updateNow() : check()), u.error]
   }[u.phase] || ['refresh', 'Check for an update', check];
   return [h('button', { class: 'qs-upd', 'data-key': 'qs-upd', disabled: busy || dev, title: dev ? 'This copy follows the repository' : null, onclick: go }, icon(ic, 'sm'), h('span', { role: 'status' }, text)),
@@ -122,7 +122,7 @@ function problem(app) {
   if (st.phase === 'opened') return [h('p', {}, st.whole ? 'Press Send in your email: the report is written in it.' : 'The report is copied: paste it in the email (Ctrl V), then send it.'), h('p', {}, 'No email? Write to ', h('b', { class: 'qs-sel' }, R.TO)),
     h('button', { class: 'qs-do', 'data-key': 'qs-pb-g', onclick: () => PB.send(app, 'gmail') }, 'Open in Gmail')];
   return [h('textarea', { rows: '3', dir: 'auto', maxlength: '2000', placeholder: 'What happened? Arabic or English', 'aria-label': 'What happened', 'data-fk': 'qs-pb-note', oninput: (e) => { st.note = e.target.value; } }, st.note),
-    h('p', {}, 'In the email: your words and the versions of MOE, After Effects and the system. You read it, and you send it.'),
+    h('p', {}, `In the email: your words and the versions of MOE, ${W.app} and the system. You read it, and you send it.`),
     st.error ? h('p', { class: 'warn', role: 'alert' }, `${st.error}. Try Gmail, or write to ${R.TO}`) : null,
     h('div', { class: 'qs-two' }, h('button', { class: 'qs-do', 'data-key': 'qs-pb-s', onclick: () => PB.send(app, 'app') }, 'Open the email'), h('button', { class: 'qs-do', 'data-key': 'qs-pb-g', onclick: () => PB.send(app, 'gmail') }, 'Gmail'))];
 }

@@ -171,6 +171,7 @@ function attachOne(app, cs, deps = {}) {
       // v1.28: only MOE Quick's own plugin has the number; the full panel's Quick stays as it was
       alpha: QUICK_ID.indexOf('.motionai.') < 0 ? require('../core/platform/hotkeyWin').alphaFor(require('./ui/quickSettings').own(app).glass) : undefined,
       // v1.14.1: the shortcut is the user's own act — the panel may read for it for a moment (shell.js gate, intentAt)
+      onSent: (why) => { if (app.quickSent) app.quickSent(why); }, // MOE Quick for Premiere: its own shortcut was pressed, or not
       onKey: () => { app.intentAt = Date.now(); openFor(cs, app); },
       // v1.0.2: the helper answers a second or two after the page drew Settings, so the line there ("Listening: …" /
       // "Not listening: …") kept the state it had at render time — it read "Not listening: stopped." while the
@@ -185,7 +186,7 @@ function attachOne(app, cs, deps = {}) {
     hk.combo = combo; hk.bare = bare;
   };
   apply();
-  app.applyQuickKey = apply;
+  app.applyQuickKey = apply; app.quickTell = tell;
   if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => hk.stop());
   return { stop: () => { over = true; turn++; hk.stop(); onRequest = () => {}; app.applyQuickKey = null; app.quickKey = null; } };
 }

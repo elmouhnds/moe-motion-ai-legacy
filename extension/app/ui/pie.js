@@ -22,6 +22,7 @@ const actions = require('./actions');
 const SC = require('./scope');
 const K = require('./quickLooks');
 const AM = require('../../features/quickapply/amounts');
+const W = require('./host');
 
 const R = 86;          // slice centres from the pie centre
 const DEAD = 22;       // centre zone: no slice
@@ -82,7 +83,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   // v1.25: a slice may hold a tool of a MOE plugin that is not on this computer - it says where it is
   const ready = slots.map((a) => { if (!a) return { ok: false, hint: 'Empty slot' }; const m = SC.missing(app, a); return m ? { ok: false, hint: `in ${m}` } : a.ready(app); });
   const qm = plugin === 'quick' ? require('./quickPie').modeHere(app, pieSet) : pieSet.mode;
-  const ctxName = qm === 'mine' ? 'My pie' : `${qm === 'ae' ? 'After Effects · ' : ''}${actions.CONTEXT_LABEL[actions.profile(s.ctx)]}`;
+  const ctxName = qm === 'mine' ? 'My pie' : `${qm === 'ae' ? `${W.app} · ` : ''}${actions.CONTEXT_LABEL[actions.profile(s.ctx)]}`;
   const last = s.last;
   if (standalone) app.quickPicked = null; // what the answer after a run is about (shell.js doneCard)
   const L = standalone ? K.create(K.idOf(pieSet)) : null; // the look of MOE Quick's window
@@ -93,10 +94,10 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   let found = [], sel = 0, head = null, recent = false; // recent: the search shows what was used last
   // v1.25 MOE Quick's window: how much is selected, in the centre; shortcuts as plain words ("Ctrl Shift F9")
   const c0 = s.ctx || {}, nk = (c0.properties || []).reduce((n, p) => n + ((p.selectedKeys || []).length), 0), nl = (c0.layers || []).length;
-  const ctxLine = nk ? `${nk} key${nk > 1 ? 's' : ''}` : nl ? `${nl} layer${nl > 1 ? 's' : ''}` : 'No selection';
+  const ctxLine = nk ? `${nk} key${nk > 1 ? 's' : ''}` : nl ? `${nl} ${nl > 1 ? W.MANY : W.ONE}` : 'No selection';
   const keysOf = (k) => (standalone ? String(k).split('+').join(' ') : k);
 
-  const input = h('input', { class: 'pie-q', type: 'text', placeholder: 'Search…', spellcheck: 'false', 'aria-label': 'Search MOE tools, After Effects effects, presets and commands', 'data-fresh': '' });
+  const input = h('input', { class: 'pie-q', type: 'text', placeholder: 'Search…', spellcheck: 'false', 'aria-label': W.search, 'data-fresh': '' });
   const centreCtx = h('span', { class: 'pie-c-k' }, ctxName);
   const rep = last && !standalone ? h('button', { class: 'pie-rep', title: `Repeat ${last.label} (F4)`, 'aria-label': `Repeat ${last.label}`, onclick: () => { close(); app.repeatLast(); } }, icon('repeat', 'xs'), h('span', {}, last.label)) : null;
   // v1.25: where you point, said in the centre
@@ -127,7 +128,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     const ang = (i * 45 - 90) * Math.PI / 180;
     const b = h('button', {
       class: `pie-slot ${L && a ? `fam-${K.famOf(a)}` : ''} ${a ? '' : 'empty'} ${ready[i].ok ? '' : 'blocked'} ${a && a.kbd ? 'has-kbd' : ''}`, role: 'menuitem',
-      title: a ? `${i + 1} · ${a.label}${a.kbd ? ` · After Effects: ${a.kbd}` : ''}${ready[i].ok ? '' : ` — ${ready[i].hint}`}` : 'Empty slot (MOE Quick Home › My pie)',
+      title: a ? `${i + 1} · ${a.label}${a.kbd ? ` · ${W.app}: ${a.kbd}` : ''}${ready[i].ok ? '' : ` — ${ready[i].hint}`}` : 'Empty slot (MOE Quick Home › My pie)',
       'aria-label': a ? `${a.label}${ready[i].ok ? '' : `, ${ready[i].hint}`}` : 'Empty slot',
       style: { left: `${(RS * Math.cos(ang)).toFixed(1)}px`, top: `${(RS * Math.sin(ang)).toFixed(1)}px` },
       onclick: () => { if (!pulled) choose(i); }
@@ -214,13 +215,13 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     if (!searching()) { shapeSoon(); return; }
     if (head) list.appendChild(h('div', { class: 'pie-res-head' }, head));
     const loading = !QS.catalogOf(app).ready();
-    if (!found.length) list.appendChild(h('div', { class: 'pie-res-empty' }, loading ? 'Reading After Effects’ effects and presets…' : 'Nothing matches — try other words'));
+    if (!found.length) list.appendChild(h('div', { class: 'pie-res-empty' }, loading ? `Reading ${W.reading}…` : 'Nothing matches — try other words'));
     found.forEach((it, i) => list.appendChild(h('div', {
       class: 'pie-res-item', role: 'option', 'aria-selected': String(i === sel),
       // v1.26: only a hand that moved picks a row - a list that opens under a still pointer keeps its first one for Enter
       onpointermove: (e) => { if (e.clientX !== at.x || e.clientY !== at.y) mark(i); }, onclick: (e) => runFound(i, e)
     }, standalone ? kindIcon(it) : icon(it.icon || 'tools', 'sm'), h('span', { class: 'pn' }, marked(it)), standalone ? null : h('span', { class: 'pd' }, it.desc || ''), h('span', { class: 'ws' }, standalone ? it.tag : it.ws || '', it.shown ? h('b', { class: `pie-am ${it.pending ? 'wait' : ''}` }, it.colour ? h('i', { style: { background: it.colour } }) : null, it.shown) : null))));
-    if (loading && found.length) list.appendChild(h('div', { class: 'pie-res-empty' }, 'Still reading After Effects’ effects and presets…'));
+    if (loading && found.length) list.appendChild(h('div', { class: 'pie-res-empty' }, `Still reading ${W.reading}…`));
     mark(sel);
     shapeSoon();
   }
@@ -238,8 +239,8 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     const tool = it && it.tool ? app.services.registry.get(it.tool) : null; // a MOE tool that works on layers says on how many
     const on = it && !keyed && (/^ae-(effect|preset|value)$/.test(it.kind) || (standalone && !!tool && (tool.requires || {}).minLayers > 0));
     foot.replaceChildren(...(!it ? [h('span', {}, k('Esc'), ' cancel')] : [
-      h('span', {}, k('Enter'), keyed ? (nk ? ` on ${nk} key${nk > 1 ? 's' : ''}` : ' needs keyframes') : on ? (nl ? ` on ${nl} layer${nl > 1 ? 's' : ''}` : ' needs a layer') : ' run'),
-      it.kind === 'ae-effect' ? h('span', {}, k('Ctrl', 'Enter'), ' adjustment layer') : h('span', {}, k('Esc'), ' cancel')]));
+      h('span', {}, k('Enter'), keyed ? (nk ? ` on ${nk} key${nk > 1 ? 's' : ''}` : ' needs keyframes') : on ? (nl ? ` on ${nl} ${nl > 1 ? W.MANY : W.ONE}` : ` needs a ${W.ONE}`) : ' run'),
+      it.kind === 'ae-effect' && W.adjust ? h('span', {}, k('Ctrl', 'Enter'), ' adjustment layer') : h('span', {}, k('Esc'), ' cancel')]));
   }
   function mark(i) {
     sel = i; options().forEach((el, k) => el.setAttribute('aria-selected', String(k === sel)));

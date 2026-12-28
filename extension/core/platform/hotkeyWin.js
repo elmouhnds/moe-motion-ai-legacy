@@ -12,7 +12,9 @@ const COMBOS = {
   'ctrl+shift+space': { mods: 0x2 | 0x4, vk: 0x20, label: 'Ctrl+Shift+Space' },
   'ctrl+alt+q': { mods: 0x2 | 0x1, vk: 0x51, label: 'Ctrl+Alt+Q' }
 };
-const AE_PROCESS = /^(AfterFX|CEPHtmlEngine)$/i;
+const W = require('./hostWin');
+const AE_PROCESS = new RegExp(`^(${W.PROCESSES.join('|').replace(/[()]/g, '\\$&')})$`, 'i');
+const isOne = (v, list) => (list.length ? list.map((n) => `${v} == "${n}"`).join(' || ') : 'false');
 
 /* The veil's clock, in ms: how often it looks, how long the wheel gets to be painted, how long it waits for a page
    that never draws, and when it stops waiting for the page's "ready" once the shape is there. */
@@ -22,6 +24,42 @@ const LOOK = 3, PAINT = 34, GIVE_UP = 5000, READY_BY = 260;
 const alphaOf = (v) => { const n = /^\d{3}$/.test(String(v)) ? Number(v) : 0; return n >= 153 && n <= 255 ? n : 0; };
 /** See-through in percent (0 to 40) as that number. */
 const alphaFor = (glass) => Math.round(255 * (1 - Math.max(0, Math.min(40, Number(glass) || 0)) / 100));
+
+/* Premiere only (hostWin KEYS): "send <mods> <vk>" presses ONE shortcut of the program's own, and only when the program - never its
+   wheel, never another window - is in front and the person's own Ctrl / Shift / Alt / mouse are up. Said back: SENT, or UNSENT why. */
+const KEYS_CS = [
+  '  static IntPtr front = IntPtr.Zero;',
+  '  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);',
+  '  [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);',
+  '  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);',
+  '  [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);',
+  '  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);',
+  '  static bool Down(int k) { return (GetAsyncKeyState(k) & 0x8000) != 0; }',
+  '  static bool Home() {',
+  '    IntPtr f = GetForegroundWindow(); if (f == IntPtr.Zero || f == FindWindow(null, "' + W.TITLE + '")) { return false; }',
+  '    uint pid; GetWindowThreadProcessId(f, out pid); string n = ""; try { n = Process.GetProcessById((int)pid).ProcessName; } catch { }',
+  '    return ' + isOne('n', W.PROCESSES.filter((n) => n !== 'CEPHtmlEngine')) + ';',
+  '  }',
+  /* Delete, Insert, Home, End, the arrows and Page Up / Down are "extended" keys: without the flag Windows reads them as the number pad. */
+  '  static void Key(uint k, bool up) { bool ext = k >= 0x21 && k <= 0x2E; keybd_event((byte)k, (byte)MapVirtualKey(k, 0), (ext ? 1u : 0u) | (up ? 2u : 0u), UIntPtr.Zero); }',
+  '  static void Send(uint mods, uint k) {',
+  '    long t0 = Now(); bool asked = false;',
+  '    while (true) {',
+  '      bool held = Down(0x10) || Down(0x11) || Down(0x12) || Down(0x5B) || Down(0x5C) || Down(1) || Down(2);',
+  '      if (Home() && !held) { break; }',
+  '      if (!asked && Now() - t0 > 60) { asked = true; if (front != IntPtr.Zero && IsWindow(front)) { SetForegroundWindow(front); } }',
+  '      if (Now() - t0 > 1500) { Say("UNSENT " + (held ? "keys" : "front")); return; }',
+  '      Thread.Sleep(5);',
+  '    }',
+  '    Thread.Sleep(30); if (!Home()) { Say("UNSENT front"); return; }',
+  '    uint[] vk = { 0x11, 0x10, 0x12 }; uint[] bit = { 2, 4, 1 };',
+  '    for (int i = 0; i < 3; i++) { if ((mods & bit[i]) != 0) { Key(vk[i], false); } }',
+  '    Key(k, false); Key(k, true);',
+  '    for (int i = 2; i >= 0; i--) { if ((mods & bit[i]) != 0) { Key(vk[i], true); } }',
+  '    Say("SENT");',
+  '  }'
+];
+const SEND_CS = '      else if (line.StartsWith("send ")) { string[] k = line.Split(new char[] { \' \' }); uint km; uint kv; if (k.Length == 3 && uint.TryParse(k[1], out km) && uint.TryParse(k[2], out kv) && km < 8 && kv > 7 && kv < 256) { Thread b = new Thread(delegate() { Send(km, kv); }); b.IsBackground = true; b.Start(); } }';
 
 /**
  * v1.27.2 no black window (the owner: "a black screen for half a second behind the circles").
@@ -99,7 +137,7 @@ function script(mods, vk, bare, alpha = 220) {
     '    try {',
     '      long t0 = Now(); long cut = 0; string worn = null; IntPtr last = IntPtr.Zero; bool shown = false; bool first = true;',
     '      while (id == press) {',
-    '        IntPtr w = FindWindow(null, "MOE Quick");',
+    `        IntPtr w = FindWindow(null, "${W.TITLE}");`,
     '        if (w != IntPtr.Zero && w != last) { w = Quick(); }',
     '        if (w != IntPtr.Zero) {',
     '          bool vis = IsWindowVisible(w);',
@@ -160,6 +198,7 @@ function script(mods, vk, bare, alpha = 220) {
     '        lock (gate) { ready = true; if (hid && shape != null) { int id = press; Thread b = new Thread(delegate() { Back(id); }); b.IsBackground = true; b.Start(); } }',
     '      }',
     '      else if (line == "hide") { Hide(); }',
+    ...(W.KEYS ? [SEND_CS] : []),
     '      else if (line.StartsWith("key ")) {',
     '        string[] k = line.Split(new char[] { \' \' }); uint km; uint kv;',
     '        if (k.Length == 3 && uint.TryParse(k[1], out km) && uint.TryParse(k[2], out kv) && km < 16 && kv < 256) { PostThreadMessage(home, 0x8001, new UIntPtr(km), new IntPtr(kv)); }',
@@ -200,20 +239,29 @@ function script(mods, vk, bare, alpha = 220) {
     '    if (held != 0) { UnregisterHotKey(IntPtr.Zero, held); }',
     '    held = id; wantM = m; wantK = k; Say("READY"); return true;',
     '  }',
+    `  static uint seenPid = 0; static bool seenRival = false;
+  static bool Rival() {
+    uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); if (pid == seenPid) { return seenRival; }
+    string n = ""; try { n = Process.GetProcessById((int)pid).ProcessName; } catch { }
+    seenPid = pid; seenRival = ${isOne('n', W.RIVALS)}; return seenRival;
+  }`,
+    ...(W.KEYS ? KEYS_CS : []),
     '  static void Say(string s) { Console.Out.WriteLine(s); Console.Out.Flush(); }',
     '  public static void Run(uint mods, uint vk) {',
     '    MSG m; PeekMessage(out m, IntPtr.Zero, 0, 0, 0); home = GetCurrentThreadId();',
     '    Thread t = new Thread(Listen); t.IsBackground = true; t.Start();',
     /* taken by another program (or by another MOE copy): said once, and tried again quietly until it is free */
     '    wantM = mods; wantK = vk; Take(mods, vk, true);',
-    '    SetTimer(IntPtr.Zero, UIntPtr.Zero, 3000, IntPtr.Zero);',
+    /* v1.30 After Effects and Premiere Pro may be open together, each with a MOE Quick on the same shortcut, and Windows gives it to one.
+       So it is let go while the other program is in front, and asked for again as soon as it is not (looked at 4 times a second). */
+    '    SetTimer(IntPtr.Zero, UIntPtr.Zero, 250, IntPtr.Zero);',
     '    while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) {',
-    '      if (m.message == 0x0113) { if (held == 0) { Take(wantM, wantK, false); } }',
+    '      if (m.message == 0x0113) { if (Rival()) { if (held != 0) { UnregisterHotKey(IntPtr.Zero, held); held = 0; } } else if (held == 0) { Take(wantM, wantK, false); } }',
     '      else if (m.message == 0x8001) { uint nm = (uint)m.wParam.ToUInt64(), nk = (uint)m.lParam.ToInt64(); if (held == 0) { wantM = nm; wantK = nk; } Take(nm, nk, true); }',
     '      else if (m.message == 0x0312) {',
     '        POINT cp; GetCursorPos(out cp); uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); string n = "";',
     '        try { n = Process.GetProcessById((int)pid).ProcessName; } catch { }',
-    '        if (n == "AfterFX" || n == "CEPHtmlEngine") { Open(cp); }',
+    `        if (${isOne('n', W.PROCESSES)}) { ${W.KEYS ? 'front = GetForegroundWindow(); ' : ''}Open(cp); }`,
     '        Console.Out.WriteLine("HOTKEY " + n); Console.Out.Flush();',
     '      }',
     '    }',
@@ -228,8 +276,10 @@ function script(mods, vk, bare, alpha = 220) {
  * Start listening. spawn: child_process.spawn (injected for tests). onKey(): After Effects was in front.
  * tell(line): what MOE Quick's page says ("shape 1,2,3,4,5;…", "shape all", "alpha 219", "ready") or "open"; true = the helper took it.
  */
+/** "send <mods> <vk>": Ctrl 2, Shift 4, Alt 1, and one key. */
+const sendable = (s) => { const m = /^send ([0-7]) (\d{1,3})$/.exec(s); return !!m && Number(m[2]) > 7 && Number(m[2]) < 256; };
 const OFF = { tell: () => false, key: () => false, stop() {} };
-function start({ combo, spawn, onKey, onState, bare, alpha, platform = process.platform }) {
+function start({ combo, spawn, onKey, onState, onSent, bare, alpha, platform = process.platform }) {
   let c = COMBOS[combo], next = null;
   if (!c || platform !== 'win32') { if (onState) onState({ on: false, reason: platform !== 'win32' ? 'Windows only' : 'off' }); return OFF; }
   const encoded = Buffer.from(script(c.mods, c.vk, bare !== false, alpha), 'utf16le').toString('base64');
@@ -253,6 +303,7 @@ function start({ combo, spawn, onKey, onState, bare, alpha, platform = process.p
       }
       if (line === 'READY') { said = false; on = true; if (onState) onState({ on: true, label: c.label }); }
       else if (/^FAIL/.test(line)) { said = true; if (onState) onState({ on: false, reason: `${c.label} is taken by another program (${line})` }); }
+      else if (/^(SENT|UNSENT)/.test(line)) { if (onSent) onSent(line === 'SENT' ? '' : line.slice(7) || 'front'); }
       else if (/^HOTKEY/.test(line)) { const who = line.slice(7).trim(); if (AE_PROCESS.test(who)) onKey(); }
     }
   });
@@ -261,7 +312,7 @@ function start({ combo, spawn, onKey, onState, bare, alpha, platform = process.p
   return {
     child,
     tell(line) {
-      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide';
+      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide' || (W.KEYS && sendable(s));
       if (!up || !ok || !child.stdin) return false;
       try { child.stdin.write(`${m ? `shape ${ok}` : s}\r\n`); return true; } catch (_) { return false; }
     },

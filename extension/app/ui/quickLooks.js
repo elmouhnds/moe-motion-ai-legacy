@@ -17,7 +17,7 @@ const theme = require('./theme');
 const DISC = 156;                 // the round surface; the drawing is 314 across
 const BOX = 157;
 const GRIP = 146;                 // v1.27: where the three dots of a slice that takes a number sit (a look may say its own)
-const PICS = require('./quickPictures');
+const PICS = require('./quickPictures'), W = require('./host');
 const SVGNS = 'http://www.w3.org/2000/svg';
 const EIGHT = [0, 1, 2, 3, 4, 5, 6, 7];
 const LOOKS = [
@@ -171,7 +171,7 @@ const DEMO = (function () {
 }());
 
 /** The picture of an action: the wheel's own 29 above, everything else from the library (v1.29, quickPictures.js). null = a MOE tool. */
-const demoOf = (a) => { const id = String((a || {}).id || ''), n = id.slice(3).replace(/…$/, '...'); if (id.indexOf('ae:') === 0 && Object.prototype.hasOwnProperty.call(DEMO, n)) return DEMO[n]; const p = PICS.of(id); return p && p.play; };
+const demoOf = (a) => { const id = String((a || {}).id || ''), own = W.picture(id); if (own) return own; const n = id.slice(3).replace(/…$/, '...'); if (id.indexOf('ae:') === 0 && Object.prototype.hasOwnProperty.call(DEMO, n)) return DEMO[n]; const p = PICS.of(id); return p && p.play; };
 const LOOP = 1700;
 /** A canvas that plays a demo. hold = one frame of it. */
 function player(hold) {
