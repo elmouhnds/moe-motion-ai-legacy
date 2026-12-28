@@ -14,7 +14,10 @@ def make(k):
     if k == 'hit': a = 0.75 * tone(190, 62, 0.3, 0.075); a[:1440] += 0.28 * noise(0.03, 900, 6000, lambda n: env(n, 0.006)); return a
     if k == 'cut': a = 0.9 * tone(150, 48, 0.42, 0.12); a[:4800] += 0.3 * noise(0.1, 1500, 9000, lambda n: env(n, 0.022)); return a
     if k == 'turn': return 0.34 * noise(0.5, 350, 3800, lambda n: np.sin(np.pi * np.linspace(0, 1, n) ** 0.6) ** 2)
-    a = np.zeros(int(1.6 * SR)); b = tone(150, 44, 0.8, 0.22); a[:len(b)] += 0.9 * b
+    if k == 'tap': return 0.5 * tone(320, 170, 0.09, 0.02) + 0.18 * noise(0.09, 1200, 5000, lambda n: env(n, 0.006))
+    if k == 'air': return 0.2 * noise(1.6, 200, 1600, lambda n: np.sin(np.pi * np.linspace(0, 1, n) ** 0.55) ** 2)
+    if k == 'slide': n = int(0.95 * SR); return 0.1 * np.sin(2 * np.pi * np.cumsum(np.linspace(300, 520, n)) / SR) * np.sin(np.pi * np.linspace(0, 1, n)) ** 0.7
+    a = np.zeros(int(1.6 * SR)); b = tone(150, 44, 0.8, 0.22); a[:len(b)] += (0.9 if k == 'end' else 0) * b
     for f in (220, 277.18, 329.63, 440): c = tone(f, f, 1.6, 0.45); c[:480] *= np.linspace(0, 1, 480); a += 0.085 * c
     return a
 data, folder = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2])
