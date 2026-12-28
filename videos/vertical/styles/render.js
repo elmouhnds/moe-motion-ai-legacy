@@ -21,5 +21,6 @@ const [CAP, OUT, ...rest] = process.argv.slice(2), sheet = rest.includes('--shee
     ff.stdin.end(); await done; await p.close(); console.log(id, T.length);
   };
   const queue = films.slice(), work = async () => { for (let f; (f = queue.shift());) await one(f); };
-  await Promise.all([work()]); // one film a process: run several processes at once process.exit(0); // closing this browser can hang
+  await work(); // one film a process: run several processes at once
+  process.exit(0); // closing this browser can hang
 })();
