@@ -12,14 +12,14 @@
  *  - after it, the panel calls After Effects only when it has the focus (the focus gate): it may be in a text edit.
  */
 const { h, ownsFocus } = require('./dom');
-const { compare } = require('../../core/updater');
+const { compare } = require('../../core/updater'), W = require('./host');
 
 const IDLE = 8000, LOOK = 3000, FRESH = 60000;
 
 function cover(version) {
   return h('div', { class: 'live-cover', role: 'status', 'aria-live': 'polite', 'data-key': 'live-cover' },
     h('div', { class: 'live-mark', html: require('./art').logo(52) }), h('b', {}, version ? `Updating to ${version}` : 'Updating'),
-    h('span', {}, 'After Effects stays open. Your project is not touched.'), h('i', { 'aria-hidden': 'true' }, h('u', {})));
+    h('span', {}, `${W.app} stays open. Your project is not touched.`), h('i', { 'aria-hidden': 'true' }, h('u', {})));
 }
 
 function attach(app, env, { lastInput, pressing }) {
@@ -53,7 +53,7 @@ function attach(app, env, { lastInput, pressing }) {
     (app.reloadPage || (() => window.location.reload()))();
     return true;
   };
-  const stale = (version) => { if (stale.said === version) return; stale.said = version; app.toast(`${version} is installed. Close and open After Effects to use it.`, 8000, 'info'); };
+  const stale = (version) => { if (stale.said === version) return; stale.said = version; app.toast(`${version} is installed. Close and open ${W.app} to use it.`, 8000, 'info'); };
   let timer = null;
   return {
     quiet, reload,

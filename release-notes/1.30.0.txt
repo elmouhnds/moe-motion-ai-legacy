@@ -1,0 +1,7 @@
+MOE Quick وصل لبرنامج Premiere Pro.
+MOE Quick is now made for Premiere Pro too, as a plugin of its own.
+
+• The same wheel at your mouse, and it changes with what you selected: a clip, several clips, audio or nothing.
+• Search Premiere's commands, effects and transitions in English or Arabic, with a number: blur 40, opacity 50, volume -6.
+• The same looks, moving pictures, My pie and settings.
+• MOE Quick for After Effects works as before, beside it, with the same shortcut.

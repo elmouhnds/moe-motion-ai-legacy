@@ -78,7 +78,7 @@ function opens(app) {
     h('div', { class: 'qs-key', 'data-key': 'qs-key' }, k.off ? h('span', { class: 'qs-off' }, 'No shortcut. Open it from Window › Extensions › MOE Quick') : [caps.map((c) => h('kbd', {}, c)), k.on ? h('span', { class: 'qs-on' }, 'Ready') : null]),
     k.say ? h('p', { class: `qs-p ${k.bad ? 'warn' : ''}`, role: 'status', 'data-key': 'qs-key-say' }, k.say) : null,
     h('div', { class: 'qs-chips', role: 'radiogroup', 'aria-label': 'Shortcut' }, C.map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(key === id), 'data-key': `qs-c-${id}`, onclick: () => { asked = Date.now(); setPie(app, { globalKey: id }); renew(app); } }, t.join(' ')))),
-    row('Opens', seg('where', 'Opens', [['window', 'At the mouse'], ['panel', 'In its panel']], where, (v) => setPie(app, { globalTarget: v }))),
+    W.inPanel === false ? null : row('Opens', seg('where', 'Opens', [['window', 'At the mouse'], ['panel', 'In its panel']], where, (v) => setPie(app, { globalTarget: v }))),
     X.slider('qs-tap', { label: 'A quick press keeps it open', unit: 'ms', value: P.tapMs(app), min: P.TAP.min, max: P.TAP.max, step: 10, reset: P.TAP.def, title: 'Shorter than this is a press: the wheel stays. Longer is a hold: let go on a slice to run it', commit: (v) => setPie(app, { tapMs: Math.round(v / 10) * 10 }) })
   ];
 }

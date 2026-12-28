@@ -1,0 +1,65 @@
+'use strict';
+/**
+ * MOE Quick for Premiere Pro, looked at: the plugin as tools/build-premiere.js stages it, started by its own main.js in Chromium, on the strict
+ * stand-in for Premiere's API (tests/mock/ppro-mock.js) - never a Premiere Pro result.   node tools/audit-premiere.js [folder for pictures]
+ * It fails on an error in the page, a cut name, a text under 10 px, a picture that does not play, or a run that did not reach the stand-in.
+ */
+const fs = require('fs'), os = require('os'), path = require('path'), { chromium } = require('playwright');
+const { stageAt } = require('./build-premiere'), ROOT = path.resolve(__dirname, '..'), OUT = process.argv[2] || null;
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-pra-')), EXT = stageAt(TMP, '9.9.9');
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+const mods = {}; walk(EXT).filter((f) => /\.js$/.test(f) && !/CSInterface/.test(f)).forEach((f) => { mods['/' + path.relative(EXT, f)] = fs.readFileSync(f, 'utf8'); });
+mods['/mock.js'] = fs.readFileSync(path.join(ROOT, 'tests/mock/ppro-mock.js'), 'utf8'); mods['/ops.js'] = fs.readFileSync(path.join(ROOT, 'premiere/uxp/ops.js'), 'utf8');
+/* the link without sockets: the same ops, on the stand-in in this page */
+mods['/core/pr/link.js'] = mods['/core/pr/link.js'].replace(/module\.exports = \{[^}]*\};\s*$/, `const M = window.__M, ops = require('/ops.js').createOps(M.api);
+module.exports = { cleanSel, OPS, createLink: ({ onChange, onSel }) => { const L = { linked: false, version: '26.0.0', sel: null, role: 'hub', join: async () => { if (window.__link && !L.linked) { L.linked = true; L.sel = cleanSel(await ops.run('read')); onSel(L.sel); onChange(L); } return L; }, call: (op, a) => ops.run(op, a), stop() {} }; return L; } };`);
+const pageOf = (mode) => `<!doctype html><html lang="en" class="${mode === 'quick' ? 'quick' : ''}"><head><meta charset="utf-8"><style>${['tokens', 'app', 'styles', 'pr'].map((c) => fs.readFileSync(path.join(EXT, `css/${c}.css`), 'utf8').replace(/url\("\.\.\/assets\/fonts\/([a-z0-9-]+\.woff2)"\)/g, (m, f) => `url("data:font/woff2;base64,${fs.readFileSync(path.join(EXT, 'assets/fonts', f)).toString('base64')}")`)).join('\n')}</style></head>
+<body class="${mode === 'quick' ? 'quick' : ''}"><div id="app" style="height:100%"></div><script>
+var process={platform:'win32',env:{},version:'v17',pid:1},Buffer={from:function(x){return x}},global=window;
+var NODE={path:{join:function(){return [].join.call(arguments,'/')},resolve:function(){return [].join.call(arguments,'/')},basename:function(p){return String(p).split('/').pop()},dirname:function(p){return p}},crypto:{randomBytes:function(n){return {toString:function(){return 'ab'.repeat(n)}}},createHash:function(){return {update:function(){return this},digest:function(){return ''}}}},os:{tmpdir:function(){return '/t'},release:function(){return '10'}},fs:{},http:{},https:{},child_process:{}};
+var FILES={},CSEvent=function(t){this.type=t},M={${Object.keys(mods).map((k) => `${JSON.stringify(k)}:function(module,exports,require){${mods[k].replace(/<\/script/g, '<\\/script')}\n}`).join(',\n')}},Cc={};
+function R(b){return function(i){if(NODE[i])return NODE[i];var p=i[0]==='/'?i:b+'/'+i,o=[];p.split('/').forEach(function(s){if(s==='..')o.pop();else if(s&&s!=='.')o.push(s)});p='/'+o.join('/');var f=[p,p+'.js',p+'/index.js'].filter(function(x){return M[x]})[0];if(!f)throw Error('no module '+p);if(!Cc[f]){Cc[f]={exports:{}};M[f](Cc[f],Cc[f].exports,R(f.slice(0,f.lastIndexOf('/'))))}return Cc[f].exports}}
+var q=new URLSearchParams(location.hash.slice(1));window.__link=q.get('link')!=='0';var v=Number(q.get('v')||0),a=Number(q.get('a')||0);
+window.__M=R('')('/mock.js').createPpro({video:Array.from({length:v},function(_,i){return {start:i*4,end:i*4+4}}),audio:Array.from({length:a},function(){return {}}),playhead:1});
+var fsm={dataDir:'d',join:function(){return [].join.call(arguments,'/')},exists:function(p){return p in FILES},readText:function(p){return FILES[p]},writeText:function(p,s){FILES[p]=s},writeTextAtomic:function(p,s){FILES[p]=s},appendText:function(p,s){FILES[p]=(FILES[p]||'')+s},remove:function(p){delete FILES[p]}};
+FILES['d/settings.json']=JSON.stringify({schemaVersion:1,data:{ui:JSON.parse(q.get('ui')||'{}')}});
+var ctx=R('')('/core/pr/link.js').cleanSel({project:true,sequence:true,video:v,audio:a});FILES['d/quick-ctx.json']=JSON.stringify({schemaVersion:1,data:{at:Date.now(),id:'1',ctx:ctx}});
+var bus={},cs={getHostEnvironment:function(){return {appVersion:q.get('ver')||'26.0.0'}},evalScript:function(s,f){setTimeout(function(){f('')},1)},getExtensionID:function(){return 'x'},addEventListener:function(t,f){(bus[t]=bus[t]||[]).push(f)},dispatchEvent:function(e){(bus[e.type]||[]).forEach(function(f){f(e)})},closeExtension:function(){window.__closed=true},requestOpenExtension:function(){},getExtensions:function(){return []}};
+if(${JSON.stringify(mode)}==='quick')cs.addEventListener('tv.madtomato.moe.quickpr.window',function(e){window.__say=(window.__say||[]).concat(e.data);var K=/^send /.test(e.data);setTimeout(function(){var x=new CSEvent('tv.madtomato.moe.quickpr.'+(K?'window.sent':'heard'));x.data=K?'sent':'';cs.dispatchEvent(x)},5)});
+R('')('/app/main.js').start({cs:cs,root:'/x',mode:${JSON.stringify(mode === 'quick' ? 'quick' : 'panel')},panel:'quick',platform:{fs:fsm,http:{get:function(){return Promise.reject(Error('off'))}},system:null,info:{platform:'win32'}}}).then(function(x){window.__app=x});window.__req=R('');
+</script></body></html>`;
+fs.writeFileSync(path.join(TMP, 'quick.html'), pageOf('quick')); fs.writeFileSync(path.join(TMP, 'home.html'), pageOf('home'));
+
+const CHECK = () => { const o = []; for (const e of document.querySelectorAll('body *')) { const s = getComputedStyle(e), own = [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim()); if (!own || s.display === 'none' || !e.getClientRects().length) continue;
+  const t = e.textContent.trim().slice(0, 34); if (parseFloat(s.fontSize) < 10) o.push(`${s.fontSize}: ${t}`); if (e.scrollWidth > e.clientWidth + 1 && s.overflowX !== 'visible') o.push(`cut: ${t}`); if (e.classList.contains('pie-l') && e.scrollHeight > e.clientHeight + 1) o.push(`cut: ${t}`); } return o; };
+(async () => {
+  const b = await chromium.launch(), bad = []; let seen = 0;
+  const go = async (file, hash, w, h, name, fn, scale = 1) => {
+    const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: OUT ? 2 : scale }), p = await c.newPage(); p.on('pageerror', (e) => bad.push(`${name}: ${e.message}`)); p.on('console', (m) => { if (m.type() === 'error') bad.push(`${name}: ${m.text()}`); });
+    await p.goto(`file://${TMP}/${file}.html#${hash}`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(300);
+    const look = async (n, shot = true) => { seen++; (await p.evaluate(CHECK)).forEach((x) => bad.push(`${name} ${n}: ${x}`)); if (OUT && shot) await p.screenshot({ path: path.join(OUT, `${name}-${n}.png`) }); };
+    await fn(p, look); await c.close();
+  };
+  const at = (i, r = 100) => { const a = (i * 45 - 90) * Math.PI / 180; return [165 + r * Math.cos(a), 172 + r * Math.sin(a)]; };
+  const ui = (o) => encodeURIComponent(JSON.stringify({ pie: Object.assign({ look: 'screen', qmode: 'ae' }, o) }));
+  const jobs = [];
+  for (const [k, sel] of [['clip', 'v=1&a=1'], ['clips', 'v=3&a=3'], ['audio', 'a=1'], ['none', '']]) jobs.push(() => go('quick', `${sel}&ui=${ui({})}`, 330, 344, `wheel-${k}`, async (p, look) => {
+    await look('open'); await p.mouse.move(165, 172);
+    for (let i = 0; i < 8; i++) { await p.mouse.move(...at(i), { steps: 3 }); await p.waitForTimeout(k === 'clip' && i === 0 ? 900 : 120); if (!(await p.$('.pie-centre canvas, .pie canvas'))) bad.push(`wheel-${k}: slice ${i + 1} has no picture`); await look(`s${i + 1}`, i === 0 || i === 1); }
+  }));
+  for (const l of ['fan', 'light', 'playhead', 'halo']) jobs.push(() => go('quick', `v=1&a=1&ui=${ui({ look: l })}`, 330, 344, `look-${l}`, async (p, look) => { await p.mouse.move(165, 172); await p.mouse.move(...at(1), { steps: 3 }); await p.waitForTimeout(500); await look('on'); }));
+  const typed = (n, sel, q, want) => () => go('quick', `${sel}&ui=${ui({})}`, 330, 344, `type-${n}`, async (p, look) => {
+    await p.mouse.click(165, 172); await p.waitForTimeout(150); await p.keyboard.type(q); await p.waitForTimeout(700); await look('found'); await p.keyboard.press('Enter'); await p.waitForTimeout(500); await look('done');
+    const r = await p.evaluate(() => ({ undo: window.__M.undo, say: window.__say || [], t: document.body.innerText })); if (!want(r)) bad.push(`type-${n}: did not run (${JSON.stringify(r).slice(0, 300)})`);
+  });
+  jobs.push(typed('blur', 'v=2', 'blur 40', (r) => r.undo.length === 2), typed('arabic', 'v=2', 'انتقال', (r) => r.undo.length === 1), typed('cut', 'v=1', 'قص', (r) => r.say.includes('send 2 75')), typed('volume', 'a=1', 'صوت -6', (r) => r.undo.length === 1));
+  jobs.push(() => go('quick', `v=1&ui=${ui({})}`, 330, 344, 'pull', async (p, look) => { await p.mouse.move(165, 172); await p.mouse.move(...at(7), { steps: 3 }); await p.mouse.down(); await p.mouse.move(...at(7, 150), { steps: 6 }); await p.waitForTimeout(150); await look('held'); await p.mouse.up(); await p.waitForTimeout(400); await look('done'); if ((await p.evaluate(() => window.__M.undo.length)) !== 1) bad.push('pull: the number did not reach the clip'); }));
+  jobs.push(() => go('quick', `v=1&ui=${ui({})}`, 330, 344, 'settings', async (p, look) => { await p.click('.pie-set'); for (const t of ['look', 'open', 'slices', 'about']) { await p.click(`[data-key=qs-tab-${t}]`); await p.waitForTimeout(80); await look(t); } }));
+  for (const [n, h] of [['linked', 'v=1&a=1'], ['unlinked', 'v=1&link=0'], ['old', 'v=1&link=0&ver=25.0.0']]) jobs.push(() => go('home', h, 330, 700, `home-${n}`, async (p, look) => {
+    await look('page'); await p.click('[data-key=qh-slot-1]'); await p.waitForTimeout(400); await look('slot'); if (n !== 'linked') return;
+    await p.click('[data-key=prq-keys-b]'); await p.waitForTimeout(80); await look('keys'); await p.click('[data-key=prq-back]'); await p.click('[data-key=qh-key]'); await p.waitForTimeout(80); await look('settings');
+  }));
+  const run = async () => { for (let j = jobs.shift(); j; j = jobs.shift()) await j().catch((e) => bad.push(String(e.message).slice(0, 300))); };
+  await Promise.all([run(), run(), run()]); await b.close(); fs.rmSync(TMP, { recursive: true, force: true });
+  console.log(`MOE Quick for Premiere: ${seen} pictures · ${bad.length} findings`); [...new Set(bad)].slice(0, 40).forEach((x) => console.log(` x ${x}`)); process.exitCode = bad.length ? 1 : 0;
+})();

@@ -1,0 +1,92 @@
+'use strict';
+/**
+ * One thing done in Premiere Pro, and what is honestly known of it.
+ *   1. the link (Adobe's UXP API): one Ctrl+Z, and read back;  2. ExtendScript for reading the selection and for a clip's own numbers
+ *   (Premiere 25.0 to 25.5 have no UXP);  3. Premiere's own shortcut. An effect or a transition by name needs the link.
+ */
+const C = require('./commands');
+const oops = (code, message) => Object.assign(new Error(message), { code });
+const NEED = 'Effects need MOE Quick Link: open Window › UXP Plugins › MOE Quick Link once and leave it docked';
+const clips = (n) => `${n} clip${n === 1 ? '' : 's'}`;
+/** "on 2 of 3 clips" */
+const on = (r) => { const d = r.done || 0, all = d + (r.skipped || 0); return d ? `on ${all > d ? `${d} of ${clips(all)}` : clips(d)}` : ''; };
+let mine = {}; // the person's own shortcuts, as last read
+const keysOf = (app) => { if (app) try { mine = app.services.store.get('pr-keys', {}) || {}; } catch (_) { /* as they were */ } return mine; };
+
+/** ExtendScript: fixed functions of premiere/host/pr.jsx, a name and plain values, never a script made from data. */
+function es(app, fn, args = []) {
+  const cs = app.env.cs, root = app.services.rootPath, q = (v) => (typeof v === 'number' ? String(v) : JSON.stringify(String(v)).replace(/[\u007f-\uffff]/g, (c) => `\\u${(`000${c.charCodeAt(0).toString(16)}`).slice(-4)}`));
+  const ask = (s) => new Promise((ok, no) => { const t = setTimeout(() => no(oops('SLOW', 'Premiere Pro did not answer')), 9000); cs.evalScript(s, (r) => { clearTimeout(t); ok(String(r)); }); });
+  return (async () => {
+    if (!es.ready) { const r = await ask(`$.evalFile(${q(`${root}/host/pr.jsx`)}); typeof MOE_pr`); if (r !== 'function') throw oops('NO_HOST', 'Premiere Pro did not load MOE Quick’s script'); es.ready = true; }
+    let j; const text = await ask(`MOE_pr(${[fn].concat(args).map(q).join(',')})`);
+    try { j = JSON.parse(text); } catch (_) { es.ready = false; throw oops('NO_HOST', 'Premiere Pro did not answer as expected'); }
+    if (!j.ok) throw oops(j.code || 'FAILED', j.error || 'Premiere Pro refused');
+    return j.data;
+  })();
+}
+
+/** What is selected now, in the shape the wheel reads. */
+async function read(app) {
+  const { cleanSel } = require('./link'), L = app.services.link;
+  const s = cleanSel(L.linked ? await L.call('read') : await es(app, 'read'));
+  return s;
+}
+
+async function press(app, name) {
+  const t = C.keyFor(name, keysOf(app)), k = C.parseKey(t);
+  if (!k) throw oops('NO_KEY', `${C.base(name)} has no shortcut in Premiere Pro. Give it one there (Edit › Keyboard Shortcuts), then write it in MOE Quick Home › Premiere’s shortcuts`);
+  if (app.env.mode === 'panel') throw oops('FROM_WHEEL', 'Run this one from the wheel: Premiere Pro must be in front');
+  const w = await require('./keys').press(app, k);
+  if (w) throw oops('NOT_SENT', w);
+  return { on: `${t.split('+').join(' ')} pressed in Premiere Pro`, undo: false, window: /\.\.\.$/.test(name) };
+}
+
+const API = { remove: ['remove', { ripple: true }], clear: ['remove', { ripple: false }], enable: ['enable', {}], marker: ['marker', {}] };
+async function command(app, name) {
+  const c = C.commandOf(name), L = app.services.link;
+  if (!c) throw oops('UNKNOWN', name);
+  if (!c[6] || !L.linked) return press(app, c[0]);
+  let r;
+  if (c[6] === 'dissolve') r = await L.call('transition', { name: 'Cross Dissolve' }); else r = await L.call(API[c[6]][0], API[c[6]][1]);
+  return { on: [c[6] === 'enable' ? (r.enabled ? 'enabled' : 'disabled') : '', c[6] === 'marker' ? 'at the playhead' : on(r)].filter(Boolean).join(' '), undo: true, unsure: r.confirmed === false };
+}
+async function value(app, prop, v) {
+  const L = app.services.link, r = L.linked ? await L.call('value', { prop, value: v }) : await es(app, 'value', [prop, v]);
+  return { on: `${on(r)}${r.undo > 1 ? ` · ${r.undo} undo steps` : ''}`, undo: !(r.undo > 1) };
+}
+async function effect(app, ref, v) {
+  const L = app.services.link, [m, n] = splitRef(ref), a = v === undefined ? null : C.AMOUNTS[n];
+  if (!L.linked) throw oops('NO_LINK', NEED);
+  const r = await L.call('effect', { matchName: m, name: n, params: a ? a[0] : [], value: a ? v : null });
+  return { on: `${on(r)}${r.missing ? ' · its number was not found' : r.undo > 1 ? ` · ${r.undo} undo steps` : ''}`, undo: !(r.undo > 1) };
+}
+async function transition(app, ref) {
+  const L = app.services.link, [m, n] = splitRef(ref);
+  if (!L.linked) throw oops('NO_LINK', NEED.replace('Effects', 'Transitions'));
+  const r = await L.call('transition', { matchName: m, name: n });
+  return { on: on(r), undo: true, unsure: r.confirmed === false };
+}
+/** "fx:<match name>|<name>" -> [match name, name] */
+const splitRef = (ref) => { const b = ref.slice(3), i = b.lastIndexOf('|'); return i < 0 ? ['', b] : [b.slice(0, i), b.slice(i + 1)]; };
+
+/** Do it, and give the wheel its answer. */
+async function run(app, ref, name, v) {
+  const S = app.services;
+  if (S.executor.running) { app.toast('Still working on the one before', 2500, 'err'); return null; }
+  S.executor.running = true;
+  if (!app.quickPicked) app.quickPicked = { name };
+  const p = app.quickPicked;
+  try {
+    const k = ref.slice(0, ref.indexOf(':'));
+    const r = k === 'ae' ? await command(app, ref.slice(3)) : k === 'val' ? await value(app, ref.slice(4), v === undefined ? C.VALUES[ref.slice(4)].from : v) : k === 'fx' ? await effect(app, ref, v) : await transition(app, ref);
+    p.on = r.unsure ? `Asked Premiere Pro. Check the timeline` : r.on; p.undo = !!r.undo && !r.unsure;
+    if (r.window) app.quickPicked = null; else app.toast(`${name}: ${p.on || 'Done'}`, 2600, 'ok'); // its own window opened: no answer over it
+    return r;
+  } catch (e) {
+    S.logger.info('quick', `${ref}: ${e.code || ''} ${e.message}`);
+    app.toast(`${name}: ${e.message}`, 5000, 'err');
+    return { error: e.message, code: e.code };
+  } finally { S.executor.running = false; }
+}
+module.exports = { run, read, es, on, splitRef, keysOf, NEED };

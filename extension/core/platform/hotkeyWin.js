@@ -31,6 +31,12 @@ const KEYS_CS = [
   '  static IntPtr front = IntPtr.Zero;',
   '  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);',
   '  [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);',
+  '  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint what);',
+  '  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);',
+  /* The program's own window to go back to: a floating panel's is the window that owns it. */
+  '  static void Front(string n) { IntPtr f = GetForegroundWindow(); if (n == "CEPHtmlEngine") { f = GetWindow(f, 4); } if (f != IntPtr.Zero) { front = f; } }',
+  /* Windows lets only the program in front give the front away: for that moment this helper shares its input. */
+  '  static void Back() { if (front == IntPtr.Zero || !IsWindow(front)) { return; } uint p; uint me = GetCurrentThreadId(), at = GetWindowThreadProcessId(GetForegroundWindow(), out p); bool on = at != 0 && at != me && AttachThreadInput(me, at, true); SetForegroundWindow(front); if (on) { AttachThreadInput(me, at, false); } }',
   '  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);',
   '  [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);',
   '  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);',
@@ -43,11 +49,11 @@ const KEYS_CS = [
   /* Delete, Insert, Home, End, the arrows and Page Up / Down are "extended" keys: without the flag Windows reads them as the number pad. */
   '  static void Key(uint k, bool up) { bool ext = k >= 0x21 && k <= 0x2E; keybd_event((byte)k, (byte)MapVirtualKey(k, 0), (ext ? 1u : 0u) | (up ? 2u : 0u), UIntPtr.Zero); }',
   '  static void Send(uint mods, uint k) {',
-  '    long t0 = Now(); bool asked = false;',
+  '    long t0 = Now(); long next = 60;',
   '    while (true) {',
-  '      bool held = Down(0x10) || Down(0x11) || Down(0x12) || Down(0x5B) || Down(0x5C) || Down(1) || Down(2);',
+  '      bool held = Down(0x10) || Down(0x11) || Down(0x12) || Down(0x5B) || Down(0x5C) || Down(1) || Down(2) || Down(0x0D);',
   '      if (Home() && !held) { break; }',
-  '      if (!asked && Now() - t0 > 60) { asked = true; if (front != IntPtr.Zero && IsWindow(front)) { SetForegroundWindow(front); } }',
+  '      if (!Home() && Now() - t0 > next) { next += 200; Back(); }',
   '      if (Now() - t0 > 1500) { Say("UNSENT " + (held ? "keys" : "front")); return; }',
   '      Thread.Sleep(5);',
   '    }',
@@ -261,7 +267,7 @@ function script(mods, vk, bare, alpha = 220) {
     '      else if (m.message == 0x0312) {',
     '        POINT cp; GetCursorPos(out cp); uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); string n = "";',
     '        try { n = Process.GetProcessById((int)pid).ProcessName; } catch { }',
-    `        if (${isOne('n', W.PROCESSES)}) { ${W.KEYS ? 'front = GetForegroundWindow(); ' : ''}Open(cp); }`,
+    `        if (${isOne('n', W.PROCESSES)}) { ${W.KEYS ? 'Front(n); ' : ''}Open(cp); }`,
     '        Console.Out.WriteLine("HOTKEY " + n); Console.Out.Flush();',
     '      }',
     '    }',
@@ -326,4 +332,4 @@ function start({ combo, spawn, onKey, onState, onSent, bare, alpha, platform = p
   };
 }
 
-module.exports = { start, script, alphaFor, COMBOS, AE_PROCESS };
+module.exports = { start, script, sendable, alphaFor, COMBOS, AE_PROCESS };

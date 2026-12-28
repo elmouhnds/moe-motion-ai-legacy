@@ -8,4 +8,4 @@
  *   TITLE      the wheel's window
  *   KEYS       may the helper press one of the program's own shortcuts? ("send"; Premiere has no command for everything)
  */
-module.exports = { PROCESSES: ['AfterFX', 'CEPHtmlEngine'], RIVALS: ['Adobe Premiere Pro'], TITLE: 'MOE Quick', KEYS: false };
+module.exports = { PROCESSES: ['AfterFX', 'CEPHtmlEngine'], RIVALS: ['Adobe Premiere Pro', 'Adobe Premiere', 'Adobe Premiere Pro (Beta)', 'Adobe Premiere (Beta)'], TITLE: 'MOE Quick', KEYS: false };

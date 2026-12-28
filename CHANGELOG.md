@@ -4,6 +4,14 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.30.0] - 2026-12-28
+For the owner to try; not published. **MOE Quick for Premiere Pro**, a new plugin of its own (docs/features/QUICK_PREMIERE.md). 
+- **MOE Quick for After Effects** changes in one thing: while Premiere is in front it leaves the shortcut to the Premiere wheel, and takes it back after. Both can be open together.
+- **The same wheel in Premiere**: it follows the selection (one clip, several, audio, nothing), with the five looks, moving pictures, My pie, the settings and the shortcut that opens it at the mouse.
+- **The search** knows 32 commands, the clip's own numbers, Premiere's own effects and transitions, in English and Arabic, with a number: `blur 40`, `opacity 50`, `volume -6`.
+- **Effects, transitions, numbers, enable, delete and markers** go through Adobe's UXP API and are read back. This needs Premiere 25.6 and MOE Quick Link, a small panel opened once.
+- **What Adobe gives plugins no way to do** (Add Edit, Speed, Unlink...) presses Premiere's own shortcut, and says so. A person who changed a shortcut writes theirs in Quick Home.
+
 ## [1.29.0] - 2026-12-27
 A trial for the owner; not published. MOE Quick only: the library of pictures, the three ideas the owner approved on a live preview (docs/features/QUICK_PICTURES.md):
 - **A moving picture for everything a slice may hold**: all 67 commands, 164 effects (in After Effects of any language), 16 kinds of preset. Another maker's effect gets

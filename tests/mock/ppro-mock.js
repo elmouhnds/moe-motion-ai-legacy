@@ -1,0 +1,62 @@
+'use strict';
+/**
+ * A strict stand-in for Premiere Pro's UXP module (premierepro) - only what Adobe's reference documents, and stricter than it has to be:
+ *  - an action is made and run inside project.lockedAccess, once, by the transaction of the same project;
+ *  - after a transaction every object read before it is stale and refuses; two calls never overlap an open transaction;
+ *  - one executeTransaction is one undo step. It proves MOE's logic, never what Premiere Pro does.
+ */
+function createPpro({ video = [], audio = [], selected = null, playhead = 0, sequence = true, project = true, effects, transitions, level = 0.1778279 } = {}) {
+  const M = { epoch: 0, undo: [], locked: false, calls: [], quirks: {} };
+  const tt = (s) => ({ seconds: s });
+  const FX = effects || [['AE.ADBE Gaussian Blur 2', 'Gaussian Blur', [['Blurriness', 0], ['Blur Dimensions', 1]]], ['AE.ADBE Lumetri', 'Lumetri Color', [['Input LUT', 0]]], ['AE.ADBE Mosaic', 'Mosaic', [['Horizontal Blocks', 10], ['Vertical Blocks', 10], ['Sharp Colors', 0]]], ['PR.ADBE Crop', 'Crop', [['Left', 0]]]];
+  const TR = transitions || ['AE.ADBE Cross Dissolve New', 'ADBE Dip To Black', 'AE.ADBE Impact Push', 'ADBE Wipe'];
+  const fresh = (e) => { if (e !== M.epoch) throw new Error('Stale object: it was read before the last transaction'); };
+  const comp = (mn, n, params) => ({ mn, n, params: params.map(([name, v]) => ({ name, v, keyed: false })) });
+  let id = 0;
+  const clip = (kind, c) => Object.assign({ id: ++id, kind, track: 0, start: 0, end: 5, disabled: false, trans: [],
+    comps: kind === 'video' ? [comp('AE.ADBE Opacity', 'Opacity', [['Opacity', 100], ['Blend Mode', 0]]), comp('AE.ADBE Motion', 'Motion', [['Position', 0], ['Scale', 100], ['Scale Width', 100], ['Rotation', 0]])] : [comp('Internal Volume Stereo', 'Volume', [['Bypass', 0], ['Level', level]])] }, c);
+  const S = M.state = { clips: video.map((c) => clip('video', c)).concat(audio.map((c) => clip('audio', c))), markers: [], playhead };
+  const sel = () => S.clips.filter((c) => (selected ? selected.includes(c.id) : true));
+  M.select = (l) => { selected = l; };
+  const action = (run) => { if (!M.locked) throw new Error('Actions are created inside lockedAccess'); return { __run: run, used: false, epoch: M.epoch }; };
+  const P = (p, e) => ({ get displayName() { return p.name; }, isTimeVarying() { fresh(e); return p.keyed; }, getStartValue: async () => { fresh(e); return { value: { value: M.quirks.wrongRead ? -1 : p.v } }; },
+    createKeyframe(v) { fresh(e); if (typeof v !== typeof p.v) throw new Error('Wrong type'); return { __v: v }; }, createSetValueAction(k, safe) { fresh(e); if (p.keyed) throw new Error('Time varying'); if (safe !== true) throw new Error('inSafeForPlayback'); return action(() => { p.v = k.__v; }); } });
+  const C = (c, e) => ({ __c: c, getMatchName: async () => c.mn, getDisplayName: async () => c.n, getParamCount() { fresh(e); return c.params.length; }, getParam(i) { fresh(e); if (!c.params[i]) throw new Error('Param index'); return P(c.params[i], e); } });
+  class Item {
+    constructor(c) { this.__c = c; this.__e = M.epoch; }
+    async getTrackIndex() { fresh(this.__e); return this.__c.track; } async getStartTime() { fresh(this.__e); return tt(this.__c.start); } async getEndTime() { fresh(this.__e); return tt(this.__c.end); }
+    async isDisabled() { fresh(this.__e); return this.__c.disabled; }
+    createSetDisabledAction(v) { fresh(this.__e); return action(() => { this.__c.disabled = v; }); }
+    async getComponentChain() { fresh(this.__e); const c = this.__c, e = M.epoch; return { getComponentCount: () => c.comps.length, getComponentAtIndex: (i) => C(c.comps[i], e), createAppendComponentAction: (x) => { fresh(e); if (!x.__new) throw new Error('Not a component'); return action(() => { if (!M.quirks.noAppend) c.comps.push(x.__new); }); } }; }
+  }
+  class VideoClipTrackItem extends Item { createAddVideoTransitionAction(t, o) { fresh(this.__e); if (!t.__t || !o || typeof o.start !== 'boolean') throw new Error('Transition options'); return action(() => { this.__c.trans.push([t.__t, o.start]); }); } }
+  class AudioClipTrackItem extends Item {}
+  const item = (c) => (c.kind === 'video' ? new VideoClipTrackItem(c) : new AudioClipTrackItem(c));
+  const seq = {
+    getSelection: async () => ({ __s: sel(), __e: M.epoch, getTrackItems: async () => sel().map(item) }), getPlayerPosition: async () => tt(S.playhead),
+    getVideoTrackCount: async () => 3, getAudioTrackCount: async () => 3,
+    getVideoTrack: async (i) => track('video', i), getAudioTrack: async (i) => track('audio', i)
+  };
+  const track = (kind, i) => ({ getTrackItems(type, empty) { if (typeof empty !== 'boolean') throw new Error('includeEmptyTrackItems'); const l = S.clips.filter((c) => c.kind === kind && c.track === i); if (type === 1) return l.map(item);
+    return l.flatMap((c) => c.trans.map(([, st]) => ({ getStartTime: async () => tt((st ? c.start : c.end) - 0.5), getEndTime: async () => tt((st ? c.start : c.end) + 0.5) }))); } });
+  const proj = {
+    getActiveSequence: async () => (sequence ? seq : null),
+    lockedAccess(fn) { if (M.locked) throw new Error('Nested lock'); M.locked = true; try { fn(); } finally { M.locked = false; } },
+    executeTransaction(fn, name) { if (!M.locked) throw new Error('executeTransaction inside lockedAccess'); const l = []; fn({ addAction(a) { if (!a.__run || a.used || a.epoch !== M.epoch) throw new Error('Bad action'); a.used = true; l.push(a); return true; } }); if (M.quirks.refuse) return false; l.forEach((a) => a.__run()); M.undo.push(name); M.epoch++; return true; }
+  };
+  const later = (v) => new Promise((ok) => setTimeout(() => ok(v), 1));
+  M.api = {
+    VideoClipTrackItem, AudioClipTrackItem,
+    Project: { getActiveProject: () => later(project ? proj : null) },
+    VideoFilterFactory: { getMatchNames: () => later(FX.map((f) => f[0])), getDisplayNames: () => later(FX.map((f) => f[1])), createComponent: async (mn) => { const f = FX.find((x) => x[0] === mn); if (!f) throw new Error('No such filter'); const c = comp(f[0], f[1], f[2]); return { __new: c }; } },
+    TransitionFactory: { getVideoTransitionMatchNames: () => later(TR), createVideoTransition: async (mn) => { if (!TR.includes(mn)) throw new Error('No such transition'); return { __t: mn }; } },
+    AddTransitionOptions: () => ({ setApplyToStart(v) { this.start = v; return this; } }),
+    SequenceEditor: { getEditor: () => ({ createRemoveItemsAction(s, ripple, mt, shift) { if (!s || !s.__s || typeof ripple !== 'boolean' || mt !== 'any' || typeof shift !== 'boolean') throw new Error('createRemoveItemsAction'); return action(() => { S.clips = S.clips.filter((c) => !s.__s.includes(c)); S.ripple = ripple; }); } }) },
+    Markers: { getMarkers: async () => ({ getMarkers: () => S.markers.slice(), createAddMarkerAction: (n, type, at, dur, com) => action(() => { S.markers.push({ n, type, at, dur, com }); }) }) },
+    Marker: { MARKER_TYPE_COMMENT: 'Comment' }, TickTime: { TIME_ZERO: tt(0) },
+    Constants: { TrackItemType: { EMPTY: 0, CLIP: 1, TRANSITION: 2 }, MediaType: { ANY: 'any', VIDEO: 'video' }, SequenceEvent: { SELECTION_CHANGED: 'sel', ACTIVATED: 'act', CLOSED: 'cl' }, ProjectEvent: { ACTIVATED: 'pa' } },
+    EventManager: { on: {}, addGlobalEventListener(n, f) { this.on[n] = f; } }
+  };
+  return M;
+}
+module.exports = { createPpro };

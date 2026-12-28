@@ -1,0 +1,239 @@
+'use strict';
+/**
+ * MOE Quick for Premiere Pro (docs/features/QUICK_PREMIERE.md): the plugin as it is installed (tools/build-premiere.js stages it), on a strict
+ * stand-in for Premiere's API and a real link on this computer. Nothing here says what Premiere Pro does.
+ */
+const test = require('node:test'), assert = require('node:assert/strict');
+const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { execFileSync } = require('child_process');
+const { JSDOM } = require('jsdom');
+const dom = new JSDOM('<!doctype html><html><body><div id="app"></div></body></html>', { pretendToBeVisual: true });
+global.window = dom.window; global.document = dom.window.document; global.Node = dom.window.Node; global.getComputedStyle = dom.window.getComputedStyle;
+global.requestAnimationFrame = dom.window.requestAnimationFrame; global.cancelAnimationFrame = dom.window.cancelAnimationFrame;
+const noop = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : noop), apply: () => noop, set: () => true });
+dom.window.HTMLCanvasElement.prototype.getContext = () => noop;
+
+const B = require('../tools/build-premiere'), { createPpro } = require('./mock/ppro-mock'), { createOps, edges, toLevel } = require('../premiere/uxp/ops');
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-pr-')), ROOT = B.stageAt(TMP, '9.9.9');
+test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
+const st = (r) => require(path.join(ROOT, r));
+const C = st('core/pr/commands'), LINK = st('core/pr/link'), R = st('core/pr/run'), A = st('app/ui/actions'), Q = st('app/ui/quickPie'), QS = st('app/ui/quickSearch'), AM = st('features/quickapply/amounts'), HK = st('core/platform/hotkeyWin');
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const until = async (f, ms = 3000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error('waited too long'); await wait(5); } };
+let port = 48100; const nextPort = () => port++;
+
+/* ---------- the plugin's files ---------- */
+test('the staged plugin is Premiere’s own: its bundle, its data folder, its feed, and no word of After Effects', () => {
+  const m = fs.readFileSync(path.join(ROOT, 'CSXS/manifest.xml'), 'utf8');
+  assert.match(m, /Host Name="PPRO" Version="\[25\.0/); assert.match(m, /ExtensionBundleId="tv\.madtomato\.moe\.quickpr"/); assert.doesNotMatch(m, /AEFT/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'core/platform/node.js'), 'utf8'), /APP_DIR_NAME = 'MOE Quick for Premiere'/);
+  const U = st('core/updater'); assert.equal(U.PRODUCT, 'tv.madtomato.moe.quickpr'); assert.deepEqual(Object.keys(U.SUITE), [U.PRODUCT]); assert.equal(U.SERVER, require('../extension/core/updater').SERVER);
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  for (const f of walk(ROOT)) if (!/CSInterface/.test(f) && /\.(js|html|jsx)$/.test(f)) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /After Effects/, f);
+  assert.equal(fs.existsSync(path.join(ROOT, 'trial.json')), false);
+  const W = st('app/quickLauncher'); assert.equal(W.QUICK_ID, 'tv.madtomato.moe.quickpr.window'); assert.match(W.WINDOW, /^tv\.madtomato\.moe\.quickpr\./);
+  // the wheel's window is found by its title: page, helper and manifest say the same one, and it is not After Effects' Quick
+  assert.match(fs.readFileSync(path.join(ROOT, 'quick.html'), 'utf8'), new RegExp(`<title>${st('core/platform/hostWin').TITLE}</title>`));
+  assert.notEqual(st('core/platform/hostWin').TITLE, require('../extension/core/platform/hostWin').TITLE);
+});
+test('MOE Quick Link is a UXP plugin for Premiere 25.6+, with its files and the plugin’s version', () => {
+  const l = execFileSync('unzip', ['-Z1', path.join(ROOT, 'link/MOE-Quick-Link.ccx')], { encoding: 'utf8' }).split('\n');
+  for (const f of ['manifest.json', 'index.html', 'index.js', 'ops.js', 'icons/panel.png', 'icons/panel@2x.png', 'icons/plugin.png']) assert.ok(l.includes(f), f);
+  const m = JSON.parse(execFileSync('unzip', ['-p', path.join(ROOT, 'link/MOE-Quick-Link.ccx'), 'manifest.json'], { encoding: 'utf8' }));
+  assert.equal(m.version, '9.9.9'); assert.equal(m.manifestVersion, 5); assert.deepEqual(m.host, { app: 'premierepro', minVersion: '25.6.0' });
+});
+test('the installer waits for Premiere, checks Premiere’s page, and gives the link to Adobe’s own installer', () => {
+  const s = B.nsi(fs.readFileSync(path.join(__dirname, '../installer/moe-motion-ai.nsi'), 'utf8'));
+  assert.match(s, /tasklist \/NH \/FO CSV \| find "Adobe Premiere"/); assert.match(s, /'\.exe","'\n[\s\S]{0,60}StrCpy \$4 \$3 "" 7/); assert.match(s, /\$INSTDIR\\panel-quick\.html/);
+  assert.match(s, /UnifiedPluginInstallerAgent\.exe" \/install "\$INSTDIR\\link\\MOE-Quick-Link\.ccx"/); assert.doesNotMatch(s, /After Effects|AfterFX|moe\.panels|tv\.madtomato\.moe\.motion"/);
+  assert.equal('"Adobe Premiere Pro.exe","1234"'.slice('"Adobe Premiere Pro.exe","1234"'.indexOf('.exe","')).slice(7, 11), '1234');
+});
+
+/* ---------- pure ---------- */
+test('every command has a sound shortcut or says it has none; no slice of any wheel is empty or refuses its own selection', () => {
+  for (const c of C.COMMANDS) { if (c[2]) assert.equal(C.parseKey(c[2]).text, c[2], c[0]); assert.ok(['time', 'place', 'make'].includes(c[5])); assert.ok(['', 'dissolve', 'remove', 'clear', 'enable', 'marker'].includes(c[6])); }
+  const ctx = { clip: [1, 1], clips: [3, 2], audio: [0, 1], none: [0, 0] };
+  for (const k of Object.keys(C.SETS)) { assert.equal(new Set(C.SETS[k]).size, 8);
+    const c = LINK.cleanSel({ project: true, sequence: true, video: ctx[k][0], audio: ctx[k][1] }); assert.equal(C.kindOf(c), k);
+    for (const r of C.SETS[k]) { const a = A.resolve(r); assert.ok(a, r); assert.equal(a.ready({ state: { get: () => ({ ctx: c }) } }).ok, true, `${k} ${r}`); assert.ok(a.label.length <= 18, a.label); } }
+  
+});
+test('shortcuts: what a person writes is read, and Undo, Alt+F4 and nonsense are refused', () => {
+  assert.deepEqual(C.parseKey('shift + ctrl + n'), { mods: 6, vk: 78, text: 'Ctrl+Shift+N' }); assert.equal(C.parseKey('F').vk, 70); assert.equal(C.parseKey("'").vk, 0xDE); assert.equal(C.parseKey('Shift+Delete').vk, 0x2E);
+  for (const b of ['', 'Ctrl+', 'Ctrl', 'Ctrl+Ctrl+K', 'K+L', 'Ctrl+Z', 'Alt+F4', 'Win+R', 'ص', 'constructor']) assert.equal(C.parseKey(b), null, b);
+  assert.equal(C.keyFor('Nest...', {}), ''); assert.equal(C.keyFor('Nest...', { 'Nest...': 'ctrl+shift+n' }), 'Ctrl+Shift+N'); assert.equal(C.keyFor('Add Edit', { 'Add Edit': 'junk' }), 'Ctrl+K');
+  assert.ok(Q.slotsHere(null, 'clip', {}).includes('ae:Unlink')); // Nest has no shortcut until it is given one
+  for (const c of C.COMMANDS) if (c[2]) { const k = C.parseKey(c[2]); assert.ok(HK.sendable(`send ${k.mods} ${k.vk}`), c[0]); }
+});
+test('a transition goes on the cuts between several clips, and on the edge nearest the playhead of one', () => {
+  assert.deepEqual(edges([{ id: 2, track: 0, start: 5, end: 9 }, { id: 1, track: 0, start: 0, end: 5 }, { id: 3, track: 1, start: 0, end: 4 }], 3.5).map((e) => [e.id, e.atStart]), [[2, true], [3, false]]);
+});
+
+test('every command, number, effect and transition the wheel offers has its moving picture', () => {
+  const PR = st('app/ui/prPictures'), L = st('app/ui/quickPictures'), K = st('app/ui/quickLooks');
+  const refs = C.COMMANDS.map((c) => `ae:${c[0]}`).concat(Object.keys(C.VALUES).map((v) => `val:${v}`), C.EFFECTS.map(([n]) => `fx:|${n}`), C.TRANSITIONS.map((n) => `tr:|${n}`));
+  const pen = () => { let n = 0; const c = new Proxy({}, { get: (t, k) => (k === 'fill' || k === 'fillRect' || k === 'stroke' || k === 'fillText' ? () => { n++; } : noop), set: () => true }); return { A: '#a', T: '#t', G: '#g', O: '#o', Y: '#y', B: '#b', c, box: () => { n++; }, rect: () => { n++; }, line: () => { n++; }, dot: () => { n++; }, arrow: () => { n++; }, text: () => { n++; }, get n() { return n; } }; };
+  for (const r of refs) { assert.ok(K.demoOf(A.resolve(r)), r); if (r.startsWith('fx:')) assert.ok(PR.of(r) || L.FX.has(r.slice(4)), `${r}: only its family's picture`); const f = PR.of(r); if (f) for (const t of [0, 0.3, 0.5, 0.8, 1]) { const d = pen(); f(d, t); assert.ok(d.n > 0, `${r} at ${t}`); } }
+});
+
+/* ---------- Premiere's side ---------- */
+const ops = (o) => { const M = createPpro(o); return [M, createOps(M.api)]; };
+test('numbers: one undo step, read back; a keyframed clip is left alone; an unknown volume scale changes nothing', async () => {
+  let [M, O] = ops({ video: [{}, {}, {}], audio: [{}] });
+  M.state.clips[1].comps[1].params[1].keyed = true;
+  assert.deepEqual(await O.run('value', { prop: 'scale', value: 140 }), { done: 2, skipped: 1, undo: 1 });
+  assert.deepEqual(M.state.clips.slice(0, 3).map((c) => c.comps[1].params[1].v), [140, 100, 140]); assert.deepEqual(M.undo, ['MOE Quick: Scale']);
+  await O.run('value', { prop: 'opacity', value: 0 }); assert.equal(M.state.clips[0].comps[0].params[0].v, 0);
+  await O.run('value', { prop: 'volume', value: 0 }); assert.ok(Math.abs(M.state.clips[3].comps[0].params[1].v - 0.17783) < 1e-4); assert.equal(toLevel(15), 1);
+  [M, O] = ops({ audio: [{}], level: -12 }); await assert.rejects(O.run('value', { prop: 'volume', value: 3 }), { code: 'UNREAD' }); assert.equal(M.undo.length, 0);
+  [M, O] = ops({ video: [{}] }); M.quirks.wrongRead = true; await assert.rejects(O.run('value', { prop: 'scale', value: 50 }), { code: 'NOT_READ_BACK' });
+  for (const a of [{ prop: 'constructor', value: 1 }, { prop: 'scale', value: 'x' }, { prop: 'scale', value: NaN }]) await assert.rejects(O.run('value', a), { code: 'BAD_ARGS' });
+});
+test('an effect: by its name, on every video clip, in one step; with a number, two steps and said so', async () => {
+  let [M, O] = ops({ video: [{}, {}], audio: [{}] });
+  assert.deepEqual(await O.run('effect', { matchName: '', name: 'gaussian blur', params: ['Blurriness'], value: 40 }), { done: 2, skipped: 0, undo: 2 });
+  for (const c of M.state.clips.filter((x) => x.kind === 'video')) { assert.equal(c.comps[2].mn, 'AE.ADBE Gaussian Blur 2'); assert.equal(c.comps[2].params[0].v, 40); }
+  assert.deepEqual(await O.run('effect', { matchName: 'AE.ADBE Lumetri', name: 'Lumetri Color', params: [], value: null }), { done: 2, skipped: 0, undo: 1 });
+  assert.equal((await O.run('effect', { matchName: '', name: 'Mosaic', params: ['Gone'], value: 4 })).missing, true);
+  await assert.rejects(O.run('effect', { matchName: '', name: 'Nothing' }), { code: 'NO_EFFECT' });
+  [M, O] = ops({ video: [{}] }); M.quirks.noAppend = true; await assert.rejects(O.run('effect', { matchName: '', name: 'Crop' }), { code: 'NOT_READ_BACK' });
+  [M, O] = ops({ video: [{}] }); M.quirks.refuse = true; await assert.rejects(O.run('effect', { matchName: '', name: 'Crop' }), { code: 'REFUSED' }); assert.equal(M.undo.length, 0);
+});
+test('transitions, enable, delete, ripple and marker: each one undo step, read back', async () => {
+  let [M, O] = ops({ video: [{ start: 0, end: 5 }, { start: 5, end: 9 }], audio: [{}], playhead: 2 });
+  assert.deepEqual(await O.run('transition', { name: 'Cross Dissolve' }), { done: 1, skipped: 0, undo: 1, confirmed: true });
+  assert.deepEqual(M.state.clips[1].trans, [['AE.ADBE Cross Dissolve New', true]]); assert.deepEqual(M.state.clips[0].trans, []);
+  await assert.rejects(O.run('transition', { name: 'Zoom Boom' }), { code: 'NO_TRANSITION' });
+  assert.equal((await O.run('enable')).enabled, false); assert.ok(M.state.clips.every((c) => c.disabled)); assert.equal((await O.run('enable')).enabled, true);
+  M.state.clips[0].disabled = true; assert.equal((await O.run('enable')).enabled, false);
+  await O.run('marker'); assert.equal(M.state.markers[0].at.seconds, 2); assert.equal(M.state.markers[0].n, '');
+  assert.equal((await O.run('remove', { ripple: true })).confirmed, true); assert.equal(M.state.clips.length, 0); assert.equal(M.state.ripple, true);
+  assert.equal(M.undo.length, 6);
+});
+test('nothing to work on is said in words, and an op that does not exist is refused', async () => {
+  await assert.rejects(ops({ project: false })[1].run('marker'), { code: 'NO_PROJECT' }); await assert.rejects(ops({ sequence: false })[1].run('enable'), { code: 'NO_SEQUENCE' });
+  await assert.rejects(ops({ video: [] })[1].run('effect', { name: 'Crop' }), { code: 'NOTHING' }); await assert.rejects(ops({ video: [{}] })[1].run('value', { prop: 'volume', value: 1 }), { code: 'NOTHING' });
+  assert.deepEqual(await ops({ sequence: false })[1].run('read'), { project: true, sequence: false, video: 0, audio: 0 });
+  await assert.rejects(ops({})[1].run('__proto__'), { code: 'UNKNOWN_OP' });
+});
+
+/* ---------- the link, for real: sockets on this computer ---------- */
+/** MOE Quick Link's own index.js, with a browser's WebSocket. */
+function companion(M, p) {
+  const vm = require('vm'), src = fs.readFileSync(path.join(__dirname, '../premiere/uxp/index.js'), 'utf8').replace(':47653', `:${p}`), socks = [];
+  class WS extends WebSocket { constructor(u) { super(u); socks.push(this); } }
+  const timers = new Set(); let dead = false;
+  vm.runInNewContext(src, { require: (n) => (n === 'premierepro' ? M.api : n === 'uxp' ? { host: { version: '26.0.0' } } : { createOps }), document: { getElementById: () => ({}) }, WebSocket: WS, console,
+    setTimeout: (f, ms) => { if (dead) return 0; const t = setTimeout(f, ms); timers.add(t); return t; }, clearTimeout });
+  return { drop: () => socks[socks.length - 1].close(), stop: () => { dead = true; timers.forEach(clearTimeout); socks.forEach((s) => s.close()); } };
+}
+const token = 'a'.repeat(48);
+test('the link: Quick Home listens, the wheel speaks through it, the selection arrives by itself', async () => {
+  const p = nextPort(), M = createPpro({ video: [{}, {}], audio: [{}] }), sels = [];
+  const home = LINK.createLink({ token, port: p }), wheel = LINK.createLink({ token, port: p, onSel: (s) => sels.push(s) });
+  await home.join(); await wheel.join(); assert.equal(home.role, 'hub'); assert.equal(wheel.role, 'page');
+  await assert.rejects(wheel.call('read'), { code: 'NO_LINK' });
+  const c = companion(M, p); await until(() => wheel.linked && home.sel);
+  assert.equal(home.version, '26.0.0'); assert.equal(C.kindOf(home.sel), 'clips');
+  M.select([1]); M.api.EventManager.on.sel(); await until(() => C.kindOf(wheel.sel) === 'clip');
+  // many at once: Premiere is asked one at a time
+  const all = await Promise.all([wheel.call('value', { prop: 'scale', value: 120 }), home.call('value', { prop: 'opacity', value: 50 }), wheel.call('effect', { name: 'Crop' }), wheel.call('read')]);
+  assert.equal(all[3].video, 1); assert.equal(M.undo.length, 3);
+  await assert.rejects(wheel.call('effect', { name: 'Nope' }), { code: 'NO_EFFECT' }); await assert.rejects(wheel.call('eval', {}), { code: 'UNKNOWN_OP' });
+  c.drop(); await until(() => !wheel.linked); await until(() => wheel.linked); // it comes back by itself
+  home.stop(); await until(() => wheel.role === 'hub'); await until(() => wheel.linked, 6000); // Quick Home was closed: the wheel listens instead
+  assert.equal((await wheel.call('read')).video, 1); c.stop(); wheel.stop();
+});
+test('the link refuses web pages, a wrong token and a flood; a big list crosses it whole', async () => {
+  const p = nextPort(), big = Array.from({ length: 3000 }, (_, i) => [`AE.Maker Effect ${i}`, `تأثير ${i}`, []]), M = createPpro({ effects: big, video: [{}] }), home = LINK.createLink({ token, port: p }); await home.join();
+  const tryWs = (h, q = '') => new Promise((ok) => { const r = http.request({ host: '127.0.0.1', port: p, path: `/moe-quick${q}`, headers: Object.assign({ Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': 'x' }, h) }); r.on('response', (x) => { x.resume(); ok(x.statusCode); }); r.on('upgrade', (x, s) => { s.destroy(); ok(101); }); r.on('error', () => ok('error')); r.end(); });
+  assert.equal(await tryWs({ Origin: 'https://evil.example' }), 403); assert.equal(await tryWs({}, '?page=wrong'), 403); assert.equal(await tryWs({}, `?page=${token}`), 101);
+  const c = companion(M, p); await until(() => home.linked); const wheel = LINK.createLink({ token, port: p }); await wheel.join();
+  const l = await wheel.call('lists'); assert.equal(l.effects.length, 3000); assert.equal(l.effects[2999].n, 'تأثير 2999');
+  c.stop(); wheel.stop(); home.stop();
+});
+test('Premiere that does not answer is said, and the next request still goes', async () => {
+  const p = nextPort(), home = LINK.createLink({ token, port: p, wait: 80 }); await home.join();
+  const s = new WebSocket(`ws://127.0.0.1:${p}/moe-quick`); let n = 0; s.onopen = () => s.send(JSON.stringify({ type: 'hello', version: '26' })); s.onmessage = (e) => { if (n++) s.send(JSON.stringify({ id: JSON.parse(e.data).id, ok: true, data: 7 })); };
+  await until(() => home.linked); await assert.rejects(home.call('read'), { code: 'SLOW' }); assert.equal(await home.call('read'), 7); s.close(); home.stop();
+});
+
+/* ---------- the whole plugin: pages, link and Premiere's stand-in ---------- */
+/** ExtendScript's side: the shipped .jsx on objects of the documented shape. */
+function extendScript(o = {}) {
+  const vm = require('vm'), log = []; const coll = (l) => Object.assign(l.slice(), { numItems: l.length });
+  const param = (n, v, keyed) => ({ displayName: n, v, isTimeVarying: () => !!keyed, getValue() { return this.v; }, setValue(x, ui) { log.push([n, x, ui]); this.v = x; } });
+  const sel = (o.sel || []).map((k) => ({ mediaType: k, components: coll(k === 'Video' ? [{ matchName: 'AE.ADBE Opacity', displayName: 'Opacity', properties: coll([param('Opacity', 100)]) }, { matchName: 'AE.ADBE Motion', displayName: 'Motion', properties: coll([param('Scale', 100, o.keyed)]) }] : [{ matchName: '', displayName: 'Volume', properties: coll([param('Level', 0.1778)]) }]) }));
+  const ctx = vm.createContext({ app: { project: { activeSequence: o.none ? null : { getSelection: () => sel } } } }); ctx.$ = { evalFile: (f) => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx) };
+  return { log, sel, evalScript: (s, cb) => setTimeout(() => { let r; try { r = vm.runInContext(s, ctx); } catch (e) { r = 'EvalScript error.'; } cb(String(r)); }, 1) };
+}
+global.CSEvent = function CSEvent(type) { this.type = type; };
+function plugin({ mode = 'panel', es = {}, p = nextPort(), bus = {} } = {}) {
+  const N = st('core/platform/node'), plat = { fs: N.createFs(fs.mkdtempSync(path.join(TMP, 'data-'))), info: { platform: 'test' }, http: {}, system: null };
+  const services = st('core/services').createServices({ platform: plat, rootPath: ROOT });
+  services.link = LINK.createLink({ token, port: p, onChange: (l) => services.onLink && services.onLink(l), onSel: (x) => services.onSel && services.onSel(x) });
+  const host = extendScript(es), cs = { evalScript: host.evalScript, getHostEnvironment: () => ({ appVersion: '25.6.0' }), getExtensionID: () => `tv.madtomato.moe.quickpr.${mode === 'quick' ? 'window' : 'panel'}`,
+    addEventListener: (t, f) => { (bus[t] = bus[t] || []).push(f); }, dispatchEvent: (e) => { (bus[e.type] || []).forEach((f) => setTimeout(() => f(e), 0)); } };
+  const mount = document.createElement('div'); document.body.appendChild(mount);
+  const app = st('app/ui/shell').createApp(mount, services, { cs, mode, panel: 'quick' });
+  return { app, services, host, mount, bus, p, stop: () => { services.link.stop(); mount.remove(); } };
+}
+test('without the link: the selection and the clips’ numbers go through ExtendScript, an effect says what to open', async () => {
+  const x = plugin({ es: { sel: ['Video', 'Audio', 'Video'] } }); R.es.ready = false;
+  await x.app.reconnect(); assert.equal(C.kindOf(x.app.state.get().ctx), 'clips'); assert.equal(x.app.state.get().ctx.layers.length, 3);
+  const r = await R.run(x.app, 'val:opacity', 'Opacity 40 %', 40); assert.equal(r.on, 'on 2 clips · 2 undo steps'); assert.deepEqual(x.host.log, [['Opacity', 40, 0], ['Opacity', 40, 1]]);
+  await R.run(x.app, 'val:volume', 'Volume', 0); assert.ok(Math.abs(x.host.sel[1].components[0].properties[0].v - 0.17783) < 1e-4);
+  const e = await R.run(x.app, 'fx:|Gaussian Blur', 'Gaussian Blur'); assert.equal(e.code, 'NO_LINK'); assert.match(e.error, /UXP Plugins › MOE Quick Link/);
+  assert.equal(x.services.executor.running, false); x.stop();
+  const y = plugin({ es: { sel: ['Video'], keyed: true } }); R.es.ready = false; assert.match((await R.run(y.app, 'val:scale', 'Scale', 50)).error, /has keyframes/); y.stop();
+  const z = plugin({ es: { none: true } }); R.es.ready = false; await z.app.reconnect(); assert.equal(z.app.state.get().ctx.comp, null); assert.equal(A.resolve('ae:Add Edit').ready(z.app).hint, 'open a sequence'); z.stop();
+});
+test('a command with no API presses Premiere’s own shortcut through the page that holds the helper, and says what is known', async () => {
+  const bus = {}, p = nextPort(), home = plugin({ bus, p }), wheel = plugin({ mode: 'quick', bus, p, es: { sel: ['Video'] } }), sent = []; let answer = '';
+  const QL = st('app/quickLauncher'); (bus[QL.WINDOW] = bus[QL.WINDOW] || []).push((e) => { sent.push(e.data); setTimeout(() => home.app.quickSent(answer), 5); });
+  let r = await R.run(wheel.app, 'ae:Add Edit', 'Cut Here'); assert.deepEqual(sent, ['send 2 75']); assert.equal(wheel.app.quickPicked.on, 'Ctrl K pressed in Premiere Pro'); assert.equal(wheel.app.quickPicked.undo, false);
+  await wait(20); answer = 'front'; r = await R.run(wheel.app, 'ae:Snap', 'Snap'); assert.match(r.error, /not in front/); assert.equal(wheel.app.state.get().toastKind, 'err');
+  r = await R.run(wheel.app, 'ae:Nest...', 'Nest'); assert.equal(r.code, 'NO_KEY'); assert.equal(sent.length, 2);
+  wheel.services.store.set('pr-keys', { 'Nest...': 'Ctrl+Shift+N' }); await wait(20); answer = ''; await R.run(wheel.app, 'ae:Nest...', 'Nest'); assert.equal(sent[2], 'send 6 78'); assert.equal(wheel.app.quickPicked, null); // its own window opened: no card over it
+  assert.equal((await R.run(home.app, 'ae:Snap', 'Snap')).code, 'FROM_WHEEL'); home.stop(); wheel.stop();
+});
+test('with the link: the wheel’s run is one Ctrl+Z in Premiere, and its list is Premiere’s own', async () => {
+  const p = nextPort(), M = createPpro({ video: [{ start: 0, end: 4 }, { start: 4, end: 8 }] }), x = plugin({ p, es: {} }); await x.app.reconnect(); const c = companion(M, p); await until(() => x.services.link.linked && (x.app.state.get().ctx || { layers: [] }).layers.length === 2);
+  await QS.catalogOf(x.app).get(); assert.ok(QS.results(x.app, 'crop').some((i) => i.ref === 'fx:PR.ADBE Crop|Crop')); assert.ok(QS.results(x.app, 'push').some((i) => i.ref === 'tr:AE.ADBE Impact Push|Impact Push'));
+  assert.ok(x.services.store.get('pr-list').effects.length); // kept for the next time
+  let r = await R.run(x.app, 'ae:Cross Dissolve', 'Cross Dissolve'); assert.equal(r.on, 'on 1 clip'); assert.equal(r.undo, true); r = await R.run(x.app, 'ae:Enable', 'Enable'); assert.equal(r.on, 'disabled on 2 clips');
+  const n = QS.numbers(x.app, 'blur 40')[0]; assert.equal(n.name, 'Gaussian Blur'); await n.run(); assert.equal(M.state.clips[0].comps[2].params[0].v, 40); assert.match(x.app.quickPicked.on, /2 undo steps/);
+  await QS.runAmount(x.app, AM.of({ ref: 'val:scale' }), 'Scale', 130); assert.equal(M.state.clips[1].comps[1].params[1].v, 130);
+  r = await R.run(x.app, 'ae:Ripple Delete', 'Ripple Delete'); assert.equal(M.state.clips.length, 0); assert.equal(r.undo, true); c.stop(); x.stop();
+});
+test('the search: English, Arabic, one slip of the finger, and numbers in any order', async () => {
+  const x = plugin({}), first = (q) => (QS.results(x.app, q)[0] || {}).name;
+  assert.equal(first('gaussian'), 'Gaussian Blur'); assert.equal(first('قص'), 'Add Edit'); assert.equal(first('سرعة'), 'Speed/Duration'); assert.equal(first('انتقال'), 'Cross Dissolve'); assert.equal(first('ماركر'), 'Add Marker'); assert.equal(first('lumetir'), 'Lumetri Color'); assert.equal(first('الوان'), 'Lumetri Color');
+  const n = (q) => { const r = QS.numbers(x.app, q)[0]; return r && [r.ref, r.amount]; };
+  assert.deepEqual(n('opacity 50'), ['val:opacity', 50]); assert.deepEqual(n('شفافية ٥٠'), ['val:opacity', 50]); assert.deepEqual(n('حجم 120'), ['val:scale', 120]); assert.deepEqual(n('volume -6'), ['val:volume', -6]); assert.deepEqual(n('opacity 900'), ['val:opacity', 100]); assert.equal(n('blur 40')[0], 'fx:|Gaussian Blur');
+  const l = QS.aeItems(x.app); assert.equal(new Set(l.map((i) => i.id)).size, l.length); l.forEach((i) => assert.ok(A.resolve(i.ref), i.ref)); assert.equal(QS.lately(x.app).length, 5); x.stop();
+});
+test('Quick Home: every slice, My pie, the settings’ four tabs and the shortcuts page draw and answer', async () => {
+  const x = plugin({}), $ = (s) => x.mount.querySelector(s), K = (k) => $(`[data-key="${k}"]`); x.app.boot = () => {}; x.app.applyAppearance(); x.app.state.set({ ctx: LINK.cleanSel({ sequence: true, video: 1, audio: 1 }), view: 'quick-home' }); x.app.render();
+  assert.equal(x.mount.querySelectorAll('.qh-slot').length, 8); assert.match(K('prq-link').textContent, /UXP Plugins › MOE Quick Link/);
+  for (const k of ['clips', 'audio', 'none', 'clip']) { K(`qh-k-${k}`).click(); x.app.render(); for (let i = 0; i < 8; i++) { K(`qh-slot-${i}`).click(); x.app.render(); assert.ok(K('qh-card').textContent.length > 5); } }
+  x.app.state.set({ linked: true }); x.app.render(); assert.match(K('prq-link').textContent, /Linked/);
+  K('qh-mode-mine').click(); x.app.render(); assert.equal(x.services.settings.get().ui.pie.mine.length, 8);
+  x.app.go('settings'); x.app.render(); for (const t of ['open', 'look', 'slices', 'about']) { st('app/ui/quickSettings').tab(t); x.app.render(); assert.ok($('.qs').textContent.length > 20, t); }
+  x.app.go('pr-keys'); x.app.render(); const i = $('[data-fk="prk-Nest..."]'); i.value = 'ctrl+shift+n'; i.dispatchEvent(new dom.window.Event('change')); assert.deepEqual(x.services.store.get('pr-keys'), { 'Nest...': 'Ctrl+Shift+N' }); assert.ok(Q.slotsHere(x.app, 'clip', {}).includes('ae:Nest...'));
+  x.stop();
+});
+test('without the link the wheel reads the selection each time it opens, and follows it', async () => {
+  const x = plugin({ mode: 'quick', es: { sel: ['Audio'] } }), P = st('app/ui/pie'); R.es.ready = false; x.app.applyAppearance(); x.app.state.set({ ctx: LINK.cleanSel({ sequence: true, video: 1 }) }); x.app.showQuick();
+  const names = () => [...document.querySelectorAll('.pie-ov:not(.gone) .pie-l')].map((e) => e.textContent).join(); assert.match(names(), /Scale/); await until(() => /Audio Gain/.test(names())); P.close(); x.stop();
+});
+test('the helper is told a shortcut only in its own words, and its answer comes back', () => {
+  const EV = require('events'), out = [], said = [], child = Object.assign(new EV(), { stdout: new EV(), stderr: new EV(), stdin: { write: (l) => { out.push(l); }, on() {} }, kill() {} });
+  const hk = HK.start({ combo: 'ctrl+shift+space', spawn: () => child, platform: 'win32', onKey() {}, onState() {}, onSent: (w) => said.push(w) }); child.stdout.emit('data', 'READY\r\n');
+  assert.equal(hk.tell('send 2 75'), true); for (const b of ['send 9 75', 'send 2 999', 'send 2 75; calc', 'run x']) assert.equal(hk.tell(b), false, b); assert.deepEqual(out, ['send 2 75\r\n']);
+  child.stdout.emit('data', 'SENT\r\nUNSENT front\r\nUNSENT keys\r\n'); assert.deepEqual(said, ['', 'front', 'keys']); hk.stop();
+});
+test('the wheel’s window: opens on the first call with the right eight, and its answer card speaks of clips', async () => {
+  const x = plugin({ mode: 'quick' }), P = st('app/ui/pie'); x.app.applyAppearance(); x.app.state.set({ ctx: LINK.cleanSel({ sequence: true, audio: 1 }) }); x.app.showQuick();
+  assert.ok(P.isOpen()); assert.deepEqual([...document.querySelectorAll('.pie-l')].map((e) => e.textContent), C.SETS.audio.map((r) => A.resolve(r).label));
+  assert.doesNotMatch(document.body.textContent, /layer|After Effects/i); P.close(); x.stop();
+});

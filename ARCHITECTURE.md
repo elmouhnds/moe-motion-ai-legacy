@@ -450,6 +450,8 @@ manifest and installer, sharing the data folder `%APPDATA%\MOE Panels`. A plugin
 
 ## UXP test (`uxp/`)
 `uxp/src/host.js` runs the same `extension/host/*.jsx` on `require("aftereffects")`; `tools/build-uxp.js` bundles it with the core and the tools. See docs/features/UXP_TEST.md.
+- MOE Quick for Premiere Pro (v1.30, docs/features/QUICK_PREMIERE.md): `tools/build-premiere.js` stages MOE Quick's own files with `premiere/overlay` over them. `core/pr/run.js` does one thing: the link
+  (`core/pr/link.js` to `premiere/uxp/ops.js`), else ExtendScript, else Premiere's own shortcut (`core/pr/keys.js`). `app/ui/appUpdates.js` holds the update calls both shells use.
 - MOE Quick's pictures (v1.29, docs/features/QUICK_PICTURES.md): `app/ui/quickPictures.js` is one table of picture, icon and name; `quickPie` resolves slices from it, `quickLooks.demoOf` plays it.
 - MOE Quick's own settings (v1.28, docs/features/QUICK_SETTINGS.md): `app/ui/quickSettings.js` draws one card for the wheel's window and for Home, on `ui.quick` and `ui.pie`.
   `scope.quickAlone` tells the plugin from the Quick of the full panel. `quickLauncher`: `RENEW` / `CHANGED` events, `quick-key` in the store; `hotkeyWin`: the line `alpha N`.

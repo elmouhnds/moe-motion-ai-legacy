@@ -1,5 +1,12 @@
 # Test Report
 
+## 1.30.0 - MOE Quick for Premiere Pro (2026-12-28)
+- **Not in a real Premiere Pro.** Everything below is a stand-in.
+- `tests/premiere.test.js` (22): the plugin as it is installed, with real sockets, on `tests/mock/ppro-mock.js`, written strictly from Adobe's published API (promises, locks, one transaction, stale objects).
+- `tools/audit-premiere.js` (Chromium): 62 pictures of the wheel in its four states and five looks, search, a pulled number, the settings and Quick Home: no error, no cut name, every slice with its picture.
+- The helper's C# compiles with Mono, key pressing included. It was not run: no Windows here.
+- The installer in Wine (a stand-in, with a dummy "Adobe Premiere Pro.exe"): installs, updates live, puts the old copy back when a file is held, and waits for Premiere to close. Adobe's plugin installer was not there to take the link.
+
 ## 1.29.0 - MOE Quick's library of pictures (2026-12-27)
 - `tests/quickpictures.test.js` (mock): every command and effect has a picture, an icon and a whole name; the match names are those of the After Effects Scripting Guide.
 - `tools/audit-pictures.js` (Chromium): 240 slices on each of the five looks, no name cut; every picture moves, in the black and the light theme.
