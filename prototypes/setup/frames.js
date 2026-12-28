@@ -1,0 +1,7 @@
+// the window drawn once -> the pictures the real Setup shows
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');const fs=require('fs');const {win}=require('./win.js');const {face}=require('./sheet.js');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:680,height:420}});fs.mkdirSync('f',{recursive:true});
+await p.setContent(`<style>${face}${fs.readFileSync('win.css')}body{margin:0}</style><div id=r></div>`);const L=[['start',{state:'start'}],['wait',{state:'wait'}]];for(let i=0;i<=20;i++)L.push(['run'+String(i).padStart(2,'0'),{state:'run',t:i/20}]);for(let i=0;i<=14;i++)L.push(['done'+String(i).padStart(2,'0'),{state:'done',o:1-Math.pow(1-i/14,3)}]);
+for(const [n,o] of L){await p.evaluate(h=>{document.getElementById('r').innerHTML=h},win(o));await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:'f/'+n+'.png'})}
+console.log(JSON.stringify(await p.evaluate(()=>['[data-ae]','[data-x]'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return [q,r.x,r.y,r.right,r.bottom].map(z=>typeof z==='number'?Math.round(z):z)}))));await p.evaluate(h=>{document.getElementById('r').innerHTML=h},win({}));console.log(JSON.stringify(await p.evaluate(()=>{const r=document.querySelector('[data-go]').getBoundingClientRect();return [r.x,r.y,r.right,r.bottom].map(Math.round)})));
+await b.close()})();

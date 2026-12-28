@@ -1,0 +1,29 @@
+.w{position:relative;width:680px;height:420px;overflow:hidden;background:#0b0b0d;color:#fff;font:300 15px/1.6 Alexandria,"Segoe UI",sans-serif;direction:rtl;text-align:right;user-select:none}
+.w[dir=ltr]{direction:ltr;text-align:left}
+.w *{box-sizing:border-box}
+.w .txt{position:absolute;top:0;bottom:0;inset-inline-start:0;width:360px;padding:0 44px 0 0;display:flex;flex-direction:column;justify-content:center}
+.w[dir=ltr] .txt{padding:0 0 0 44px}
+.w h3{margin:0;font-size:34px;line-height:1.25;font-weight:500;color:#fff}
+.w p{margin:8px 0 0;color:#b4b4bb;font-size:15px;max-width:290px}
+.w .act{height:52px;margin-top:26px;display:flex;align-items:center;gap:18px}
+.w .go{appearance:none;border:0;height:50px;padding:0 34px;border-radius:999px;background:var(--c);color:var(--on);font:500 16px/50px Alexandria,"Segoe UI",sans-serif;cursor:pointer}
+.w .go:hover{filter:brightness(1.1)}.w .go:focus-visible,.w .x:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.w .x{position:absolute;top:14px;inset-inline-end:14px;width:32px;height:32px;border:0;background:none;color:#8a8a92;font:300 20px/32px Alexandria,sans-serif;cursor:pointer;padding:0;z-index:5}
+.w .x:hover{color:#fff}
+.w .foot{position:absolute;bottom:20px;inset-inline-start:44px;font-size:12px;color:#85858d}
+.w .foot b{font-weight:300;direction:ltr;unicode-bidi:isolate}
+/* the keyframe line: MOE's own slider is the progress */
+.w .line{position:relative;width:260px;height:2px;background:#2c2c33}
+.w .line i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--c)}
+.w .line s{position:absolute;top:-6px;width:14px;height:14px;margin-inline-start:-7px;background:var(--c);transform:rotate(45deg)}
+.w .pc{font:400 14px/1 Alexandria,sans-serif;color:#fff;width:44px;font-variant-numeric:tabular-nums}
+/* A: the box */
+.w .art{position:absolute;top:0;bottom:0;inset-inline-end:0;width:320px;perspective:1100px}
+.w .art::before{content:"";position:absolute;left:20px;right:20px;bottom:44px;height:60px;background:radial-gradient(closest-side,rgba(0,0,0,.9),transparent)}
+.w .bx{position:absolute;left:85px;top:158px;width:150px;height:182px;transform-style:preserve-3d;transform:rotateX(-20deg) rotateY(-32deg)}
+.w .bx div{position:absolute}
+.w .bx .mk{left:39px;top:60px;width:72px;height:70px}
+/* B: the curve */
+.w svg.cv{position:absolute;inset:0;width:100%;height:100%}
+.w.b .txt{justify-content:flex-end;padding-bottom:34px}.w.b .act{margin-top:20px}.w.b .foot{bottom:auto;top:20px;inset-inline-start:auto;inset-inline-end:60px}
+.w.b[dir=ltr] .txt{justify-content:flex-start;padding:48px 0 0 44px}.w.b[dir=ltr] .foot{top:20px;inset-inline-start:44px;inset-inline-end:auto}

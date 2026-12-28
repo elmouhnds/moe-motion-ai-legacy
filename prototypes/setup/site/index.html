@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تسطيب بلاجنز MOE</title>
+<meta name="claude:search" content="Proposal page in Arabic for a new one-window plugin installer and a locked plugin build. A playable installer opens a black product box, two designs can be compared with the current installer, readable code is shown beside the locked file, and four proposals can be approved, edited or rejected.">
+<link rel="stylesheet" href="win.css">
+<style>
+@font-face{font-family:Alexandria;src:url(alexandria-arabic-wght-normal.woff2);font-weight:100 900;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Alexandria;src:url(alexandria-latin-wght-normal.woff2);font-weight:100 900}
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--dim:#a9a9b0;--line:#2a2a30;--y:#ffb829}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.75 Alexandria,"Segoe UI",sans-serif;overflow-x:clip}
+section,header{padding:clamp(28px,5vw,64px) max(5vw,16px);max-width:1240px;margin:auto}
+h1{margin:0;font-size:clamp(32px,5vw,50px);line-height:1.2;font-weight:500}h2{margin:0 0 8px;font-size:clamp(24px,3vw,32px);line-height:1.35;font-weight:500}
+.lead{color:var(--dim);max-width:62ch;margin:10px 0 0}
+button{font:inherit}button:focus-visible,textarea:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;margin:28px 0 18px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--dim);font-size:14px;cursor:pointer}.seg button:hover{color:#fff}.seg button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff;font-weight:500}
+#fit{position:relative;width:100%;max-width:680px;margin:auto;overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px #2a2a30,0 30px 80px #000}
+#win{width:680px;height:420px;transform-origin:0 0;position:absolute;top:0;left:0}
+.stage{background:radial-gradient(ellipse 60% 70% at 50% 60%,#1b1826,#000);padding:clamp(20px,5vw,56px) 16px;border-radius:18px}
+.under{display:flex;justify-content:center;margin-top:18px}.link{border:0;background:none;color:var(--y);min-height:44px;cursor:pointer;font-size:15px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,3vw,36px);margin-top:26px}
+figure{margin:0}figure img,figure video{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#0b0b0d}figcaption{margin-top:10px;color:var(--dim);font-size:14px}figcaption b{color:#fff;font-weight:500}
+pre{margin:0;direction:ltr;text-align:left;height:260px;overflow:hidden;padding:18px;border:1px solid var(--line);border-radius:10px;background:#0b0b0d;color:#c9c9d0;font:13px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.lock pre{color:var(--y)}
+.res{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}.res b{display:block;font-size:30px;line-height:1.3;font-weight:500}.res span{color:var(--dim);font-size:14px;display:block}
+.note{margin:28px 0 0;padding:20px 22px;background:#16131f;border-radius:12px;max-width:none}.note b{font-weight:500}
+.p{border-top:1px solid var(--line);padding:26px 0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px 44px}.p h3{margin:0 0 6px;font-size:20px;font-weight:500}.p p{margin:0;color:var(--dim)}
+.dec{display:flex;gap:6px;flex-wrap:wrap}.dec button{min-height:46px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:none;color:#fff;font-size:15px;cursor:pointer}.dec button:hover{border-color:#8a8a92}.dec button[aria-pressed=true]{background:var(--y);border-color:var(--y);color:#000;font-weight:500}.dec button.reject[aria-pressed=true]{background:#fff;border-color:#fff}
+textarea{width:100%;margin-top:10px;min-height:52px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:#0b0b0d;color:#fff;font:300 16px/1.6 Alexandria,sans-serif;resize:vertical}textarea::placeholder{color:#8d8d95}
+#save{color:var(--dim);font-size:14px;min-height:26px}
+@media(max-width:760px){.two,.p{grid-template-columns:minmax(0,1fr)}.res{grid-template-columns:repeat(2,minmax(0,1fr))}pre{height:200px}}
+</style></head><body>
+<header><h1>التسطيب الجديد</h1><p class="lead">نافذة واحدة وضغطة واحدة، بنفس العلبة اللي في صفحة موقعك. اضغط «ثبّت» وجرّبها.</p>
+<div class="bar"><div class="seg" id="sD" role="group" aria-label="التصميم"></div><div class="seg" id="sP" role="group" aria-label="البلجن"></div><div class="seg" id="sL" role="group" aria-label="اللغة"></div></div>
+<div class="stage"><div id="fit"><div id="win"></div></div><div class="under"><button class="link" id="wait">شوفها و After Effects مفتوح</button><button class="link" id="again">من الأول</button></div></div></header>
+<section><h2>الفرق عن الحالي</h2><p class="lead">العميل بيشوف نافذتين وشريط أبيض، ونص «الجديد» فيها قديم من إصدار 0.99.</p>
+<div class="two"><figure><img src="before.png" alt="نافذة التسطيب الحالية" width="497" height="333"><figcaption><b>الحالي.</b> صورة من ملف 1.28.1.</figcaption></figure>
+<figure><video src="setup.mp4" autoplay muted loop playsinline controls></video><figcaption><b>الجديد.</b> تسجيل من ملف Setup حقيقي عملته، مجرّب على بديل لـ Windows. لسه ما اتجرّبش على جهاز Windows.</figcaption></figure></div></section>
+<section class="lock"><h2>قفل الكود</h2><p class="lead">دلوقتي أي حد يفتح مجلد البلجن يقرا الكود زي ما هو. بعد القفل يلاقي ملف واحد مش مقروء.</p>
+<div class="two"><figure><pre style="color:#c9c9d0">function screenOrder(boxes, mode) {
+  const it = boxes.map((b, i) =&gt; ({ i, cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, h: Math.max(1, b[3] - b[1]) }));
+  let order;
+  if (mode === &#x27;center&#x27;) {
+    const mx = it.reduce((s, q) =&gt; s + q.cx, 0) / (it.length || 1), my = it.reduce((s, q) =&gt; s + q.cy, 0) / (it.length || 1);
+    order = it.slice().sort((a, b) =&gt; Math.hypot(a.cx - mx, a.cy - my) - Math.hypot(b.cx - mx, b.cy - my) || a.i - b.i);
+  } else {
+    const rows = [];
+    it.slice().sort((a, b) =&gt; a.cy - b.cy || a.i - b.i).forEach((q) =&gt; {
+      const row = rows[rows.length - 1];
+      if (row &amp;&amp; Math.abs(q.cy - row.cy) &lt; Math.min(q.h, row.h) / 2) { row.items.push(q); row.cy = row.items.reduce((s, x) =&gt; s + x.cy, 0) / row.items.length; } else rows.push({ cy: q.cy, h: q.h, items: [q] });
+    });
+    const dir = mode === &#x27;screenRtl&#x27; ? -1 : 1;
+    order = rows.flatMap((r) =&gt; r.items.sort((a</pre><figcaption><b>الحالي.</b> 238 ملف مقروء للوحة، و23 ملف لـ After Effects.</figcaption></figure><figure><pre>aUnJyGnY41idCUnsaWidaGmcaXmY44odGGma&#x27;,&#x27;CgfYywXSzwW&#x27;,&#x27;BM9UlxnJywXPBMCTC3rYB2TL&#x27;,&#x27;AgfYzq&#x27;,&#x27;ttmUntG2idmUntG2qtiGmIaWidaWmYa1DJe0ytiGmIaWidaWmIaYAde0ytiGmIaWidaWms40mtqTlJu4nG&#x27;,&#x27;yMSTCNvSzxm&#x27;,&#x27;C0zPDa&#x27;,&#x27;Aw1WzxjZB25HDgu&#x27;,&#x27;C3qTDgH1BwiGyMLN&#x27;,&#x27;qxbWBhKGqNjHBMqGq29SB3vY&#x27;,&#x27;C3rYAxa&#x27;,&#x27;u3bHy2u&#x27;,&#x27;BwvUDgfS&#x27;,&#x27;t25SEsbivfrquYbKB3DUBg9HzhmGyxjLigfSBg93zwq&#x27;,&#x27;y3jVDgnOzxq&#x27;,&#x27;C3rKAw4&#x27;,&#x27;C2nHBgvpDxq&#x27;,&#x27;CgHVDg8&#x27;,&#x27;tteWideWsdy&#x27;,&#x27;Dgv4Dc5WyxrOuMvTB3zL&#x27;,&#x27;rM9SzcbHBMnOB3iSigfSAwDUigfUzcbUDwXS&#x27;,&#x27;DxbKlwjHCG&#x27;,&#x27;CwiTBgLIlq&#x27;,&#x27;tgLNAhqGzM9JDxnLzcb0AhjVDwDOihrOzsbNBgfZCYbIzwXVDYbPDa&#x27;,&#x27;q3vZDg9TAxPLihnOB3j0y3v0CW&#x27;,&#x27;AxngAw5PDgu&#x27;,&#x27;icb2yxiGzMn2id0Gtwf0Ac5YB3vUzcHLDIGIrMfSBg9MzIbdDxj2zsiSihrPBwuSidePksWGBxzTid0Gtwf0Ac5YB3vUzcHLDIGItw92zsbnB2rLiIWGDgLTzsWGmsKPoW&#x27;,&#x27;yMSTC3DHDgnOzxm&#x27;,&#x27;tu9fievJAg8&#x27;,&#x27;CxvPy2STD2LWzs13AxbLAw5YlNDLyNa&#x27;,&#x27;CxvVDgf0Aw9U&#x27;,&#x27;qsbYAw5Nig9MignSB25LCYb0Agf0ihDVyMjSzxmGBgLRzsbQzwXSEsWGy29SB3vYzwqGyxqGCMfUzg9T&#x27;,&#x27;igfUy2HVCIHZkq&#x27;</pre><figcaption><b>بعد القفل.</b> ملف واحد للوحة، وملف لأوامر After Effects.</figcaption></figure></div>
+<ul class="res"><li><b>126 من 126</b><span>أداة ردّت نفس الرد قبل القفل وبعده، على نسخة اختبار بره After Effects</span></li><li><b>سطر واحد</b><span>اتغيّر في ملف، فأداة Adobe رفضت التوقيع</span></li><li><b>ملف زيادة</b><span>اتحط في المجلد، فاترفض برضه</span></li><li><b><bdi dir="ltr">3.7 MB</bdi></b><span>حجم ملف التسطيب الجديد</span></li></ul>
+<p class="note"><b>مفيش قفل 100%.</b> القفل بيمنع القراءة والتعديل السهل، ومبرمج خبير عنده وقت ممكن يوصل لأجزاء. ونسخ الملفات لجهاز تاني بيوقفه المفتاح، مش القفل. والأهم: كود البلجن لسه مفتوح للناس على GitHub، ولازم يتقفل هناك قبل أي حاجة من دي.</p></section>
+<section><h2>قرارك</h2><p id="save" role="status">اختار لكل اقتراح، وبعدها ارجع للشات واكتب «ابدأ».</p><div id="props"></div></section>
+<script src="win.js"></script><script>{
+const $=i=>document.getElementById(i);let s={plugin:'animate',lang:'ar',design:'a',state:'start',t:0,o:0},raf=0;const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const draw=()=>{$('win').innerHTML=win(s)};
+const run=()=>{cancelAnimationFrame(raf);const t0=performance.now();const f=n=>{const e=(n-t0)/1700;if(e<1){s.state='run';s.t=e<.5?2*e*e:1-Math.pow(-2*e+2,2)/2;draw();raf=requestAnimationFrame(f)}else{const k=calm?1:Math.min(1,(n-t0-1850)/750);s.state='done';s.o=1-Math.pow(1-Math.max(0,k),3);draw();if(k<1)raf=requestAnimationFrame(f)}};raf=requestAnimationFrame(f)};
+const reset=st=>{cancelAnimationFrame(raf);s.state=st||'start';s.t=s.o=0;draw()};
+$('win').addEventListener('click',e=>{if(e.target.closest('[data-go]'))run();else if(e.target.closest('[data-ae],[data-x]'))reset()});
+$('again').onclick=()=>reset();$('wait').onclick=()=>reset('wait');
+const seg=(id,k,o)=>{const d=()=>{$(id).innerHTML=o.map(x=>`<button data-v="${x[0]}" aria-pressed="${s[k]===x[0]}">${x[1]}</button>`).join('')};d();$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;s[k]=b.dataset.v;d();if(k==='design'&&D.window)D.window.variant=s.design;if(s.state==='run')reset();else draw();if(k==='design'){vd();if(D.window&&D.window.decision)save('window')}}};
+const D={},P=[['window','نافذة التسطيب','ضغطة واحدة، عربي وإنجليزي، ولو After Effects مفتوح تستناه يتقفل. القرار هيتسجّل على التصميم المختار فوق.'],
+['lock','قفل الكود وتوقيعه','كل البلاجنز تنزل ملف مقفول وموقّع. لو جهاز العميل عليه «وضع المطوّرين»، After Effects بيعدّي التوقيع، فهضيف فحص جوه البلجن نفسه. يوصلك نسخة تجريبية تجرّبها الأول.'],
+['key','مفتاح لكل عميل','نفس اللي وافقت عليه: تجربة 14 يوم، والمفتاح على جهازين، و30 يوم من غير إنترنت. جاهز ومقفول، وتشغيله محتاج حساب البيع. MOE Quick يفضل من غير مفتاح.'],
+['cert','شهادة لاسم MOE على Windows','ملف التسطيب يظهر باسم MOE بدل «ناشر مجهول». حوالي 150 إلى 300 دولار في السنة، والتحذير ممكن يفضل يظهر في الأول لحد ما الملف يتعرف.']];
+const K=[['approve','موافق'],['edit','عدّل'],['reject','مرفوض']];
+$('props').innerHTML=P.map(p=>`<div class="p" data-id="${p[0]}"><div><h3>${p[1]}</h3><p>${p[2]}</p>${p[0]==='window'?'<p id="vd" style="color:#fff;margin-top:8px"></p>':''}</div><div><div class="dec" role="group" aria-label="${p[1]}">${K.map(k=>`<button class="${k[0]}" data-k="${k[0]}" aria-pressed="false">${k[1]}</button>`).join('')}</div><textarea id="n-${p[0]}" rows="1" aria-label="ملاحظة على ${p[1]}" placeholder="ملاحظة (لو حابب)"></textarea></div></div>`).join('');
+const vd=()=>{$('vd').textContent='المختار: '+(s.design==='a'?'العلبة':'المنحنى')};
+let db=null,off=false,tm={};const busy={},dirty={};const st=t=>{$('save').textContent=t};
+const show=id=>{const r=document.querySelector(`.p[data-id="${id}"]`),d=D[id]||{};r.querySelectorAll('.dec button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===d.decision));const n=$('n-'+id);if(document.activeElement!==n)n.value=d.note||''};
+const save=id=>{dirty[id]=1;if(!db){st(off?'مش قادر أحفظ هنا. اكتب قراراتك في الشات.':'بيتحفظ…');return}if(busy[id])return;busy[id]=1;delete dirty[id];st('بيتحفظ…');const d=D[id];db.doc('decisions/'+id).set({decision:d.decision||'',note:d.note||'',variant:id==='window'?s.design:'',at:new Date().toISOString()}).then(()=>{busy[id]=0;if(dirty[id])save(id);else st('اتحفظ. لما تخلص ارجع للشات واكتب «ابدأ».')},()=>{busy[id]=0;st('ما اتحفظش. اكتب قرارك في الشات.')})};
+$('props').addEventListener('click',e=>{const b=e.target.closest('.dec button');if(!b)return;const id=b.closest('.p').dataset.id;D[id]=D[id]||{};D[id].decision=D[id].decision===b.dataset.k?'':b.dataset.k;show(id);save(id)});
+$('props').addEventListener('input',e=>{const id=e.target.id.slice(2);D[id]=D[id]||{};D[id].note=e.target.value;clearTimeout(tm[id]);tm[id]=setTimeout(()=>save(id),800)});
+seg('sD','design',[['a','العلبة'],['b','المنحنى']]);seg('sP','plugin',[['animate','Animate'],['quick','Quick'],['full','Motion']]);seg('sL','lang',[['ar','عربي'],['en','English']]);
+const fit=()=>{const w=$('fit').clientWidth,k=w/680;$('win').style.transform=`scale(${k})`;$('fit').style.height=420*k+'px'};const ro=new ResizeObserver(fit);ro.observe($('fit'));fit();draw();vd();
+if(calm)document.querySelector('video').pause();
+const no=()=>{if(!db){off=true;if(Object.keys(dirty).length)st('مش قادر أحفظ هنا. اكتب قراراتك في الشات.')}};
+if(window.claude&&claude.use)claude.use('db').then(x=>{if(!x)return no();db=x;off=false;Object.keys(dirty).forEach(save);db.collection('decisions').onSnapshot(q=>q.docs.forEach(d=>{const v=d.data();if(!v||!P.some(p=>p[0]===d.id)||busy[d.id]||dirty[d.id]||D[d.id])return;D[d.id]={decision:K.some(k=>k[0]===v.decision)?v.decision:'',note:String(v.note||'')};if(d.id==='window'&&(v.variant==='a'||v.variant==='b')&&v.variant!==s.design){const b=$('sD').querySelector(`[data-v="${v.variant}"]`);const keep=D.window.decision;D.window.decision='';b.click();D.window.decision=keep}show(d.id)}),()=>{})},no);else no();
+}</script></body></html>

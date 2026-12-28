@@ -1,0 +1,6 @@
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');const fs=require('fs');const {win}=require('./win.js');
+const face=`@font-face{font-family:Alexandria;src:url(data:font/woff2;base64,${fs.readFileSync('alexandria-arabic-wght-normal.woff2','base64')});font-weight:100 900;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}@font-face{font-family:Alexandria;src:url(data:font/woff2;base64,${fs.readFileSync('alexandria-latin-wght-normal.woff2','base64')});font-weight:100 900}`;
+module.exports={face};
+if(require.main===module)(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1400,height:1760}});
+const c=[{},{design:'b'},{state:'run',t:.62},{design:'b',state:'run',t:.62},{state:'done'},{design:'b',state:'done'},{plugin:'full',state:'wait'},{plugin:'quick',lang:'en',design:'b',state:'run',t:.5}];
+await p.setContent(`<style>${face}${fs.readFileSync('win.css')}body{margin:10px;background:#555;display:grid;grid-template-columns:680px 680px;gap:14px}</style>`+c.map(win).join(''));await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(200);await p.screenshot({path:'sheet.png'});await b.close()})();
