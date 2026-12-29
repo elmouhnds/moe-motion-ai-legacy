@@ -1,6 +1,6 @@
 # Every version of MOE
 
-Written by `npm run versions` - do not edit. 191 versions; each number opens its code on GitHub.
+Written by `npm run versions` - do not edit. 192 versions; each number opens its code on GitHub.
 
 ## Going back to one
 - **An installer of an old version:** `npm run versions -- --build 1.24.11 --for animate` (or `full`, `mograph`, `design`, `look`, `quick`). It builds from the version's own commit, beside
@@ -28,6 +28,7 @@ Written by `npm run versions` - do not edit. 191 versions; each number opens its
 ## The versions
 | Version | Date | What it brought |
 |---|---|---|
+| [1.38.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/9ab8cd181d605c03abf5a9442bbf22263c99ae4c) | 2026-12-29 | Nine new rows, one for each tool with a bar (Text Title, Text preset, Typewriter, Number Counter, Background, Template, Style, Thick glass, Glass) |
 | [1.37.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/d08471e9a00d7d314c3e10843dd3bef790ba0374) | 2026-12-29 | Rest the mouse on a choice |
 | [1.36.1](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/76ea9f2356fb57068afbdca9ceee0ff2e6ec5347) | 2026-12-29 |  |
 | [1.36.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/67e5971afd809580977e03fbfb5bac576a0d5a4b) | 2026-12-29 |  |
