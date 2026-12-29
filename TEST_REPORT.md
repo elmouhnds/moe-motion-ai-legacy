@@ -1,5 +1,15 @@
 # Test Report
 
+## 1.36.0 - MOE Quick's Light (2026-12-29)
+- **Not in After Effects or Premiere Pro.** Browser, the mock and Windows windows in Wine only.
+- `npm run check`: 1,032 tests, 0 failures. `audit-pictures`: 752 pictures (five looks, every theme kind) and 1,880 names, 0 faults; it now also fails a picture drawn in the ground's own colour (two were
+  invisible and had passed: CC Split, CC Split 2). `audit-premiere` 58 pictures, `audit-quick` 80: 0. `npm run stress`: stable.
+- One frame of a picture takes 1 to 4.3 ms in Chromium here (four measured, dark and light).
+- `win-check`: Premiere 12 presses, 0 findings; `--alone` 0. After Effects 12 presses: 0 findings before the last drawing fixes; after them one run beside two other checks said once that the
+  keyboard did not arrive with a new holder; the two runs alone after it: 0 findings each.
+- Premiere's installer in Wine, 1.34.0 to 1.36.0: 11 of 11.
+- **Not proven**: that After Effects answers for the 30 new commands and calls the 110 effects by these names; how smooth the pictures are in either program.
+
 ## 1.35.1 - click effects in MOE Look, templates on a light theme, the installer's old text (2026-12-29)
 - Mock, browser preview and Wine only. New tests: MOE Look's Zoom page has the five tiles once and Search lands on them, the full panel is unchanged
   (`tests/plugins.scope.test.js`); a template's picture shows its text on light and dark themes (`tests/templates.test.js`); a second click effect lands on the first one's place

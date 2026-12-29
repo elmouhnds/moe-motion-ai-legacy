@@ -21,7 +21,7 @@ const SC = require('./scope');
 const PICS = require('./quickPictures');
 
 /* [menu name (as After Effects names it), label, default Windows shortcut or '', icon, needs] —
-   v1.29: the library (quickPictures.js) adds 38 more; what this After Effects does not know is not offered.
+   v1.29: the library (quickPictures.js) adds the rest; what this After Effects does not know is not offered.
    needs: 'any' nothing · 'keys' selected keyframes · 'layer' ≥ 1 layer · 'text' a text layer · 'comp' an open comp */
 const COMMANDS = [
   ['Easy Ease', 'Easy Ease', 'F9', 'ease', 'keys'],
@@ -56,7 +56,8 @@ const COMMANDS = [
 ].concat(PICS.COMMANDS.map(([name, label, keys, ic, needs]) => [name, label, keys, `lu-${PICS.iconOf(ic)}`, needs]));
 /* the quiet colour of a new one (quickLooks.famOf); the rest are 'place' */
 const FAM = { 'Convert Audio to Keyframes': 'key', 'Keyframe Velocity...': 'key', 'Lift Work Area': 'time', 'Extract Work Area': 'time', 'Time Stretch...': 'time',
-  'Light...': 'make', 'New Mask': 'make', 'New Composition...': 'make', 'Create Shapes from Vector Layer': 'make', 'Auto-trace...': 'make' };
+  'Keyframe Interpolation...': 'key', 'Rove Across Time': 'key', 'Reveal Properties with Keyframes': 'key', 'Add Expression': 'key', 'Frame Mix': 'time', 'Scene Edit Detection...': 'time',
+  'Import File...': 'make', 'New Folder': 'make', 'Create Nulls From Paths': 'make', 'Light...': 'make', 'New Mask': 'make', 'New Composition...': 'make', 'Create Shapes from Vector Layer': 'make', 'Auto-trace...': 'make' };
 const BY = new Map(COMMANDS.map((c) => [c[0], c]));
 
 /* Eight directions per selection (N, NE, E, SE, S, SW, W, NW) — opposites face each other. */
@@ -148,7 +149,9 @@ function resolveItem(r) {
 /* Menu commands Ctrl+Z does not take back, or that nobody has seen it take back: they change the selection, the clipboard, a view, a
    file or a list outside the comp, or go on working after the command (tracking). The answer promises nothing for them. */
 const NO_UNDO = ['Select All', 'Deselect All', 'Add to Render Queue', 'Copy', 'Copy Expression Only', 'Copy with Property Links', 'Open Layer', 'Open Layer Source', 'Reveal Layer Source in Project', 'Reveal in Project',
-  'Reduce Project', 'Remove Unused Footage', 'Consolidate All Footage', 'Track Camera', 'Track Motion', 'Stabilize Motion', 'Increment and Save', 'Save', 'Scripts'];
+  'Reduce Project', 'Remove Unused Footage', 'Consolidate All Footage', 'Track Camera', 'Track Motion', 'Stabilize Motion', 'Increment and Save', 'Save', 'Scripts']
+  // v1.36: nobody has seen these taken back yet
+  .concat(require('./quickPicturesMore').NAMES);
 const base = (n) => String(n || '').replace(/(\.\.\.|…)$/, '');
 const many = (n, w) => (n ? `on ${n} ${w}${n > 1 ? 's' : ''}` : '');
 /** v1.26: what the wheel's answer says after a run: the name, on what, and whether Ctrl+Z takes it back. x = a slice's

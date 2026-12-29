@@ -36,7 +36,7 @@ fs.writeFileSync(path.join(TMP, 'quick.html'), pageOf('quick')); fs.writeFileSyn
 module.exports = { TMP, EXT };
 if (require.main !== module) return;
 
-const CHECK = () => { const o = []; for (const e of document.querySelectorAll('body *')) { const s = getComputedStyle(e), own = [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim()); if (!own || s.display === 'none' || !e.getClientRects().length) continue;
+const CHECK = () => { const o = []; for (const e of document.querySelectorAll('body *')) { const s = getComputedStyle(e), own = [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim()); if (!own || s.display === 'none' || s.clipPath === 'inset(50%)' || !e.getClientRects().length) continue;
   const t = e.textContent.trim().slice(0, 34); if (parseFloat(s.fontSize) < 10) o.push(`${s.fontSize}: ${t}`); if (e.scrollWidth > e.clientWidth + 1 && s.overflowX !== 'visible') o.push(`cut: ${t}`); if (e.classList.contains('pie-l') && e.scrollHeight > e.clientHeight + 1) o.push(`cut: ${t}`); } return o; };
 (async () => {
   const b = await chromium.launch(), bad = []; let seen = 0;

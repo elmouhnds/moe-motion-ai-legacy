@@ -2,7 +2,7 @@
 /**
  * MOE Quick's wheel in five looks (v1.26, docs/features/QUICK_LOOKS.md - the owner chose them on a live preview).
  *
- *   screen    (default) the middle is a small screen that plays what the command does
+ *   screen    (default) the middle plays what the command does, in the one style of quickLight.js
  *   fan       the slice you point at opens and shows its shortcut; the others make room
  *   light     a lamp under the slices follows the hand
  *   playhead  a round timeline: the eight are its keyframes, the playhead is the hand
@@ -17,7 +17,7 @@ const theme = require('./theme');
 const DISC = 156;                 // the round surface; the drawing is 314 across
 const BOX = 157;
 const GRIP = 146;                 // v1.27: where the three dots of a slice that takes a number sit (a look may say its own)
-const PICS = require('./quickPictures'), W = require('./host');
+const PICS = require('./quickPictures'), W = require('./host'), { player } = require('./quickLight');
 const SVGNS = 'http://www.w3.org/2000/svg';
 const EIGHT = [0, 1, 2, 3, 4, 5, 6, 7];
 const LOOKS = [
@@ -134,7 +134,7 @@ function haloLook() {
 }
 
 /* ---------- the live screen: a small drawing of what each After Effects command does (a picture of the idea, never the
-   user's own layers). d = the pen of player(); the screen is 92 x 60 and t runs 0..1 ---------- */
+   user's own layers). d = the pen of quickLight.js; the screen is 92 x 60 and t runs 0..1 ---------- */
 const ease = (t) => t * t * (3 - 2 * t), clamp01 = (t) => Math.max(0, Math.min(1, t)), seg01 = (t, a, b) => clamp01((t - a) / (b - a));
 const DEMO = (function () {
   // d: { box, dot, line, dia, txt, A accent, T text, G grey, O ok, Y warn }; the screen is 92 x 60, t runs 0..1
@@ -171,34 +171,11 @@ const DEMO = (function () {
 }());
 
 /** The picture of an action: the wheel's own 29 above, everything else from the library (v1.29, quickPictures.js). null = a MOE tool. */
-const demoOf = (a) => { const id = String((a || {}).id || ''), own = W.picture(id); if (own) return own; const n = id.slice(3).replace(/…$/, '...'); if (id.indexOf('ae:') === 0 && Object.prototype.hasOwnProperty.call(DEMO, n)) return DEMO[n]; const p = PICS.of(id); return p && p.play; };
-const LOOP = 1700;
-/** A canvas that plays a demo. hold = one frame of it. */
-function player(hold) {
-  const cv = document.createElement('canvas'); cv.className = 'pie-screen'; cv.width = 276; cv.height = 180; cv.setAttribute('aria-hidden', 'true');
-  let g = null, run = null, at = 0;
-  const pen = () => {
-    const c = cv.getContext && cv.getContext('2d'); if (!c) return null;
-    const s = window.getComputedStyle(cv), v = (n) => s.getPropertyValue(n).trim() || '#888888', C = { A: v('--accent'), T: v('--text'), G: v('--pie-dim'), O: v('--ok'), Y: v('--warn') };
-    const path = (P) => { c.beginPath(); P.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); };
-    const fill = (f) => { c.fillStyle = f; c.fill(); }, line = (f, w) => { c.strokeStyle = f; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.stroke(); };
-    const round = (x, y, r) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); }, font = (px) => { c.font = `700 ${px}px "MOE Display", sans-serif`; };
-    return Object.assign({ c,
-      box: (x, y, w, hh, r, f) => { const q = Math.max(0, Math.min(r, w / 2, hh / 2)); c.beginPath(); c.moveTo(x + q, y); c.arcTo(x + w, y, x + w, y + hh, q); c.arcTo(x + w, y + hh, x, y + hh, q); c.arcTo(x, y + hh, x, y, q); c.arcTo(x, y, x + w, y, q); fill(f); },
-      rect: (x, y, w, hh, f, lw = 1.5) => { c.strokeStyle = f; c.lineWidth = lw; c.strokeRect(x, y, w, hh); },
-      dot: (x, y, r, f) => { round(x, y, r); fill(f); }, ring: (x, y, r, f) => { round(x, y, r); line(f, 1.5); },
-      line: (P, f, w) => { path(P); line(f, w); }, dia: (x, y, f, r = 5) => { path([[x, y - r], [x + r, y], [x, y + r], [x - r, y], [x, y - r]]); fill(f); },
-      cross: (x, y, r, f) => { path([[x - r, y], [x + r, y]]); line(f, 2); path([[x, y - r], [x, y + r]]); line(f, 2); round(x, y, r * 0.55); line(f, 2); },
-      arrow: (x, y, s2, f) => { path([[x - 9 * s2, y - 8], [x + 9 * s2, y], [x - 9 * s2, y + 8], [x - 9 * s2, y - 8]]); fill(f); },
-      star: (x, y, r, a, f) => { path(Array.from({ length: 11 }, (_, i) => { const q = a + i * Math.PI / 5 - Math.PI / 2, k = i % 2 ? r * 0.45 : r; return [x + k * Math.cos(q), y + k * Math.sin(q)]; })); fill(f); },
-      txt: (w, x, y, px, f, outline) => { font(px); c.textAlign = 'center'; c.textBaseline = 'middle'; if (outline) { c.strokeStyle = f; c.lineWidth = 2; c.strokeText(w, x, y); } else { c.fillStyle = f; c.fillText(w, x, y); } },
-      wide: (w, px) => { font(px); return c.measureText(w).width; } }, C);
-  };
-  const frame = (t) => { g.c.setTransform(3, 0, 0, 3, 0, 0); g.c.clearRect(0, 0, 92, 60); run(g, t); };
-  const m = motor(() => { if (!run || !cv.isConnected) return false; frame(((performance.now() - at) % LOOP) / LOOP); return true; });
-  return { el: cv, stop: m.stop,
-    play(demo) { m.stop(); run = demo; if (!run) return; g = g || pen(); if (!g) return; at = performance.now(); if (hold) frame(0.55); else m.go(); } };
-}
+const demoOf = (a) => {
+  const id = String((a || {}).id || ''), own = W.picture(id); if (own) return own;
+  const n = id.slice(3).replace(/…$/, '...'); if (id.indexOf('ae:') === 0 && Object.prototype.hasOwnProperty.call(DEMO, n)) return DEMO[n];
+  const p = PICS.of(id); return p && p.play;
+};
 function screenLook(hold) {
   const seg = EIGHT.map((i) => S('path', { d: wedge(i * 45, 45), class: 'pie-seg' })), pl = player(hold);
   return { r: 105, nodes: () => [disc()].concat(seg), stop: pl.stop,

@@ -22,7 +22,13 @@ const MENU = [
   'Shape Layer', 'Camera...', 'Light...', 'Text', 'Increment and Save', 'Save', 'Scripts',
   // v1.29 (docs/features/QUICK_PICTURES.md)
   'Flip Horizontal', 'Flip Vertical', 'Center In View', 'Bring Layer to Front', 'Send Layer to Back', 'New Mask', 'Copy', 'Cut', 'Paste', 'Copy Expression Only',
-  'Copy with Property Links', 'Remove All', 'New Composition...', 'Time Stretch...', 'Keyframe Velocity...'
+  'Copy with Property Links', 'Remove All', 'New Composition...', 'Time Stretch...', 'Keyframe Velocity...',
+  // v1.36
+  'Import File...', 'New Folder', 'Project Settings...', 'Save As...', 'Layer Settings...', 'Reveal in Explorer', '3D Layer',
+  'Guide Layer', 'Motion Blur', 'Frame Mix', 'Lock', 'Unlock All Layers', 'Solo', 'Hide Other Video',
+  'Reset', 'Auto-Orient...', 'Add Marker', 'Scene Edit Detection...', 'Add Expression', 'Separate Dimensions', 'Keyframe Interpolation...',
+  'Rove Across Time', 'Save Animation Preset...', 'Reveal Properties with Keyframes', 'Group Shapes', 'Create Nulls From Paths', 'Convert To Editable Text', 'Show Grid',
+  'Show Guides', 'Show Rulers'
 ];
 const ASKED = [...new Set(MENU.flatMap((n) => (/\.\.\.$/.test(n) ? [n, n.replace(/\.\.\.$/, '…')] : [n])))];
 

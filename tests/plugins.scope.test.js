@@ -76,7 +76,7 @@ test('MOE Quick’s pie: After Effects’ own commands by selection, each with i
   for (const [name, label, keys] of Q.COMMANDS) {
     assert.ok(asked.has(name), `${name} must be one of the menu names the catalogue asks After Effects for`);
     assert.ok(label && label.length <= 18, `${label}: a short slice name`);
-    assert.ok(keys === '' || /^((Ctrl|Alt|Shift)\+)*(F\d+|[A-Z[\]]|Home|Space)$/.test(keys), `${name}: ${keys}`);
+    assert.ok(keys === '' || /^((Ctrl|Alt|Shift)\+)*(F\d+|[A-Z[\]=;']|Home|Space)$/.test(keys), `${name}: ${keys}`);
   }
   for (const k of KINDS) {
     const refs = Q.slotsForKind(k, {});

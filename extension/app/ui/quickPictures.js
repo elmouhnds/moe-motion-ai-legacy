@@ -11,49 +11,32 @@
  *             After Effects of any language
  * v1.29 (docs/features/QUICK_PICTURES.md - the owner approved it on a live preview).
  *
- * A picture is a drawing of the idea on a sample of our own (a small photo, a card), never the user's layers and never After
- * Effects' render. d = the pen of quickLooks.player(), 92 x 60; t runs 0..1 and every picture ends where it began or on its result.
+ * v1.36: all of them in ONE style, the Light (quickLight.js), with the rest of After Effects' effects and 30 more commands (quickPicturesMore.js), one shape
+ * for a preset and one for a tool from outside After Effects.
+ *
+ * A picture is a drawing of the idea on a sample of our own, never the user's layers and never After Effects' render.
+ * d = the pen of quickLight.js, 92 x 60; t runs 0..1 and every picture ends on its result.
  */
 const ease = (t) => t * t * (3 - 2 * t), clamp = (t) => Math.max(0, Math.min(1, t)), seg = (t, a, b) => clamp((t - a) / (b - a));
 const PI = Math.PI, TAU = PI * 2;
 const go = (t, a = 0.12, b = 0.6) => ease(seg(t, a, b));          // to the result, and stay
-const loop = (t) => 0.5 - 0.5 * Math.cos(t * TAU);                // there and back
+const loop = (t) => go(t);                        // the same: every picture changes once, then rests
 const lerp = (a, b, k) => a + (b - a) * k;
 const hash = (x, y = 0) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const smooth = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = ease(x - i), v = ease(y - j); return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
 const fbm = (x, y) => smooth(x, y) * 0.6 + smooth(x * 2.1 + 7, y * 2.1 + 3) * 0.27 + smooth(x * 4.3 + 1, y * 4.3 + 9) * 0.13;
 const lumOf = (r, g, b) => 0.3 * r + 0.59 * g + 0.11 * b;
 
-/* ---------- our own samples, drawn once per theme colour ---------- */
+/* ---------- the samples (quickLight.DRAW), drawn once per theme ---------- */
 const W = 138, H = 90, Q = 1.5; // the small picture effects are worked out on: 92 x 60 at one and a half
 const made = new Map();
 function canvas(w = W, h = H) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); }
-const DRAW = {
-  // a small sunset: every hue a colour effect needs, from dark to light
-  photo(c) {
-    c.save(); rr(c, 4, 4, 84, 52, 6); c.clip();
-    const g = c.createLinearGradient(0, 4, 0, 44); g.addColorStop(0, '#2f6fc4'); g.addColorStop(0.55, '#f0a07a'); g.addColorStop(1, '#ffd98a'); c.fillStyle = g; c.fillRect(0, 0, 92, 60);
-    c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(62, 24, 7.5, 0, 7); c.fill();
-    c.fillStyle = '#6a5a9c'; c.beginPath(); c.moveTo(4, 40); c.lineTo(24, 20); c.lineTo(40, 36); c.lineTo(54, 26); c.lineTo(88, 44); c.lineTo(88, 60); c.lineTo(4, 60); c.fill();
-    c.fillStyle = '#2f8f5b'; c.beginPath(); c.moveTo(4, 46); c.quadraticCurveTo(34, 36, 88, 50); c.lineTo(88, 60); c.lineTo(4, 60); c.fill();
-    c.fillStyle = '#d2463c'; c.fillRect(20, 40, 11, 9); c.fillStyle = '#7d1f2a'; c.beginPath(); c.moveTo(17, 41); c.lineTo(25.5, 33); c.lineTo(34, 41); c.fill();
-    c.restore();
-  },
-  dull(c) { DRAW.photo(c); c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(128,124,120,.55)'; c.fillRect(0, 0, 92, 60); c.restore(); },
-  // a layer: a card with a star, on nothing
-  card(c, A, T) { c.fillStyle = A; rr(c, 20, 10, 52, 40, 7); c.fill(); c.fillStyle = T; c.beginPath(); for (let i = 0; i < 10; i++) { const q = i * PI / 5 - PI / 2, r = i % 2 ? 6 : 13; c[i ? 'lineTo' : 'moveTo'](46 + r * Math.cos(q), 31 + r * Math.sin(q)); } c.fill(); },
-  full(c, A, T) { c.fillStyle = A; rr(c, 4, 4, 84, 52, 6); c.fill(); c.fillStyle = T; c.beginPath(); for (let i = 0; i < 10; i++) { const q = i * PI / 5 - PI / 2, r = i % 2 ? 9 : 19; c[i ? 'lineTo' : 'moveTo'](46 + r * Math.cos(q), 32 + r * Math.sin(q)); } c.fill(); },
-  lines(c, A, T) { c.fillStyle = A; rr(c, 4, 4, 84, 52, 6); c.fill(); c.strokeStyle = T; c.lineWidth = 1.6; for (let x = 14; x < 88; x += 10.6) { c.beginPath(); c.moveTo(x, 4); c.lineTo(x, 56); c.stroke(); } for (let y = 14.4; y < 56; y += 10.4) { c.beginPath(); c.moveTo(4, y); c.lineTo(88, y); c.stroke(); } },
-  word(c, A, T, G, w = 'Aa') { c.fillStyle = T; c.font = '800 40px "MOE Display", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(w, 46, 32); },
-  ball(c, A) { c.fillStyle = A; c.beginPath(); c.arc(46, 30, 15, 0, 7); c.fill(); },
-  // a person in front of a green screen
-  green(c, A, T) { c.fillStyle = '#35c05a'; rr(c, 4, 4, 84, 52, 6); c.fill(); DRAW.person(c, A, T); },
-  person(c, A, T) { c.save(); rr(c, 4, 4, 84, 52, 6); c.clip(); c.fillStyle = A; c.beginPath(); c.arc(46, 62, 22, 0, 7); c.fill(); c.fillStyle = T; c.beginPath(); c.arc(46, 26, 11, 0, 7); c.fill(); c.restore(); },
-  matte(c, A, T) { c.fillStyle = T; c.beginPath(); c.arc(46, 30, 19, 0, 7); c.fill(); }
-};
+const LIGHT = require('./quickLight'), DRAW = LIGHT.DRAW;
 function img(d, name) {
-  const k = `${name}|${d.A}|${d.T}`; let c = made.get(k);
+  if (!d.scene && (name === 'photo' || name === 'dull')) name = 'full';
+  if (d.used) d.used.add(name);
+  const k = `${name}|${d.A}|${d.H}`; let c = made.get(k);
   if (!c) { if (made.size > 60) made.clear(); c = canvas(); const g = c.getContext('2d', { willReadFrequently: true }); g.scale(Q, Q); DRAW[name](g, d.A, d.T, d.G); c.px = g.getImageData(0, 0, W, H); made.set(k, c); }
   return c;
 }
@@ -73,7 +56,6 @@ const warp = (d, name, f) => { const px = img(d, name).px; pixels(d, (x, y) => {
 const grade = (d, t, f, name = 'photo') => {
   const k = go(t, 0.1, 0.55), e = 4 + 84 * k, px = img(d, name).px;
   pixels(d, (x, y) => { const v = at(px, x, y); if (!v || x > e) return v; const n = f(v[0], v[1], v[2], x, y); return [n[0], n[1], n[2], v[3]]; });
-  if (k > 0 && k < 1) d.line([[e, 5], [e, 55]], d.T, 1.5);
 };
 const con = (v, k, m = 128) => m + (v - m) * k;
 const mixc = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
@@ -84,7 +66,6 @@ const soft = (d, name, r, a = 1) => { d.c.save(); d.c.globalAlpha = a; if (r > 0
 /** The sample many times, thinly: each copy placed by f(c, k). */
 const smear = (d, name, n, f) => { for (let i = 0; i < n; i++) { d.c.save(); d.c.globalAlpha = 1 / (i + 1); f(d.c, n === 1 ? 0 : i / (n - 1) - 0.5); d.c.drawImage(img(d, name), 0, 0, 92, 60); d.c.restore(); } };
 const about = (c, x, y, f) => { c.translate(x, y); f(); c.translate(-x, -y); };
-const frame = (d) => { d.c.strokeStyle = d.G; d.c.lineWidth = 1.5; rr(d.c, 4, 4, 84, 52, 6); d.c.stroke(); };
 const inside = (d, f) => { d.c.save(); rr(d.c, 4, 4, 84, 52, 6); d.c.clip(); f(d.c); d.c.restore(); };
 const row = (d, i, x, w, c, h = 11) => d.box(x, 8 + i * 16, w, h, 3, c);
 const bez = (a, b, c, e, n = 20) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [0, 1].map((k) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * e[k]); });
@@ -106,7 +87,7 @@ const COMMANDS = [
   ['Convert Audio to Keyframes', 'Audio to Keys', '', 'audio-lines', 'comp', (d, t) => { for (let i = 0; i < 11; i++) { const h = 6 + 34 * hash(i, 2), x = 10 + i * 7.2; d.line([[x, 46], [x, 46 - h]], d.G, 3); if (t > 0.1 + i * 0.055) d.dia(x, 46 - h, d.A, 4.5); } }],
   ['Fit to Comp Height', 'Fit Height', 'Ctrl+Alt+Shift+G', 'move-vertical', 'layer', (d, t) => { const k = go(t); d.box(37, 23 - 13 * k, 18, 14 + 26 * k, 3, d.A); d.rect(11, 10, 70, 40, d.T); }],
   ['Create Shapes from Vector Layer', 'Shapes from Vector', '', 'pen-tool', 'layer', (d, t) => { const k = go(t), P = Array.from({ length: 11 }, (_, i) => { const q = i * PI / 5 - PI / 2, r = i % 2 ? 11 : 23; return [46 + r * Math.cos(q), 32 + r * Math.sin(q)]; }); if (k < 1) { d.c.save(); d.c.globalAlpha = 1 - k; d.star(46, 32, 23, 0, d.G); d.c.restore(); } d.line(part(P, Math.max(0.1, k)), d.A, 2.5); if (k > 0.5) P.slice(0, 10).forEach(([x, y]) => d.box(x - 2.5, y - 2.5, 5, 5, 1, d.T)); }],
-  ['Auto-trace...', 'Auto-trace', '', 'lasso', 'layer', (d, t) => { show(d, 'photo', 0.55); const P = Array.from({ length: 40 }, (_, i) => { const q = i / 39 * TAU; return [62 + 9 * Math.cos(q), 24 + 9 * Math.sin(q)]; }), M = [[5, 41], [24, 20], [40, 36], [54, 26], [87, 44]], k = seg(t, 0.1, 0.7); d.line(part(P, k), d.Y, 2.5); d.line(part([0, 1, 2, 3].flatMap((i) => Array.from({ length: 10 }, (_, n) => [lerp(M[i][0], M[i + 1][0], n / 10), lerp(M[i][1], M[i + 1][1], n / 10)])), k), d.Y, 2.5); }],
+  ['Auto-trace...', 'Auto-trace', '', 'lasso', 'layer', (d, t) => { show(d, 'full', 0.55); d.contour(Math.max(0.01, go(t))); }],
   ['Open Layer', 'Open Layer', '', 'app-window', 'layer', (d, t) => { const k = go(t); row(d, 2, 10, 72, d.A); if (k > 0) { d.box(46 - 34 * k, 40 - 34 * k, 68 * k, 40 * k, 4 * k, d.T); d.box(46 - 30 * k, 40 - 27 * k, 60 * k, 29 * k, 2 * k, d.A); } }],
   ['Open Layer Source', 'Open Source', '', 'folder-open', 'layer', (d, t) => { const k = go(t, 0.1, 0.5); row(d, 0, 10, 72, d.A); d.line([[46, 21], [46, 21 + 12 * k]], d.T, 2); d.box(24, 34, 44, 20 * k, 3, d.G); if (k === 1) d.arrow(47, 44, 0.8, d.T); }],
   ['Reveal Layer Source in Project', 'Source in Project', '', 'folder-search', 'layer', (d, t) => { const n = Math.min(3, Math.floor(seg(t, 0.1, 0.6) * 4)); [0, 1, 2].forEach((i) => { d.box(10, 9 + i * 15, 10, 10, 2, d.G); d.box(24, 11 + i * 15, 50, 6, 2, i === 2 && n === 3 ? d.A : d.G); }); d.ring(66, 14 + Math.min(2, seg(t, 0.1, 0.6) * 2) * 15, 8, d.T); d.line([[72, 20 + Math.min(2, seg(t, 0.1, 0.6) * 2) * 15], [77, 25 + Math.min(2, seg(t, 0.1, 0.6) * 2) * 15]], d.T, 2.5); }],
@@ -143,7 +124,7 @@ const COMMANDS = [
 /* ---------- effects ---------- */
 const blur = (r, name = 'full') => (d, t) => soft(d, name, r * go(t));
 const splitRGB = (r, g, b, k) => (d, t) => grade(d, t, (R, G, B) => [R * r + k, G * g + k, B * b + k]);
-const wipeBy = (name, f) => (d, t) => { const k = t < 0.86 ? go(t, 0.1, 0.8) : 1, px = img(d, name).px; frame(d); pixels2(d, (x, y) => (f(x, y, k) ? at(px, x, y) : null)); };
+const wipeBy = (name, f) => (d, t) => { const k = t < 0.86 ? go(t, 0.1, 0.8) : 1, px = img(d, name).px; pixels2(d, (x, y) => (f(x, y, k) ? at(px, x, y) : null)); };
 function pixels2(d, f) { pixels(d, f); }
 const bars = (d, c1, c2, n = 7) => { for (let i = 0; i < n; i++) d.box(6 + i * 80 / n, 6, 80 / n - 2, 48, 2, i % 2 ? c1 : c2); };
 const sampleCurve = (P, d, t, shape) => { show(d, 'photo', 0.45); const k = go(t); d.rect(20, 6, 52, 48, d.G, 1); d.line([[20, 54], [72, 6]], d.G, 1); d.line(shape(k), d.T, 2.5); P(k).forEach(([x, y]) => d.dot(x, y, 3.2, d.A)); };
@@ -159,11 +140,11 @@ const EFFECTS = {
     'CC Vector Blur': ['waves-horizontal', (d, t) => { const k = go(t); warp(d, 'photo', (x, y) => [x + 7 * k * (fbm(x / 9, y / 5) - 0.5) * 2, y + 1.5 * k * Math.sin(x / 5)]); }],
     'Camera Lens Blur': ['aperture', (d, t) => { const k = go(t); d.box(4, 4, 84, 52, 6, d.G); [[20, 20, d.A], [44, 40, d.T], [66, 18, d.Y], [74, 42, d.A], [36, 14, d.O]].forEach(([x, y, c]) => { const r = 2 + 9 * k; d.c.save(); d.c.globalAlpha = 1 - 0.35 * k; d.c.beginPath(); for (let i = 0; i < 6; i++) d.c[i ? 'lineTo' : 'moveTo'](x + r * Math.cos(i * PI / 3), y + r * Math.sin(i * PI / 3)); d.c.fillStyle = c; d.c.fill(); d.c.restore(); }); }],
     'Bilateral Blur': ['blend', (d, t) => grade(d, t, (r, g, b, x, y) => { const n = 0; return [Math.round(r / 26) * 26 + n, Math.round(g / 26) * 26, Math.round(b / 26) * 26 + 0 * y]; }, 'photo')],
-    'Smart Blur': ['spray-can', (d, t) => { soft(d, 'photo', 2.4 * go(t)); const k = go(t); d.line([[4, 40], [24, 20], [40, 36], [54, 26], [88, 44]], `rgba(255,255,255,${0.75 * k})`, 1.2); }],
+    'Smart Blur': ['spray-can', (d, t) => { soft(d, 'photo', 2.4 * go(t)); const k = go(t); d.contour(k); }],
     'Channel Blur': ['layers-2', (d, t) => { const k = 6 * go(t); d.c.save(); d.c.globalCompositeOperation = 'lighter'; [['#d02020', -1], ['#20c040', 0], ['#2050ff', 1]].forEach(([c, s]) => { d.c.save(); if (s !== 0) d.c.filter = `blur(${k * (s > 0 ? 2.4 : 0.6)}px)`; d.star(46, 32, 24, 0, c); d.c.restore(); }); d.c.restore(); }],
     'Compound Blur': ['square-stack', (d, t) => { const k = 6 * go(t); show(d, 'full'); d.c.save(); d.c.beginPath(); d.c.rect(46, 0, 46, 60); d.c.clip(); d.box(4, 4, 84, 52, 6, d.A); soft(d, 'full', k); d.c.restore(); d.line([[46, 5], [46, 55]], d.G, 1); }],
     Sharpen: ['triangle', (d, t) => { const k = go(t); soft(d, 'full', 2.2 * (1 - k)); if (k > 0.9) d.star(46, 32, 19, 0, d.T); }],
-    'Unsharp Mask': ['scan-eye', (d, t) => { const k = go(t); soft(d, 'photo', 1.8 * (1 - k)); d.line([[4, 40], [24, 20], [40, 36], [54, 26], [88, 44]], `rgba(255,255,255,${0.8 * k})`, 1.5); d.line([[4, 41.6], [24, 21.6], [40, 37.6], [54, 27.6], [88, 45.6]], `rgba(20,10,40,${0.7 * k})`, 1.5); }]
+    'Unsharp Mask': ['scan-eye', (d, t) => { const k = go(t); soft(d, 'photo', 1.8 * (1 - k)); d.contour(k); }]
   },
   'Color Correction': {
     Curves: ['chart-spline', (d, t) => sampleCurve((k) => [[36, 39 + 7 * k], [56, 21 - 7 * k]], d, t, (k) => bez([20, 54], [36, 54 - 5 * (1 - k) + 1 * k], [56, 6 + 5 * (1 - k)], [72, 6]))],
@@ -182,8 +163,8 @@ const EFFECTS = {
     'Color Balance': ['scale', (d, t) => grade(d, t, (r, g, b) => { const L = lumOf(r, g, b) / 255; return [r + 46 * L, g - 6, b + 60 * (1 - L)]; })],
     'Color Balance (HLS)': ['orbit', (d, t) => grade(d, t, (r, g, b) => hue(r, g, b, 95, 1.2))],
     'Channel Mixer': ['shuffle', (d, t) => grade(d, t, (r, g, b) => [b, r, g])],
-    'Change Color': ['pipette', (d, t) => { const px = img(d, 'photo').px, k = go(t); pixels(d, (x, y) => { const v = at(px, x, y); return v && (v[0] > 95 && v[1] < 90 && v[2] < 90 ? [...hue(v[0], v[1], v[2], 200 * k, 1.2), v[3]] : v); }); if (k < 1) d.ring(25, 43, 12 - 4 * k, d.T); }],
-    'Change to Color': ['replace', (d, t) => { const px = img(d, 'photo').px, k = go(t), A = hex(d.A); pixels(d, (x, y) => { const v = at(px, x, y); return v && (v[1] > v[0] + 40 && v[1] > v[2] + 25 ? [...mixc(v, A, k), v[3]] : v); }); }],
+    'Change Color': ['pipette', (d, t) => { const px = img(d, 'photo').px, k = go(t); pixels(d, (x, y) => { const v = at(px, x, y); return v && (v[0] > 200 && v[1] > 120 && v[2] < 190 ? [...hue(v[0], v[1], v[2], 200 * k, 1.2), v[3]] : v); }); if (k < 1) d.ring(56, 32, 9 - 3 * k, d.B); }],
+    'Change to Color': ['replace', (d, t) => { const px = img(d, 'photo').px, k = go(t), A = hex(d.A); pixels(d, (x, y) => { const v = at(px, x, y); return v && (v[2] > 220 && v[0] < 190 ? [...mixc(v, A, k), v[3]] : v); }); }],
     'Leave Color': ['eye', (d, t) => { const px = img(d, 'photo').px, k = go(t); pixels(d, (x, y) => { const v = at(px, x, y); if (!v || (v[0] > 95 && v[1] < 90 && v[2] < 90)) return v; const L = lumOf(v[0], v[1], v[2]); return [...mixc(v, [L, L, L], k), v[3]]; }); }],
     'Selective Color': ['swatch-book', (d, t) => { const px = img(d, 'photo').px, k = go(t); pixels(d, (x, y) => { const v = at(px, x, y); return v && (v[2] > v[0] + 25 ? [lerp(v[0], 20, k), lerp(v[1], 160, k), lerp(v[2], 190, k), v[3]] : v); }); ['#e5484d', '#ffb224', '#46a758', '#12a5b8', '#3e63dd', '#d6409f'].forEach((c, i) => { d.dot(16 + i * 12, 50, i === 3 ? 4.5 + 1.5 * k : 3.5, c); }); }],
     'Shadow/Highlight': ['sun-moon', (d, t) => grade(d, t, (r, g, b) => { const L = lumOf(r, g, b) / 255, u = (1 - L) * (1 - L) * 70; return [r + u - L * 18, g + u - L * 18, b + u - L * 18]; })],
@@ -212,7 +193,7 @@ const EFFECTS = {
     'Optics Compensation': ['lens-convex', (d, t) => { const k = loop(t) * 0.75; warp(d, 'lines', (x, y) => { const u = (x - 46) / 46, v = (y - 30) / 46, r = u * u + v * v; return [46 + u * 46 * (1 + k * r), 30 + v * 46 * (1 + k * r)]; }); }],
     'Polar Coordinates': ['circle-dashed', (d, t) => { const k = loop(t); warp(d, 'photo', (x, y) => { const u = x - 46, v = y - 30, r = Math.hypot(u, v), a = Math.atan2(u, -v) / TAU + 0.5; return r > 40 ? [lerp(x, -9, k), y] : [lerp(x, 5 + a * 82, k), lerp(y, 55 - r * 1.7, k)]; }); }],
     'CC Bend It': ['corner-up-right', (d, t) => { const k = loop(t) * 0.8; for (let i = 0; i < 12; i++) { const q = i / 12, a = k * q * 1.6, x = 40 + 0; d.c.save(); d.c.translate(x + 26 * k * q * q, 52 - 44 * q); d.c.rotate(a); d.box(-9, -5, 18, 5.4, 1, i % 4 < 2 ? d.A : d.T); d.c.restore(); } }],
-    'CC Lens': ['lens', (d, t) => { const k = loop(t), R = 10 + 17 * k; frame(d); warp(d, 'photo', (x, y) => { const u = x - 46, v = y - 30, r = Math.hypot(u, v) / R; if (r > 1) return null; const s = 0.35 + 0.65 * Math.asin(Math.min(1, r)) / (PI / 2) + 0.2; return [46 + u * s * 1.3, 30 + v * s * 1.3]; }); }],
+    'CC Lens': ['lens', (d, t) => { const k = loop(t), R = 10 + 17 * k; warp(d, 'photo', (x, y) => { const u = x - 46, v = y - 30, r = Math.hypot(u, v) / R; if (r > 1) return null; const s = 0.35 + 0.65 * Math.asin(Math.min(1, r)) / (PI / 2) + 0.2; return [46 + u * s * 1.3, 30 + v * s * 1.3]; }); }],
     'CC Page Turn': ['book-open', (d, t) => { const k = loop(t), e = 92 - 60 * k; show(d, 'photo'); d.c.save(); rr(d.c, 4, 4, 84, 52, 6); d.c.clip(); d.c.globalCompositeOperation = 'destination-out'; d.c.beginPath(); d.c.moveTo(e, 60); d.c.lineTo(92, 60 - (92 - e) * 0.9); d.c.lineTo(92, 60); d.c.fill(); d.c.restore(); d.c.beginPath(); d.c.moveTo(e, 57); d.c.lineTo(89, 60 - (92 - e) * 0.9); d.c.lineTo(e + 4, 57 - (92 - e) * 0.75); d.c.closePath(); d.c.fillStyle = d.T; d.c.fill(); }],
     'CC Smear': ['pointer', (d, t) => { const k = loop(t); warp(d, 'full', (x, y) => { const h = Math.exp(-Math.pow(y - 32, 2) / 90) * clamp((x - 34) / 30); return [x - 24 * k * h, y]; }); }],
     'CC Tiler': ['layout-grid', (d, t) => { const s = lerp(1, 0.33, go(t)); warp(d, 'full', (x, y) => (x < 4 || x > 88 || y < 4 || y > 56 ? null : [4 + (((x - 46) / s + 42) % 84 + 84) % 84, 4 + (((y - 30) / s + 26) % 52 + 52) % 52])); }]
@@ -225,11 +206,11 @@ const EFFECTS = {
     'Write-on': ['pencil', (d, t) => { const P = bez([10, 40], [26, -10], [34, 70], [48, 30]).concat(bez([48, 30], [56, 6], [66, 60], [82, 22])), k = seg(t, 0.05, 0.8), S2 = part(P, k), e = S2[S2.length - 1]; d.line(S2, d.T, 4); d.dot(e[0], e[1], 5, d.A); }],
     Vegas: ['party-popper', (d, t) => { for (let i = 0; i < 26; i++) { const q = i / 26, s = 2 * (72 + 40), l = q * s, [x, y] = l < 72 ? [10 + l, 10] : l < 112 ? [82, 10 + l - 72] : l < 184 ? [82 - (l - 112), 50] : [10, 50 - (l - 184)]; d.dot(x, y, 3, (i + Math.floor(t * 12)) % 3 ? d.G : d.Y); } }],
     Scribble: ['line-squiggle', (d, t) => { const n = 26, P = Array.from({ length: n }, (_, i) => { const x = 22 + i * 48 / n, h = 18 * Math.sqrt(1 - Math.pow((x - 46) / 25, 2)) || 0; return [x, 30 + (i % 2 ? h : -h)]; }); d.ring(46, 30, 24, d.G); d.line(part(P, seg(t, 0.05, 0.75)), d.A, 3); }],
-    'Lens Flare': ['sun-dim', (d, t) => { const k = loop(t), x = 20 + 30 * k, y = 18; d.box(4, 4, 84, 52, 6, '#141225'); inside(d, (c) => { c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, y, 0, x, y, 26); g.addColorStop(0, '#fff'); g.addColorStop(0.2, '#ffcf8a'); g.addColorStop(1, 'rgba(160,80,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 92, 60); [[0.5, 4], [0.9, 7], [1.3, 3], [1.8, 9]].forEach(([m, r]) => { c.globalAlpha = 0.45; c.fillStyle = m > 1 ? '#7a6bff' : '#ff9d6b'; c.beginPath(); c.arc(x + (46 - x) * m * 1.2 + m * 8, y + (34 - y) * m, r, 0, 7); c.fill(); }); }); }],
-    'CC Light Rays': ['sunrise', (d, t) => { d.box(4, 4, 84, 52, 6, '#141225'); inside(d, (c) => { c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + t * TAU / 12, r = 30 + 14 * hash(i); c.globalAlpha = 0.35; c.fillStyle = i % 2 ? '#ffd28a' : d.A; c.beginPath(); c.moveTo(46, 30); c.lineTo(46 + r * Math.cos(a - 0.12), 30 + r * Math.sin(a - 0.12)); c.lineTo(46 + r * Math.cos(a + 0.12), 30 + r * Math.sin(a + 0.12)); c.fill(); } c.globalAlpha = 1; c.beginPath(); c.arc(46, 30, 7, 0, 7); c.fillStyle = '#fff4d8'; c.fill(); }); }],
+    'Lens Flare': ['sun-dim', (d, t) => { const k = loop(t), x = 20 + 30 * k, y = 18; d.box(4, 4, 84, 52, 6, d.B); inside(d, (c) => { c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, y, 0, x, y, 26); g.addColorStop(0, '#fff'); g.addColorStop(0.2, '#ffcf8a'); g.addColorStop(1, 'rgba(160,80,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 92, 60); [[0.5, 4], [0.9, 7], [1.3, 3], [1.8, 9]].forEach(([m, r]) => { c.globalAlpha = 0.45; c.fillStyle = m > 1 ? '#7a6bff' : '#ff9d6b'; c.beginPath(); c.arc(x + (46 - x) * m * 1.2 + m * 8, y + (34 - y) * m, r, 0, 7); c.fill(); }); }); }],
+    'CC Light Rays': ['sunrise', (d, t) => { d.box(4, 4, 84, 52, 6, d.B); inside(d, (c) => { c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + t * TAU / 12, r = 30 + 14 * hash(i); c.globalAlpha = 0.35; c.fillStyle = i % 2 ? d.Y : d.A; c.beginPath(); c.moveTo(46, 30); c.lineTo(46 + r * Math.cos(a - 0.12), 30 + r * Math.sin(a - 0.12)); c.lineTo(46 + r * Math.cos(a + 0.12), 30 + r * Math.sin(a + 0.12)); c.fill(); } c.globalAlpha = 1; c.beginPath(); c.arc(46, 30, 7, 0, 7); c.fillStyle = '#fff4d8'; c.fill(); }); }],
     'CC Light Sweep': ['sparkle', (d, t) => { show(d, 'word', 0.55); const x = -20 + 130 * seg(t, 0.1, 0.7), px = img(d, 'word').px; pixels(d, (a, b) => { const v = at(px, a, b), q = Math.abs(a + b * 0.5 - x - 15); return v && q < 9 ? [255, 214 + 40 * (1 - q / 9), 150 + 90 * (1 - q / 9), v[3] * (1 - q / 9)] : null; }); }],
-    'Advanced Lightning': ['zap', (d, t) => { const q = Math.floor(t * 9), P = Array.from({ length: 9 }, (_, i) => [46 + (i && i < 8 ? (hash(i, q) - 0.5) * 30 : 0), 4 + i * 6.5]); d.box(4, 4, 84, 52, 6, '#141225'); d.line(P, d.A, 6); d.line(P, '#ffffff', 2); d.line([P[4], [P[4][0] + 15, P[4][1] + 7], [P[4][0] + 20, P[4][1] + 17]], '#ffffff', 1.3); }],
-    Beam: ['rocket', (d, t) => { const k = seg(t, 0.05, 0.75), a = 10 + 76 * Math.max(0, k * 1.3 - 0.3), b = 10 + 72 * Math.min(1, k * 1.3); d.box(4, 4, 84, 52, 6, '#141225'); if (b > a) { d.line([[a, 44 - (a - 10) * 0.38], [b, 44 - (b - 10) * 0.38]], d.A, 8); d.line([[a, 44 - (a - 10) * 0.38], [b, 44 - (b - 10) * 0.38]], '#ffffff', 3); } }],
+    'Advanced Lightning': ['zap', (d, t) => { const q = Math.floor(t * 9), P = Array.from({ length: 9 }, (_, i) => [46 + (i && i < 8 ? (hash(i, q) - 0.5) * 30 : 0), 4 + i * 6.5]); d.box(4, 4, 84, 52, 6, d.B); d.line(P, d.A, 6); d.line(P, '#ffffff', 2); d.line([P[4], [P[4][0] + 15, P[4][1] + 7], [P[4][0] + 20, P[4][1] + 17]], '#ffffff', 1.3); }],
+    Beam: ['rocket', (d, t) => { const k = seg(t, 0.05, 0.75), a = 10 + 76 * Math.max(0, k * 1.3 - 0.3), b = 10 + 72 * Math.min(1, k * 1.3); d.box(4, 4, 84, 52, 6, d.B); if (b > a) { d.line([[a, 44 - (a - 10) * 0.38], [b, 44 - (b - 10) * 0.38]], d.A, 8); d.line([[a, 44 - (a - 10) * 0.38], [b, 44 - (b - 10) * 0.38]], '#ffffff', 3); } }],
     'Audio Spectrum': ['chart-no-axes-column-increasing', (d, t) => { for (let i = 0; i < 13; i++) { const h = 5 + 34 * Math.abs(Math.sin(i * 1.7 + t * TAU * (1 + i % 2))) * (1 - i / 22); d.box(8 + i * 6, 50 - h, 4, h, 2, d.A); } }],
     'Audio Waveform': ['audio-waveform', (d, t) => { const P = []; for (let x = 6; x <= 86; x += 1.5) P.push([x, 30 + 20 * Math.sin((x - 6) / 80 * PI) * Math.sin(x / 3.2 + t * TAU * 2) * (0.5 + 0.5 * Math.sin(x / 11 + t * TAU))]); d.line(P, d.A, 2.5); }],
     'Radio Waves': ['radio-tower', (d, t) => { for (let i = 0; i < 4; i++) { const k = (t + i / 4) % 1; d.c.save(); d.c.globalAlpha = 1 - k; d.c.lineWidth = 3; d.c.strokeStyle = d.A; d.c.beginPath(); d.c.arc(46, 30, 3 + 26 * k, 0, 7); d.c.stroke(); d.c.restore(); } d.dot(46, 30, 4, d.T); }],
@@ -237,9 +218,9 @@ const EFFECTS = {
     Checkerboard: ['chess-rook', (d, t) => { const n = go(t); for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) if ((i + j) % 2) { const s = 10 * clamp(n * 2 - (i + j) / 12); d.box(11 + i * 10 - s / 2, 10 + j * 10 - s / 2, s, s, 0, d.A); } }],
     Circle: ['circle', (d, t) => { const r = 23 * go(t); d.dot(46, 30, r, d.A); d.ring(46, 30, 24, d.G); }],
     Ellipse: ['ellipse', (d, t) => { const k = go(t); d.c.beginPath(); d.c.ellipse(46, 30, Math.max(1, 36 * k), Math.max(1, 19 * k), 0, 0, 7); d.c.strokeStyle = d.A; d.c.lineWidth = 5; d.c.stroke(); }],
-    'Cell Pattern': ['hexagon', (d, t) => { const e = t * TAU, P = Array.from({ length: 14 }, (_, i) => [hash(i, 1) * 92 + 4 * Math.cos(e + i), hash(i, 2) * 60 + 4 * Math.sin(e + i)]), A = hex(d.A); pixels(d, (x, y) => { if (x < 4 || x > 88 || y < 4 || y > 56) return null; let m = 1e9; for (let i = 0; i < 14; i++) { const q = Math.pow(x - P[i][0], 2) + Math.pow(y - P[i][1], 2); if (q < m) m = q; } const k = clamp(1 - Math.sqrt(m) / 17); return [A[0] * k, A[1] * k, A[2] * k]; }); }],
-    Fractal: ['shell', (d, t) => { const z = 1.15 - 0.25 * loop(t), A = hex(d.A); pixels(d, (x, y) => { if (x < 4 || x > 88 || y < 4 || y > 56) return null; const a = (x - 60) / 27 * z, b = (y - 30) / 27 * z; let u = 0, v = 0, n = 0; while (n < 22 && u * u + v * v < 4) { const w = u * u - v * v + a; v = 2 * u * v + b; u = w; n++; } const k = n === 22 ? 0 : n / 13; return [A[0] * k, A[1] * k + 60 * k * k, A[2] * k]; }); }],
-    'Eyedropper Fill': ['pipette', (d, t) => { const k = go(t, 0.45, 0.8), m = go(t, 0.05, 0.35); show(d, 'photo'); d.box(56, 34, 26, 18, 4, k ? '#d2463c' : d.G); d.ring(lerp(60, 25, m), lerp(20, 44, m), 6, '#ffffff'); }]
+    'Cell Pattern': ['hexagon', (d, t) => { const e = t * TAU, P = Array.from({ length: 14 }, (_, i) => [hash(i, 1) * 92 + 4 * Math.cos(e + i), hash(i, 2) * 60 + 4 * Math.sin(e + i)]), A = [255, 255, 255]; pixels(d, (x, y) => { if (x < 4 || x > 88 || y < 4 || y > 56) return null; let m = 1e9; for (let i = 0; i < 14; i++) { const q = Math.pow(x - P[i][0], 2) + Math.pow(y - P[i][1], 2); if (q < m) m = q; } const k = clamp(1 - Math.sqrt(m) / 17); return [A[0] * k, A[1] * k, A[2] * k]; }); }],
+    Fractal: ['shell', (d, t) => { const z = 1.15 - 0.25 * loop(t), A = [255, 255, 255]; pixels(d, (x, y) => { if (x < 4 || x > 88 || y < 4 || y > 56) return null; const a = (x - 60) / 27 * z, b = (y - 30) / 27 * z; let u = 0, v = 0, n = 0; while (n < 22 && u * u + v * v < 4) { const w = u * u - v * v + a; v = 2 * u * v + b; u = w; n++; } const k = n === 22 ? 0 : n / 13; return [A[0] * k, A[1] * k + 60 * k * k, A[2] * k]; }); }],
+    'Eyedropper Fill': ['pipette', (d, t) => { const k = go(t, 0.45, 0.8), m = go(t, 0.05, 0.35); show(d, 'photo'); d.box(56, 34, 26, 18, 4, k ? '#ffffff' : d.G); d.ring(lerp(60, 25, m), lerp(20, 44, m), 6, '#ffffff'); }]
   },
   'Noise & Grain': {
     'Fractal Noise': ['cloud', (d, t) => { const e = t * TAU; pixels(d, (x, y) => { if (x < 4 || x > 88 || y < 4 || y > 56) return null; const v = clamp((fbm(x / 15 + Math.cos(e) * 0.7, y / 15 + Math.sin(e) * 0.7) - 0.22) * 1.8) * 255; return [v, v, v]; }); }],
@@ -266,8 +247,8 @@ const EFFECTS = {
   Simulation: {
     'CC Particle World': ['sparkles', (d, t) => { for (let i = 0; i < 34; i++) { const k = (t + hash(i, 1)) % 1, a = hash(i, 2) * TAU, r = 34 * k; d.c.save(); d.c.globalAlpha = 1 - k; d.dot(46 + r * Math.cos(a), 26 + r * 0.7 * Math.sin(a) + 22 * k * k, 2.6 * (1 - k * 0.5), i % 3 ? d.A : d.Y); d.c.restore(); } }],
     'CC Particle Systems II': ['shrub', (d, t) => { for (let i = 0; i < 30; i++) { const k = (t + hash(i, 1)) % 1, a = -PI / 2 + (hash(i, 2) - 0.5) * 1.3; d.c.save(); d.c.globalAlpha = 1 - k; const x = 46 + 46 * k * Math.cos(a), y = 54 + 60 * k * Math.sin(a) + 44 * k * k; d.line([[x, y], [x - 4 * Math.cos(a), y - 4 * Math.sin(a) - 4 * k]], i % 3 ? d.Y : d.A, 2); d.c.restore(); } }],
-    'CC Rainfall': ['cloud-rain', (d, t) => { frame(d); inside(d, () => { for (let i = 0; i < 26; i++) { const x = hash(i, 1) * 96, y = ((hash(i, 2) + t * (2 + i % 2)) % 1) * 74 - 10; d.line([[x, y], [x - 2, y + 10]], i % 3 ? d.G : d.A, 1.6); } }); }],
-    'CC Snowfall': ['cloud-snow', (d, t) => { frame(d); inside(d, () => { for (let i = 0; i < 28; i++) { const y = ((hash(i, 2) + t) % 1) * 66 - 3; d.dot(hash(i, 1) * 92 + 4 * Math.sin(t * TAU + i), y, 1.2 + 1.8 * hash(i, 3), i % 4 ? d.T : d.A); } }); }],
+    'CC Rainfall': ['cloud-rain', (d, t) => { inside(d, () => { for (let i = 0; i < 26; i++) { const x = hash(i, 1) * 96, y = ((hash(i, 2) + t * (2 + i % 2)) % 1) * 74 - 10; d.line([[x, y], [x - 2, y + 10]], i % 3 ? d.G : d.A, 1.6); } }); }],
+    'CC Snowfall': ['cloud-snow', (d, t) => { inside(d, () => { for (let i = 0; i < 28; i++) { const y = ((hash(i, 2) + t) % 1) * 66 - 3; d.dot(hash(i, 1) * 92 + 4 * Math.sin(t * TAU + i), y, 1.2 + 1.8 * hash(i, 3), i % 4 ? d.T : d.A); } }); }],
     'CC Bubbles': ['bubbles', (d, t) => { for (let i = 0; i < 14; i++) { const k = (t + hash(i, 1)) % 1, r = 2.5 + 5 * hash(i, 3), x = 10 + hash(i, 2) * 72 + 4 * Math.sin(k * 7 + i); d.ring(x, 62 - 66 * k, r, d.A); d.dot(x - r * 0.35, 62 - 66 * k - r * 0.35, r * 0.22, d.T); } }],
     'CC Ball Action': ['circle-pile', (d, t) => { const k = loop(t), px = img(d, 'full').px; for (let i = 0; i < 12; i++) for (let j = 0; j < 8; j++) { const x = 9 + i * 6.8, y = 7 + j * 6.7, v = at(px, x, y); if (v) d.dot(x + k * (hash(i, j) - 0.5) * 24, y + k * (hash(j, i + 9) - 0.5) * 20, 3, `rgb(${v[0]},${v[1]},${v[2]})`); } }],
     'CC Pixel Polly': ['bomb', (d, t) => { const k = ease(seg(t, 0.2, 0.95)); for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) { const x = 6 + i * 11.6, y = 5 + j * 10.2, a = hash(i, j) - 0.5; d.c.save(); d.c.translate(x + 5.8 + (x - 40) * k * 0.7, y + 5 + (y - 28) * k * 0.5 + 40 * k * k); d.c.rotate(a * 6 * k); d.c.globalAlpha = 1 - k * 0.8; d.c.drawImage(img(d, 'full'), x * Q, y * Q, 11 * Q, 9.6 * Q, -5.6, -5, 11, 9.6); d.c.restore(); } }],
@@ -275,12 +256,12 @@ const EFFECTS = {
     'Card Dance': ['gallery-horizontal', (d, t) => { for (let i = 0; i < 7; i++) { const a = t * TAU + i * 0.7, w = 10.6 * Math.abs(Math.cos(a)), y = 4 * Math.sin(a); d.c.save(); d.c.globalAlpha = 0.45 + 0.55 * Math.abs(Math.cos(a)); d.c.drawImage(img(d, 'photo'), (5 + i * 11.7) * Q, 5 * Q, 11.7 * Q, 50 * Q, 11 + i * 11.7 - w / 2, 5 + y, w, 50); d.c.restore(); } }],
     Caustics: ['waves-ladder', (d, t) => { const e = t * TAU, px = img(d, 'photo').px; pixels(d, (x, y) => { const h = Math.sin(x / 5 + e) + Math.sin(y / 3.4 - e) + Math.sin((x + y) / 6 + e), v = at(px, x + h * 1.2, y + h); if (!v) return null; const l = Math.max(0, h - 0.7) * 55; return [v[0] * 0.55 + l, v[1] * 0.75 + l, v[2] * 0.9 + l + 24, v[3]]; }); }],
     Foam: ['soap-dispenser-droplet', (d, t) => { for (let i = 0; i < 24; i++) { const k = clamp(t * 2.4 - hash(i, 1)), r = (3 + 6 * hash(i, 3)) * ease(k); if (r > 0.3) { d.dot(16 + hash(i, 2) * 60, 52 - hash(i, 5) * 38, r, d.G); d.ring(16 + hash(i, 2) * 60, 52 - hash(i, 5) * 38, r, d.T); } } }],
-    'CC Drizzle': ['droplets', (d, t) => { frame(d); [[26, 22, 0], [62, 36, 0.35], [44, 44, 0.7], [70, 16, 0.55]].forEach(([x, y, o]) => { const k = (t + o) % 1; d.c.save(); d.c.globalAlpha = 1 - k; [1, 0.6].forEach((m) => { d.c.beginPath(); d.c.ellipse(x, y, 17 * k * m, 9 * k * m, 0, 0, 7); d.c.strokeStyle = d.A; d.c.lineWidth = 2; d.c.stroke(); }); d.c.restore(); }); }],
+    'CC Drizzle': ['droplets', (d, t) => { [[26, 22, 0], [62, 36, 0.35], [44, 44, 0.7], [70, 16, 0.55]].forEach(([x, y, o]) => { const k = (t + o) % 1; d.c.save(); d.c.globalAlpha = 1 - k; [1, 0.6].forEach((m) => { d.c.beginPath(); d.c.ellipse(x, y, 17 * k * m, 9 * k * m, 0, 0, 7); d.c.strokeStyle = d.A; d.c.lineWidth = 2; d.c.stroke(); }); d.c.restore(); }); }],
     'CC Mr. Mercury': ['test-tube', (d, t) => { const e = t * TAU, B = [0, 1, 2, 3].map((i) => [46 + 20 * Math.cos(e + i * 1.6), 30 + 12 * Math.sin(e * (i % 2 ? 1 : 2) + i)]); pixels(d, (x, y) => { let s = 0, gx = 0; B.forEach(([a, b]) => { const q = 70 / (Math.pow(x - a, 2) + Math.pow(y - b, 2) + 4); s += q; gx += q * (x - a + y - b); }); if (s < 1) return null; const v = clamp(0.62 - gx / s / 22) * 255; return [v, v, Math.min(255, v + 16)]; }); }],
-    'CC Star Burst': ['star', (d, t) => { d.box(4, 4, 84, 52, 6, '#141225'); inside(d, () => { for (let i = 0; i < 44; i++) { const k = (t + hash(i, 1)) % 1, a = hash(i, 2) * TAU, r = 52 * k * k; d.dot(46 + r * Math.cos(a), 30 + r * Math.sin(a), 0.5 + 2 * k, i % 4 ? '#ffffff' : d.A); } }); }]
+    'CC Star Burst': ['star', (d, t) => { d.box(4, 4, 84, 52, 6, d.B); inside(d, () => { for (let i = 0; i < 44; i++) { const k = (t + hash(i, 1)) % 1, a = hash(i, 2) * TAU, r = 52 * k * k; d.dot(46 + r * Math.cos(a), 30 + r * Math.sin(a), 0.5 + 2 * k, i % 4 ? '#ffffff' : d.A); } }); }]
   },
   Stylize: {
-    Glow: ['sun', (d, t) => { const k = 0.35 + 0.65 * loop(t); d.box(4, 4, 84, 52, 6, '#141225'); inside(d, (c) => { [16, 8, 4].forEach((b) => { c.save(); c.globalAlpha = 0.75 * k; c.filter = `blur(${b * 1.5}px)`; d.star(46, 32, 21, 0, d.A); c.restore(); }); d.star(46, 32, 17, 0, '#ffffff'); }); }],
+    Glow: ['sun', (d, t) => { const k = 0.35 + 0.65 * loop(t); const c = d.c; [16, 8, 4].forEach((b) => { c.save(); c.globalAlpha = 0.75 * k; c.filter = `blur(${b * 1.5}px)`; d.star(46, 30, 21, 0, d.A); c.restore(); }); d.star(46, 30, 17, 0, '#ffffff'); }],
     Mosaic: ['grid-2x2', (d, t) => { const s = 1 + 9 * go(t), px = img(d, 'photo').px; pixels(d, (x, y) => at(px, Math.min(87, Math.floor(x / s) * s + s / 2), Math.min(55, Math.floor(y / s) * s + s / 2))); }],
     Posterize: ['layers', (d, t) => grade(d, t, (r, g, b) => [Math.round(r / 85) * 85, Math.round(g / 85) * 85, Math.round(b / 85) * 85])],
     Threshold: ['square-split-horizontal', (d, t) => { const k = 60 + 130 * loop(t), px = img(d, 'photo').px; pixels(d, (x, y) => { const v = at(px, x, y); if (!v) return null; const L = lumOf(v[0], v[1], v[2]) > k ? 245 : 18; return [L, L, L, v[3]]; }); }],
@@ -290,7 +271,7 @@ const EFFECTS = {
     'Roughen Edges': ['stone', (d, t) => { const k = 0.6 * go(t), px = img(d, 'card').px; pixels(d, (x, y) => { const e = Math.min(x - 20, 72 - x, y - 10, 50 - y); return e < 0 || e < 14 * k * fbm(x / 4, y / 4) ? null : at(px, x, y); }); }],
     'Motion Tile': ['repeat', (d, t) => { const m = 26 * t; for (let i = -1; i < 5; i++) for (let j = 0; j < 3; j++) d.c.drawImage(img(d, 'card'), 18 * Q, 8 * Q, 56 * Q, 44 * Q, i * 26 - 6 + m, j * 20, 25, 19.6); }],
     Scatter: ['spray-can', (d, t) => { const k = 12 * go(t); warp(d, 'full', (x, y) => [x + (hash(x * 3, y * 7) - 0.5) * k, y + (hash(x * 5, y * 3) - 0.5) * k]); }],
-    'Strobe Light': ['siren', (d, t) => { if (Math.floor(t * 8) % 2) d.box(4, 4, 84, 52, 6, '#ffffff'); else show(d, 'full'); }],
+    'Strobe Light': ['siren', (d, t) => { if (Math.floor(t * 8) % 2) d.flash(); else show(d, 'full'); }],
     Cartoon: ['face-slightly-smiling', (d, t) => grade(d, t, (r, g, b, x, y) => { const px = img(d, 'photo').px, a = at(px, x + 1, y + 1), e = a ? Math.abs(lumOf(...a) - lumOf(r, g, b)) : 0; if (e > 14) return [20, 14, 30]; const q = (v) => Math.round(v / 64) * 64 + 10; return [q(r), q(g), q(b)]; })],
     'Brush Strokes': ['brush', (d, t) => { const k = go(t, 0.05, 0.8), px = img(d, 'photo').px; for (let i = 0; i < 210; i++) { if (i / 210 > k) break; const x = 7 + hash(i, 1) * 78, y = 7 + hash(i, 2) * 46, v = at(px, x, y); if (v) d.line([[x - 3, y + 2], [x + 3, y - 2]], `rgb(${v[0]},${v[1]},${v[2]})`, 3.4); } }],
     'CC Kaleida': ['snowflake', (d, t) => { const e = t * PI / 3; warp(d, 'photo', (x, y) => { const u = x - 46, v = y - 30, r = Math.hypot(u, v); if (r > 27) return null; let a = ((Math.atan2(v, u) + e) % (PI / 3) + PI / 3) % (PI / 3); a = Math.abs(a - PI / 6) + e; return [57 + 26 * Math.cos(e * 6) * 0.25 + r * 0.95 * Math.cos(a), 30 + r * 0.8 * Math.sin(a)]; }); }],
@@ -316,19 +297,19 @@ const EFFECTS = {
     'Venetian Blinds': ['blinds', wipeBy('photo', (x, y, k) => (x % 10.5) / 10.5 > k)],
     'Block Dissolve': ['blocks', wipeBy('photo', (x, y, k) => hash(Math.floor(x / 5), Math.floor(y / 5)) >= k)],
     'Card Wipe': ['gallery-vertical', (d, t) => { for (let i = 0; i < 6; i++) { const k = ease(seg(t, 0.08 + i * 0.08, 0.4 + i * 0.08)), h = Math.abs(Math.cos(k * PI)), back = k > 0.5; d.c.save(); d.c.translate(0, 4 + i * 8.7 + 4.3); d.c.scale(1, Math.max(0.02, h)); if (back) d.box(4, -4.1, 84, 8.2, 1, d.A); else d.c.drawImage(img(d, 'photo'), 0, (4 + i * 8.7) * Q, W, 8.4 * Q, 0, -4.2, 92, 8.4); d.c.restore(); } }],
-    'CC Glass Wipe': ['droplet', (d, t) => { const e = -14 + 122 * go(t, 0.1, 0.8), px = img(d, 'photo').px; frame(d); pixels(d, (x, y) => { const q = x - e + 6 * (fbm(x / 9, y / 9) - 0.5); if (q < 0) return null; if (q > 13) return at(px, x, y); const v = at(px, Math.min(87, x + (13 - q) * 0.9), y); return v && [v[0] + (13 - q) * 6, v[1] + (13 - q) * 6, v[2] + (13 - q) * 6]; }); }],
-    'CC Light Wipe': ['sunrise', (d, t) => { const R = 62 * go(t, 0.1, 0.8), px = img(d, 'photo').px; frame(d); pixels(d, (x, y) => { const q = Math.hypot(x - 46, y - 30) - R, v = at(px, x, y); if (!v || q < 0) return null; const l = Math.max(0, 1 - q / 11) * 230 * (R > 0.5 ? 1 : 0); return [v[0] + l, v[1] + l * 0.85, v[2] + l * 0.55, v[3]]; }); }],
-    'CC Radial ScaleWipe': ['expand', (d, t) => { const R = 58 * go(t, 0.1, 0.8), px = img(d, 'photo').px; frame(d); pixels(d, (x, y) => { const u = x - 46, v = y - 30, r = Math.hypot(u, v); if (r < R) return null; const s = Math.max(0, (r - R) / (r || 1)); return x < 4 || x > 88 || y < 4 || y > 56 ? null : at(px, 46 + u * s, 30 + v * s); }); }],
+    'CC Glass Wipe': ['droplet', (d, t) => { const e = -14 + 122 * go(t, 0.1, 0.8), px = img(d, 'photo').px; pixels(d, (x, y) => { const q = x - e + 6 * (fbm(x / 9, y / 9) - 0.5); if (q < 0) return null; if (q > 13) return at(px, x, y); const v = at(px, Math.min(87, x + (13 - q) * 0.9), y); return v && [v[0] + (13 - q) * 6, v[1] + (13 - q) * 6, v[2] + (13 - q) * 6]; }); }],
+    'CC Light Wipe': ['sunrise', (d, t) => { const R = 62 * go(t, 0.1, 0.8), px = img(d, 'photo').px; pixels(d, (x, y) => { const q = Math.hypot(x - 46, y - 30) - R, v = at(px, x, y); if (!v || q < 0) return null; const l = Math.max(0, 1 - q / 11) * 230 * (R > 0.5 ? 1 : 0); return [v[0] + l, v[1] + l * 0.85, v[2] + l * 0.55, v[3]]; }); }],
+    'CC Radial ScaleWipe': ['expand', (d, t) => { const R = 58 * go(t, 0.1, 0.8), px = img(d, 'photo').px; pixels(d, (x, y) => { const u = x - 46, v = y - 30, r = Math.hypot(u, v); if (r < R) return null; const s = Math.max(0, (r - R) / (r || 1)); return x < 4 || x > 88 || y < 4 || y > 56 ? null : at(px, 46 + u * s, 30 + v * s); }); }],
     'CC Jaws': ['zap', wipeBy('photo', (x, y, k) => Math.abs(y - 30) > 32 * k + 0 && Math.abs(y - 30 + 0) > 38 * k - 5 * Math.abs((x % 12) / 6 - 1))],
     'CC Twister': ['dna', (d, t) => { const k = go(t, 0.1, 0.85); for (let i = 0; i < 26; i++) { const a = PI * clamp(k * 1.9 - i / 28), w = Math.cos(a); d.c.save(); d.c.translate(46, 0); d.c.scale(Math.abs(w) < 0.02 ? 0.02 : Math.abs(w), 1); d.c.translate(-46, 0); if (w < 0) d.box(4, 4 + i * 2, 84, 2.1, 0, d.A); else d.c.drawImage(img(d, 'photo'), 0, (4 + i * 2) * Q, W, 2 * Q, 0, 4 + i * 2, 92, 2.1); d.c.restore(); } }],
     'CC Grid Wipe': ['diamond', wipeBy('photo', (x, y, k) => Math.abs(x % 14 - 7) + Math.abs(y % 14 - 7) > 26 * k - x * 0.06)]
   },
   Keying: {
-    'Keylight (1.2)': ['user-round', (d, t) => { const k = go(t), px = img(d, 'green').px; frame(d); pixels(d, (x, y) => { const v = at(px, x, y); if (!v) return null; const green = v[1] > v[0] + 60 && v[1] > v[2] + 60; return green ? [v[0], v[1], v[2], 255 * (1 - k)] : v; }); }],
-    Extract: ['scissors', (d, t) => { const k = 235 * go(t), px = img(d, 'photo').px; frame(d); pixels(d, (x, y) => { const v = at(px, x, y); return v && lumOf(v[0], v[1], v[2]) > k * 0.75 ? v : null; }); }],
+    'Keylight (1.2)': ['user-round', (d, t) => { const k = go(t), px = img(d, 'green').px; pixels(d, (x, y) => { const v = at(px, x, y); if (!v) return null; const green = v[1] > v[0] + 60 && v[1] > v[2] + 60; return green ? [v[0], v[1], v[2], 255 * (1 - k)] : v; }); }],
+    Extract: ['scissors', (d, t) => { const k = 235 * go(t), px = img(d, 'photo').px; pixels(d, (x, y) => { const v = at(px, x, y); return v && lumOf(v[0], v[1], v[2]) > k * 0.75 ? v : null; }); }],
     'Key Cleaner': ['brush-cleaning', (d, t) => { const k = 1 - go(t); show(d, 'person'); for (let i = 0; i < 26; i++) { const a = hash(i, 1) * TAU, r = 11 + 4 * hash(i, 2); d.dot(46 + r * Math.cos(a), 26 + r * Math.sin(a), 1.8 * k, '#35c05a'); } }],
     'Advanced Spill Suppressor': ['droplet-off', (d, t) => { const k = 1 - go(t); show(d, 'person'); d.c.save(); d.c.globalCompositeOperation = 'source-atop'; d.c.globalAlpha = 0.65 * k; d.c.fillStyle = '#35c05a'; d.c.fillRect(0, 0, 92, 60); d.c.restore(); }],
-    'Linear Color Key': ['key-round', (d, t) => { const k = go(t), px = img(d, 'photo').px; frame(d); pixels(d, (x, y) => { const v = at(px, x, y); return v && v[2] > v[0] + 10 ? [v[0], v[1], v[2], 255 * (1 - k)] : v; }); }]
+    'Linear Color Key': ['key-round', (d, t) => { const k = go(t), px = img(d, 'photo').px; pixels(d, (x, y) => { const v = at(px, x, y); return v && v[0] < 160 ? [v[0], v[1], v[2], 255 * (1 - k)] : v; }); }]
   },
   Matte: {
     'Simple Choker': ['shrink', (d, t) => { const k = loop(t); d.ring(46, 30, 24, d.G); d.dot(46, 30, 24 - 9 * k, d.T); }],
@@ -339,12 +320,11 @@ const EFFECTS = {
 };
 
 /* ---------- what is not in the table ---------- */
-const presetWord = (f) => (d, t) => { const w = ['M', 'O', 'E'], X = [22, 47, 70]; w.forEach((ch, i) => { const k = ease(seg(t, 0.06 + i * 0.13, 0.36 + i * 0.13)); d.c.save(); f(d, k, i, X[i]); d.txt(ch, X[i], 31, 28, i === 1 ? d.A : d.T); d.c.restore(); }); };
+const presetWord = (f) => (d, t) => { const { w, X, px } = d.glyphs(); w.forEach((ch, i) => { const k = ease(seg(t, 0.06 + i * 0.4 / w.length, 0.34 + i * 0.4 / w.length)); d.c.save(); f(d, k, i, X[i]); d.txt(ch, X[i], 31, px, d.T); d.c.restore(); }); };
+/** Another maker's effect: an icon by its category. Its picture is the one shape of a tool from outside, with its two letters. */
 const FAMILY = {
-  'Blur & Sharpen': ['droplet', EFFECTS['Blur & Sharpen']['Gaussian Blur'][1]], 'Color Correction': ['palette', EFFECTS['Color Correction']['Lumetri Color'][1]], Distort: ['waves-horizontal', EFFECTS.Distort['Mesh Warp'][1]],
-  Generate: ['sparkles', EFFECTS.Generate['Gradient Ramp'][1]], 'Noise & Grain': ['film', EFFECTS['Noise & Grain']['Add Grain'][1]], Perspective: ['box', EFFECTS.Perspective['Drop Shadow'][1]], Simulation: ['sparkles', EFFECTS.Simulation['CC Particle World'][1]],
-  Stylize: ['wand-sparkles', EFFECTS.Stylize.Posterize[1]], Time: ['clock', EFFECTS.Time.Echo[1]], Transition: ['panel-left-dashed', EFFECTS.Transition['Linear Wipe'][1]], Keying: ['user-round', EFFECTS.Keying['Keylight (1.2)'][1]], Matte: ['shrink', EFFECTS.Matte['Simple Choker'][1]],
-  '': ['wand-sparkles', (d, t) => { const k = go(t); d.box(16, 12, 60, 36, 6, d.G); d.c.save(); d.c.beginPath(); d.c.rect(0, 0, 16 + 60 * k, 60); d.c.clip(); d.box(16, 12, 60, 36, 6, d.A); d.c.restore(); d.txt('fx', 46, 31, 22, d.T); }]
+  'Blur & Sharpen': 'droplet', 'Color Correction': 'palette', Distort: 'waves-horizontal', Generate: 'sparkles', 'Noise & Grain': 'film', Perspective: 'box', Simulation: 'sparkles',
+  Stylize: 'wand-sparkles', Time: 'clock', Transition: 'panel-left-dashed', Keying: 'user-round', Matte: 'shrink', Audio: 'volume-2', Channel: 'layers-2', '3D Channel': 'box', 'Expression Controls': 'sliders-vertical', 'Immersive Video': 'globe', Text: 'type', '': 'wand-sparkles'
 };
 const PRESETS = [
   [/animate in/i, 'Text in', 'text-cursor', presetWord((d, k, i) => { d.c.globalAlpha = k; d.c.translate(0, 22 * (1 - k)); return i; })],
@@ -353,7 +333,7 @@ const PRESETS = [
   [/curves|rotation|mechanical/i, 'Text spins', 'rotate-cw', presetWord((d, k, i, x) => about(d.c, x, 31, () => d.c.rotate(-PI * 1.2 * (1 - k))))],
   [/scale|organic/i, 'Text scale', 'a-large-small', presetWord((d, k, i, x) => { const s = Math.max(0.02, k * (1 + 0.5 * Math.sin(k * PI))); about(d.c, x, 31, () => d.c.scale(s, s)); })],
   [/tracking|paths|multi-line/i, 'Text tracking', 'letter-spacing', presetWord((d, k, i, x) => d.c.translate((x - 46) * (1 - k) * -0.75, 0))],
-  [/fill and stroke|lights|graphical/i, 'Text colour', 'type-outline', (d, t) => { const k = go(t); d.c.save(); d.c.beginPath(); d.c.rect(92 * k, 0, 92, 60); d.c.clip(); d.txt('MOE', 46, 31, 30, d.T, true); d.c.restore(); d.c.save(); d.c.beginPath(); d.c.rect(0, 0, 92 * k, 60); d.c.clip(); d.txt('MOE', 46, 31, 30, d.A); d.c.restore(); }],
+  [/fill and stroke|lights|graphical/i, 'Text colour', 'type-outline', (d, t) => { const k = go(t); d.c.save(); d.c.beginPath(); d.c.rect(92 * k, 0, 92, 60); d.c.clip(); d.txt(d.glyphs().s, 46, 31, d.glyphs().px, d.T, true); d.c.restore(); d.c.save(); d.c.beginPath(); d.c.rect(0, 0, 92 * k, 60); d.c.clip(); d.txt(d.glyphs().s, 46, 31, d.glyphs().px, d.A); d.c.restore(); }],
   [/^text|\/text\//i, 'Text', 'type', presetWord((d, k) => { d.c.globalAlpha = k; })],
   [/transition/i, 'Transitions', 'panel-left-dashed', EFFECTS.Transition['Linear Wipe'][1]],
   [/background|synthetic/i, 'Backgrounds', 'wallpaper', EFFECTS.Generate['4-Color Gradient'][1]],
@@ -362,8 +342,12 @@ const PRESETS = [
   [/shape/i, 'Shapes', 'shapes', (d, t) => { const k = loop(t); d.star(46, 31, 18 + 7 * k, t * TAU / 5, d.A); }],
   [/transform/i, 'Transform', 'move-3d', EFFECTS.Distort.Transform[1]],
   [/sound/i, 'Sound', 'volume-2', EFFECTS.Generate['Audio Waveform'][1]],
-  [/./, 'My presets', 'bookmark', (d, t) => { const k = go(t, 0.1, 0.5); row(d, 1, 10, 72, d.G); [0, 1, 2, 3].forEach((i) => { if (k > i / 4) d.dia(18 + i * 18.6, 30, i % 2 ? d.T : d.A, 6); }); }]
+  [/./, 'My presets', 'bookmark', null] // from outside After Effects: quickLight.outPreset
 ];
+
+const MORE = require('./quickPicturesMore')((n) => Object.values(EFFECTS).map((o) => o[n]).find(Boolean)[1]);
+MORE.COMMANDS.forEach((c) => COMMANDS.push(c));
+Object.keys(MORE.EFFECTS).forEach((cat) => { EFFECTS[cat] = Object.assign(EFFECTS[cat] || {}, MORE.EFFECTS[cat]); });
 
 const CMD = new Map(COMMANDS.map((c) => [c[0], c]));
 const base = (n) => String(n || '').replace(/(\.\.\.|\u2026)$/, '');
@@ -373,7 +357,9 @@ const FX = new Map(); Object.keys(EFFECTS).forEach((cat) => Object.keys(EFFECTS[
 const ICON = { 'circle-half': 'eclipse', 'flip-horizontal': 'triangles-centerline-dashed-vertical', 'trash-2': 'trash' };
 const iconOf = (n) => ICON[n] || n;
 /** Long effect names, so that a slice holds them whole. */
-const SHORT = { 'Time Displacement': 'Time Displace', Checkerboard: 'Checker Board', 'Hue/Saturation': 'Hue Saturation', 'Shadow/Highlight': 'Shadow Highlight', 'Levels (Individual Controls)': 'Levels RGB', 'Advanced Spill Suppressor': 'Spill Suppressor', 'Color Balance (HLS)': 'Balance HLS', 'Keylight (1.2)': 'Keylight', 'CC Particle Systems II': 'CC Particles II', 'Gamma/Pedestal/Gain': 'Gamma Gain', 'Optics Compensation': 'Optics Comp.', 'Brightness & Contrast': 'Bright Contrast', 'Displacement Map': 'Displace Map' };
+const SHORT = { 'Time Displacement': 'Time Displace', Checkerboard: 'Checker Board', 'Hue/Saturation': 'Hue Saturation', 'Shadow/Highlight': 'Shadow Highlight', 'Levels (Individual Controls)': 'Levels RGB', 'Advanced Spill Suppressor': 'Spill Suppressor', 'Color Balance (HLS)': 'Balance HLS', 'Keylight (1.2)': 'Keylight', 'CC Particle Systems II': 'CC Particles II', 'Gamma/Pedestal/Gain': 'Gamma Gain', 'Optics Compensation': 'Optics Comp.', 'Brightness & Contrast': 'Bright Contrast', 'Displacement Map': 'Displace Map',
+  'VR Chromatic Aberrations': 'VR Chromatic', 'Remove Color Matting': 'Remove Matting', 'Detail-preserving Upscale': 'Detail Upscale', 'Rolling Shutter Repair': 'Rolling Shutter', 'CC Simple Wire Removal': 'CC Wire Removal', 'Color Difference Key': 'Difference Key', 'Compound Arithmetic': 'Compound Math', 'Dropdown Menu Control': 'Dropdown Control', 'VR Plane to Sphere': 'VR To Sphere', 'VR Sphere to Plane': 'VR To Plane', 'CC Threshold RGB': 'CC Thresh. RGB', 'CC Color Neutralizer': 'CC Neutralizer' };
+/** Match names from After Effects' Scripting Guide. An effect that is not here is known by its English name alone. */
 const MATCH = {
   'Gaussian Blur': 'ADBE Gaussian Blur 2', 'Fast Box Blur': 'ADBE Box Blur2', 'Directional Blur': 'ADBE Motion Blur', 'Radial Blur': 'ADBE Radial Blur',
   'CC Radial Fast Blur': 'CC Radial Fast Blur', 'CC Radial Blur': 'CC Radial Blur', 'CC Cross Blur': 'CS CrossBlur', 'CC Vector Blur': 'CC Vector Blur',
@@ -420,20 +406,20 @@ const command = (n) => CMD.get(n) || BASE.get(base(n)) || null;
 const CATS = new Map();
 const learn = (effects) => (effects || []).forEach((e) => CATS.set(e.m, e.c));
 const known = (matchName, name) => BY_MATCH.has(matchName) || FX.has(name);
-const effect = (matchName, name, category) => FX.get(BY_MATCH.get(matchName) || name) || FAMILY[category || CATS.get(matchName)] || FAMILY[''];
+const effect = (matchName, name, category) => FX.get(BY_MATCH.get(matchName) || name) || [FAMILY[category || CATS.get(matchName)] || FAMILY[''], LIGHT.outTool(name || matchName), ''];
 const preset = (path) => { const p = String(path || '').replace(/\\/g, '/').replace(/^.*\/(User )?Presets\//i, (m, u) => (u ? 'mine/' : '')).replace(/\/[^/]*$/, ''); return p.indexOf('mine') === 0 ? PRESETS[PRESETS.length - 1] : PRESETS.find((x) => x[0].test(p)); };
-/** The picture of a slice's action, or null: `ae:<command>` · `fx:<match name>|<name>` · `pr:<file>`. */
+/** The picture of a slice's action, or null: `ae:<command>` · `fx:<match name>|<name>` · `pr:<file>`. play.scene = it is about colour, play.fills = it fills the circle. */
+const drawn = new Map();
 function of(id, category) {
-  const o = find(id, category);
-  return o && { icon: o.icon, play: (d, t) => { d.B = d.B || '#141225'; o.play(d, t); } };
-}
-function find(id, category) {
   const s = String(id || ''), k = s.slice(0, 3), r = s.slice(3);
-  if (k === 'ae:') { const c = command(r); return c ? { play: c[5], icon: `lu-${iconOf(c[3])}` } : null; }
-  if (k === 'fx:') { const cut = r.lastIndexOf('|'), e = effect(cut > 0 ? r.slice(0, cut) : r, r.slice(cut + 1), category); return { play: e[1], icon: `lu-${iconOf(e[0])}` }; }
-  if (k === 'pr:') { const p = preset(r); return { play: p[3], icon: `lu-${iconOf(p[2])}` }; }
-  return null;
+  let play = null, icon = '', scene = false, fills = false;
+  if (k === 'ae:') { const c = command(r); if (!c) return null; play = c[5]; icon = c[3]; }
+  else if (k === 'fx:') { const cut = r.lastIndexOf('|'), mn = cut > 0 ? r.slice(0, cut) : r, name = r.slice(cut + 1), e = effect(mn, name, category); icon = e[0]; play = e[1]; scene = e[2] === 'Color Correction'; fills = LIGHT.fills(BY_MATCH.get(mn) || name); }
+  else if (k === 'pr:') { const p = preset(r); icon = p[2]; play = p[3] || LIGHT.outPreset(r.split(/[\\/]/).pop().replace(/\.ffx$/i, '')); fills = p[1] === 'Backgrounds'; }
+  else return null;
+  if (!drawn.has(s) || drawn.get(s).scene !== scene) { if (drawn.size > 400) drawn.clear(); drawn.set(s, Object.assign((d, t) => play(d, t), { scene, fills })); }
+  return { icon: `lu-${iconOf(icon)}`, play: drawn.get(s) };
 }
 /** Every Lucide icon the library uses (tools/build-ui-icons.js puts them in icons-ui.js as lu-<name>). */
-const ICONS = [...new Set([].concat(COMMANDS.map((c) => c[3]), Object.values(EFFECTS).flatMap((o) => Object.values(o).map((v) => v[0])), Object.values(FAMILY).map((v) => v[0]), PRESETS.map((p) => p[2])).map(iconOf))].sort();
+const ICONS = [...new Set([].concat(COMMANDS.map((c) => c[3]), Object.values(EFFECTS).flatMap((o) => Object.values(o).map((v) => v[0])), Object.values(FAMILY), PRESETS.map((p) => p[2])).map(iconOf))].sort();
 module.exports = { ease, COMMANDS, EFFECTS, FAMILY, PRESETS, SHORT, MATCH, ICONS, command, effect, preset, of, iconOf, learn, known, FX };

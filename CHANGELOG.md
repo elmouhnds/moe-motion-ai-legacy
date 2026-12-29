@@ -4,6 +4,15 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.36.0] - 2026-12-29
+A trial for the owner; not published. MOE Quick, in After Effects and in Premiere Pro: **one style, the Light**, chosen by the owner on live previews (docs/features/QUICK_PICTURES.md).
+- **Every moving picture is drawn the same way**: one soft orb of light, violet to rose to peach, on nothing. The picture takes the whole middle and is quicker: a round is 1.5 s. Effects that are about colour keep their own colours.
+- **The live screen's wheel is quiet**: one even disc; only the slice you are on lights up.
+- **All of it on light themes too**, drawn dark on light.
+- **A preset from outside** has one shape: the light rides a path of its own. **A tool from outside** has one: its two letters in a ring of light.
+- **110 more effects** have their own picture and icon (274 in all), found by their English name, and **30 more commands** (68 beside the wheel's own). Not read in an After Effects yet.
+- Fixed: the pictures' letters fell to another typeface.
+
 ## [1.35.1] - 2026-12-29
 A trial for the owner; not published. Four faults fixed; no page looks different on a dark theme.
 - **MOE Look has its click effects as tiles** (Liquid Ripple, Neon Ring, Particle Burst, Pixel Ring, Tap): on Zoom, under *Click FX*. They were MOE Look's own tools, but

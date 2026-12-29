@@ -136,8 +136,6 @@ function nsi(src) {
   let s = require('./edition').nsi(src, E); const w = 'the installer';
   // the retired MOE panels are After Effects': this installer does not touch them
   s = s.replace(/ {2}; MOE (?:Panels|Motion) \([^\n]*\n[\s\S]*?\$\{EndIf\}\n/g, '');
-  s = must(s, /LangString WhatsNew \$\{LANG_ENGLISH\} "[^\n]*"\n/, 'LangString WhatsNew ${LANG_ENGLISH} "The wheel at your mouse, in Premiere Pro: what you select decides its eight."\n', w);
-  s = must(s, /LangString WhatsNew \$\{LANG_ARABIC\} +"[^\n]*"\n/, 'LangString WhatsNew ${LANG_ARABIC} "العجلة عند الماوس جوه Premiere Pro، واختيارك هو اللي بيحدد التمانية"\n', w);
   s = must(s, 'Your settings, presets, clients and API key stay as they are.', 'Your settings and your own eight stay as they are.', w);
   s = must(s, 'إعداداتك والبريستس والعملاء ومفتاح الـ API محفوظين زي ما هم', 'إعداداتك والتمانية بتوعك محفوظين زي ما هم', w);
   s = must(s, /LangString AskData \$\{LANG_ENGLISH\} "[^\n]*"\n/, 'LangString AskData ${LANG_ENGLISH} "Also delete your MOE Quick settings for Premiere Pro?"\n', w);

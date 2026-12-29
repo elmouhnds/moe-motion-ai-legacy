@@ -108,7 +108,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       cut = () => { if (!settled()) return; const p = drawn(); shaper.shape(p.length ? p : NOTHING); };
       // v1.26: a font that arrives after the measuring makes its words wider than the window: read them now, and measure
       // again whenever one arrives
-      try { document.fonts.load('700 14px "MOE Display"'); document.fonts.addEventListener('loadingdone', () => { if (app.quickShape) app.quickShape(); }); } catch (_) { /* no font list: the first measuring stands */ }
+      try { ['700 14px', '520 23px'].forEach((w) => document.fonts.load(`${w} "MOE Display"`).catch(() => { /* the next face in the list stands */ })); document.fonts.addEventListener('loadingdone', () => { if (app.quickShape) app.quickShape(); }); } catch (_) { /* no font list: the first measuring stands */ }
       if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => shaper.stop());
     } catch (e) { services.logger.warn('quick', 'the window keeps its rectangle', { message: e.message }); }
     const QL = require('./quickLauncher');

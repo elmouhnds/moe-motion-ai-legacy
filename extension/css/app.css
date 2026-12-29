@@ -797,7 +797,14 @@ body.quick .pie.searching .pie-ring { display: none; }
 .look-halo .pie-slot.hot.fam-key .svg-i { color: var(--k-key); } .look-halo .pie-slot.hot.fam-time .svg-i { color: var(--k-time); }
 .look-halo .pie-slot.hot.fam-make .svg-i { color: var(--k-make); } .look-halo .pie-slot.hot.fam-place .svg-i { color: var(--k-place); }
 /* the live screen */
-.pie-screen { --pie-dim: var(--k-dim); display: block; width: 84px; height: 55px; }
+.pie-screen { display: block; width: 104px; height: 104px; }
+/* v1.36 (docs/features/QUICK_PICTURES.md) the live screen is one quiet disc: no blocks, no colours; only the slice you are on lights up */
+.look-screen .pie-seg { fill: var(--bg); stroke: var(--bg); }
+.look-screen .pie-seg.on, .look-screen.pulling .pie-seg.on { fill: var(--bg-elev); stroke: var(--bg-elev); }
+.look-screen .pie-slot .svg-i { color: var(--text-2); }
+.look-screen .pie-slot .pie-l { color: var(--text-3); font-weight: 500; }
+.look-screen .pie-slot.hot .svg-i, .look-screen .pie-slot.hot .pie-l { color: var(--text); }
+.look-screen .pie-grip.on { stroke: var(--text); }
 /* the slices keep their real width on a narrow panel: then only the pictures stay, and the name is in the middle */
 .kit-slim .qh-pie .pie-l, .kit-tiny .qh-pie .pie-l, .kit-slim .qh-pie .pie-kbd, .kit-tiny .qh-pie .pie-kbd { display: none !important; }
 .kit-slim .qh-pie .pie-slot, .kit-tiny .qh-pie .pie-slot { width: 48px !important; height: 48px !important; margin: -24px 0 0 -24px !important; }
@@ -813,7 +820,10 @@ body.quick .pie-c-k { max-width: 84px; font-size: 10px; }
 .pie-say b { font-size: 13px; line-height: 1.2; color: var(--text); }
 .pie-say span { font-size: 10.5px; color: var(--text-2); }
 .pie.aiming .pie-say { opacity: 1; }
-.pie-say.plays { gap: 1px; padding: 3px 8px; } .pie-say.plays b, .qh-centre.plays b { font-size: 12px; } .plays .pie-screen { width: 74px; height: 48px; flex: none; }
+/* a picture takes the whole middle: the lit slice already says the name, so here it stays for a screen reader */
+.pie-say.plays { gap: 0; padding: 0; } .plays .pie-screen { position: absolute; left: 50%; top: 50%; margin: -52px 0 0 -52px; }
+.plays b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.plays span { position: absolute; left: 0; right: 0; bottom: 8px; font-size: 10px; line-height: 1.1; color: var(--text-3); } .qh-centre.plays span { bottom: 2px; max-width: none; }
 /* the fan's open slice already says its name: the middle speaks only when something is missing */
 .pie.look-fan.aiming:not(.no) .pie-say { opacity: 0; }
 body.quick .pie:not(.searching) .pie-centre { cursor: pointer; }

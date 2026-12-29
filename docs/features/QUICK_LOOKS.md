@@ -24,6 +24,7 @@ fourteen, and six changes around them. The other nine are not built.
   on every theme and accent).
 - The live screen's pictures (`DEMO`) are drawings of the idea, never the user's layers, one for each command of the default wheel. Since v1.29
   everything else a slice may hold has one too (docs/features/QUICK_PICTURES.md); only a MOE tool keeps its name there.
+  Since v1.36 they are all in one style, the Light, and this look's wheel is one quiet disc.
 - Loops stop by themselves when nothing moves, and when the wheel closes. Reduced motion (After Effects panel setting or Windows') holds everything still.
 
 ## Around them
