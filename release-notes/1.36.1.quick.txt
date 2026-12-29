@@ -1,0 +1,12 @@
+أول نسخة من MOE Quick للناس: كل After Effects من عجلة تحت إيدك.
+The first MOE Quick for everyone: After Effects from one wheel, right under your mouse.
+
+• Press Ctrl+Shift+Space in After Effects: eight commands that fit what you selected. Point and click.
+• A small moving picture shows what each command does before you choose it.
+• Click the middle and type any effect, animation preset or menu command. Arabic words work too.
+• Add a number: blur 40, opacity 50, easy ease 80, fill #ff5a3c.
+• A slice with three dots takes a number: press it, pull outward, let go. Esc cancels.
+• Ctrl+Enter puts an effect on a new adjustment layer.
+• My pie: fill the eight slices with the effects, presets and commands you use most.
+• Five looks for the wheel and your own shortcut, in Window › Extensions › MOE Quick Home.
+• New versions arrive inside MOE Quick. You press Update.
