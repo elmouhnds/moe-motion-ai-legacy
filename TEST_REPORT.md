@@ -6,6 +6,7 @@
   (`tests/click.vfx.test.js`, fails on the old code). `npm run check`: 969 passed.
 - Chromium, MOE Look: the four effects run one after the other at the same point; Tap asks for layers, as it should. Audits cut, size, overlay, repeat: 0. Undo group
   mismatches: 0. Stress: stable.
+- Click audit of Zoom, Templates and Product UI: 440 clicks, 0 errors, 0 unnamed controls (Cursor said it needs Position keys, as it should).
 - The real installer under Wine 9 (a stand-in for Windows): `tools/test-installer.sh` 1.24.11 to 1.35.1, 9 of 9. Seen in English; its Arabic page was not seen.
 - **Not in After Effects or on Windows yet**: the click effects run from MOE Look's Zoom page, and the installer's window.
 
