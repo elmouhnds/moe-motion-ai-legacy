@@ -223,6 +223,9 @@ function createApp(root, services, env = {}) {
     const last = (ui.wsLast || {})[wsId];
     app.go(items.includes(last) ? last : (items[0] || w.items[0]));
   };
+  /** v1.36 (tryOn.js): a full-panel page drawn on another copy of the panel. */
+  app.pageBody = Object.assign((a, id) => [views[id] ? views[id].render(a) : null], { has: (id) => !!views[id] });
+  if (env.mode !== 'kit' && env.mode !== 'quick') require('./tryOn').bind(app);
   /** Fill a tool's settings (e.g. from an analysis or an AI suggestion) and open it — nothing runs. */
   app.prefillTool = (toolId, args) => {
     const tool = services.registry.get(toolId);
@@ -455,7 +458,7 @@ function createApp(root, services, env = {}) {
         if (JSON.stringify(ctx) !== prev || app.state.get().hostError) app.state.set({ ctx, hostError: null });
         // v0.99.7: tile previews draw on the comp the user actually has open, not a hard-coded 16:9 frame, so a
         // template tile shows what it will really build in a 9:16 or square comp (features/design/fit.js).
-        try { require('./studio/thumbs').setFrame(ctx && ctx.comp); } catch (eF) { /* previews keep the last frame */ }
+        try { require('./studio/thumbs').setFrame(ctx && ctx.comp); if (ctx && ctx.comp) require('./numberWords').setRate(ctx.comp.frameRate); } catch (eF) { /* previews keep the last frame */ }
         // v0.62 (LINKS.md): a renamed layer that MOE expressions read is relinked at once (one undo step, a toast)
         require('./linkwatch').watch(app, prevCtx, ctx).catch((e) => services.logger.warn('ui', 'relink failed', { message: e.message }));
         // v0.28: each AE project remembers its client — switching projects switches the client too
@@ -463,7 +466,8 @@ function createApp(root, services, env = {}) {
         if (sync.switched) app.toast(`${sync.project} → client ${sync.switched.name}`, 3200, 'ok');
         lastProject = sync.project || lastProject;
         // v1.35: Entry's bar says "Applied" only while After Effects agrees (one read, only when this selection has a record)
-        if (force || JSON.stringify(ctx) !== prev) require('./entryBar').confirm(app).catch((e) => services.logger.warn('ui', 'entry check failed', { message: e.message }));
+        // v1.36: the bar of the other pages the same way (pageBar.js; one read for all of them)
+        if (force || JSON.stringify(ctx) !== prev) require('./entryBar').confirm(app).then(() => require('./pageBar').confirm(app)).catch((e) => services.logger.warn('ui', 'the check of what is applied failed', { message: e.message }));
       } catch (e) {
         if (e.code === 'AWAY') return; // v1.14.1: After Effects has the focus — the panel reads when you are back in it
         services.logger.warn('ui', 'context read failed', { code: e.code, message: e.message });
@@ -480,7 +484,7 @@ function createApp(root, services, env = {}) {
     if (JSON.stringify(ctx) === JSON.stringify(st.ctx)) return;
     changedAt = Date.now();
     app.state.set({ ctx });
-    try { require('./studio/thumbs').setFrame(ctx && ctx.comp); } catch (eF) { /* previews keep the last frame */ }
+    try { require('./studio/thumbs').setFrame(ctx && ctx.comp); if (ctx && ctx.comp) require('./numberWords').setRate(ctx.comp.frameRate); } catch (eF) { /* previews keep the last frame */ }
   };
   /* Connect to the ExtendScript side. At start-up AE can still be busy, so a failed attempt is
      retried a few times (2 s, 5 s, 10 s, 20 s); the strip shows the reason meanwhile. */
@@ -527,13 +531,13 @@ function createApp(root, services, env = {}) {
   require('./kitRun').bind(app); // v0.78: recipes of your own resolve as refs (Quick Bar, pie, Ctrl+K)
   require('./problem').watch(app);
   services.reach = (toolId) => require('./scope').refuses(app, toolId); // v1.25: MOE Quick runs what is installed
-  app.runTool = async (toolId, args, { resultKey, label } = {}) => {
+  app.runTool = async (toolId, args, { resultKey, label, at } = {}) => {
     const key = resultKey || toolId;
     app.lastStart = { toolId, at: Date.now() }; // v0.44: what the user just started (gridPanel's one-time scroll)
     const selBefore = ((app.state.get().ctx || {}).layers || []).map((l) => l.id);
     app.state.set({ running: toolId, problem: null });
     try {
-      let r = await services.executor.run(toolId, args, { origin: 'user' });
+      let r = await services.executor.run(toolId, args, { origin: 'user', at });
       if (r.stage === 'licence' && env.mode === 'kit') app.toast(r.errors[0], 5000, 'warn'); // no windows in the docked kit
       if (r.stage === 'licence' && env.mode !== 'quick' && env.mode !== 'kit') { require('./licenceSheet').open(app); return r; }
       if (r.status === 'needs-approval') {
@@ -541,7 +545,7 @@ function createApp(root, services, env = {}) {
         const ok = await app.dialog({ title: r.preview.summary, body: [...r.preview.items.slice(0, 8), ...r.reasons], okLabel: 'Apply' });
         if (!ok) return r;
         app.state.set({ running: toolId });
-        r = await services.executor.run(toolId, args, { origin: 'user', approved: true });
+        r = await services.executor.run(toolId, args, { origin: 'user', approved: true, at });
       }
       app.state.set((s) => ({ results: Object.assign({}, s.results, { [key]: r }) }));
       if ((r.status === 'success' || r.status === 'partial') && repeatable(services.registry.get(toolId))) {

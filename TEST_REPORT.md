@@ -1,5 +1,16 @@
 # Test Report
 
+## 1.36.0 - Entry's touches on eight more pages (2026-12-29)
+- Mock and browser preview only. New: `tests/page.touches.test.js` (26): on each of the eight pages every choice is tried and nothing is saved, changed or asked of
+  After Effects; a dry page never takes the place of the bars on screen; the bar's Apply, Applied, Update in place and Remove for seven tools, at the time they were first put;
+  something deleted or changed by hand is no longer called Applied; an Out beside an In; Alt adds; History; the words in the comp's own frames. `npm run check`: 998 passed.
+- Three older tests drew on a stand-in canvas that had no gradients: the stand-in has them now, as a real canvas does.
+- Chromium, the real pages in the five panels: tried, left, chosen, applied, updated and removed at 360 and 300 px, dark and light, no error; the bar is 56 px in every state; no word lies
+  on a number; no task over 50 ms while trying choices one after the other.
+- Audits cut, size, overlay, repeat: 0. Undo group mismatches: 0; a write with no undo group: 0. Contrast 208 of 208. Stress: stable.
+- Click audit of the eight pages and Entry: more than 1,200 clicks, 0 errors, 0 unnamed controls; what refused said why (a delay with no keys, beats with no sound).
+- **Not in After Effects yet**: Update and Remove from the new bar, a real Ctrl+Z followed by the bar going back to Apply, and how the previews feel in After Effects' own panel.
+
 ## 1.35.1 - click effects in MOE Look, templates on a light theme, the installer's old text (2026-12-29)
 - Mock, browser preview and Wine only. New tests: MOE Look's Zoom page has the five tiles once and Search lands on them, the full panel is unchanged
   (`tests/plugins.scope.test.js`); a template's picture shows its text on light and dark themes (`tests/templates.test.js`); a second click effect lands on the first one's place

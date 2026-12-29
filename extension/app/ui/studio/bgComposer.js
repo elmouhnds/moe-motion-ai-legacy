@@ -106,7 +106,8 @@ function render(app, section) {
   const swatches = h('span', { class: 'bgx-sws', 'data-key': 'bgx-sws' }, cols.map((hex, i) => h('button', {
     class: 'bgx-sw', style: { background: hex }, 'data-key': `bgc-sw-${i}`, title: `${hex} — click to copy`, 'aria-label': `Copy ${hex}`,
     onclick: () => { try { navigator.clipboard.writeText(hex).then(() => app.toast(`${hex} copied`, 1400, 'ok'), () => app.toast(hex, 1600)); } catch (e) { app.toast(hex, 1600); } } })));
-  const stage = h('div', { class: 'cc-sq en-stage bgx-stage', 'data-key': 'bgx-stage' },
+  // v1.36: the background lends its colours to the edge of the stage
+  const stage = h('div', { class: 'cc-sq en-stage bgx-stage', 'data-key': 'bgx-stage', style: { '--amb1': cols[2] || cols[0] || 'transparent', '--amb2': cols[1] || cols[0] || 'transparent' } },
     h('div', { class: 'en-frame', 'data-key': 'bgx-frame' }, canvas, dial),
     h('div', { class: 'en-stage-cap', 'data-key': 'bgx-cap' },
       h('span', { class: 'en-cap-t' }, h('b', {}, pal.name), h('span', {}, `${comp.width}×${comp.height} · ${moving ? `loops every ${a.loop} s` : 'still'}`)), swatches));
@@ -156,7 +157,7 @@ function render(app, section) {
     const p = PAL.resolve(t.args.palette, t.args.colors, t.args.paletteName);
     return PC.card({ key: t.id, cls: 'bgc-pal', label: t.label, args: PC.cardArgs(t, a, fullLook(t)), colors: p ? p.colors : [], on: t.id === tile.id, look: fullLook(t),
       title: `${t.label}${fullLook(t) ? ' — a complete look (style + motion)' : ' — swaps the colours, keeps your style and motion'} · double-click: apply now`,
-      onclick: () => pick(app, section, t), ondblclick: () => { pick(app, section, t); lib.applyNow(app, t, section, Object.assign({}, argsOf(app, t))); } });
+      onclick: () => pick(app, section, t), ondblclick: () => { pick(app, section, t); require('../pageBar').apply(app, { tool: TOOL, args: Object.assign(defaults(tool.params), argsOf(app, t)), label: t.label }); } });
   };
 
   return h('div', { class: 'view studio-sec bgc bgx', 'data-key': 'bgx' },

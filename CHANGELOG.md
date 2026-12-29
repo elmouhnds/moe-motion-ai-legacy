@@ -2,6 +2,16 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.36.0] - 2026-12-29
+A trial for the owner; not published. **Entry's touches on eight more pages**, as the owner approved them on a live preview (docs/features/PAGE_TOUCHES.md).
+- **Rest the mouse on a choice** on Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks or Styles and the page's own stage plays it. Nothing is saved or written.
+- **The bar knows what is in the comp** on Text, Numbers, Backgrounds, Templates, Looks and Styles: Applied, Update with what changed (it replaces the old one, where it started), Remove.
+- **Small words by every number**: the frames of a time in the comp that is open, "frosted", "floating", "bouncy".
+- **Each page's own touch**: a pen of light, a fading trace and trails (Motion), a playhead over In · Hold · Out (Text), a bar per frame (Numbers), squares that travel (Layout),
+  the background's own light (Backgrounds), the whole stage (Templates), real pictures of the looks (Looks, Styles).
+- New read-only host op `rigs.present`; `executor.run` takes `at`.
+- Fixed: morphing into a Fan opened into a full ring; a button on Backgrounds' bar did nothing; Backgrounds was too wide in a narrow panel.
+
 ## [1.35.1] - 2026-12-29
 A trial for the owner; not published. Four faults fixed; no page looks different on a dark theme.
 - **MOE Look has its click effects as tiles** (Liquid Ripple, Neon Ring, Particle Burst, Pixel Ring, Tap): on Zoom, under *Click FX*. They were MOE Look's own tools, but

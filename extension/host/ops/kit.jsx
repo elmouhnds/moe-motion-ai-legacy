@@ -4,6 +4,7 @@
  *   layers.trimToKeys     layer In / Out points to its first / last keyframe
  *   layers.restoreTiming  In / Out points back to a snapshot
  *   rigs.find             MOE-tagged expressions and MOE effects on layers (read-only)
+ *   rigs.present          is what a page made still there (read-only)
  *   rigs.remove           remove them ("Trash"): expressions cleared, MOE effects deleted
  * APIs used (After Effects Scripting Guide): Property.setInterpolationTypeAtKey, keyTime,
  * numKeys, Layer.inPoint / outPoint, PropertyGroup.property / numProperties, Property.expression,
@@ -143,6 +144,60 @@
             var comp = U.compById(args.compId), out = [], i;
             for (i = 0; i < args.layers.length; i++) { out.push(scanLayer(U.findLayer(comp, { layerId: args.layers[i] }))); }
             return { layers: out };
+        }
+    };
+
+    function closeTo(a, b) {
+        var i;
+        if (a instanceof Array || b instanceof Array) {
+            if (!(a instanceof Array) || !(b instanceof Array) || a.length !== b.length) { return false; }
+            for (i = 0; i < a.length; i++) { if (!closeTo(a[i], b[i])) { return false; } }
+            return true;
+        }
+        if (typeof a !== 'number' || typeof b !== 'number') { return true; }
+        return Math.abs(a - b) <= 0.001 + Math.abs(b) * 0.0001;
+    }
+    function namedChild(group, name) {
+        var i;
+        for (i = 1; group && i <= group.numProperties; i++) { if (group.property(i).name === name) { return group.property(i); } }
+        return null;
+    }
+    function isThere(comp, it) {
+        var L = U.findLayer(comp, { layerId: it.layerId }), g, k, p;
+        if (it.effect) {
+            g = namedChild(L.property('ADBE Effect Parade'), it.effect);
+            if (!g) { return false; }
+            for (k = 0; it.params && k < it.params.length; k++) {
+                p = g.property(it.params[k].index);
+                if (!p || !closeTo(p.value, it.params[k].value)) { return false; }
+            }
+        }
+        if (it.animator) {
+            g = L.property('ADBE Text Properties');
+            if (!g || !namedChild(g.property('ADBE Text Animators'), it.animator)) { return false; }
+        }
+        if (it.address) {
+            p = U.resolveProperty(comp, it.address).prop;
+            if (p.numKeys !== it.keys.length) { return false; }
+            for (k = 0; k < it.keys.length; k++) {
+                if (Math.abs(p.keyTime(k + 1) - it.keys[k].t) > 0.0005 || !closeTo(p.keyValue(k + 1), it.keys[k].v)) { return false; }
+            }
+        }
+        return true;
+    }
+
+    /* v1.36 (docs/features/PAGE_TOUCHES.md): is what a page made still there? Read-only, no walk over the layer.
+       args: { compId, items: [{ layerId, effect?, params?: [{ index, value }], animator?, address?, keys?: [{ t, v }] }] } -> { there: [bool] } */
+    ops['rigs.present'] = {
+        mutates: false,
+        run: function (args) {
+            var comp = U.compById(args.compId), out = [], i, ok;
+            for (i = 0; i < args.items.length; i++) {
+                ok = false;
+                try { ok = isThere(comp, args.items[i]); } catch (eGone) { ok = false; }
+                out.push(ok);
+            }
+            return { there: out };
         }
     };
 

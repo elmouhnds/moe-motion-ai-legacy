@@ -151,7 +151,14 @@ function argsOf(app, page, it) {
   const mine = lib().stateOf(app, it.section).filled === it.tile.id ? app.state.get().args[it.tile.tool] : null;
   return Object.assign(base, mine || {});
 }
-const apply = (app, it, page) => lib().applyNow(app, it.tile, it.section, page === 'design' ? argsOf(app, page, it) : undefined);
+const specOf = (app, page, it) => ({ tool: it.tile.tool, args: argsOf(app, page, it), label: it.label });
+/** v1.36: a text animation, a title and a template go through the bar that knows what is there (pageBar.js); a run that is not
+    ready, and every other tool, as before. */
+function apply(app, it, page, o) {
+  const PB = require('./pageBar'), spec = specOf(app, page, it), s = app.state.get();
+  if (PB.handles(spec.tool) && ['go', 'is', 'up'].includes(PB.look(app, s, spec, lib().readiness(app, it.tile, spec.args)).mode)) return PB.apply(app, spec, o);
+  return lib().applyNow(app, it.tile, it.section, page === 'design' ? spec.args : undefined);
+}
 /** v1.24: the settings of the picked template, in a fold under its picture (its library page had them; there is one page now). */
 const TPL_OPEN = 'cc-tpl-open';
 function templateTune(app, it) {
@@ -294,18 +301,14 @@ function pickBar(app, s, page, o) {
   const tool = app.services.registry.get(it.tile.tool);
   const args = argsOf(app, page, it);
   const rd = L.readiness(app, it.tile, args);
-  let line = rd.ok ? null : rd.hint;
+  let line = rd.ok ? null : rd.hint, warn = false;
   if (!line && tool && s.ctx) {
-    try { const c = require('../../core/toolcard').card(tool, args, s.ctx, app.services); line = (c.warnings && c.warnings[0]) || (c.target ? `on ${c.target}` : null) || c.purpose || null; } catch (e) { line = null; }
+    try { const c = require('../../core/toolcard').card(tool, args, s.ctx, app.services); warn = !!(c.warnings && c.warnings[0]); line = (c.warnings && c.warnings[0]) || (c.target ? `on ${c.target}` : null) || c.purpose || null; } catch (e) { line = null; }
   }
   // a description may be shortened (its full text is the tooltip) — never a name (NO_CUT_NAMES)
   const full = line;
   if (line && line.length > 90) line = `${line.slice(0, 88).replace(/\s+\S*$/, '')}…`;
-  return h('div', { class: `cc-mix cc-pick ${rd.ok ? '' : 'blocked'}`, 'data-key': `cc-pick-${page}`, role: 'region', 'aria-label': 'Picked' },
-    h('div', { class: 'cc-mix-row' },
-      h('span', { class: 'cc-mix-dot', 'aria-hidden': 'true' }),
-      h('span', { class: 'cc-mix-t', title: full || '' }, h('b', {}, it.label), line ? ` · ${line}` : ''),
-      h('button', { class: 'btn primary cc-apply', 'data-key': 'cc-pick-apply', disabled: !!(!rd.ok || s.running), title: rd.ok ? `Apply ${it.label}` : rd.hint, onclick: () => apply(app, it, page) }, icon('play', 'sm'), 'Apply')));
+  return require('./pageBar').bar(app, s, { key: `cc-pick-${page}`, btn: 'cc-pick-apply', aria: 'Picked', spec: { tool: it.tile.tool, args, label: it.label }, rd, line, full, warn, run: (o) => apply(app, it, page, o) });
 }
 
 /** The page tabs under the head. */

@@ -46,7 +46,14 @@ function titleCanvas(T, text, a, big) {
     const { c, W: Wd, H: Hd } = W.prep(cv);
     const t = now === null ? built.timing.reveal + built.timing.hold / 2 : ((now / 1000) % loop) - 0.3;
     drawUnits(c, Wd, Hd, cv, TL.frameAt(built, text, t), built, text, a);
+    if (big && !cv.closest('.try')) playhead(t / built.timing.end, now !== null);
   });
+}
+
+/** v1.36: the line that runs over In · Hold · Out in the timeline, on the stage's own clock (it rests with the stage). */
+function playhead(u, on) {
+  const p = document.querySelector('.tl-bar .tl-now'); if (!p) return;
+  p.style.left = `${Math.round(Math.max(0, Math.min(1, u)) * 1000) / 10}%`; p.style.opacity = on && u >= 0 && u <= 1 ? '1' : '0';
 }
 
 function drawUnits(c, Wd, Hd, cv, units, built, text, a) {
@@ -113,7 +120,7 @@ const EASE_CURVE = (ease, out) => {
   return d;
 };
 function timeline(o) {
-  // o: { key, parts: [{ id, label, t, ease? }], pin?: { on, onTap }, commit(patch), hint }
+  // o: { key, now (the stage's playhead runs over it), parts: [{ id, label, t, ease? }], pin?: { on, onTap }, commit(patch), hint }
   const total = o.parts.reduce((a, p) => a + Math.max(0.05, p.t), 0);
   const SVGNS = 'http://www.w3.org/2000/svg';
   const bar = h('div', { class: 'tl-bar', 'data-key': `tl-${o.key}`, 'data-fresh': '1', role: 'group', 'aria-label': 'Timing' });
@@ -149,6 +156,7 @@ function timeline(o) {
       pb.addEventListener('click', o.pin.onTap);
       bar.appendChild(pb);
     }
+    if (o.now) { const p = document.createElement('i'); p.className = 'tl-now'; bar.appendChild(p); }
   };
   const SC = () => require('./scrub');
   function startEdge(e, i) {
@@ -197,7 +205,7 @@ function titleTune(app, s, it) {
   const parts = a.out
     ? [{ id: 'reveal', label: 'In', t: a.reveal, ease: a.ease }, { id: 'hold', label: 'Hold', t: a.hold, min: 0, text: pinned ? 'Hold → layer end' : `Hold ${a.hold.toFixed(2)}` }, { id: 'exit', label: 'Out', t: a.exit, ease: a.ease }]
     : [{ id: 'reveal', label: 'In', t: a.reveal, ease: a.ease }];
-  const tl = timeline({ key: `title-${T.id}`, parts, single: !a.out, hint: 'Drag the borders · drag up / down in In or Out: ease',
+  const tl = timeline({ key: `title-${T.id}`, now: true, parts, single: !a.out, hint: 'Drag the borders · drag up / down in In or Out: ease',
     total: a.out ? `${a.reveal.toFixed(2)} · ${pinned ? 'to end' : a.hold.toFixed(2)} · ${a.exit.toFixed(2)} s · ease ${a.ease}` : `${a.reveal.toFixed(2)} s · ease ${a.ease}`,
     pin: a.out ? { on: pinned, onTap: () => put(app, KEY_T, { until: pinned ? 'hold' : 'layer' }) } : null,
     commit: (patch) => { const p = {}; Object.keys(patch).forEach((k) => { if (/Ease$/.test(k)) p.ease = patch[k]; else p[k] = patch[k]; }); tuneTitle(app, T, p); } });

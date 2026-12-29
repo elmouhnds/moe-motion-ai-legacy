@@ -81,8 +81,11 @@ function drawWiggle(cv, w0, now) {
   const [id] = wiggleTarget(w);
   c.strokeStyle = dim; c.lineWidth = 1; c.beginPath(); c.moveTo(0, H / 2); c.lineTo(Wd, H / 2); c.stroke();
   const span = 3; // seconds across the stage
-  c.strokeStyle = acc; c.lineWidth = 2; c.beginPath();
-  for (let x = 0; x <= Wd; x += 2) {
+  // v1.36: the trace fades into its past and a light rides where it is now
+  const nowX = Wd * 0.8, tail = c.createLinearGradient(0, 0, Wd, 0); let dot = H / 2;
+  tail.addColorStop(0, 'transparent'); tail.addColorStop(0.72, acc); tail.addColorStop(1, acc);
+  c.strokeStyle = tail; c.lineWidth = 2; c.beginPath();
+  for (let x = 0; x <= nowX; x += 2) {
     const tt = (x / Wd) * span + t;
     let y;
     if (id === 'blink') y = -0.8 + 1.6 * (((tt * w.rate) % 1) < w.onPct / 100 ? 1 : w.low / 100);
@@ -90,8 +93,10 @@ function drawWiggle(cv, w0, now) {
     else { y = wiggleFeel(w, tt); if (id === 'along' && w.oneWay) y = Math.abs(y); y *= 0.85; }
     const py = H / 2 - y * (H / 2 - 6);
     if (x) c.lineTo(x, py); else c.moveTo(x, py);
+    dot = py;
   }
   c.stroke();
+  glow(c, nowX, dot, acc);
 }
 
 /* ---------- Trim Paths ---------- */
@@ -128,6 +133,13 @@ function strokeSeg(c, pts, a, b) {
   }
   c.stroke();
 }
+/** A point of light (the pen, the wiggle's now). */
+function glow(c, x, y, acc) {
+  c.save();
+  const g = c.createRadialGradient(x, y, 0, x, y, 20); g.addColorStop(0, acc); g.addColorStop(1, 'transparent');
+  c.globalAlpha = 0.6; c.fillStyle = g; c.fillRect(x - 20, y - 20, 40, 40);
+  c.globalAlpha = 1; c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 3.2, 0, Math.PI * 2); c.fill(); c.restore();
+}
 function drawTrimFrame(c, Wd, H, args, t, acc, dim, small) {
   const n = args.oneByOne ? 3 : 1;
   const v = trimAt(args, t);
@@ -144,6 +156,7 @@ function drawTrimFrame(c, Wd, H, args, t, acc, dim, small) {
       strokeSeg(c, pts, Math.min(A, 1), Math.min(B, 1));
       if (B > 1) strokeSeg(c, pts, 0, B - 1);
     } else strokeSeg(c, pts, a, b);
+    if (!small && b > a + 0.005) { const o = v.o ? ((v.o % 1) + 1) % 1 : 0, q = pts[Math.round(((b + o - 1e-6) % 1) * (pts.length - 1))]; glow(c, q[0], q[1], acc); } // v1.36: the pen
   }
 }
 function drawTrim(cv, args, now) {
@@ -193,9 +206,11 @@ function drawDelay(cv, d0, n, now) {
   const rows = Math.max(2, Math.min(5, n || 4));
   const o = { fd: 1 / 25, frames: d.frames, strength: d.strength, stiffness: d.stiffness, damping: d.damping };
   for (let r = 0; r < rows; r++) {
-    const v = r === 0 ? leaderAt(t) : DL.simulate(d.mode, leaderAt, t, Object.assign({}, o, { order: r }));
-    const x = Wd * 0.14 + v * Wd * 0.72, y = H * (0.34 + 0.54 * (r / Math.max(1, rows - 1)));
-    c.fillStyle = r === 0 ? acc : fg; c.globalAlpha = r === 0 ? 1 : 1 - r * 0.14;
+    const at = (tt) => (r === 0 ? leaderAt(tt) : DL.simulate(d.mode, leaderAt, tt, Object.assign({}, o, { order: r })));
+    const x = Wd * 0.14 + at(t) * Wd * 0.72, y = H * (0.34 + 0.54 * (r / Math.max(1, rows - 1)));
+    c.fillStyle = r === 0 ? acc : fg;
+    if (now != null) for (let q = 7; q > 0; q--) { c.globalAlpha = 0.05 * (8 - q); c.beginPath(); c.arc(Wd * 0.14 + at(t - q * 0.035) * Wd * 0.72, y, 6 - q * 0.45, 0, Math.PI * 2); c.fill(); } // v1.36: where it just was
+    c.globalAlpha = r === 0 ? 1 : 1 - r * 0.14;
     c.beginPath(); c.arc(x, y, r === 0 ? 7 : 6, 0, Math.PI * 2); c.fill();
   }
   c.globalAlpha = 1;

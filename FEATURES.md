@@ -1,5 +1,7 @@
 # Features (v0.26.0)
 
+**Every page, finer** (v1.36): rest on a choice and the page plays it, a word by every number, and a bar that knows what it put in the comp, on Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks and Styles (docs/features/PAGE_TOUCHES.md).
+
 **Entry, finer** (v1.35): try a choice by resting on it, pull a layer by hand, ready values, one curve you can shape, and a bar that knows what is on the layers: Apply, Update, Reset, Remove (docs/features/ENTRY_COMPOSER.md).
 
 **MOE Quick by number** (v1.27): type `blur 40`, `opacity 50`, `scale 120`, `easy ease 80` or `fill #ff5a3c`, or press a slice with three dots and pull it outward for its number (docs/features/QUICK_NUMBERS.md).

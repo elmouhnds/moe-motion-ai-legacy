@@ -90,6 +90,15 @@ function fineTune(page, st, set) {
       commit: (x) => put(round2(x) === round2(own) ? without(k) : Object.assign({}, cur, { [k]: x })) })));
 }
 
+/** v1.36: the picture of a look is the look: the tile's own drawing, cropped to the glass (or the card and its shadow). */
+function lens(th, id) {
+  const cv = h('canvas', { class: `lk-lens ${th.k}`, 'data-key': `lens-${id}`, 'aria-hidden': 'true' }), thumbs = require('./studio/thumbs');
+  return W.animated(cv, (now) => {
+    const { c, W: a, H: b } = W.prep(cv), k = a / 96; // 96 px of the 200 × 125 drawing, around its middle
+    c.save(); c.scale(k, k); c.translate(-52, -(125 - b / k) / 2 + (th.k === 'style' ? 4 : 2));
+    thumbs.draw(c, 200, 125, now === null ? Object.assign({}, th, { still: true }) : th, now === null ? 1.6 : now / 1000); c.restore();
+  });
+}
 /* ---------- Looks ---------- */
 function renderLooks(app, s) {
   const X = require('./ccControls');
@@ -103,7 +112,7 @@ function renderLooks(app, s) {
     h('div', { class: 'en-stage-cap', 'data-key': 'lk-cap' },
       h('span', { class: 'en-cap-t' }, h('b', {}, r.label), h('span', {}, fam === 'flat' ? 'flat glass on the layer · its sliders stay live' : 'thick glass · real refraction through its bevel')),
       fam === 'thick' ? h('span', { class: 'en-leds' }, led('lk-led-merge', 'One piece', st.merge, () => set({ merge: !st.merge }), 'One glass over every selected layer — they refract as one piece', n < 2 ? 'Select 2 or more layers to make them one piece' : null)) : null));
-  const col = X.strip('lk-look', list.map(([id, label]) => [id, label, h('span', { class: 'lk-gl', 'aria-hidden': 'true', style: { '--c': (fam === 'flat' ? GL.lookValues(id, '') : TH.thickValues(id, '')).tint } })]), cur, (v) => set(fam === 'flat' ? { flat: v } : { thick: v }),
+  const col = X.strip('lk-look', list.map(([id, label]) => [id, label, lens({ k: fam === 'flat' ? 'glass' : 'thick', look: id, args: { look: id } }, id)]), cur, (v) => set(fam === 'flat' ? { flat: v } : { thick: v }),
     { label: 'Look', cls: 'en-moves lk-col', titleOf: (id, name) => name });
   const tint = h('div', { class: 'mg-ctl', 'data-key': 'lk-tint' },
     h('div', { class: 'mg-k' }, h('b', {}, 'Tint'), h('span', { class: 'mg-v' }, st.tint || 'the look’s own'), h('span', { class: 'mg-r' }, 'over the glass')),
@@ -123,12 +132,6 @@ function renderLooks(app, s) {
 }
 
 /* ---------- Styles ---------- */
-const STYLE_GLYPH = {
-  softShadow: '<rect x="4" y="3" width="10" height="7" rx="1.5" fill="currentColor"/><rect x="5" y="9" width="10" height="4" rx="2" fill="currentColor" opacity=".3"/>',
-  deepShadow: '<rect x="4" y="2" width="10" height="7" rx="1.5" fill="currentColor"/><rect x="4" y="9" width="12" height="6" rx="3" fill="currentColor" opacity=".22"/>',
-  glow: '<circle cx="9" cy="8" r="6.5" fill="currentColor" opacity=".25"/><rect x="5" y="5" width="8" height="6" rx="1.5" fill="currentColor"/>',
-  lightSweep: '<rect x="3" y="4" width="12" height="8" rx="1.5" fill="currentColor" opacity=".55"/><path d="M8 13 11 3" stroke="#fff" stroke-width="1.6"/>'
-};
 function renderStyles(app, s) {
   const X = require('./ccControls');
   const st = styleSt(app), r = argsFor('styles', st), SD = ST.STYLES[st.style];
@@ -154,7 +157,7 @@ function renderStyles(app, s) {
   cv.title = 'Drag the card up / down: Amount (Shift faster, Ctrl fine) · double-click: 1×';
   const stage = h('div', { class: 'cc-sq en-stage st-stage', 'data-key': 'st-stage' }, box,
     h('div', { class: 'en-stage-cap', 'data-key': 'st-cap' }, h('span', { class: 'en-cap-t' }, h('b', {}, SD.label), h('span', {}, `${ST.nameOf(st.style)} · drag the card ↕`))));
-  const col = X.strip('st-style', STYLE_IDS.map((id) => [id, ST.STYLES[id].label, h('span', { class: 'lk-sg', 'aria-hidden': 'true', html: `<svg width="18" height="16" viewBox="0 0 18 16">${STYLE_GLYPH[id]}</svg>` })]), st.style, (v) => set({ style: v }),
+  const col = X.strip('st-style', STYLE_IDS.map((id) => [id, ST.STYLES[id].label, lens({ k: 'style', style: id, args: { style: id, amount: 1, every: 3 } }, id)]), st.style, (v) => set({ style: v }),
     { label: 'Style', cls: 'en-moves lk-col', titleOf: (id, name) => `${name} — ${ST.STYLES[id].hint}` });
   const amount = X.slider('st-amount', { label: 'Amount', unit: '×', value: st.amount, min: 0.2, max: 3, step: 0.05, reset: 1, title: 'Bigger and softer above 1, tighter below', commit: setAmount });
   const every = st.style === 'lightSweep' ? X.slider('st-every', { label: 'Every', unit: 's', value: st.every, min: 1, max: 20, step: 0.5, reset: 3, title: 'The sweep crosses once every … seconds, from the playhead', commit: (v) => set({ every: v }) }) : null;
@@ -171,21 +174,14 @@ function bar(app, s, page) {
   const r = argsFor(page, page === 'styles' ? styleSt(app) : lookSt(app));
   const args = fullArgs(app, r);
   const rd = lib.readiness(app, { id: `inst-${page}`, label: r.label, tool: r.tool, args });
-  let line = rd.ok ? null : rd.hint;
-  if (!line && s.ctx) { try { const c = require('../../core/toolcard').card(app.services.registry.get(r.tool), args, s.ctx, app.services); line = (c.warnings && c.warnings[0]) || (c.target ? `on ${c.target}` : null); } catch (_) { line = null; } }
-  const verb = 'Apply';
-  return h('div', { class: `cc-mix cc-pick ${rd.ok ? '' : 'blocked'}`, 'data-key': `lk-bar-${page}`, role: 'region', 'aria-label': page === 'styles' ? 'Styles' : 'Looks' },
-    h('div', { class: 'cc-mix-row' }, h('span', { class: 'cc-mix-dot', 'aria-hidden': 'true' }),
-      h('span', { class: 'cc-mix-t', title: line || '' }, h('b', {}, r.label), line ? ` · ${line}` : ''),
-      h('button', { class: 'btn primary cc-apply', 'data-key': `lk-apply-${page}`, disabled: !!(!rd.ok || s.running), title: rd.ok ? `${verb} — one Ctrl+Z` : rd.hint, onclick: () => apply(app, page) }, icon('play', 'sm'), verb)));
+  let line = rd.ok ? null : rd.hint, warn = null;
+  if (!line && s.ctx) { try { const c = require('../../core/toolcard').card(app.services.registry.get(r.tool), args, s.ctx, app.services); warn = (c.warnings && c.warnings[0]) || null; line = warn || (c.target ? `on ${c.target}` : null); } catch (_) { line = null; } }
+  // v1.36: the bar knows whether this look is on the layers (pageBar.js)
+  return require('./pageBar').bar(app, s, { key: `lk-bar-${page}`, btn: `lk-apply-${page}`, aria: page === 'styles' ? 'Styles' : 'Looks', spec: { tool: r.tool, args, label: r.label }, rd, line, warn: !!warn, run: (o) => apply(app, page, o) });
 }
-async function apply(app, page) {
-  const s = app.state.get();
-  if (s.running) return null;
+async function apply(app, page, o) {
   const r = argsFor(page, page === 'styles' ? styleSt(app) : lookSt(app));
-  const res = await app.runTool(r.tool, fullArgs(app, r), { label: r.label });
-  if (res) app.toast(res.status === 'success' || res.status === 'partial' ? (res.summary || r.label) : `${r.label}: ${(res.errors || res.reasons || [res.status]).join(' · ')}`, 3000, res.status === 'success' ? 'ok' : 'err');
-  return res;
+  return require('./pageBar').apply(app, { tool: r.tool, args: fullArgs(app, r), label: r.label }, o);
 }
 const render = (app, s, page) => (page === 'styles' ? renderStyles(app, s) : renderLooks(app, s));
 
