@@ -1,5 +1,11 @@
 # Test Report
 
+## 1.38.0 - The Tool Check covers Applied, Update and Remove (2026-12-29)
+- **Mock only; its report from After Effects is what it is for.** `tests/toolcheck.test.js`: 34 of 34 pass, each with one Ctrl+Z. Four faults are caught: a Remove that leaves something and a
+  bar that finds nothing (9 of 9 rows each), a bar that still finds what Ctrl+Z took away (9 of 9), an Update that follows the playhead (the 4 tools with a beginning).
+- Found by a fault: a failed row left MOE's own pre-comps in the project. It takes its runs back now.
+- Not covered: the start of a text preset after an Update (its row checks that it is found, replaced and removed), and the page itself, clicked by a person.
+
 ## 1.37.0 for customers - published (2026-12-29)
 - Both feeds read back from updates.moemotion.com: version, size and SHA-256 as built. No customer computer has been seen updating yet.
 - `tools/test-installer.sh` in Wine from the released 1.24.11: 9 of 9. Both installers installed there: no trial file, no debug file, no key, the licence off.

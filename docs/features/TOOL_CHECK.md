@@ -2,8 +2,9 @@
 
 The owner approved it on 2026-12-22 as the first step of the plan: prove the tools made since v1.14 before building more.
 The Self-Test and the Tile Test do not cover these 21 tools. Since v1.27 there are 24 (MOE Quick's three by number), since v1.35 25: `quick.animate` with a feel of your own, a given start and Remove.
+Since v1.38 nine more rows prove the bar of the pages (below): 34.
 
-Where: **Diagnostics > Check the 25 new tools** in the full panel; in MOE Animate the 22 it holds.
+Where: **Diagnostics > Check the 34 new tools** in the full panel; MOE Animate has 26, MOE Look 3, MOE Design 2.
 
 **Two After Effects on one computer** (v1.24.11): `seenIn: 26` on a `CHECKS` entry = the fault was found in After Effects 26, so in 26 a pass from another version
 does not settle it. Every row says which After Effects it came from: read `ae` per row, not only at the top.
@@ -45,10 +46,17 @@ Scale / Rotation by a number, Easy Ease with an influence. The numbers each one 
 
 Each tool is checked with ONE set of settings on ONE subject. A pass says that case works, not every option of the tool.
 
+## The bar that knows (v1.38)
+One row per tool in `pageBar.TOOLS` (a test compares the two lists), `id: 'bar:<tool>'`. The tool is put at 0.6 s with the playhead at 1 s, then as the bar does it:
+1. **Applied**: `rigs.present` finds everything the run left (`core/traces.js`, the bar's own words), and nothing after one Ctrl+Z.
+2. **Update**: its checkpoint goes back, the tool runs again with another number. Everything is found again and, for a title, a typewriter, a counter and a template, it starts at 0.6 s.
+3. **Remove**: the comp's fingerprint is the one from before.
+Items After Effects keeps in the project panel (its Solids folder) are said, not judged. A row that fails presses Undo until the comp is back, so no pre-comp stays in the project.
+
 ## Files
 - `features/selftest/toolChecks.js` (checks + runner), `app/ui/views/toolCheckCard.js` (the card).
 - `host/ops/selftest.jsx`: `selftest.fingerprint` and `selftest.readText`, only on a `MOE Self-Test ...` comp.
-- `tests/toolcheck.test.js`: all 25 pass on the mock, and a fault put into each of the 25 is caught.
+- `tests/toolcheck.test.js`: all 34 pass on the mock, a fault put into each of the 25 tools is caught, and four faults put into the bar.
 - The mock learned: a text layer's pixels (`tests/mock/text-pixels.js`, a model), an Undo that brings values back
   (`undo.deep`), and that setting `layer.parent` keeps the layer where it is on screen.
 

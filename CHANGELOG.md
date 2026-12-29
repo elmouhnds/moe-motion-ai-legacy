@@ -2,6 +2,13 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [1.38.0] - 2026-12-29
+A trial for the owner; not published. **The Tool Check covers the bar that knows** (docs/features/TOOL_CHECK.md): what 1.37.0 gave people is proven inside After Effects before anything is built on it.
+- Nine new rows, one for each tool with a bar (Text Title, Text preset, Typewriter, Number Counter, Background, Template, Style, Thick glass, Glass): the bar finds what it put there,
+  finds nothing after one Ctrl+Z, Update replaces it where it started, Remove brings the comp back.
+- MOE Design and MOE Look have the check too now, for their own pages.
+- A row that fails takes its own runs back, so no pre-comp of the check stays in your project.
+
 ## [1.37.0] - 2026-12-29
 Published 2026-12-29 for the full panel and Animate, on the owner's word (1.36.0 and 1.36.1 are MOE Quick's own). **Entry's touches on eight more pages**, as the owner approved them on a live preview (docs/features/PAGE_TOUCHES.md).
 - **Rest the mouse on a choice** on Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks or Styles and the page's own stage plays it. Nothing is saved or written.

@@ -234,6 +234,7 @@ See `docs/features/STUDIO_v0.4.md`.
 - v0.82: `tools/audit-size.js` (text ≥ 10 px, click-probed 24 px targets, per-style WAITING list); hit-area `::before` rules + real 24 px sizes scoped `.app:not(.layout-glass)` in `css/app.css`; sidebar captions in `layouts.moeRail` (not Glass).
 - v0.81: `layoutBento` fold default (`FOLDED_BY_DEFAULT`) + compact Power cards (`state.pwOpen`); `layoutAE.placeToggle / placeHidden` (store `mc-place-keys`); `layoutControl.keyRow`; `kit:` refs (`quickbar.kitAction`, `actions.resolve`); `layoutGlass.GLASS_LABEL`.
 - v0.80: `features/scene/` (`plan.js` pure: summarise / suggest / timeline / check / scenes / board / boardHtml; `tools.js`: scene.read, scene.measure), host `markers.list`, `views/scene.js` (results `scene`, `scene:measure`).
+- v1.38: `core/traces.js` (`tracesOf`, `madeOf`) = what a run left in the comp; `app/ui/pageBar.js` and the Tool Check's `bar:` rows both read it.
 - v1.24.11: `app.live.proof()` goes into the Tool Check's result.
 - v1.24.10: `system.tempPath` is per process; `trialUpdate` reports a failed download.
 - v1.24.9: the live update: `updater.updateAll({ ready })` runs the installer with `/LIVE` (`system.run`) and reads `install.json` back; `app/ui/liveUpdate.js` covers, reloads once per version, and watches for replacements made by other panels.

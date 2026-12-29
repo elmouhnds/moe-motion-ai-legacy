@@ -1,0 +1,4 @@
+Diagnostics can now check, inside your After Effects, that Applied, Update and Remove work on Text, Numbers, Backgrounds, Templates, Looks and Styles.
+
+• Open Diagnostics, then Check the new tools. It works in its own test comp and removes it.
+• A check that fails takes back what it made, so nothing stays in your project.

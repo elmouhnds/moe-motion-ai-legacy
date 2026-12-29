@@ -47,4 +47,4 @@ One table: a slider's key to its words. A time is counted in the frames of the c
 - Backgrounds under 340 px: the name broke in the middle of a word and the page was 25 px too wide.
 
 ## Not proven in After Effects yet
-Update and Remove from the bar for the nine tools, and `rigs.present` after a real Ctrl+Z. See TEST_REPORT.md.
+Update and Remove from the bar for the nine tools, and `rigs.present` after a real Ctrl+Z. Since v1.38 the Tool Check has a row for each (TOOL_CHECK.md); its report is awaited.

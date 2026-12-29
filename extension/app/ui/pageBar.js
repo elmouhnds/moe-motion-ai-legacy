@@ -12,6 +12,7 @@
  * What may stand side by side is its own SLOT: an In and an Out, a shadow and a glow. Two titles, or two shadows, replace.
  */
 const { h, icon } = require('./dom');
+const { tracesOf, madeOf } = require('../../core/traces');
 
 /** The tools with a record: slot, whether it needs the selection (free = it makes its own layer), the params the label says. */
 const TOOLS = {
@@ -135,20 +136,6 @@ async function takeOff(app, d) {
   app.render();
   return r;
 }
-
-/** What the run left in the comp, for `rigs.present`. */
-function tracesOf(tool, r, data) {
-  const q = r.result || {}, out = [];
-  if (tool === 'design.background') out.push({ layerId: data.layerId });
-  else if (tool === 'design.template') (data.container ? [data.container.layerId] : data.layerIds || []).forEach((id) => out.push({ layerId: id }));
-  else if (data.setups) data.setups.forEach((x) => x.made.forEach((id) => out.push({ layerId: id })));
-  else if (data.fx) {
-    ((q.fx && q.fx.layers) || []).forEach((L) => L.items.forEach((i) => out.push(Object.assign({ layerId: L.layerId, effect: i.key }, tool === 'design.style' ? { params: i.params.filter((p) => typeof p.after === 'number').map((p) => ({ index: p.index, value: p.after })) } : {}))));
-    ((q.keys && q.keys.items) || []).forEach((k) => out.push({ layerId: k.address.layerId, address: k.address, keys: k.written.map((w) => ({ t: w.t, v: w.value })) }));
-  } else (data.items || []).forEach((i) => out.push({ layerId: i.layerId, animator: i.name }));
-  return out.slice(0, 80);
-}
-const madeOf = (data) => (data.setups ? data.setups.flatMap((x) => x.made) : data.container ? [data.container.layerId] : data.layerId ? [data.layerId] : data.layerIds || []);
 
 /** Apply, or Update in place. o.add (Alt): a tool that makes its own layer makes another one. */
 async function apply(app, spec, o = {}) {
