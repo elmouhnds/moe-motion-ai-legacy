@@ -1,5 +1,6 @@
 'use strict';
-/** The library as one script for a page: before (as it is now) and after. window.LIBN = { items, demo(id, after), player() } */
+/** The library as one script for a page: before (as it is now) and after. window.__Q = window.__Q || { look: '' };
+window.LIBN = { items, demo(id, after), player() } */
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '../../extension/app/ui/'), rd = (f) => fs.readFileSync(f, 'utf8');
 const P = require('../../extension/app/ui/quickPictures'), Q = require('../../extension/app/ui/quickPie'), { restyle } = require('./patch'), W = require('./wheels');
 const L = rd(R + 'quickLooks.js'), a = L.indexOf('/* ---------- the live screen'), z = L.indexOf('function screenLook');

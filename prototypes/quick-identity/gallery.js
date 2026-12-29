@@ -22,6 +22,7 @@
   G.forEach(function (g) { var c = document.createElement('button'); c.dataset.g = g[0]; c.textContent = g[1] + ' ' + N.items.filter(function (t) { return !g[0] || t.g === g[0]; }).length; c.addEventListener('click', function () { cur = g[0]; filter(); }); chips.appendChild(c); });
   [['دلوقتي', false], ['الجديد', true]].forEach(function (x) { var c = document.createElement('button'); c.textContent = x[0]; c.setAttribute('aria-pressed', String(x[1] === after)); c.addEventListener('click', function () { after = x[1]; [].forEach.call(ba.children, function (y) { y.setAttribute('aria-pressed', String(y === c)); }); seen.forEach(still); }); ba.appendChild(c); });
   box.addEventListener('input', filter); filter();
+  window.addEventListener('look', function () { seen.forEach(still); });
   /* the tiles in sight play on one clock, a few milliseconds of drawing a frame, so the page stays light */
   var ring = [], at = 0;
   requestAnimationFrame(function loop(now) {

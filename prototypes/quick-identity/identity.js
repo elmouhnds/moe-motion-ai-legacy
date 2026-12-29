@@ -17,8 +17,12 @@ const two = (s) => { const w = String(s).replace(/\.[a-z0-9]+$/i, '').replace(/(
 let W = '#ffffff', D = '#4a4852', V = '#8f6bff', P0 = '#0b0b0b';
 const PEACH = '#ffb58f', VIO = '#8f6bff', TILT = -0.42, HY = 28, R = 20;
 const SET = { coral: PEACH, gold: '#ffe1cf', mint: '#5a3fd0', sky: VIO };
-/** The disc: one half lit, one half quiet. */
-const halves = (c, x, y, r, a, b, q = 0) => { c.save(); c.translate(x, y); c.rotate(q + TILT); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = b; c.fill(); c.beginPath(); c.arc(0, 0, r, -PI / 2, PI / 2); c.closePath(); c.fillStyle = a; c.fill(); c.restore(); };
+/** The three treatments: '' flat · 'orb' one soft light, in colour · 'dots' a matrix of small dots. */
+const lookNow = () => (typeof window !== 'undefined' && window.__Q && window.__Q.look) || '';
+/** The disc: one half lit, one half quiet. As an orb the light runs softly from one side to the other. */
+const halves = (c, x, y, r, a, b, q = 0) => {
+  if (lookNow() === 'orb') { c.save(); c.translate(x, y); c.rotate(q + TILT); const g = c.createLinearGradient(r, 0, -r, 0); g.addColorStop(0, a); g.addColorStop(0.36, a); g.addColorStop(1, b); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.restore(); return; }
+  c.save(); c.translate(x, y); c.rotate(q + TILT); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = b; c.fill(); c.beginPath(); c.arc(0, 0, r, -PI / 2, PI / 2); c.closePath(); c.fillStyle = a; c.fill(); c.restore(); };
 const heroOf = (c, x, y, r, body, q = 0) => { if (r < 7) { c.beginPath(); c.arc(x, y, r * 0.72, 0, TAU); c.fillStyle = body; c.fill(); } else halves(c, x, y, r, body, mix(body, P0, 0.7), q); };
 const key = (c, x, y, r, light, shade, q) => heroOf(c, x, y, r, /^#f{6}$/i.test(light) ? W : light, q);
 const disc = (c, r = R) => { c.beginPath(); c.arc(46, HY, r, 0, TAU); };
@@ -46,7 +50,7 @@ const famOf = (id, scene) => { const k = String(id).slice(0, 3); return k === 'f
 /* ---------- the pen, in MOE's colours ---------- */
 function pen(d) {
   W = d.T; P0 = d.back; D = mix(W, P0, 0.7); V = d.A;
-  const n = Object.assign({}, d, { P: P0, B: P0, A: W, T: V, G: D, Y: V, O: V, H: 'half' + W });
+  const n = Object.assign({}, d, { P: P0, B: P0, A: W, T: V, G: D, Y: V, O: V, H: 'half' + lookNow() + W });
   const thin = (x, y, w, h) => { const m = Math.min(w, h); if (m >= 14 || m < 4) return [x, y, w, h, m]; const q = Math.max(4, m * 0.55); return h <= w ? [x, y + (h - q) / 2, w, q, q] : [x + (w - q) / 2, y, q, h, q]; };
   n.flash = () => { disc(n.c); n.c.fillStyle = W; n.c.fill(); };
   n.box = (x, y, w, h, r, f) => {
@@ -66,10 +70,28 @@ function pen(d) {
 /* ---------- the container: 104 x 104 on the wheel ---------- */
 /** One round is 1.5 s: the change itself takes about half a second, then the result rests. */
 const LOOP = 1500, S = 3;
+let spare = null, small = null;
+const sheetOf = (n) => { const e = document.createElement('canvas'); e.width = e.height = n; return e.getContext('2d', { willReadFrequently: n < 100 }); };
+/** The orb's colour: the light parts of the picture take one soft violet, rose and peach. */
+function orb(cv, c) {
+  spare = spare || sheetOf(104 * S); spare.clearRect(0, 0, cv.width, cv.width); spare.drawImage(cv, 0, 0);
+  const g = c.createLinearGradient(22 * S, 74 * S, 84 * S, 20 * S); g.addColorStop(0, '#7a5cff'); g.addColorStop(0.42, '#c79dff'); g.addColorStop(0.72, '#ffabc9'); g.addColorStop(1, '#ffd9b8');
+  c.globalCompositeOperation = 'multiply'; c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.width); c.globalCompositeOperation = 'destination-in'; c.drawImage(spare.canvas, 0, 0); c.globalCompositeOperation = 'source-over';
+}
+/** The same picture as a matrix of dots: a dot is as big as its place is light. */
+function dots(cv, c) {
+  const n = 32, q = cv.width / n; small = small || sheetOf(n); small.clearRect(0, 0, n, n); small.imageSmoothingQuality = 'high'; small.drawImage(cv, 0, 0, n, n); const D4 = small.getImageData(0, 0, n, n).data;
+  c.clearRect(0, 0, cv.width, cv.width); const quiet = mix(W, P0, 0.86);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = (y * n + x) * 4, a = D4[i + 3] / 255, hi = Math.max(D4[i], D4[i + 1], D4[i + 2]), m = Math.min(1, a * hi / 255 * 1.1), r = Math.hypot(x - 15.5, y - 13.7);
+    if (m < 0.07) { if (r > 13.6) continue; c.fillStyle = quiet; c.beginPath(); c.arc((x + 0.5) * q, (y + 0.5) * q, q * 0.13, 0, TAU); c.fill(); continue; }
+    const k = 255 / Math.max(1, hi); c.fillStyle = `rgb(${D4[i] * k | 0},${D4[i + 1] * k | 0},${D4[i + 2] * k | 0})`; c.beginPath(); c.arc((x + 0.5) * q, (y + 0.5) * q, q * (0.09 + 0.38 * m), 0, TAU); c.fill();
+  }
+}
 /** demo = { f, fam, scene, fills, night }. play(demo, from, hold) · at(demo, t) draws one moment. */
 function lens(base) {
   const cv = base.el; cv.classList.add('lens'); cv.width = cv.height = 104 * S; let raw = null, demo = null, id = 0, t0 = 0; const pens = new Map(), cover = new Map();
-  const penOf = () => { if (!pens.has(0)) pens.set(0, pen(raw)); return pens.get(0); };
+  const penOf = () => { const k = lookNow(); if (!pens.has(k)) pens.set(k, pen(raw)); return pens.get(k); };
   const draw = (u) => {
     const t = u + 0.15 * Math.sin(PI * u); // quick first, slower at the end
     if (!raw) { raw = base.pen(); if (!raw) return; const bg = window.getComputedStyle(cv).getPropertyValue('--bg').trim(); raw.back = /^#[0-9a-f]{6}$/i.test(bg) ? bg : '#0b0b0b'; } const c = raw.c, f = demo.f, d = penOf(); d.scene = !!demo.scene;
@@ -78,6 +100,7 @@ function lens(base) {
     c.setTransform(S, 0, 0, S, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.clearRect(0, 0, 104, 104);
     c.save(); c.beginPath(); c.arc(52, demo.fills ? 46 : 52, demo.fills ? 26 : 51, 0, TAU); c.clip();
     const z = demo.fills ? 1 : whole ? 1.2 : 0.84; c.translate(52, 46); c.scale(z, z); c.translate(-46, demo.fills ? -30 : whole ? -HY : -30); f(d, t); c.restore();
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.filter = 'none'; if (lookNow() === 'orb' && !demo.scene && !demo.fills) orb(cv, c); if (lookNow() === 'dots') dots(cv, c);
     // it comes and it goes: no cut between two rounds
     c.setTransform(S, 0, 0, S, 0, 0); c.globalAlpha = 1; c.filter = 'none'; c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${Math.min(ease(seg(u, 0, 0.06)), 1 - ease(seg(u, 0.93, 1)))})`; c.fillRect(0, 0, 104, 104); c.globalCompositeOperation = 'source-over';
   };
