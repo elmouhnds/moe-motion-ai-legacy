@@ -1,6 +1,6 @@
 # Every version of MOE
 
-Written by `npm run versions` - do not edit. 195 versions; each number opens its code on GitHub.
+Written by `npm run versions` - do not edit. 196 versions; each number opens its code on GitHub.
 
 ## Going back to one
 - **An installer of an old version:** `npm run versions -- --build 1.24.11 --for animate` (or `full`, `mograph`, `design`, `look`, `quick`). It builds from the version's own commit, beside
@@ -28,9 +28,10 @@ Written by `npm run versions` - do not edit. 195 versions; each number opens its
 ## The versions
 | Version | Date | What it brought |
 |---|---|---|
+| [1.42.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/3114ec362b4e13a161b371845a56550252bb263d) | 2026-12-29 | The full panel's installer leaves out the menu line of its own Quick while MOE Quick is installed as its own plugin |
 | [1.41.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/a3c07061ec8acba87ef989f5c4e3ce3cf0a50197) | 2026-12-29 | Limits you pull on the layer itself |
-| [1.40.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/58fc92935addb50d9da818977878920668a8186d) | 2026-12-29 |  |
-| [1.39.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/264b97bd8910c40bc4aeb2033aa10f0f231d6a16) | 2026-12-29 |  |
+| [1.40.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/58fc92935addb50d9da818977878920668a8186d) | 2026-12-29 | Sixteen commands |
+| [1.39.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/264b97bd8910c40bc4aeb2033aa10f0f231d6a16) | 2026-12-29 | The helper remembers which panel of Premiere had the keyboard when the wheel was called, and gives it back before it presses a shortcut and after a cancel |
 | [1.38.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/9ab8cd181d605c03abf5a9442bbf22263c99ae4c) | 2026-12-29 | Nine new rows, one for each tool with a bar (Text Title, Text preset, Typewriter, Number Counter, Background, Template, Style, Thick glass, Glass) |
 | [1.37.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/d08471e9a00d7d314c3e10843dd3bef790ba0374) | 2026-12-29 | Rest the mouse on a choice |
 | [1.36.1](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/76ea9f2356fb57068afbdca9ceee0ff2e6ec5347) | 2026-12-29 | A trial for the owner; not published. MOE Quick: **the new effects are known in any language**. 96 of 1.36.0's 110 have their match names now, read in After Effects' Scripting Guide, and 16 more effects of its |
