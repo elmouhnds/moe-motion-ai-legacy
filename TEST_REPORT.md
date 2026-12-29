@@ -9,6 +9,7 @@
 - Chromium, the real page at 400 and 300 px, dark and light: pulled, cancelled with Esc, a feel tried and chosen, a part of the time, applied, Delay opened under the hand.
 - `npm run check` in parts: ES3 lint, contrast, 1,007 tests passed. Audits cut, size, overlay, repeat: 0. Undo group mismatches: 0; a write with no undo group: 0. Stress: stable (7 pages, 20 of 20 clicks,
   nothing replaced under the mouse). Every button of the three blocks pressed in the full panel and in Animate: 62 presses, 0 errors, 0 unnamed.
+- Click audit of the whole Motion page (full panel): 430 presses, 0 errors, 0 unnamed controls, nothing wider than the panel. 4 tools refused for what the sample comp lacks (keys, a source, a sound layer).
 - **Not in After Effects yet**: all of it.
 
 ## Unreleased - headings in Alexandria at every weight (2026-12-29)
