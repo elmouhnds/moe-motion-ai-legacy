@@ -36,11 +36,13 @@ function attach(app, env, root) {
   // v1.0.2: this paints at once and waits for nothing. The selection is handed over by the panel that opened the
   // window (quickLauncher's QUICK_CTX), and main.js redraws the pie if the host later disagrees — reading the comp
   // here first is what kept the window grey.
-  app.closeQuick = () => { try { if (env.cs && env.cs.closeExtension) env.cs.closeExtension(); } catch (_) { /* preview */ } };
+  /** The window goes - or, where it waits for the next press (hostWin STAY), the next wheel is drawn out of sight (main.js). */
+  app.closeQuick = () => { if (app.quickPark) { app.quickPark(); return; } try { if (env.cs && env.cs.closeExtension) env.cs.closeExtension(); } catch (_) { /* preview */ } };
   app.showQuick = (o) => {
     // the window closes when what was picked has FINISHED (closing it would stop its run) — at once after a cancel
     const pie = require('./pie');
     const close = () => {
+      if (app.quickParked) return; // the waiting wheel was drawn again
       if (app.quickSheet) return; // the settings took the wheel's place: the window stays
       const started = Date.now();
       /* v1.0.2: the window is SHAPED like what this page draws (core/platform/shapeWin.js), and the pie has just
@@ -53,11 +55,11 @@ function attach(app, env, root) {
         // v1.0.2: a pie is open again — this close came from REPLACING the pie (the selection arrived and it was
         // redrawn), not from the user leaving. Without this the window shut itself about a second after it opened.
         if (pie.isOpen() || app.quickSheet) return;
-        if ((services.executor.running || Date.now() - started < 400) && Date.now() - started < 600000) { setTimeout(tick, 250); return; }
+        if ((services.executor.running || Date.now() - started < (app.quickPark && !app.quickPicked ? 0 : 400)) && Date.now() - started < 600000) { setTimeout(tick, 250); return; }
         // v1.26: long enough to read the answer - longer when something stopped it
         // (something was picked and no answer yet: wait for it a little, and start again if it begins in that time)
         const st = app.state.get(), stay = !st.toast ? (app.quickPicked ? 900 : 0) : st.toastKind && st.toastKind !== 'ok' ? 3200 : 1500;
-        setTimeout(() => { if (pie.isOpen() || app.quickSheet) return; if (!st.toast && (services.executor.running || app.state.get().toast)) { tick(); return; } try { if (env.cs && env.cs.closeExtension) env.cs.closeExtension(); } catch (_) { /* preview */ } }, stay);
+        setTimeout(() => { if (pie.isOpen() || app.quickSheet) return; if (!st.toast && (services.executor.running || app.state.get().toast)) { tick(); return; } app.closeQuick(); }, stay);
       };
       tick();
     };

@@ -4,6 +4,14 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.31.0] - 2026-12-29
+For the owner to try; not published. Speed and fixes, mostly for MOE Quick for Premiere Pro:
+- **The next wheel waits, already painted and invisible.** The shortcut only moves it under the mouse and shows it; before, the window was closed and opened again each time. It follows the selection
+  while it waits, clicks go through it, and Premiere has its keyboard back the moment it goes. Without MOE Quick Home open it works the old way.
+- **The first press of the day** could show the window's own black for a moment in both programs, while Windows made the helper ready. It is made ready before.
+- **A wheel closed within a third of a second** of the shortcut could come back by itself. Fixed in both programs.
+- The keyboard is checked until it is really in the wheel.
+
 ## [1.30.0] - 2026-12-28
 For the owner to try; not published. **MOE Quick for Premiere Pro**, a new plugin of its own (docs/features/QUICK_PREMIERE.md). 
 - **MOE Quick for After Effects** changes in one thing: while Premiere is in front it leaves the shortcut to the Premiere wheel, and takes it back after. Both can be open together.

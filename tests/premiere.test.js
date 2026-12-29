@@ -237,3 +237,43 @@ test('the wheel’s window: opens on the first call with the right eight, and it
   assert.ok(P.isOpen()); assert.deepEqual([...document.querySelectorAll('.pie-l')].map((e) => e.textContent), C.SETS.audio.map((r) => A.resolve(r).label));
   assert.doesNotMatch(document.body.textContent, /layer|After Effects/i); P.close(); x.stop();
 });
+
+/* ---------- 1.31: everything, one after the other; and the wheel that waits ---------- */
+const HUMAN = (m) => m && !/undefined|null|NaN|Stale|\[object|is not |Cannot|EvalScript|TypeError|After Effects|layer/i.test(m);
+test('everything the search can find, on every kind of selection: done in the steps it says, sent as its shortcut, or refused in plain words', async () => {
+  const fx = C.EFFECTS.map(([n]) => [`AE.ADBE ${n}`, n, C.AMOUNTS[n] ? C.AMOUNTS[n][0].map((q) => [q, 0]) : [['Amount', 0]]]), scenes = { clip: { video: [{ start: 0, end: 4 }], audio: [{ start: 0, end: 4 }] }, clips: { video: [{ start: 0, end: 4 }, { start: 4, end: 8 }] }, audio: { audio: [{}] }, none: {}, closed: { sequence: false }, empty: { project: false } };
+  let ran = 0; const kinds = {};
+  for (const k of Object.keys(scenes)) { // one after the other: the page that presses keys waits for one answer at a time
+    const p = nextPort(), bus = {}, home = plugin({ p, bus }), x = plugin({ mode: 'quick', p, bus }), sent = [], QL = st('app/quickLauncher'); (bus[QL.WINDOW] = bus[QL.WINDOW] || []).push((e) => { if (/^send /.test(e.data)) { sent.push(e.data); setTimeout(() => home.app.quickSent(''), 1); } });
+    let M = createPpro(Object.assign({ effects: fx }, scenes[k])); const link = { api: M.api }; await home.services.link.join(); await x.services.link.join();
+    const ops = () => createOps(link.api); const L0 = x.services.link; x.services.link = { linked: true, version: '26.0.0', call: (op, a) => ops().run(op, a), join: async () => {}, stop: () => L0.stop() };
+    await QS.catalogOf(x.app).get(); const items = QS.aeItems(x.app); assert.ok(items.length > 70);
+    for (const i of items) for (const v of AM.of(i) ? [undefined, AM.of(i).min, AM.of(i).max] : [undefined]) {
+      M = createPpro(Object.assign({ effects: fx }, scenes[k])); link.api = M.api; x.app.quickPicked = null; const n = sent.length;
+      const r = await R.run(x.app, i.ref, i.name, v), what = `${k}: ${i.ref} ${v === undefined ? '' : v}`; ran++;
+      if (r.error) { assert.ok(HUMAN(r.error), `${what}: ${r.error}`); assert.equal(M.undo.length, 0, `${what}: refused, and yet something was written`); assert.ok(!['clip', 'clips'].includes(k) || /shortcut|audio|volume|sound/i.test(r.error), `${what}: ${r.error}`); kinds.refused = (kinds.refused || 0) + 1; }
+      else if (sent.length > n) { await wait(3); assert.match(sent[n], /^send [0-7] \d+$/); assert.equal(M.undo.length, 0); kinds.sent = (kinds.sent || 0) + 1; }
+      else { assert.ok(M.undo.length >= 1 && M.undo.length <= 2, `${what}: ${M.undo.length} steps`); assert.equal(!!r.undo, M.undo.length === 1, `${what}: says ${r.undo}, made ${M.undo.length}`); assert.ok(HUMAN(x.app.state.get().toast), what); kinds.done = (kinds.done || 0) + 1; }
+      assert.equal(x.services.executor.running, false, what);
+    }
+    x.stop(); home.stop();
+  }
+  assert.ok(ran > 400 && kinds.done > 100 && kinds.sent > 50 && kinds.refused > 50, JSON.stringify([ran, kinds]));
+});
+test('1.31 the next wheel is ready before the shortcut: drawn out of sight, following the selection, and closed only when nobody holds it', async () => {
+  const QL = st('app/quickLauncher'), P = st('app/ui/pie'); assert.equal(QL.STAY, true); assert.equal(require('../extension/core/platform/hostWin').STAY, false, 'After Effects keeps its own way');
+  const told = [], bus = { [QL.WINDOW]: [(e) => { told.push(e.data); const x = new CSEvent(QL.HEARD); (bus[QL.HEARD] || []).slice().forEach((f) => f(x)); }] };
+  const cs = { addEventListener: (t, f) => { (bus[t] = bus[t] || []).push(f); }, dispatchEvent: (e) => { (bus[e.type] || []).slice().forEach((f) => f(e)); } };
+  const w = QL.windowOf(cs, () => { throw new Error('no second helper'); }, 20); assert.equal(await w.park(), true); w.shape([{ x: 0, y: 0, w: 90, h: 90, r: 45 }]); w.painted(); await wait(60);
+  assert.deepEqual(told, ['park', 'shape 0,0,90,90,45', 'ready']);
+  assert.equal(await QL.windowOf({ addEventListener() {}, dispatchEvent() {} }, () => ({ set() {}, clear() {}, stop() {} }), 20).park(), false, 'nobody holds it: the window is closed as before');
+  const x = plugin({ mode: 'quick' }); let parked = 0; x.app.quickPark = () => { parked++; }; x.app.applyAppearance(); x.app.showQuick(); P.close(); await wait(30); assert.equal(parked, 1, 'after a cancel the next wheel is made at once'); x.stop();
+});
+test('1.31 the helper: brings the waiting wheel itself, then says the shortcut was pressed', () => {
+  const EV = require('events'), out = [], keys = [], shown = [], child = Object.assign(new EV(), { stdout: new EV(), stderr: new EV(), stdin: { write: (l) => { out.push(l.trim()); }, on() {} }, kill() {} }); let warm = 0;
+  const hk = HK.start({ combo: 'ctrl+shift+space', spawn: () => child, platform: 'win32', onKey: (l) => keys.push(l), onWarm: () => { warm++; }, onShown: (l) => shown.push(l), onState() {} }); child.stdout.emit('data', 'READY\r\n');
+  assert.equal(hk.tell('warm'), true); assert.equal(hk.tell('park'), true); assert.equal(warm, 0, 'the window is opened when it is watched for, not before'); child.stdout.emit('data', 'WARMING\r\nPARKED\r\nSHOWN 6\r\nLIFTED\r\nHOTKEY Adobe Premiere Pro\r\nHOTKEY Adobe Premiere Pro\r\n');
+  assert.equal(warm, 1); assert.deepEqual(keys, [true, false]); assert.deepEqual(shown, ['SHOWN 6']); assert.deepEqual(out, ['warm', 'park']);
+  const t = HK.script(6, 32, true), run = t.slice(t.indexOf('static void Run(')); assert.match(run, /if \(!Lift\(cp\)\) \{ Open\(cp, false\); \}[\s\S]*HOTKEY/); assert.ok(run.indexOf('Prime();') < run.indexOf('Take('));
+  const ae = require('../extension/core/platform/hotkeyWin').script(6, 32, true); assert.doesNotMatch(ae, /Lift|Park|"warm"/); assert.match(ae, /Prime\(\);/); hk.stop();
+});

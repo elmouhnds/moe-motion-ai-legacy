@@ -88,11 +88,11 @@ function createApp(root, services, env) {
     } else { clear(root); root.appendChild(el); }
   }
   const quick = require('./quickWindow').attach(app, env, root);
-  /* Premiere keeps the page of a closed window alive. Without the link nobody says what is selected, so it is read behind the wheel each time it opens. */
+  /* Premiere keeps the page of a closed window alive. What is selected is read behind the wheel each time it opens: without the link nobody says it, and a missed event must not leave the wrong eight. */
   const show = app.showQuick;
   app.showQuick = (o) => {
     const r = show(o);
-    if (!o && !services.link.linked) setTimeout(() => { RUN.read(app).then((ctx) => { if (JSON.stringify(ctx) === JSON.stringify(state.get().ctx)) return; state.set({ ctx }); if (pie.isOpen() && !pie.aiming()) show({ still: true }); }).catch(() => { /* what is known stays */ }); }, 120);
+    if (!app.quickParked && (!o || o.waited)) setTimeout(() => { RUN.read(app).then((ctx) => { if (JSON.stringify(ctx) === JSON.stringify(state.get().ctx)) return; state.set({ ctx }); if (pie.isOpen() && !pie.aiming()) show({ still: true }); }).catch(() => { /* what is known stays */ }); }, 120);
     return r;
   };
   app.render = () => { const s = state.get(); if (env.mode === 'quick') quick(s); else home(s); };

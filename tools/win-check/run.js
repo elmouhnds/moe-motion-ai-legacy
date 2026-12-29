@@ -1,0 +1,86 @@
+'use strict';
+/**
+ * MOE Quick for Premiere, from the press to the picture, on real windows (docs/features/QUICK_PREMIERE.md "How fast").
+ *   node tools/win-check/run.js [presses] [--closed]     --closed = the way before 1.31: the window is closed and opened again
+ * Real: the helper's own C# (from hotkeyWin.script, on .NET in Wine), windows, regions, focus and keys; the launcher; the page in Chromium.
+ * Not real: Premiere and CEP (host.cs stands for them, and opens its window with no delay - CEP is slower, so --closed is flattered).
+ * Needs wine, mcs, Xvfb, and .NET for Windows from NuGet in WIN_NET (default <tmp>/moe-win-net), fetched once.
+ */
+const fs = require('fs'), os = require('os'), path = require('path'), { spawn, execFileSync } = require('child_process'), { chromium } = require('playwright');
+const N = Number(process.argv[2]) || 12, CLOSED = process.argv.includes('--closed'), V = '6.0.36', NET = process.env.WIN_NET || path.join(os.tmpdir(), 'moe-win-net'), RT = path.join(NET, 'rt');
+const { TMP, EXT } = require('../audit-premiere'), D = String(CLOSED ? 94 : 95), sh = (c) => execFileSync('bash', ['-c', c], { stdio: ['ignore', 'ignore', 'inherit'] });
+if (!fs.existsSync(path.join(NET, 'ok'))) sh(`mkdir -p ${RT} && cd ${NET} && for p in runtime host; do curl -sfL -o $p.zip https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.$p.win-x64/${V}/microsoft.netcore.app.$p.win-x64.${V}.nupkg && unzip -qo $p.zip -d $p; done && cp runtime/runtimes/win-x64/lib/net6.0/*.dll runtime/runtimes/win-x64/native/* rt/ && cp host/runtimes/win-x64/native/apphost.exe . && touch ok`);
+const RUN = path.join(TMP, 'run'); fs.mkdirSync(RUN); for (const f of fs.readdirSync(RT)) fs.symlinkSync(path.join(RT, f), path.join(RUN, f));
+/** A C# file as a Windows program of that name. */
+function program(cs, dll, exe) {
+  const src = path.join(TMP, `${dll}.cs`); fs.writeFileSync(src, cs); execFileSync('mcs', ['-nowarn:0162,0429,0414,0649,0169', `-out:${path.join(RUN, `${dll}.dll`)}`, src], { stdio: ['ignore', 'ignore', 'inherit'] });
+  const b = fs.readFileSync(path.join(NET, 'apphost.exe')), k = Buffer.from('c3ab8ff13720e8ad9047dd39466b3c8974e592c2fa383d4a3960714caef0c4f2'), at = b.indexOf(k); b.fill(0, at, at + k.length); b.write(`${dll}.dll`, at); fs.writeFileSync(path.join(RUN, `${exe}.exe`), b);
+  fs.writeFileSync(path.join(RUN, `${dll}.runtimeconfig.json`), JSON.stringify({ runtimeOptions: { tfm: 'net6.0', includedFrameworks: [{ name: 'Microsoft.NETCore.App', version: V }], configProperties: { 'System.Globalization.Invariant': true } } }));
+}
+const HOST = require(path.join(EXT, 'core/platform/hostWin')); if (CLOSED) HOST.STAY = false;
+const HK = require(path.join(EXT, 'core/platform/hotkeyWin'));
+program(fs.readFileSync(path.join(__dirname, 'host.cs'), 'utf8'), 'PremiereHost', 'Adobe Premiere Pro');
+program(`${/@"\r?\n([\s\S]*?)\r?\n"@/.exec(HK.script(6, 32, true))[1]}\npublic static class P { public static void Main() { MoeHotkey.Run(6, 32); } }`, 'helper', 'helper');
+const env = { HOME: TMP, PATH: '/usr/bin:/bin', USER: 'root', LANG: 'C.UTF-8', DISPLAY: `:${D}`, WINEDEBUG: '-all', WINEDLLOVERRIDES: 'mscoree=;mshtml=', WINEPREFIX: path.join(TMP, 'wp') };
+const wine = (exe) => spawn('wine', [path.join(RUN, `${exe}.exe`)], { env, stdio: ['pipe', 'pipe', 'ignore'] }), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const lines = (p, f) => { let b = ''; p.stdout.on('data', (d) => { b += d; let i; while ((i = b.indexOf('\n')) >= 0) { f(b.slice(0, i).trim()); b = b.slice(i + 1); } }); };
+const until = async (f, ms = 6000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) return false; await wait(4); } return true; };
+
+(async () => {
+  const kids = [], bad = [], log = []; const X = spawn('Xvfb', [`:${D}`, '-screen', '0', '1600x900x24'], { stdio: 'ignore' }); kids.push(X); await wait(500);
+  execFileSync('wine', ['wineboot', '-i'], { env, stdio: 'ignore', timeout: 60000 });
+  const host = wine('Adobe Premiere Pro'); kids.push(host); const say = (l) => host.stdin.write(`${l}\r\n`); let eye = null; const seen = [], keys = []; let who = '';
+  lines(host, (l) => { log.push(`host ${l}`); if (/^EYE/.test(l)) { const m = /^EYE (-?\d+) ([\d.]+) at (-?\d+),(-?\d+) cut (\S+)/.exec(l); eye = { a: +m[1], ms: +m[2], x: +m[3], y: +m[4], cut: m[5] }; seen.push(eye); } if (/^KEY/.test(l)) keys.push(l); if (/^WHO/.test(l)) who = l; });
+  await until(() => log.some((l) => l === 'host HOST'), 15000);
+  const b = await chromium.launch(), page = await b.newPage({ viewport: { width: 330, height: 344 } }); page.on('pageerror', (e) => bad.push(e.message));
+  // the bus of events between the two pages, as CEP's
+  const on = {}, data = {}; let live = false, ctx = null;
+  const toPage = (t, d) => { if (live) page.evaluate(([a, c, x]) => window.__in(a, c, x), [t, d, JSON.stringify({ schemaVersion: 1, data: data['quick-ctx'] || null })]).catch(() => {}); };
+  await page.exposeFunction('__bus', (t, d) => { if (t === 'close') { say('hide'); return; } (on[t] || []).forEach((f) => f({ type: t, data: d })); });
+  global.CSEvent = class { constructor(t) { this.type = t; } }; global.window = { addEventListener() {} };
+  const cs = { addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); }, dispatchEvent: (e) => { (on[e.type] || []).forEach((f) => f(e)); toPage(e.type, String(e.data)); },
+    requestOpenExtension: () => { say('open'); if (!live) { live = true; page.addInitScript((x) => { window.__ctx = x; }, JSON.stringify({ schemaVersion: 1, data: data['quick-ctx'] })).then(() => page.goto(`file://${TMP}/quick.html#v=1&a=1${CLOSED ? '&closed=1' : ''}`)); } }, getExtensions: null };
+  if (CLOSED) { const f = path.join(TMP, 'quick.html'); const t = fs.readFileSync(f, 'utf8'); if (!t.includes('KEYS: true, STAY: true')) throw Error('hostWin changed'); fs.writeFileSync(f, t.replace('KEYS: true, STAY: true', 'KEYS: true, STAY: false')); }
+  const store = { get: (k) => data[k] || null, set: (k, v) => { data[k] = JSON.parse(JSON.stringify(v)); } }, ui = { pie: {}, quick: {} };
+  const app = { services: { store, settings: { get: () => ({ ui }), update() {} }, logger: { info() {}, warn() {} } }, state: { get: () => ({ ctx }) }, scheduleRender() {} };
+  ctx = { project: true, comp: { name: '' }, layers: [{ type: 'video' }], properties: [] };
+  const QL = require(path.join(EXT, 'app/quickLauncher'));
+  app.env = { cs }; require(path.join(EXT, 'core/pr/keys')).hold(app);
+  const h = QL.attach(app, cs, { platform: 'win32', warmAfter: 200, spawn: () => { const p = wine('helper'); p.hot = true; kids.push(p); lines(p, (l) => log.push(`helper ${l}`)); return p; } });
+  await until(() => log.includes('helper READY'), 15000);
+  if (!CLOSED) { if (!await until(() => log.includes('helper PARKED'), 12000)) bad.push('the wheel was never made ready'); if (seen.some((e) => e.a > 0)) bad.push('something was seen while it was made ready'); }
+  else await wait(700);
+  const times = [];
+  for (let i = 0; i < N; i++) {
+    const x = 300 + (i * 211) % 1000, y = 250 + (i * 97) % 400; seen.length = 0; keys.length = 0;
+    say(`press ${x} ${y}`); if (!await until(() => seen.some((e) => e.a > 0))) { bad.push(`press ${i + 1}: nothing came`); break; }
+    const e = seen.find((s) => s.a > 0); times.push(e.ms);
+    if (!/^3\d\dx3\d\d$/.test(e.cut) && process.argv.indexOf('--closed') < 0) bad.push(`press ${i + 1}: seen before it was cut (${e.cut})`);
+    if (Math.abs(e.x + 165 - x) > 12 || Math.abs(e.y + 172 - y) > 24) bad.push(`press ${i + 1}: not at the pointer (${e.x},${e.y} for ${x},${y})`);
+    await wait(260); if (seen.filter((s) => s.a === 0 || s.a === -1).some((s) => s.ms > e.ms)) bad.push(`press ${i + 1}: it blinked`);
+    say('tap 65'); await until(() => keys.some((k) => / 65$/.test(k)), 800); if (!keys.some((k) => k === 'KEY wheel 65')) bad.push(`press ${i + 1}: the keyboard is not in the wheel (${keys.join()})`);
+    if (!await page.evaluate(() => !!document.querySelector('.pie-ov:not(.gone) .pie-disc'))) bad.push(`press ${i + 1}: the page has no wheel`);
+    const parked = log.filter((l) => l === 'helper PARKED').length; await page.keyboard.press('Escape'); if (!await until(() => eye.a <= 0, 3000)) bad.push(`press ${i + 1}: it stayed`);
+    if (CLOSED) await wait(1100); else if (!await until(() => log.filter((l) => l === 'helper PARKED').length > parked, 3000)) bad.push(`press ${i + 1}: the next one was not made ready`);
+    keys.length = 0; who = ''; say('tap 66'); say(`who ${x} ${y}`); await until(() => who, 800); await until(() => keys.length, 500); if (!keys.includes('KEY main 66') || !/front=main click=main/.test(who)) bad.push(`after ${i + 1}: Premiere has not got its keys and clicks back (${keys.join()} ${who})`);
+  }
+  /* what hands really do: pressed again at once, during the next one being made ready, twice in a row, after the panel that holds the window went away */
+  const up = () => eye.a > 0, inPage = (f) => page.evaluate(f), wheel = () => inPage(() => !!document.querySelector('.pie-ov:not(.gone) .pie-disc') && !window.__app.quickParked), shut = async () => { await page.keyboard.press('Escape'); await until(() => !up(), 2000); };
+  const check = async (what) => { if (!await until(up, 3000)) { bad.push(`${what}: nothing came`); return; } await wait(450); if (!up() || !await wheel()) bad.push(`${what}: it did not stay`); keys.length = 0; say('tap 67'); await until(() => keys.length, 600); if (!keys.includes('KEY wheel 67')) bad.push(`${what}: no keyboard (${keys.join()})`); await shut(); await wait(500); if (up()) bad.push(`${what}: it came back`); };
+  if (!CLOSED && times.length === N) {
+    for (const gap of [0, 15, 40, 80, 160]) { say('press 700 420'); await until(up); await wait(120); await shut(); await wait(gap); say('press 500 300'); await check(`again after ${gap} ms`); }
+    say('press 700 420'); await wait(60); say('press 900 500'); await check('twice in a row');
+    say('press 5 5'); await until(up); if (eye.x < 0 || eye.y < 0) bad.push('off the screen in the corner'); await shut(); await wait(400);
+    // the settings from the wheel, and back to Premiere
+    say('press 700 420'); await until(up); await wait(200); await page.click('.pie-set'); await wait(500); if (!up() || !await inPage(() => !!document.querySelector('.qs'))) bad.push('the settings did not open'); await page.keyboard.press('Escape'); await wait(700); if (up()) { await shut(); await wait(400); } say('press 800 420'); await check('after the settings');
+    // a slice that presses Premiere's own shortcut: it arrives in Premiere, the answer is read, and the next wheel is ready again
+    say('press 700 420'); await until(up); await wait(250); keys.length = 0; const t1 = Date.now(); await page.keyboard.press('1'); const got = await until(() => keys.includes('KEY main 75'), 2500); console.log(`a picked shortcut reached the program in ${Date.now() - t1} ms`);
+    if (!got || !keys.includes('KEY main 17')) bad.push(`Ctrl K did not arrive (${keys.join()})`); await until(up, 1500); if (!/pressed in Premiere/.test(await inPage(() => document.body.innerText))) bad.push('no answer after a pressed shortcut'); await wait(3500); if (up()) bad.push('the answer stayed'); say('press 600 420'); await check('after a pressed shortcut');
+    h.stop(); kids.filter((k) => k.hot).forEach((k) => k.kill('SIGKILL')); await wait(600); const again = log.length; const h2 = QL.attach(app, cs, { platform: 'win32', warmAfter: 200, spawn: () => { const p = wine('helper'); p.hot = true; kids.push(p); lines(p, (l) => log.push(`helper ${l}`)); return p; } });
+    if (!await until(() => log.slice(again).includes('helper PARKED'), 9000)) bad.push('a new holder did not take the waiting wheel over'); await wait(200); say('press 640 400'); await check('with a new holder'); h2.stop();
+  }
+  const s = times.slice().sort((p, q) => p - q);
+  console.log(`${CLOSED ? 'closed and opened again (before 1.31)' : 'waiting, painted (1.31)'}: ${times.length} presses · middle ${s[s.length >> 1]} ms · slowest ${s[s.length - 1]} ms · first ${times[0]} ms · ${bad.length} findings`);
+  [...new Set(bad)].slice(0, 12).forEach((x) => console.log(` x ${x}`)); if (process.env.LOG) fs.writeFileSync(process.env.LOG, log.join('\n'));
+  h.stop(); await b.close(); try { execFileSync('wineserver', ['-k'], { env }); } catch (_) { /* gone */ } kids.forEach((k) => { try { k.kill('SIGKILL'); } catch (_) { /* gone */ } }); fs.rmSync(TMP, { recursive: true, force: true }); process.exit(bad.length ? 1 : 0);
+})();

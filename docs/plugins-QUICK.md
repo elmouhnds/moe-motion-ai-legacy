@@ -4,7 +4,8 @@ This branch, `plugin/quick`, is where MOE Quick is made. The rest of MOE is on `
 finished version is merged back there.
 
 ## State
-- **1.30.0** is the newest: MOE Quick for Premiere Pro, a plugin of its own (docs/features/QUICK_PREMIERE.md). Not in a real Premiere yet. In MOE Quick for After Effects one thing changed: it leaves the shortcut to Premiere while Premiere is in front.
+- **1.31.0** is the newest: in Premiere the next wheel waits ready and the shortcut only shows it; two fixes for both programs (a black moment on the first press, a wheel that came back). Not in a real Premiere yet.
+- **1.30.0**: MOE Quick for Premiere Pro, a plugin of its own (docs/features/QUICK_PREMIERE.md). Not in a real Premiere yet. In MOE Quick for After Effects one thing changed: it leaves the shortcut to Premiere while Premiere is in front.
 - **1.29.0**: a picture, an icon and a whole name for everything a slice may hold, and 15 more commands (docs/features/QUICK_PICTURES.md). A trial; not in After Effects yet.
 - **1.28.3**: a camera, light or solid whose window was closed is no longer called done. A trial.
 - **1.28.2**: what the owner's recording of 1.28.0 in After Effects showed is put right (black at open, close and apply; a refused shortcut). A trial; not in After Effects yet.

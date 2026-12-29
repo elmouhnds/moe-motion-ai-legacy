@@ -1,0 +1,6 @@
+MOE Quick بقى يفتح في لحظتها.
+MOE Quick opens the moment you press the shortcut.
+
+• Premiere Pro: the next wheel is ready before you press, so the shortcut only shows it at your mouse.
+• After Effects and Premiere Pro: no black moment on the first press of the day.
+• A wheel you close quickly stays closed.

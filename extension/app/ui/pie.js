@@ -379,7 +379,8 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   /* v1.0.2: "a click outside cancels" used to be this page's own pointerdown. Once the window is SHAPED, a click
      beside the chips is not on this window at all - it goes to After Effects - so losing the window is the cancel.
      Not in the first moment, though: the window is not focused the instant it is opened. */
-  const onBlur = () => { if (!standalone) { close(); return; } if (onShape && Date.now() - opened > 500) close(); };
+  const onBlur = () => { if (app.quickParked) return; // the wheel that waits has no focus to lose
+    if (!standalone) { close(); return; } if (onShape && Date.now() - opened > 500) close(); };
 
   document.addEventListener('pointermove', onMove, true);
   document.addEventListener('pointerdown', onDown, true);

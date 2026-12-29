@@ -26,6 +26,7 @@ const KEY_STATE = 'quick-key';
  * that opens the window, so it writes what it knows first and the pie is right on its first frame.
  */
 const QUICK_CTX = 'quick-ctx';
+const STAY = !!require('../core/platform/hostWin').STAY; // the wheel's window waits, painted and out of sight (hotkeyWin STAY_CS)
 
 const send = (cs, type, data) => { try { const e = new CSEvent(type, 'APPLICATION'); e.data = data; cs.dispatchEvent(e); } catch (_) { /* preview */ } };
 
@@ -44,6 +45,9 @@ function windowOf(cs, startOwn, wait = 500) {
   const put = () => { if (own && last) { if (last === 'all') own.clear(); else own.set(drawn); } };
   return {
     shape(parts) { const s = require('../core/platform/shapeWin').spec(parts); if (!s || s === last) return; last = s; drawn = parts; say(`shape ${s}`); put(); if (gone && s !== NOTHING) { gone = false; frames(() => send(cs, WINDOW, 'ready')); } },
+    /** STAY: what is drawn from here on is the next wheel, out of sight until the shortcut. false = nobody holds the window. */
+    park() { let ok = false; gone = false; last = ''; const p = new Promise((done) => { const f = () => { ok = true; clearTimeout(t); acks = acks.filter((x) => x !== f); done(true); }, t = setTimeout(() => { acks = acks.filter((x) => x !== f); done(ok); }, 400); acks.push(f); }); send(cs, WINDOW, 'park'); return p; },
+    painted() { frames(() => send(cs, WINDOW, 'ready')); },
     /** v1.28.2 invisible at once, before anything After Effects has to do (hotkeyWin Hide); what is drawn next is shown when it is painted. */
     hide() { if (gone) return Promise.resolve(); gone = true; last = ''; const p = said(120); send(cs, WINDOW, 'hide'); return p; },
     heard: said,
@@ -57,9 +61,11 @@ function windowOf(cs, startOwn, wait = 500) {
   };
 }
 
-function openQuick(cs, app) {
-  const id = `p${Date.now()}`; // one press: the page answers it once, however often it hears of it
+/** how: 'lifted' = the helper has shown the waiting wheel already; 'warm' = make it ready, out of sight. */
+function openQuick(cs, app, how) {
+  const id = `${how === 'warm' ? 'w' : how === 'lifted' ? 'l' : 'p'}${Date.now()}`; // one press: the page answers it once, however often it hears of it
   if (app) { try { app.services.store.set(QUICK_CTX, { at: Date.now(), id, ctx: app.state.get().ctx || null }); } catch (_) { /* the store is optional */ } }
+  if (how === 'lifted') { send(cs, SHOW, id); setTimeout(() => send(cs, SHOW, id), 120); return; }
   try { cs.requestOpenExtension(QUICK_ID, ''); } catch (_) { /* not in a panel */ }
   /* v1.27.2: After Effects keeps the page of a closed window alive, and it used to be asked for the wheel once, 350 ms
      after the press: 350 ms of a black window. Now it is asked at once, and again in case it was not listening yet. */
@@ -83,9 +89,9 @@ function openInPanel(cs, app) {
 }
 
 /** Where the global shortcut puts the pie: its own small window (default), or this panel. */
-function openFor(cs, app) {
+function openFor(cs, app, how) {
   const where = ((app.services.settings.get().ui.pie || {}).globalTarget) || 'window';
-  if (where === 'panel') openInPanel(cs, app); else openQuick(cs, app);
+  if (where === 'panel') openInPanel(cs, app); else openQuick(cs, app, how);
 }
 
 /*
@@ -148,7 +154,7 @@ function attachShared(app, cs, deps) {
 
 function attachOne(app, cs, deps = {}) {
   const services = app.services;
-  let hk = { tell: () => false, stop() {} }, over = false, turn = 0;
+  let hk = { tell: () => false, stop() {} }, over = false, turn = 0, warmed = false;
   const tell = (l) => hk.tell(l);
   let onRequest = () => { tell('open'); openQuick(cs, app); };
   if (cs.addEventListener) cs.addEventListener(REQUEST, (e) => onRequest(e));
@@ -162,7 +168,7 @@ function attachOne(app, cs, deps = {}) {
     const bare = ((services.settings.get().ui.pie || {}).bare) !== false;
     // v1.28.2: the helper that is running changes its shortcut itself, at once (a new one takes seconds to compile)
     if (combo !== 'off' && hk.key && hk.bare === bare && hk.combo !== combo && hk.key(combo)) { hk.asked = combo; return; }
-    const mine = ++turn; hk.stop();
+    const mine = ++turn; hk.stop(); warmed = false; // a new helper knows of no waiting wheel
     hk = require('../core/platform/hotkeyWin').start({
       combo, spawn: deps.spawn || require('child_process').spawn, platform: deps.platform || process.platform,
       // v1.0.2: bare = no frame, no title bar, no background — only the wheel and its search float over After
@@ -172,11 +178,14 @@ function attachOne(app, cs, deps = {}) {
       alpha: QUICK_ID.indexOf('.motionai.') < 0 ? require('../core/platform/hotkeyWin').alphaFor(require('./ui/quickSettings').own(app).glass) : undefined,
       // v1.14.1: the shortcut is the user's own act — the panel may read for it for a moment (shell.js gate, intentAt)
       onSent: (why) => { if (app.quickSent) app.quickSent(why); }, // MOE Quick for Premiere: its own shortcut was pressed, or not
-      onKey: () => { app.intentAt = Date.now(); openFor(cs, app); },
+      onKey: (lifted) => { app.intentAt = Date.now(); openFor(cs, app, lifted ? 'lifted' : ''); },
+      onWarm: () => openQuick(cs, app, 'warm'),
+      onShown: (l) => services.logger.info('quick', l), // how long from the press to the picture
       // v1.0.2: the helper answers a second or two after the page drew Settings, so the line there ("Listening: …" /
       // "Not listening: …") kept the state it had at render time — it read "Not listening: stopped." while the
       // shortcut was working. The state belongs on screen the moment it changes.
       onState: (st) => { if (mine !== turn) return;
+        if (STAY && !warmed && bare && (st.on || /taken/.test(st.reason || ''))) { warmed = true; const w = setTimeout(() => { if (mine === turn && !over) tell('warm'); }, deps.warmAfter === undefined ? 1200 : deps.warmAfter); if (w.unref) w.unref(); }
         const want = hk.asked; hk.asked = null;
         if (want && !st.refused) hk.combo = want;
         // refused: the shortcut that works is the one in the settings again
@@ -196,4 +205,4 @@ function renew(app, cs) { if (app.applyQuickKey) app.applyQuickKey(); else if (c
 /** After any change in Quick's settings: its other page reads them again. */
 function changed(cs, who) { if (cs && cs.dispatchEvent) send(cs, CHANGED, who); }
 
-module.exports = { renew, changed, RENEW, CHANGED, KEY_STATE, windowOf, WINDOW, HEARD, quickInstalled, claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };
+module.exports = { STAY, renew, changed, RENEW, CHANGED, KEY_STATE, windowOf, WINDOW, HEARD, quickInstalled, claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };

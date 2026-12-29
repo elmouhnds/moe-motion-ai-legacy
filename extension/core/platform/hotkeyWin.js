@@ -33,8 +33,8 @@ const KEYS_CS = [
   '  [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);',
   '  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint what);',
   '  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);',
-  /* The program's own window to go back to: a floating panel's is the window that owns it. */
-  '  static void Front(string n) { IntPtr f = GetForegroundWindow(); if (n == "CEPHtmlEngine") { f = GetWindow(f, 4); } if (f != IntPtr.Zero) { front = f; } }',
+  /* The program's own window to go back to: a floating panel's, and the wheel's own, is the window that owns it. */
+  '  static void Front(string n) { IntPtr f = GetForegroundWindow(); if (n == "CEPHtmlEngine" || f == Quick()) { f = GetWindow(f, 4); } if (f != IntPtr.Zero) { front = f; } }',
   /* Windows lets only the program in front give the front away: for that moment this helper shares its input. */
   '  static void Back() { if (front == IntPtr.Zero || !IsWindow(front)) { return; } uint p; uint me = GetCurrentThreadId(), at = GetWindowThreadProcessId(GetForegroundWindow(), out p); bool on = at != 0 && at != me && AttachThreadInput(me, at, true); SetForegroundWindow(front); if (on) { AttachThreadInput(me, at, false); } }',
   '  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);',
@@ -63,6 +63,65 @@ const KEYS_CS = [
   '    Key(k, false); Key(k, true);',
   '    for (int i = 2; i >= 0; i--) { if ((mods & bit[i]) != 0) { Key(vk[i], true); } }',
   '    Say("SENT");',
+  '  }'
+];
+/* v1.31 the wheel that waits (STAY). Its window is never closed: at alpha 0 it lets every click through (WS_EX_TRANSPARENT, 0x20), already cut and
+   painted, so the shortcut only moves it under the pointer and shows it - nothing is opened, loaded or drawn between the press and the picture.
+     "warm"  the program has started: WARMING is the answer, and only then is the window opened - so it is never seen
+     "park"  the page is done: what it draws next is the next wheel, kept out of sight until the shortcut (Lift)
+   The keyboard goes back to the program the moment the wheel goes, and to the page's own window (inner) when it comes. */
+const STAY_CS = [
+  '  [StructLayout(LayoutKind.Sequential)] public struct GUITHREADINFO { public int cbSize; public int flags; public IntPtr hwndActive; public IntPtr hwndFocus; public IntPtr hwndCapture; public IntPtr hwndMenuOwner; public IntPtr hwndMoveSize; public IntPtr hwndCaret; public RECT rcCaret; }',
+  '  [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO g);',
+  '  [DllImport("user32.dll")] static extern bool IsChild(IntPtr p, IntPtr c);',
+  '  [DllImport("user32.dll")] static extern IntPtr SetFocus(IntPtr h);',
+  '  static bool parking = false; static bool parked = false; static IntPtr inner = IntPtr.Zero;',
+  '  [DllImport("user32.dll")] static extern bool GetLayeredWindowAttributes(IntPtr h, out uint key, out byte a, out uint flags);',
+  /* left waiting by a helper that is gone (the panel was closed and opened again) */
+  '  static bool Unseen(IntPtr w) { uint k; byte a; uint f; return (GetWindowLongPtr(w, -20).ToInt64() & 0x80000L) != 0 && GetLayeredWindowAttributes(w, out k, out a, out f) && a == 0; }',
+  '  static void Keep(IntPtr w) {',
+  '    uint p; GUITHREADINFO g = new GUITHREADINFO(); g.cbSize = Marshal.SizeOf(typeof(GUITHREADINFO));',
+  '    if (GetGUIThreadInfo(GetWindowThreadProcessId(w, out p), ref g) && g.hwndFocus != IntPtr.Zero && IsChild(w, g.hwndFocus)) { inner = g.hwndFocus; }',
+  '  }',
+  '  static void GiveBack(IntPtr w) { if (GetForegroundWindow() == w) { Keep(w); Back(); } }',
+  /* Coming to the front is not finished when SetForegroundWindow returns, and the frame then takes the keyboard from the page: looked at again until it stays. */
+  '  static void Hold(IntPtr w, int id) {',
+  '    for (int i = 0, good = 0; i < 40 && good < 4 && id == press && inner != IntPtr.Zero && IsChild(w, inner); i++) {',
+  '      uint q; uint at = GetWindowThreadProcessId(inner, out q), me = GetCurrentThreadId(); GUITHREADINFO g = new GUITHREADINFO(); g.cbSize = Marshal.SizeOf(typeof(GUITHREADINFO));',
+  '      if (GetForegroundWindow() == w && GetGUIThreadInfo(at, ref g)) {',
+  '        if (g.hwndFocus != IntPtr.Zero && IsChild(w, g.hwndFocus)) { good++; }',
+  '        else { good = 0; if (AttachThreadInput(me, at, true)) { SetFocus(inner); AttachThreadInput(me, at, false); } }',
+  '      }',
+  '      Thread.Sleep(5);',
+  '    }',
+  '  }',
+  '  static bool Lift(POINT p) {',
+  '    long t0 = Now(); IntPtr w;',
+  '    lock (gate) {',
+  '      if (!parked) { return false; }',
+  '      parked = false; w = Quick(); if (w == IntPtr.Zero || !IsWindowVisible(w)) { return false; }',
+  '      ++press; veiled = false; hid = false; ready = false; shape = null; idle = null;',
+  '      Place(w, p, BARE && Dressed(w)); Alpha(w, BARE ? solid : (byte)255);',
+  '    }',
+  '    SetForegroundWindow(w);',
+  '    int id = press; Thread t = new Thread(delegate() { Hold(w, id); }); t.IsBackground = true; t.Start();',
+  '    Say("SHOWN " + (Now() - t0)); Say("LIFTED"); return true;',
+  '  }',
+  '  static void Park() {',
+  '    IntPtr w; lock (gate) { ++press; parked = false; parking = true; veiled = true; hid = true; ready = false; shape = null; idle = null; w = Quick(); if (w != IntPtr.Zero) { Alpha(w, 0); } }',
+  '    if (w != IntPtr.Zero) { GiveBack(w); }',
+  '  }',
+  /* cut, painted, and waiting; a press in this time has another number and shows the window its own way */
+  '  static void Parked(int id) {',
+  '    string s; lock (gate) { if (id != press) { return; } s = shape; }',
+  '    Apply(s);',
+  `    Thread.Sleep(${PAINT});`,
+  '    lock (gate) { if (id != press) { return; } if (shape != s) { Apply(shape); } parking = false; parked = true; }',
+  '    Say("PARKED");',
+  '  }',
+  '  static void Warm() {',
+  '    IntPtr w = Quick(); if (w != IntPtr.Zero && IsWindowVisible(w)) { RECT b; bool cutAway = GetWindowRgnBox(w, out b) > 0 && b.Right - b.Left < 20; if (parked || (!hid && !cutAway && !Unseen(w))) { return; } }',
+  '    front = GetForegroundWindow(); POINT p; GetCursorPos(out p); Open(p, true);',
   '  }'
 ];
 const SEND_CS = '      else if (line.StartsWith("send ")) { string[] k = line.Split(new char[] { \' \' }); uint km; uint kv; if (k.Length == 3 && uint.TryParse(k[1], out km) && uint.TryParse(k[2], out kv) && km < 8 && kv > 7 && kv < 256) { Thread b = new Thread(delegate() { Send(km, kv); }); b.IsBackground = true; b.Start(); } }';
@@ -114,6 +173,7 @@ function script(mods, vk, bare, alpha = 220) {
     '  static void Alpha(IntPtr w, byte a) {',
     '    long ex = GetWindowLongPtr(w, -20).ToInt64();',
     '    if ((ex & 0x00080000L) == 0) { SetWindowLongPtr(w, -20, new IntPtr(ex | 0x00080000L)); }',
+    ...(W.STAY ? ['    bool thru = (ex & 0x20L) != 0; if (thru != (a == 0)) { SetWindowLongPtr(w, -20, new IntPtr((ex | 0x00080000L) ^ 0x20L)); }'] : []), // out of sight: every click goes through
     '    SetLayeredWindowAttributes(w, 0, a, 0x2);',
     '  }',
     '  static bool Dressed(IntPtr w) { return (GetWindowLongPtr(w, -16).ToInt64() & 0x00CC0000L) != 0; }',
@@ -149,7 +209,7 @@ function script(mods, vk, bare, alpha = 220) {
     '          bool vis = IsWindowVisible(w);',
     // the wheel is already on the screen: it only comes to the pointer (a window cut to one pixel is not)
     '          RECT b; bool cutAway = GetWindowRgnBox(w, out b) > 0 && b.Right - b.Left < 20;',
-    '          if (first && vis && !cutAway && !hid) { lock (gate) { veiled = false; } if (BARE) { Undress(w); } Place(w, p, BARE); return; }',
+    `          if (first && vis && !cutAway && !hid${W.STAY ? ' && !parking && !Unseen(w)' : ''}) { lock (gate) { veiled = false; } if (BARE) { Undress(w); } Place(w, p, BARE); return; }`,
     '          bool fresh = w != last || (vis && !shown);',
     '          if (fresh) { Alpha(w, 0); cut = 0; worn = null; }',
     '          bool frame = BARE && (fresh || Dressed(w));',
@@ -163,18 +223,22 @@ function script(mods, vk, bare, alpha = 220) {
     '          if (painted || over) {',
     '            lock (gate) {',
     '              string end = shape != null ? shape : idle; if (end != null && end != worn) { Apply(end); }',
+    ...(W.STAY ? ['              if (parking) { parking = false; if (id != press) { return; } hid = true; parked = painted; if (!painted) { Apply(NOTHING); } }', '              else {'] : []),
     '              Alpha(w, BARE ? solid : (byte)255); veiled = false; hid = false;',
+    ...(W.STAY ? ['              }'] : []),
     '            }',
+    ...(W.STAY ? ['            if (parked) { GiveBack(w); Say("PARKED"); return; }', '            if (hid) { GiveBack(w); return; }'] : []),
     '            Console.Out.WriteLine((painted ? "SHOWN " : "SHOWN LATE ") + (Now() - t0)); Console.Out.Flush(); return;',
     '          }',
     `        } else if (Now() - t0 > ${GIVE_UP}) { lock (gate) { veiled = false; } return; }`,
+    ...(W.STAY ? ['        if (first && parking) { Say("WARMING"); }'] : []), // it is being watched for: now it may be opened
     '        first = false;',
     `        Thread.Sleep(${LOOK});`,
     '      }',
     '    } finally { timeEndPeriod(1); }',
     '  }',
-    '  static void Open(POINT p) {',
-    '    int id; lock (gate) { id = ++press; veiled = true; ready = false; shape = null; idle = null; }',
+    `  static void Open(POINT p${W.STAY ? ', bool warm' : ''}) {`,
+    `    int id; lock (gate) { id = ++press; ${W.STAY ? 'parking = warm; parked = false; ' : ''}veiled = true; ready = false; shape = null; idle = null; }`,
     '    Thread t = new Thread(delegate() { Veil(id, p); }); t.IsBackground = true; t.Start();',
     '  }',
     /* v1.28.2 (the owner's own recording in After Effects, 2026-12-27): when the wheel closed, its circle or the search box stayed
@@ -183,7 +247,8 @@ function script(mods, vk, bare, alpha = 220) {
      answer) is cut first and shown when it is painted. */
     '  static void Hide() {',
     '    if (!BARE) { return; }',
-    '    lock (gate) { ++press; veiled = true; hid = true; ready = false; shape = null; idle = null; IntPtr w = Quick(); if (w != IntPtr.Zero) { Alpha(w, 0); } }',
+    `    lock (gate) { ++press; ${W.STAY ? 'parking = false; parked = false; ' : ''}veiled = true; hid = true; ready = false; shape = null; idle = null; IntPtr w = Quick(); if (w != IntPtr.Zero) { Alpha(w, 0); } }`,
+    ...(W.STAY ? ['    IntPtr g = Quick(); if (g != IntPtr.Zero) { GiveBack(g); }'] : []),
     '  }',
     '  static void Back(int id) {',
     '    string s; lock (gate) { if (id != press) { return; } s = shape; }',
@@ -201,7 +266,7 @@ function script(mods, vk, bare, alpha = 220) {
     '    while ((line = Console.In.ReadLine()) != null) {',
     '      line = line.Trim();',
     '      if (line == "ready") {',
-    '        lock (gate) { ready = true; if (hid && shape != null) { int id = press; Thread b = new Thread(delegate() { Back(id); }); b.IsBackground = true; b.Start(); } }',
+    `        lock (gate) { ready = true; if (hid && shape != null) { int id = press; Thread b = new Thread(delegate() { ${W.STAY ? 'if (parking) { Parked(id); return; } ' : ''}Back(id); }); b.IsBackground = true; b.Start(); } }`,
     '      }',
     '      else if (line == "hide") { Hide(); }',
     ...(W.KEYS ? [SEND_CS] : []),
@@ -209,7 +274,8 @@ function script(mods, vk, bare, alpha = 220) {
     '        string[] k = line.Split(new char[] { \' \' }); uint km; uint kv;',
     '        if (k.Length == 3 && uint.TryParse(k[1], out km) && uint.TryParse(k[2], out kv) && km < 16 && kv < 256) { PostThreadMessage(home, 0x8001, new UIntPtr(km), new IntPtr(kv)); }',
     '      }',
-    '      else if (line == "open") { POINT p; GetCursorPos(out p); Open(p); }',
+    `      else if (line == "open") { POINT p; GetCursorPos(out p); Open(p${W.STAY ? ', false' : ''}); }`,
+    ...(W.STAY ? ['      else if (line == "warm") { Warm(); }', '      else if (line == "park") { Park(); }'] : []),
     '      else if (line.StartsWith("alpha ")) {',
     '        int a; if (int.TryParse(line.Substring(6), out a) && a >= 153 && a <= 255) {',
     // a veiled window stays at 0 until its wheel is painted, and takes this number then
@@ -222,6 +288,7 @@ function script(mods, vk, bare, alpha = 220) {
     '          if (!veiled) { Apply(s); }',
     // a page with nothing drawn yet is not a wheel: the window stays veiled
     '          else if (s == NOTHING && shape == null) { idle = s; if (hid) { Apply(s); } }',
+    ...(W.STAY ? ['          else if (parked) { Apply(s); }'] : []),
     '          else { shape = s; }',
     '        }',
     '      }',
@@ -252,8 +319,16 @@ function script(mods, vk, bare, alpha = 220) {
     seenPid = pid; seenRival = ${isOne('n', W.RIVALS)}; return seenRival;
   }`,
     ...(W.KEYS ? KEYS_CS : []),
+    ...(W.STAY ? STAY_CS : []),
     '  static void Say(string s) { Console.Out.WriteLine(s); Console.Out.Flush(); }',
+    /* v1.31 .NET makes a method ready the first time it runs, about 15 ms: the first press of the day saw the window's own black for that long. Made ready here. */
+    '  static void Prime() {',
+    '    foreach (System.Reflection.MethodInfo m in typeof(MoeHotkey).GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly)) {',
+    '      try { if ((m.Attributes & System.Reflection.MethodAttributes.PinvokeImpl) != 0) { Marshal.Prelink(m); } else { System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(m.MethodHandle); } } catch { }',
+    '    }',
+    '  }',
     '  public static void Run(uint mods, uint vk) {',
+    '    Prime();',
     '    MSG m; PeekMessage(out m, IntPtr.Zero, 0, 0, 0); home = GetCurrentThreadId();',
     '    Thread t = new Thread(Listen); t.IsBackground = true; t.Start();',
     /* taken by another program (or by another MOE copy): said once, and tried again quietly until it is free */
@@ -267,7 +342,7 @@ function script(mods, vk, bare, alpha = 220) {
     '      else if (m.message == 0x0312) {',
     '        POINT cp; GetCursorPos(out cp); uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); string n = "";',
     '        try { n = Process.GetProcessById((int)pid).ProcessName; } catch { }',
-    `        if (${isOne('n', W.PROCESSES)}) { ${W.KEYS ? 'Front(n); ' : ''}Open(cp); }`,
+    `        if (${isOne('n', W.PROCESSES)}) { ${W.KEYS ? 'Front(n); ' : ''}${W.STAY ? 'if (!Lift(cp)) { Open(cp, false); }' : 'Open(cp);'} }`,
     '        Console.Out.WriteLine("HOTKEY " + n); Console.Out.Flush();',
     '      }',
     '    }',
@@ -285,7 +360,7 @@ function script(mods, vk, bare, alpha = 220) {
 /** "send <mods> <vk>": Ctrl 2, Shift 4, Alt 1, and one key. */
 const sendable = (s) => { const m = /^send ([0-7]) (\d{1,3})$/.exec(s); return !!m && Number(m[2]) > 7 && Number(m[2]) < 256; };
 const OFF = { tell: () => false, key: () => false, stop() {} };
-function start({ combo, spawn, onKey, onState, onSent, bare, alpha, platform = process.platform }) {
+function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, bare, alpha, platform = process.platform }) {
   let c = COMBOS[combo], next = null;
   if (!c || platform !== 'win32') { if (onState) onState({ on: false, reason: platform !== 'win32' ? 'Windows only' : 'off' }); return OFF; }
   const encoded = Buffer.from(script(c.mods, c.vk, bare !== false, alpha), 'utf16le').toString('base64');
@@ -296,6 +371,7 @@ function start({ combo, spawn, onKey, onState, onSent, bare, alpha, platform = p
   // handler used to replace that reason with the useless "stopped", which is exactly what the owner's machine showed
   // for the default Ctrl+Alt+Space (FAIL 1409 = the combo is already registered by another program). Once the helper
   // has said why it is not listening, nothing may overwrite it.
+  let lifted = false; // STAY: the wheel is on the screen already
   let said = false, on = false, up = false; // up: compiled and reading
   child.stdout.on('data', (d) => {
     buf += String(d);
@@ -310,7 +386,10 @@ function start({ combo, spawn, onKey, onState, onSent, bare, alpha, platform = p
       if (line === 'READY') { said = false; on = true; if (onState) onState({ on: true, label: c.label }); }
       else if (/^FAIL/.test(line)) { said = true; if (onState) onState({ on: false, reason: `${c.label} is taken by another program (${line})` }); }
       else if (/^(SENT|UNSENT)/.test(line)) { if (onSent) onSent(line === 'SENT' ? '' : line.slice(7) || 'front'); }
-      else if (/^HOTKEY/.test(line)) { const who = line.slice(7).trim(); if (AE_PROCESS.test(who)) onKey(); }
+      else if (line === 'LIFTED') lifted = true;
+      else if (line === 'WARMING') { if (onWarm) onWarm(); }
+      else if (/^SHOWN/.test(line)) { if (onShown) onShown(line); }
+      else if (/^HOTKEY/.test(line)) { const who = line.slice(7).trim(), l = lifted; lifted = false; if (AE_PROCESS.test(who)) onKey(l); }
     }
   });
   child.on('exit', () => { up = on = false; if (said) return; if (onState) onState({ on: false, reason: 'stopped' }); });
@@ -318,7 +397,7 @@ function start({ combo, spawn, onKey, onState, onSent, bare, alpha, platform = p
   return {
     child,
     tell(line) {
-      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide' || (W.KEYS && sendable(s));
+      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide' || (W.STAY && (s === 'warm' || s === 'park')) || (W.KEYS && sendable(s));
       if (!up || !ok || !child.stdin) return false;
       try { child.stdin.write(`${m ? `shape ${ok}` : s}\r\n`); return true; } catch (_) { return false; }
     },

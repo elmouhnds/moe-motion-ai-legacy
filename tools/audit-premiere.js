@@ -24,11 +24,16 @@ window.__M=R('')('/mock.js').createPpro({video:Array.from({length:v},function(_,
 var fsm={dataDir:'d',join:function(){return [].join.call(arguments,'/')},exists:function(p){return p in FILES},readText:function(p){return FILES[p]},writeText:function(p,s){FILES[p]=s},writeTextAtomic:function(p,s){FILES[p]=s},appendText:function(p,s){FILES[p]=(FILES[p]||'')+s},remove:function(p){delete FILES[p]}};
 FILES['d/settings.json']=JSON.stringify({schemaVersion:1,data:{ui:JSON.parse(q.get('ui')||'{}')}});
 var ctx=R('')('/core/pr/link.js').cleanSel({project:true,sequence:true,video:v,audio:a});FILES['d/quick-ctx.json']=JSON.stringify({schemaVersion:1,data:{at:Date.now(),id:'1',ctx:ctx}});
-var bus={},cs={getHostEnvironment:function(){return {appVersion:q.get('ver')||'26.0.0'}},evalScript:function(s,f){setTimeout(function(){f('')},1)},getExtensionID:function(){return 'x'},addEventListener:function(t,f){(bus[t]=bus[t]||[]).push(f)},dispatchEvent:function(e){(bus[e.type]||[]).forEach(function(f){f(e)})},closeExtension:function(){window.__closed=true},requestOpenExtension:function(){},getExtensions:function(){return []}};
-if(${JSON.stringify(mode)}==='quick')cs.addEventListener('tv.madtomato.moe.quickpr.window',function(e){window.__say=(window.__say||[]).concat(e.data);var K=/^send /.test(e.data);setTimeout(function(){var x=new CSEvent('tv.madtomato.moe.quickpr.'+(K?'window.sent':'heard'));x.data=K?'sent':'';cs.dispatchEvent(x)},5)});
+var bus={},cs={getHostEnvironment:function(){return {appVersion:q.get('ver')||'26.0.0'}},evalScript:function(s,f){setTimeout(function(){f('')},1)},getExtensionID:function(){return 'x'},addEventListener:function(t,f){(bus[t]=bus[t]||[]).push(f)},dispatchEvent:function(e){if(window.__bus){window.__bus(e.type,String(e.data===undefined?'':e.data));return}(bus[e.type]||[]).forEach(function(f){f(e)})},closeExtension:function(){window.__closed=true;if(window.__bus)window.__bus('close','')},requestOpenExtension:function(){},getExtensions:function(){return []}};
+window.__in=function(t,d,ctx){if(ctx)FILES['d/quick-ctx.json']=ctx;var e=new CSEvent(t);e.data=d;(bus[t]||[]).forEach(function(f){f(e)})};if(window.__ctx)FILES['d/quick-ctx.json']=window.__ctx;
+if(!window.__bus&&${JSON.stringify(mode)}==='quick')cs.addEventListener('tv.madtomato.moe.quickpr.window',function(e){window.__say=(window.__say||[]).concat(e.data);var K=/^send /.test(e.data);setTimeout(function(){var x=new CSEvent('tv.madtomato.moe.quickpr.'+(K?'window.sent':'heard'));x.data=K?'sent':'';cs.dispatchEvent(x)},5)});
 R('')('/app/main.js').start({cs:cs,root:'/x',mode:${JSON.stringify(mode === 'quick' ? 'quick' : 'panel')},panel:'quick',platform:{fs:fsm,http:{get:function(){return Promise.reject(Error('off'))}},system:null,info:{platform:'win32'}}}).then(function(x){window.__app=x});window.__req=R('');
 </script></body></html>`;
 fs.writeFileSync(path.join(TMP, 'quick.html'), pageOf('quick')); fs.writeFileSync(path.join(TMP, 'home.html'), pageOf('home'));
+
+/** The staged pages and the plugin's folder, for tools/win-check. */
+module.exports = { TMP, EXT };
+if (require.main !== module) return;
 
 const CHECK = () => { const o = []; for (const e of document.querySelectorAll('body *')) { const s = getComputedStyle(e), own = [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim()); if (!own || s.display === 'none' || !e.getClientRects().length) continue;
   const t = e.textContent.trim().slice(0, 34); if (parseFloat(s.fontSize) < 10) o.push(`${s.fontSize}: ${t}`); if (e.scrollWidth > e.clientWidth + 1 && s.overflowX !== 'visible') o.push(`cut: ${t}`); if (e.classList.contains('pie-l') && e.scrollHeight > e.clientHeight + 1) o.push(`cut: ${t}`); } return o; };

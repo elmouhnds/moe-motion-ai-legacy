@@ -25,13 +25,20 @@ say what the program is.
 - A clip with keyframes on the number is left alone, and said.
 - Objects read before a change are fetched again before the read-back: the old ones may keep the old value.
 
+## How fast (v1.31, the owner: "the fastest way possible when the shortcut is pressed")
+The wheel's window is not closed. The next wheel is drawn as soon as one is done, and waits at 0 % (`hostWin.STAY`, `hotkeyWin.js STAY_CS`, `main.js park`), so a press opens, loads and draws nothing.
+- When Quick Home starts, the helper watches for the window first (`warm` -> `WARMING`) and only then is it opened: it is never seen.
+- Waiting, it lets clicks through (WS_EX_TRANSPARENT), has given the keyboard back, and is drawn again when the selection or the settings change.
+- A press: the helper moves and shows it (`Lift`), then tells the page. Not ready yet, closed by hand, or a helper that is gone: the way of 1.30, by itself.
+- After Effects keeps its own way (`STAY: false`) until this is seen working in Premiere.
+
 ## Files
 `premiere/overlay` (pages, commands, link, keys, run) · `premiere/uxp` (the link) · `premiere/host/pr.jsx` · `tools/build-premiere.js` · `tests/mock/ppro-mock.js`.
 The helper is the shared `core/platform/hotkeyWin.js`; its key pressing exists only when `hostWin.KEYS` is true, which After Effects' is not.
 
 ## Check
 `tests/premiere.test.js` (the staged plugin, real sockets, a strict stand-in of Premiere's API); `node tools/audit-premiere.js [folder]` (pictures in Chromium);
-`tools/test-installer.sh <older> <newer> premiere` (the installer, in Wine). Build: `node tools/build-premiere.js --out dist/premiere`.
+`tools/test-installer.sh <older> <newer> premiere` (the installer, in Wine). `node tools/win-check/run.js` (from the press to the picture, on real windows in Wine). Build: `node tools/build-premiere.js --out dist/premiere`.
 
 **Not in a real Premiere Pro yet**: all of it. To look at first: the wheel over the timeline, the link's connection, Adobe's installer taking the link, a pressed shortcut arriving, effect names in a Premiere that is not
 English, and the volume scale (after a wrong guess it changes nothing and says so).

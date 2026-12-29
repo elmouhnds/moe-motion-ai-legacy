@@ -50,7 +50,7 @@ test('the gear is on the wheel of the plugin, never on the one that comes with t
   assert.ok(!S.isOpen() && !app.quickSheet && P.isOpen(), 'and back to the wheel'); P.close();
   // the window is cut to the card, and a press of the shortcut brings the wheel
   const main = fs.readFileSync(path.join(__dirname, '../extension/app/main.js'), 'utf8');
-  assert.match(main, /const SHAPED = '[^']*\.pie-set[^']*\.qs'/); assert.match(main, /quickSettings'\)\.drop\(app\);[^\n]*\n[\s\S]*app\.showQuick\(\);/);
+  assert.match(main, /const SHAPED = '[^']*\.pie-set[^']*\.qs'/); assert.match(main, /quickSettings'\)\.drop\(app\);[^\n]*\n[\s\S]*app\.showQuick\(/);
 });
 
 test('theme, colour and motion are Quick’s own; the ones the other plugins share do not move', async () => {

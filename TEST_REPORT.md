@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.31.0 - the wheel that waits, and everything tried once (2026-12-29)
+- **Not in a real Premiere Pro or After Effects.** The windows below are real ones, in Wine; Premiere and CEP are a stand-in (`tools/win-check/host.cs`).
+- `node tools/win-check/run.js`: the shipped helper on .NET, the shipped launcher, the staged page in Chromium. From the press to the picture: about 6 to 8 ms (slowest seen 11). The way before (`--closed`): about 68 ms, 176 for the
+  first press, with a stand-in that opens its window at once, which CEP does not. In every press: seen only cut and at the pointer, no blink, the keyboard in the wheel, then keys and clicks back in the program.
+- The same run: pressed again after 0 to 160 ms, twice in a row, in the corner of the screen, after the settings, a slice that presses Ctrl K (it arrives), and a new holder taking over a waiting wheel: 0 findings.
+- `tests/premiere.test.js` (25): every command, number (also at its two ends), effect and transition the search finds, on six kinds of selection, is done in the undo steps it says, sent as its shortcut, or refused in plain words.
+- To look at first in Premiere: that a waiting window at 0 % lets clicks through, and that the wheel has the keyboard.
+
 ## 1.30.0 - MOE Quick for Premiere Pro (2026-12-28)
 - **Not in a real Premiere Pro.** Everything below is a stand-in.
 - `tests/premiere.test.js` (22): the plugin as it is installed, with real sockets, on `tests/mock/ppro-mock.js`, written strictly from Adobe's published API (promises, locks, one transaction, stale objects).
