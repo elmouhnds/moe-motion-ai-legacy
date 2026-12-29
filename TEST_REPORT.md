@@ -1,5 +1,9 @@
 # Test Report
 
+## 1.36.1 - match names for the new effects (2026-12-29)
+- Browser, mock and Wine only. `npm run check`: 1,032 tests pass. `audit-pictures`: 1,960 names, 784 pictures, 0 faults. The 164 match names from before were compared with the Scripting Guide's list: no difference.
+- **Not proven**: in After Effects itself.
+
 ## 1.36.0 - MOE Quick's Light (2026-12-29)
 - **Not in After Effects or Premiere Pro.** Browser, the mock and Windows windows in Wine only.
 - `npm run check`: 1,032 tests, 0 failures. `audit-pictures`: 752 pictures (five looks, every theme kind) and 1,880 names, 0 faults; it now also fails a picture drawn in the ground's own colour (two were

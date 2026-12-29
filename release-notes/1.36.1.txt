@@ -1,0 +1,7 @@
+MOE Quick بقى له ستايل واحد: ضوء واحد ناعم بيوريك كل أمر بيعمل إيه.
+MOE Quick has one style now: one soft light shows what each command does.
+
+• Every moving picture is drawn the same way, bigger and quicker, on dark and light themes.
+• The wheel is quieter: only the slice you are on lights up.
+• 126 more effects and 30 more commands have their own picture and icon.
+• Your own presets have one shape, and other makers' plugins have one too.

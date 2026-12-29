@@ -2,12 +2,47 @@
 /**
  * The rest of After Effects' own effects, and 30 more menu commands (v1.36, docs/features/QUICK_PICTURES.md): quickPictures.js adds them to its tables.
  *
- * These names were written from Adobe's own English names, not read in an After Effects: a command it does not know is never offered, and an effect is
- * found by its English name only (no match name is guessed). An effect that does what a known one does shares its picture, by name.
+ * The commands were written from Adobe's own English names, not read in an After Effects: one it does not know is never offered. No match name is guessed. An effect that does what a known one does shares its picture, by name.
  * old(name) = that picture. The pen and t: quickLight.js.
  */
 const I = require('./quickLight');
+/** Their match names, read in After Effects' Scripting Guide (matchnames/effects/firstparty, 2026-12-29). The 14 that are not here are not in it: their English name alone finds them. */
+const MATCH = {
+  'Backwards': 'ADBE Aud Reverse', 'Bass & Treble': 'ADBE Aud BT', 'Delay': 'ADBE Aud Delay', 'Flange & Chorus': 'ADBE Aud_Flange',
+  'High-Low Pass': 'ADBE Aud HiLo', 'Modulator': 'ADBE Aud Modulator', 'Parametric EQ': 'ADBE Param EQ', 'Reverb': 'ADBE Aud Reverb',
+  'Stereo Mixer': 'ADBE Aud Stereo Mixer', 'Tone': 'ADBE Aud Tone', 'Arithmetic': 'ADBE Arithmetic', 'Blend': 'ADBE Blend',
+  'Calculations': 'ADBE Calculations', 'CC Composite': 'CC Composite', 'Channel Combiner': 'ADBE Channel Combiner',
+  'Compound Arithmetic': 'ADBE Compound Arithmetic', 'Invert': 'ADBE Invert', 'Minimax': 'ADBE Minimax',
+  'Remove Color Matting': 'ADBE Remove Color Matting', 'Set Channels': 'ADBE Set Channels', 'Set Matte': ['ADBE Set Matte3', 'ADBE Set Matte2'],
+  'Shift Channels': 'ADBE Shift Channels', 'Solid Composite': 'ADBE Solid Composite', '3D Channel Extract': 'ADBE AUX CHANNEL EXTRACT',
+  'Depth Matte': 'ADBE DEPTH MATTE', 'Depth of Field': 'ADBE DEPTH FIELD', 'EXtractoR': 'EXtractoR', 'Fog 3D': 'ADBE FOG_3D', 'ID Matte': 'ADBE ID MATTE',
+  'IDentifier': 'IDentifier', 'Slider Control': 'ADBE Slider Control', 'Angle Control': 'ADBE Angle Control', 'Checkbox Control': 'ADBE Checkbox Control',
+  'Color Control': 'ADBE Color Control', 'Point Control': 'ADBE Point Control', '3D Point Control': 'ADBE Point3D Control',
+  'Layer Control': 'ADBE Layer Control', 'Dropdown Menu Control': 'ADBE Dropdown Control', 'Numbers': 'ADBE Numbers2', 'Timecode': 'ADBE Timecode',
+  'Broadcast Colors': 'ADBE Broadcast Colors', 'CC Color Neutralizer': 'CS Color Neutralizer', 'CC Color Offset': 'CC Color Offset',
+  'CC Kernel': 'CS Kernel', 'Color Link': 'ADBE Color Link', 'Color Stabilizer': 'ADBE Deflicker', 'Equalize': 'ADBE Equalize',
+  'PS Arbitrary Map': 'ADBE PS Arbitrary Map', 'CC Bender': 'CC Bender', 'CC Blobbylize': 'CC Blobbylize', 'CC Flo Motion': 'CC Flo Motion',
+  'CC Griddler': 'CC Griddler', 'CC Power Pin': 'CC Power Pin', 'CC Ripple Pulse': 'CC Ripple Pulse', 'CC Slant': 'CC Slant', 'CC Split': 'CC Split',
+  'CC Split 2': 'CC Split 2', 'Detail-preserving Upscale': 'ADBE Upscale', 'Reshape': 'ADBE RESHAPE', 'Rolling Shutter Repair': 'ADBE Rolling Shutter',
+  'Smear': 'ADBE SCHMEAR', 'Spherize': 'ADBE Spherize', 'Warp Stabilizer': 'ADBE SubspaceStabilizer', 'Puppet': 'ADBE FreePin3',
+  'CC Glue Gun': 'CC Glue Gun', 'CC Light Burst 2.5': 'CC Light Burst 2.5', 'CC Threads': 'CS Threads', 'Paint Bucket': 'ADBE Paint Bucket',
+  'CC Simple Wire Removal': 'CC Simple Wire Removal', 'Color Difference Key': 'ADBE Color Difference Key', 'Color Range': 'ADBE Color Range',
+  'Difference Matte': 'ADBE Difference Matte2', 'Inner/Outer Key': 'ADBE ATG Extract', 'Color Key': 'ADBE Color Key', 'Luma Key': 'ADBE Luma Key',
+  'mocha shape': 'ISL MochaShapeImporter', 'Noise HLS': ['ADBE Noise HLS2', 'ADBE Noise HLS'],
+  'Noise HLS Auto': ['ADBE Noise HLS Auto2', 'ADBE Noise HLS Auto'], '3D Camera Tracker': 'ADBE 3D Tracker', 'CC Hair': 'CC Hair',
+  'CC Scatterize': 'CC Scatterize', 'Particle Playground': 'ADBE Playgnd', 'Wave World': 'APC Wave World', 'CC Block Load': 'CS BlockLoad',
+  'CC Burn Film': 'CC Burn Film', 'CC HexTile': 'CS HexTile', 'CC Mr. Smoothie': 'CC Mr. Smoothie', 'CC Threshold': 'CC Threshold',
+  'CC Threshold RGB': 'CC Threshold RGB', 'Texturize': 'ADBE Texturize', 'CC Time Blend': 'CC Time Blend', 'CC Time Blend FX': 'CC Time Blend FX',
+  'CC Image Wipe': 'CC Image Wipe', 'CC Line Sweep': 'CS LineSweep', 'CC Scale Wipe': 'CC Scale Wipe', 'CC WarpoMatic': 'CC WarpoMatic',
+  'Camera-Shake Deblur': 'ADBE CameraShakeDeblur', 'Basic 3D': 'ADBE Basic 3D', 'Apply Color LUT': ['ADBE Apply Color LUT2', 'ADBE Apply Color LUT'],
+  'CC Overbrights': 'CC Overbrights', 'HDR Compander': 'ADBE Compander', 'HDR Highlight Compression': 'ADBE HDR ToneMap',
+  'Cineon Converter': ['ADBE Cineon Converter2', 'ADBE Cineon Converter'], 'Color Profile Converter': 'ADBE ProfileToProfile',
+  'Grow Bounds': 'ADBE GROW BOUNDS', 'Refine Matte': 'ADBE RefineMatte', 'Roto Brush & Refine Edge': 'ADBE Samurai', 'Paint': 'ADBE Paint',
+  'Time Difference': 'ADBE Difference', 'Reduce Interlace Flicker': 'ADBE Reduce Interlace Flicker', 'Spill Suppressor': 'ADBE Spill Suppressor',
+  'Lightning': 'ADBE Lightning'
+};
 const ICON = {
+  'Camera-Shake Deblur': 'camera', 'Basic 3D': 'box', 'Apply Color LUT': 'swatch-book', 'CC Overbrights': 'sun-dim', 'HDR Compander': 'gauge', 'HDR Highlight Compression': 'sun-medium', 'Cineon Converter': 'film', 'Color Profile Converter': 'refresh-cw', 'Grow Bounds': 'maximize', 'Refine Matte': 'shrink', 'Roto Brush & Refine Edge': 'user-round', 'Paint': 'pen-line', 'Time Difference': 'timer', 'Reduce Interlace Flicker': 'blinds', 'Spill Suppressor': 'droplet', 'Lightning': 'zap',
   'Backwards': 'rewind', 'Bass & Treble': 'chart-bar', 'Delay': 'timer', 'Flange & Chorus': 'waves-horizontal', 'High-Low Pass': 'signal', 'Modulator': 'activity', 'Parametric EQ': 'sliders-vertical',
   'Reverb': 'audio-waveform', 'Stereo Mixer': 'headphones', 'Tone': 'audio-lines', 'Arithmetic': 'calculator', 'Blend': 'blend', 'Calculations': 'equal', 'CC Composite': 'layers-2',
   'Channel Combiner': 'combine', 'Compound Arithmetic': 'square-function', 'Invert': 'contrast', 'Minimax': 'chevrons-up-down', 'Remove Color Matting': 'eraser', 'Set Channels': 'shuffle', 'Set Matte': 'diamond',
@@ -73,6 +108,18 @@ module.exports = (old) => {
     Stylize: { 'CC Block Load': 'Mosaic', 'CC Burn Film': 'CC Light Wipe', 'CC HexTile': 'CC RepeTile', 'CC Mr. Smoothie': 'Colorama', 'CC Threshold': 'Threshold', 'CC Threshold RGB': 'Threshold', Texturize: 'Emboss' },
     Time: { 'CC Time Blend': 'Echo', 'CC Time Blend FX': 'Echo' }, Transition: { 'CC Image Wipe': 'Gradient Wipe', 'CC Line Sweep': 'Venetian Blinds', 'CC Scale Wipe': 'CC Radial ScaleWipe', 'CC WarpoMatic': 'Gradient Wipe' }
   };
+  // in the Guide's list and not in the library's first half; each does what a known one does
+  const ALSO = {
+    'Blur & Sharpen': { 'Camera-Shake Deblur': 'Sharpen', 'Reduce Interlace Flicker': 'Directional Blur' },
+    'Perspective': { 'Basic 3D': 'Corner Pin' },
+    'Color Correction': { 'Apply Color LUT': 'Lumetri Color', 'CC Overbrights': 'Exposure', 'HDR Compander': 'Levels', 'HDR Highlight Compression': 'Shadow/Highlight', 'Cineon Converter': 'Gamma/Pedestal/Gain', 'Color Profile Converter': 'Hue/Saturation' },
+    'Distort': { 'Grow Bounds': 'Transform' },
+    'Matte': { 'Refine Matte': 'Matte Choker' },
+    'Keying': { 'Roto Brush & Refine Edge': 'Keylight (1.2)', 'Spill Suppressor': 'Advanced Spill Suppressor' },
+    'Generate': { 'Paint': 'Write-on', 'Lightning': 'Advanced Lightning' },
+    'Time': { 'Time Difference': 'Time Displacement' }
+  };
+  Object.keys(ALSO).forEach((c) => { NEW[c] = Object.assign(NEW[c] || {}, ALSO[c]); });
   const EFFECTS = {};
   Object.keys(NEW).forEach((cat) => { EFFECTS[cat] = {}; Object.keys(NEW[cat]).forEach((n) => { const v = NEW[cat][n]; EFFECTS[cat][n] = [ICON[n], typeof v === 'string' ? old(v) : v]; }); });
 
@@ -95,3 +142,4 @@ module.exports = (old) => {
 
 /** The names of the commands above, without drawing anything. */
 module.exports.NAMES = module.exports(() => null).COMMANDS.map((c) => c[0]);
+module.exports.MATCH = MATCH;

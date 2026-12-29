@@ -4,7 +4,7 @@ This branch, `plugin/quick`, is where MOE Quick is made. The rest of MOE is on `
 finished version is merged back there.
 
 ## State
-- **1.36.0** is the newest: one style for every picture, the Light, a quiet wheel, 110 more effects and 30 more commands, in After Effects and Premiere (docs/features/QUICK_PICTURES.md). Not in either program yet.
+- **1.36.1** is the newest: one style for every picture, the Light, a quiet wheel, 126 more effects and 30 more commands, in After Effects and Premiere (docs/features/QUICK_PICTURES.md). Not in either program yet.
 - **1.34.0**, for Premiere (the owner: nothing else to open): Quick Home is gone there, an unseen page starts with Premiere, the shortcut is Alt+Q, the settings are on the wheel. After Effects' Quick is as it was.
 - **1.33.0**, for Premiere: its trials arrive by themselves (docs/features/UPDATES.md). It works when opened from the Window menu with Quick Home closed (the owner's pictures). In After Effects only an empty window after a second opening from the menu is put right.
 - **1.32.0**: the waiting wheel in After Effects too, and the shortcut's helper starts again (it was too long for Windows' command line since 1.28.2: docs/features/QUICK_FAST.md). Not in After Effects yet.

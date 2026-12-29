@@ -8,7 +8,7 @@
 No new tools before step 1 is finished.
 
 **Entry, finer** (v1.35, docs/features/ENTRY_COMPOSER.md): [x] the page the owner approved - [ ] a trial in After Effects, with the Tool Check's Entry - [x] a live preview of its touches on eight other pages (nothing built) - [ ] what the owner approves of it - [ ] publish, on the owner's word.
-**MOE Quick's Light** (v1.36, docs/features/QUICK_PICTURES.md): [x] one style, the quiet wheel, the outside shapes, 110 effects and 30 commands more - [ ] a trial in After Effects and Premiere - [ ] the new names read in After Effects, and match names for the new effects - [ ] publish, on the owner's word.
+**MOE Quick's Light** (v1.36, docs/features/QUICK_PICTURES.md): [x] one style, the quiet wheel, the outside shapes, 126 effects and 30 commands more - [ ] a trial in After Effects and Premiere - [ ] the new commands' names read in After Effects - [x] match names for the new effects (1.36.1) - [ ] publish, on the owner's word.
 
 **MOE Quick opens at once** (v1.32, docs/features/QUICK_FAST.md): [x] the waiting wheel in After Effects - [x] a helper that starts whatever its length - [ ] a trial in After Effects.
 

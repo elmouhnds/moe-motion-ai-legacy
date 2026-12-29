@@ -358,7 +358,7 @@ const ICON = { 'circle-half': 'eclipse', 'flip-horizontal': 'triangles-centerlin
 const iconOf = (n) => ICON[n] || n;
 /** Long effect names, so that a slice holds them whole. */
 const SHORT = { 'Time Displacement': 'Time Displace', Checkerboard: 'Checker Board', 'Hue/Saturation': 'Hue Saturation', 'Shadow/Highlight': 'Shadow Highlight', 'Levels (Individual Controls)': 'Levels RGB', 'Advanced Spill Suppressor': 'Spill Suppressor', 'Color Balance (HLS)': 'Balance HLS', 'Keylight (1.2)': 'Keylight', 'CC Particle Systems II': 'CC Particles II', 'Gamma/Pedestal/Gain': 'Gamma Gain', 'Optics Compensation': 'Optics Comp.', 'Brightness & Contrast': 'Bright Contrast', 'Displacement Map': 'Displace Map',
-  'VR Chromatic Aberrations': 'VR Chromatic', 'Remove Color Matting': 'Remove Matting', 'Detail-preserving Upscale': 'Detail Upscale', 'Rolling Shutter Repair': 'Rolling Shutter', 'CC Simple Wire Removal': 'CC Wire Removal', 'Color Difference Key': 'Difference Key', 'Compound Arithmetic': 'Compound Math', 'Dropdown Menu Control': 'Dropdown Control', 'VR Plane to Sphere': 'VR To Sphere', 'VR Sphere to Plane': 'VR To Plane', 'CC Threshold RGB': 'CC Thresh. RGB', 'CC Color Neutralizer': 'CC Neutralizer' };
+  'VR Chromatic Aberrations': 'VR Chromatic', 'Remove Color Matting': 'Remove Matting', 'Detail-preserving Upscale': 'Detail Upscale', 'Rolling Shutter Repair': 'Rolling Shutter', 'CC Simple Wire Removal': 'CC Wire Removal', 'Color Difference Key': 'Difference Key', 'Compound Arithmetic': 'Compound Math', 'Dropdown Menu Control': 'Dropdown Control', 'VR Plane to Sphere': 'VR To Sphere', 'VR Sphere to Plane': 'VR To Plane', 'CC Threshold RGB': 'CC Thresh. RGB', 'HDR Highlight Compression': 'HDR Highlights', 'Camera-Shake Deblur': 'Shake Deblur', 'Roto Brush & Refine Edge': 'Roto Brush', 'Reduce Interlace Flicker': 'Reduce Flicker', 'Color Profile Converter': 'Color Profile', 'CC Color Neutralizer': 'CC Neutralizer' };
 /** Match names from After Effects' Scripting Guide. An effect that is not here is known by its English name alone. */
 const MATCH = {
   'Gaussian Blur': 'ADBE Gaussian Blur 2', 'Fast Box Blur': 'ADBE Box Blur2', 'Directional Blur': 'ADBE Motion Blur', 'Radial Blur': 'ADBE Radial Blur',
@@ -400,6 +400,7 @@ const MATCH = {
   'Advanced Spill Suppressor': 'ADBE Spill2', 'Linear Color Key': 'ADBE Linear Color Key2', 'Simple Choker': 'ADBE Simple Choker', 'Matte Choker': 'ADBE Matte Choker',
   'Refine Hard Matte': 'ADBE RefineRBMatte', 'Refine Soft Matte': 'ADBE RefineMatte2'
 };
+Object.assign(MATCH, require('./quickPicturesMore').MATCH);
 const BY_MATCH = new Map(Object.keys(MATCH).flatMap((n) => [].concat(MATCH[n]).map((mn) => [mn, n])));
 const command = (n) => CMD.get(n) || BASE.get(base(n)) || null;
 /* the category of an effect that is not in the table (another maker's), as this After Effects lists it */

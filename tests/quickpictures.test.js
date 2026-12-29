@@ -24,9 +24,10 @@ test('every command the catalogue asks for is a slice with its own name, icon an
 });
 
 test('effects: a picture and an icon by match name in any language, by category for another maker, a general one at the end', () => {
-  // what has no match name in the Scripting Guide's list is known by its English name alone (quickPicturesMore.js)
-  const MORE = Object.values(require('../extension/app/ui/quickPicturesMore')(() => null).EFFECTS).flatMap((o) => Object.keys(o));
-  assert.equal(P.FX.size, Object.keys(P.MATCH).length + MORE.length); for (const n of MORE) { const a = Q.resolve(`fx:any|${n}`); assert.ok(!P.MATCH[n] && UI[a.icon], n); assert.notEqual(a.icon, 'lu-undefined', n); }
+  // 14 are not in the Scripting Guide's list: their English name alone finds them
+  const ALONE = [...P.FX.keys()].filter((n) => !P.MATCH[n]); assert.equal(ALONE.length, 14); assert.equal(P.FX.size, Object.keys(P.MATCH).length + 14);
+  for (const n of P.FX.keys()) { const a = Q.resolve(`fx:any|${n}`); assert.ok(UI[a.icon], n); }
+  const all = Object.values(P.MATCH).flat(); assert.equal(new Set(all).size, all.length, 'one effect for each match name');
   const seen = new Set();
   for (const [n, mn] of Object.entries(P.MATCH)) for (const m of [].concat(mn)) {
     assert.ok(P.FX.has(n), n); assert.ok(!seen.has(m), `${m} twice`); seen.add(m);

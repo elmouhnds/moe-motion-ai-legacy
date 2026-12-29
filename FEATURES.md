@@ -1,6 +1,6 @@
 # Features (v0.26.0)
 
-**MOE Quick's Light** (v1.36): one style for every moving picture, a quiet wheel, one shape for presets from outside and one for tools from outside, 110 more effects and 30 more commands (docs/features/QUICK_PICTURES.md). Not tried in After Effects or Premiere yet.
+**MOE Quick's Light** (v1.36): one style for every moving picture, a quiet wheel, one shape for presets from outside and one for tools from outside, 126 more effects and 30 more commands (docs/features/QUICK_PICTURES.md). Not tried in After Effects or Premiere yet.
 
 **Entry, finer** (v1.35): try a choice by resting on it, pull a layer by hand, ready values, one curve you can shape, and a bar that knows what is on the layers: Apply, Update, Reset, Remove (docs/features/ENTRY_COMPOSER.md).
 

@@ -35,7 +35,7 @@ const PLUGIN_NEWS = {
     ['layers', 'Only Look', 'Search, the pie (hold Q), History and Settings show Look’s own tools. Apply Effect / Preset is MOE Quick’s search.']
   ],
   quick: [
-    ['pie', 'One style, the Light (1.36)', 'Every moving picture is one soft light on a quiet wheel. 110 more effects and 30 more commands have theirs, and so has any preset or plugin you add.'],
+    ['pie', 'One style, the Light (1.36)', 'Every moving picture is one soft light on a quiet wheel. 126 more effects and 30 more commands have theirs, and so has any preset or plugin you add.'],
     ['gear', 'Its settings, on the wheel (1.28)', 'The small gear beside the close button: look, theme, colour, shortcut and slices, without leaving the wheel.'],
     ['eye', 'See-through (1.28)', 'Choose how much of After Effects shows through the wheel, 0 to 40 %.'],
     ['bolt', 'Type the number too (1.27)', 'Click the middle and type blur 40, opacity 50, scale 120, easy ease 80 or fill #ff5a3c. Enter does it.'],

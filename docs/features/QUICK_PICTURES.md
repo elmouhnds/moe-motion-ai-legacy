@@ -18,7 +18,7 @@ one disc, simple and elegant, quick, then this treatment of it (`prototypes/quic
 | Part | Holds |
 |---|---|
 | `COMMANDS` | 68 menu commands beyond the wheel's own 29: menu name, slice name, After Effects' default shortcut, icon, what it needs, picture |
-| `EFFECTS`, `MATCH` | 274 effects: icon and picture. 164 have their match names, so an After Effects of any language gets the same; the 110 of v1.36 (`quickPicturesMore.js`) are found by their English name only |
+| `EFFECTS`, `MATCH` | 290 effects: icon and picture. 276 have their match names, so an After Effects of any language gets the same; 14 (the VR effects, Cryptomatte, Video Limiter) are not in the Scripting Guide and are found by their English name |
 | `FAMILY` | another maker's effect: an icon by its category; its picture is `outTool` |
 | `PRESETS` | 16 kinds of preset, by folder; a person's own presets have theirs |
 | `SHORT` | names that a slice would cut; the tool still gets the whole name |
@@ -34,9 +34,9 @@ In `quickapply/catalog.js MENU` like the others: found again by name, and offere
 asked for fewer names is read again at once. *Ctrl Z undoes it* is not promised for the clipboard, saving, views, the project or tracking (`quickPie.NO_UNDO`).
 New Comp whose window was closed is not called done: the project's items are counted before and after.
 
-## The 30 commands and 110 effects of v1.36
-Their names are Adobe's English names, written here and not read in an After Effects. A command After Effects does not answer for is not offered. No match name was guessed: the Scripting Guide's
-site could not be reached. *Ctrl Z undoes it* is promised for none of the 30 (`NO_UNDO`). An effect that does what a known one does shares its picture.
+## The 30 commands and 126 effects of v1.36
+The commands' names are Adobe's English names, written here and not read in an After Effects: one it does not answer for is not offered. The effects' match names were read in the Scripting Guide
+(ae-scripting.docsforadobe.dev, First-Party Effect Match Names) in 1.36.1; none was guessed. *Ctrl Z undoes it* is promised for none of the 30 (`NO_UNDO`). An effect that does what a known one does shares its picture.
 
 ## Check
 `tests/quickpictures.test.js`; `node tools/audit-pictures.js` (all of them on the five looks: no cut name, every icon, every picture moves).

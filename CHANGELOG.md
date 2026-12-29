@@ -4,6 +4,10 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.36.1] - 2026-12-29
+A trial for the owner; not published. MOE Quick: **the new effects are known in any language**. 96 of 1.36.0's 110 have their match names now, read in After Effects' Scripting Guide, and 16 more effects of its
+list joined them (290 in all). 14 are not in that list and are found by their English name.
+
 ## [1.36.0] - 2026-12-29
 A trial for the owner; not published. MOE Quick, in After Effects and in Premiere Pro: **one style, the Light**, chosen by the owner on live previews (docs/features/QUICK_PICTURES.md).
 - **Every moving picture is drawn the same way**: one soft orb of light, violet to rose to peach, on nothing. The picture takes the whole middle and is quicker: a round is 1.5 s. Effects that are about colour keep their own colours.
