@@ -1,6 +1,6 @@
 # Every version of MOE
 
-Written by `npm run versions` - do not edit. 184 versions; each number opens its code on GitHub.
+Written by `npm run versions` - do not edit. 185 versions; each number opens its code on GitHub.
 
 ## Going back to one
 - **An installer of an old version:** `npm run versions -- --build 1.24.11 --for animate` (or `full`, `mograph`, `design`, `look`, `quick`). It builds from the version's own commit, beside
@@ -28,6 +28,7 @@ Written by `npm run versions` - do not edit. 184 versions; each number opens its
 ## The versions
 | Version | Date | What it brought |
 |---|---|---|
+| [1.33.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/b21d6daa6f707c40839919f0e3e0e649444d756e) | 2026-12-29 | Fixed: opened from the Window menu with MOE Quick Home closed, it could not press Premiere's shortcuts, had no shortcut of its own, and kept an empty Windows frame |
 | [1.32.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/73c930f5dee0b810c4742881d49bf5df6de8bf35) | 2026-12-29 | Fixed: the shortcut's helper could not start on Windows since the 1.28.2 trial |
 | [1.31.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/3b468cdc131711c925ffd23cef8185c394bcd9a3) | 2026-12-29 | The next wheel waits, already painted and invisible |
 | [1.30.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/cf2dc1130cc7bfabf2a3ef02acc8a51a4deac50c) | 2026-12-28 | MOE Quick for After Effects |
