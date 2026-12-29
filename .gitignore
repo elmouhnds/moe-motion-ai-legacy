@@ -14,3 +14,4 @@ dist/
 /prototypes/*/*.png
 /prototypes/*/_*.html
 /prototypes/*/wheel.html
+/prototypes/*/lib.html
