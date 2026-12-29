@@ -261,10 +261,11 @@ test('Self-Test: the three far scenarios run and pass on the mock (their numbers
 /* ---------- the panel ---------- */
 test('the panel: key jobs come before Loop and Wiggle, a block says what the selection cannot take, On top reaches the tool', () => {
   const MB = require('../extension/app/ui/motionBlocks');
-  assert.deepEqual(MB.wiggleArgs({ onTop: true }), { preset: 'wiggle', freq: 2, amp: 30, onTop: true });
+  assert.deepEqual(MB.wiggleArgs({ onTop: true }), { preset: 'zone', wide: 60, tall: 40, angle: 0, freq: 2, mult: 0.5, onTop: true });
   assert.equal('onTop' in MB.wiggleArgs({}), false);
   assert.equal('onTop' in MB.wiggleArgs({ target: 'blink', onTop: true }), false, 'a blinker cannot sit on another expression');
-  for (const [id, , plain, detail] of MB.WIGGLE) for (const p of [plain, detail].filter(Boolean)) if (!['blink', 'flicker'].includes(id)) assert.ok(TOP.ADDS.has(p), p);
+  for (const w of [{ what: 'move' }, { what: 'move', tall: 0, oneWay: true }, { what: 'turn' }, { what: 'size' }]) assert.ok(TOP.ADDS.has(MB.wiggleArgs(w).preset), JSON.stringify(w));
+  assert.ok(TOP.ADDS.has(MB.wiggleArgs({}, { what: 'value' }).preset));
   const src = (f) => require('fs').readFileSync(require('path').join(__dirname, '../extension', f), 'utf8');
   assert.match(src('app/ui/layoutControl.js'), /group\('time', 'Timing', sq\.time \|\| \[\]\), group\('add', 'Add'/);
   assert.match(src('app/ui/views/kit.js'), /opts\.rail && last \? placeRow\(app\) : null/);

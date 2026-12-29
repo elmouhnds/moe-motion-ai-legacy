@@ -8,6 +8,7 @@
 const S = require('../compositing/shared');
 const { plan: PLAN } = require('../../core/host/plan'); // v0.94 one Ctrl+Z per run
 const FITS = require('./fits'); // v1.22 which preset fits which kind of property
+const ZONE = require('./wiggleZone'); // v1.41 the Motion tab's Wiggle: limits, and a part of the time
 const TOP = require('./onTop'); // v1.22 a preset added to the user's own expression
 
 const TAG = '// MOE Expr';
@@ -66,6 +67,10 @@ const PRESETS = {
   // along one direction (Angle: 0° = right, 90° = down, −90° = up — After Effects' y points down)
   wiggleAlong: { label: 'Wiggle Along', icon: 'moveLR', target: 'position', nums: { freq: 2, amp: 40, angle: 0 }, code: (n) => `var r = degreesToRadians(${n('angle')});\nvar d = wiggle(${n('freq')}, ${n('amp')})[0] - value[0];\nvalue.length > 2 ? add(value, [Math.cos(r) * d, Math.sin(r) * d, 0]) : add(value, [Math.cos(r) * d, Math.sin(r) * d]);` },
   wiggleOneWay: { label: 'Wiggle One Way', icon: 'moveBT', target: 'position', nums: { freq: 2, amp: 40, angle: -90 }, code: (n) => `var r = degreesToRadians(${n('angle')});\nvar d = Math.abs(wiggle(${n('freq')}, ${n('amp')})[0] - value[0]);\nvalue.length > 2 ? add(value, [Math.cos(r) * d, Math.sin(r) * d, 0]) : add(value, [Math.cos(r) * d, Math.sin(r) * d]);` },
+  // v1.41 the Motion tab's Wiggle writes these three (`block`: they have no tile of their own - one place per tool)
+  zone: { label: 'Wiggle Zone', icon: 'xWiggle', target: 'position', block: true, nums: { freq: 2, wide: 60, tall: 40, angle: 0, mult: 0.5 }, code: ZONE.CODE.zone },
+  zoneTurn: { label: 'Wiggle Turn', icon: 'xWiggleRot', target: 'rotation', block: true, nums: { freq: 2, amp: 10, mult: 0.5 }, code: ZONE.CODE.turn },
+  zoneSize: { label: 'Wiggle Size', icon: 'xWiggleScale', target: 'scale', block: true, nums: { freq: 2, amp: 8, mult: 0.5 }, code: ZONE.CODE.size },
   // a blinker with its own on-time (On %) and the opacity it drops to (Off %)
   blinkDuty: { label: 'Blinker Duty', icon: 'xBlink', target: 'opacity', nums: { rate: 2, on: 50, low: 0 }, code: (n) => `var ph = (time * ${n('rate')}) % 1;\nph < ${n('on')} / 100 ? value : value * ${n('low')} / 100;` },
   organic: { label: 'Organic Wiggle', icon: 'xOrganic', target: 'position', nums: { freq: 1, amp: 25 }, code: (n) => `wiggle(${n('freq')}, ${n('amp')}, 3, 0.35);` },
@@ -105,7 +110,7 @@ const PRESETS = {
 
 /* Library filter tags (Studio). */
 const TAGS = {
-  Random: ['wiggle', 'wiggleX', 'wiggleY', 'jitter', 'flicker', 'wiggleRot', 'wiggleScale', 'organic', 'loopWiggle', 'scatter', 'wiggleDetail', 'wiggleXDetail', 'wiggleYDetail', 'wiggleRotDetail', 'wiggleScaleDetail', 'wiggleAlong', 'wiggleOneWay'],
+  Random: ['wiggle', 'wiggleX', 'wiggleY', 'jitter', 'flicker', 'wiggleRot', 'wiggleScale', 'organic', 'loopWiggle', 'scatter', 'wiggleDetail', 'wiggleXDetail', 'wiggleYDetail', 'wiggleRotDetail', 'wiggleScaleDetail', 'wiggleAlong', 'wiggleOneWay', 'zone', 'zoneTurn', 'zoneSize'],
   Periodic: ['blink', 'blinkDuty', 'timeRotate', 'pendulum', 'pulse', 'float', 'swing', 'heartbeat', 'breathe', 'orbit', 'clock', 'squash'],
   Keys: ['loopCycle', 'loopPingPong', 'loopOffset', 'loopInOut', 'inertia', 'posterize', 'bounceBack', 'cascade', 'markerTrigger'],
   Auto: ['autoFade', 'popIn', 'slideIn', 'drift', 'faceMotion', 'markerPulse', 'markerInOut']
@@ -148,6 +153,9 @@ const HINTS = {
   wiggleScaleDetail: 'Uniform scale wiggle with Octaves and Roughness.',
   wiggleAlong: 'Wiggles back and forth along one direction (Angle) — a shake on a rail.',
   wiggleOneWay: 'Wiggles only to one side of where it is (Angle) and back — never past its place.',
+  zone: 'Wiggles inside limits you set: Wide, Tall and an Angle. It never leaves them.',
+  zoneTurn: 'Turns both ways, never more than Amount.',
+  zoneSize: 'Grows and shrinks, never more than Amount.',
   blinkDuty: 'A blinker with its own on-time (On %) that drops to Off % instead of always 0.',
   drift: 'Moves sideways at a constant speed from the layer start.',
   clock: 'Rotation that ticks in steps, like a clock hand.',
@@ -162,14 +170,15 @@ const HINTS = {
 };
 for (const [id, hint] of Object.entries(HINTS)) PRESETS[id].hint = hint;
 
-const NUM_LABEL = { oct: 'Octaves', mult: 'Roughness', angle: 'Angle', on: 'On %', low: 'Off %', delay: 'Delay', freq: 'Frequency', amp: 'Amount', fps: 'Frames/sec', rate: 'Rate', min: 'Min %', secs: 'Duration', speed: 'Degrees/sec', decay: 'Decay', elastic: 'Elasticity', gravity: 'Gravity', radius: 'Radius', loop: 'Loop length', pxs: 'Pixels/sec', seed: 'Seed' };
+const NUM_LABEL = { wide: 'Wide', tall: 'Tall', from: 'From', to: 'To', oct: 'Octaves', mult: 'Roughness', angle: 'Angle', on: 'On %', low: 'Off %', delay: 'Delay', freq: 'Frequency', amp: 'Amount', fps: 'Frames/sec', rate: 'Rate', min: 'Min %', secs: 'Duration', speed: 'Degrees/sec', decay: 'Decay', elastic: 'Elasticity', gravity: 'Gravity', radius: 'Radius', loop: 'Loop length', pxs: 'Pixels/sec', seed: 'Seed' };
 
 /** `valueType` (v1.22): loopOut does not exist for a path or a text — those loop by reading another time. */
-function code(presetId, values, live, rank, valueType) {
+function code(presetId, values, live, rank, valueType, timed) {
   const p = PRESETS[presetId];
   if (FITS.readsTime(valueType) && FITS.timeLoop(presetId)) return `${TAG}: ${p.label}\n${FITS.timeLoop(presetId)}`;
   const n = (k) => (live ? `effect("MOE ${p.label} ${NUM_LABEL[k]}")(1).value` : String(values[k] !== undefined ? values[k] : p.nums[k]));
-  return `${TAG}: ${p.label}\n${p.code(n, rank)}`;
+  const own = p.code(n, rank);
+  return `${TAG}: ${p.label}\n${timed ? ZONE.windowed(TOP.split(own), n) : own}`;
 }
 
 const params = {
@@ -195,6 +204,12 @@ const params = {
   angle: { type: 'number', label: 'Angle', min: -180, max: 180, step: 1, default: 0, unit: '°', showIf: (a) => 'angle' in PRESETS[a.preset].nums },
   on: { type: 'number', label: 'On %', min: 1, max: 99, step: 1, default: 50, unit: '%', showIf: (a) => 'on' in PRESETS[a.preset].nums },
   low: { type: 'number', label: 'Off %', min: 0, max: 100, step: 1, default: 0, unit: '%', showIf: (a) => 'low' in PRESETS[a.preset].nums },
+  // v1.41 the Motion tab's Wiggle: limits in px, and the part of the comp it moves in
+  wide: { type: 'number', label: 'Wide', min: 0, max: 5000, step: 1, default: 60, unit: 'px', showIf: (a) => 'wide' in PRESETS[a.preset].nums },
+  tall: { type: 'number', label: 'Tall', min: 0, max: 5000, step: 1, default: 40, unit: 'px', showIf: (a) => 'tall' in PRESETS[a.preset].nums },
+  timed: { type: 'boolean', label: 'Only a part of the time', default: false, showIf: (a) => !!a.timed, description: 'Moves only between From and To (seconds of the comp), with a soft start and stop' },
+  from: { type: 'number', label: 'From', min: 0, max: 86400, step: 0.1, default: 0, unit: 's', showIf: (a) => !!a.timed },
+  to: { type: 'number', label: 'To', min: 0, max: 86400, step: 0.1, default: 0, unit: 's', showIf: (a) => !!a.timed },
   live: { type: 'boolean', label: 'Live controls', default: true, description: 'The expression\'s own numbers go on Slider Controls in Effect Controls — editable and keyframeable after Apply (v0.87: on by default). Off = the numbers are written in the code' },
   // v1.22: a layer that already has YOUR expression is left alone and named; these two say otherwise
   onTop: { type: 'boolean', label: 'On top of my expression', default: false, advanced: true, showIf: (a) => TOP.ADDS.has(a.preset), description: 'A property with your own expression keeps it, and this moves on top of it (restorable). Off = that property is left alone and named' },
@@ -225,7 +240,11 @@ function ranks(targets, ctx) {
 }
 
 const TARGET_LABEL = { position: 'Position', scale: 'Scale', rotation: 'Rotation', opacity: 'Opacity', keyed: 'keyframed properties' };
-const valuesOf = (p, args) => { const v = {}; for (const k of Object.keys(p.nums)) v[k] = args[k] !== undefined ? args[k] : p.nums[k]; return v; };
+/** Which presets can keep to a part of the time: they answer around the property's own value. */
+const TIMED = new Set(['zone', 'zoneTurn', 'zoneSize', 'wiggleDetail', 'wiggleOneWay', 'blinkDuty', 'flicker']);
+const isTimed = (args) => !!args.timed && TIMED.has(args.preset);
+const numsOf = (p, args) => Object.keys(p.nums).concat(isTimed(args) ? ['from', 'to'] : []);
+const valuesOf = (p, args) => { const v = {}; for (const k of numsOf(p, args)) v[k] = args[k] !== undefined ? args[k] : p.nums[k]; return v; };
 
 /**
  * v0.67 Layer Reader: read a MOE Expr back into { preset, values } — the preset's own code is generated with
@@ -273,6 +292,8 @@ const quick = {
 
   prepare(args, ctx) {
     const p = PRESETS[args.preset];
+    if (args.timed && !TIMED.has(args.preset)) return { ok: false, error: `${p.label} cannot keep to a part of the time` };
+    if (args.timed && !(args.to > args.from)) return { ok: false, error: 'The end must come after the start' };
     const t = targetsFor(p, ctx, args.preset);
     if (!t.list.length && t.left.length) return { ok: false, error: `${t.left[0].name}: ${t.left[0].why}` };
     if (!t.list.length) return { ok: false, error: p.target === 'keyed' ? 'Select keyframed properties to loop' : 'Select layers or properties' };
@@ -299,9 +320,9 @@ const quick = {
   explain(args, ctx, prepared) {
     const p = PRESETS[args.preset];
     const values = valuesOf(p, args);
-    const live = !!args.live && Object.keys(p.nums).length > 0;
+    const live = !!args.live && numsOf(p, args).length > 0;
     const sig = `${p.label.replace(/[^A-Za-z0-9]+(.)?/g, (m, c) => (c ? c.toUpperCase() : '')).replace(/^./, (c) => c.toLowerCase())}(${Object.entries(values).map(([k, v]) => `${k} ${v}`).join(', ')})`;
-    const out = { signature: sig, target: TARGET_LABEL[p.target] || p.target, code: code(args.preset, values, live, p.perLayer ? 0 : undefined, prepared && prepared.ok && prepared.targets[0] ? prepared.targets[0].valueType : undefined), numbers: live ? [] : Object.values(values).map(String) };
+    const out = { signature: sig, target: TARGET_LABEL[p.target] || p.target, code: code(args.preset, values, live, p.perLayer ? 0 : undefined, prepared && prepared.ok && prepared.targets[0] ? prepared.targets[0].valueType : undefined, isTimed(args)), numbers: live ? [] : Object.values(values).map(String) };
     if (prepared && prepared.ok) {
       const n = prepared.targets.length, layers = new Set(prepared.targets.map((t) => t.layerId)).size;
       out.target = `${prepared.from === 'selected properties' ? 'Selected properties' : TARGET_LABEL[p.target]} · ${layers} layer${layers === 1 ? '' : 's'}`;
@@ -311,16 +332,15 @@ const quick = {
       if (prepared.left && prepared.left.length) warn.push(`leaves ${prepared.left.map((x) => `${x.name} (${x.why})`).join(', ')}`);
       if ('amp' in p.nums && prepared.targets.some((x) => x.valueType === 'COLOR') && values.amp > 1) warn.push('a colour runs from 0 to 1 — an Amount near 0.3 is already strong');
       if (warn.length) out.warnings = warn;
-      out.writes = [`${n} expression${n === 1 ? '' : 's'} tagged // MOE Expr`].concat(p.perLayer && layers > 1 ? [`delays 0 … ${+((layers - 1) * values.delay).toFixed(3)} s by timeline order`] : [], live ? [`${Object.keys(p.nums).length} Slider Control${Object.keys(p.nums).length === 1 ? '' : 's'} per layer (live, keyframeable)`] : []);
+      out.writes = [`${n} expression${n === 1 ? '' : 's'} tagged // MOE Expr`].concat(p.perLayer && layers > 1 ? [`delays 0 … ${+((layers - 1) * values.delay).toFixed(3)} s by timeline order`] : [], live ? [`${numsOf(p, args).length} Slider Control${numsOf(p, args).length === 1 ? '' : 's'} per layer (live, keyframeable)`] : []);
     }
     return out;
   },
 
   async execute({ args, ctx, prepared, host }) {
     const p = PRESETS[args.preset];
-    const values = {};
-    for (const k of Object.keys(p.nums)) values[k] = args[k] !== undefined ? args[k] : p.nums[k];
-    const live = !!args.live && Object.keys(p.nums).length > 0;
+    const values = valuesOf(p, args), keys = numsOf(p, args), timed = isTimed(args);
+    const live = !!args.live && keys.length > 0;
     const typeOf = new Map((ctx.layers || []).map((l) => [l.id, l.type]));
     // v0.94 (docs/features/ONE_UNDO.md): read first (changes nothing), decide every property before any write,
     // then the sliders and the expressions in ONE host call — one Ctrl+Z.
@@ -349,19 +369,19 @@ const quick = {
     // a camera or a light holds no effects, so its numbers are written in the code instead of on sliders
     const liveOn = (t) => live && !['camera', 'light'].includes(typeOf.get(t.layerId));
     const codeOf = (t, i) => {
-      const c = code(args.preset, values, liveOn(t), rk ? rk[i] : undefined, t.valueType);
+      const c = code(args.preset, values, liveOn(t), rk ? rk[i] : undefined, t.valueType, timed);
       return t.under ? TOP.wrap(t.under, c.slice(c.indexOf('\n') + 1), p.label).code : c;
     };
     const P = PLAN(host, `MOE: ${p.label}`);
     let fxRef = null;
     const layers = [...new Set(use.filter(liveOn).map((t) => t.layerId))];
     if (layers.length) {
-      fxRef = P.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Expression Controls', layers: layers.map((id) => ({ layer: { layerId: id }, items: Object.keys(p.nums).map((k) => ({ key: `MOE ${p.label} ${NUM_LABEL[k]}`, matchName: 'ADBE Slider Control', before: [], params: [{ id: k, value: values[k], names: ['Slider'], suffix: 1 }] })) })) });
+      fxRef = P.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Expression Controls', layers: layers.map((id) => ({ layer: { layerId: id }, items: keys.map((k) => ({ key: `MOE ${p.label} ${NUM_LABEL[k]}`, matchName: 'ADBE Slider Control', before: [], params: [{ id: k, value: values[k], names: ['Slider'], suffix: 1 }] })) })) });
     }
     const setRef = P.add('expressions.set', { compId: ctx.comp.id, label: `MOE: ${p.label}`, revertOnError: true, targets: use.map((t, i) => ({ address: t.address, expression: codeOf(t, i), enabled: true })) });
     await P.commit();
     const fx = fxRef ? fxRef.value() : null, set = setRef.value();
-    return { set, fx, preset: p.label, expr: code(args.preset, values, live), left, onTop: use.filter((t) => t.under).length };
+    return { set, fx, preset: p.label, expr: code(args.preset, values, live, undefined, undefined, timed), left, onTop: use.filter((t) => t.under).length };
   },
 
   verify({ result }) {

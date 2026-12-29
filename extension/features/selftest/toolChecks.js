@@ -85,7 +85,7 @@ const cardKeys = async (T, times) => {
 /** The keys kept their values (only their times may change). */
 const sameValues = (a, b) => (a.length !== b.length ? `${b.length} keys instead of ${a.length}` : a.some((k, i) => k.v.some((v, d) => !near(v, b[i].v[d], 0.01))) ? 'a key changed its value' : '');
 
-/* ---------- the 25 ---------- */
+/* ---------- the 26 ---------- */
 const CHECKS = [
   {
     tool: 'text.title', pixels: true, label: 'Text Title', what: 'The title comes in, holds and leaves on the right frames',
@@ -375,6 +375,22 @@ const CHECKS = [
       return judge([!r.ok && `Remove failed: ${(r.errors || []).join(' ')}`, left && `Remove left ${left} keys`, !(near(now[0], s.rest[0], 0.01) && near(now[1], s.rest[1], 0.01)) && `after Remove it stands at ${r1(now[0])}, ${r1(now[1])} instead of ${r1(s.rest[0])}, ${r1(s.rest[1])}`],
         `out ${r1(out)} %, in ${r1(inn)} %, from ${a.at} s, ${r1(d)} px; Remove put it back exactly`, { out, inn, now });
     }
+  },
+  {
+    // v1.41 Wiggle: After Effects' own noise, so what is measured is the promise: the limits you drew, their angle, and the time
+    tool: 'expressions.quick', since: '1.41.0', label: 'Wiggle inside its limits', what: 'It moves, never leaves the limits you set, and only between From and To',
+    args: { preset: 'zone', freq: 6, wide: 300, tall: 40, angle: 30, mult: 0.5, timed: true, from: 1, to: 3 },
+    async setup(T) { const id = await T.card('ST Card 1', [CX, CY]), select = () => T.select([id]); await select(); return { id, select }; },
+    async check(T, s, run, a) {
+      const inside = Array.from({ length: 51 }, (_, i) => a.from + ((a.to - a.from) * i) / 50), out = [0, 0.5, a.from, a.to, a.to + 0.5];
+      const v = await T.at(TF(s.id, POS), inside.concat(out)), r = (a.angle * Math.PI) / 180;
+      // turned back by the angle, so the first number is along Wide and the second along Tall
+      const d = v.map((p) => [(p[0] - CX) * Math.cos(r) + (p[1] - CY) * Math.sin(r), (p[1] - CY) * Math.cos(r) - (p[0] - CX) * Math.sin(r)]);
+      const most = (k) => Math.max(...d.slice(0, inside.length).map((x) => Math.abs(x[k]))), wide = most(0), tall = most(1), rest = Math.max(...d.slice(inside.length).map((x) => Math.hypot(x[0], x[1])));
+      return judge([!(wide <= a.wide + 0.1) && `it goes ${r1(wide)} px along Wide instead of ${a.wide} at most`, !(tall <= a.tall + 0.1) && `it goes ${r1(tall)} px along Tall instead of ${a.tall} at most`,
+        !(wide >= a.wide * 0.15) && `it hardly moves: ${r1(wide)} px of ${a.wide}`, !(rest <= 0.05) && `it is ${r1(rest)} px away from its place outside From and To`],
+        `up to ${r1(wide)} of ${a.wide} px and ${r1(tall)} of ${a.tall} px, still before ${a.from} s and after ${a.to} s`, { wide, tall, rest });
+    }
   }
 ];
 
@@ -564,7 +580,7 @@ async function checkOne(services, c, opts) {
   return row;
 }
 
-/** The checks of a plugin (`has(toolId)` says what it holds) — all 34 in the full panel. */
+/** The checks of a plugin (`has(toolId)` says what it holds) — all 35 in the full panel. */
 const checksFor = (has) => CHECKS.filter((c) => !has || has(c.tool));
 
 /**

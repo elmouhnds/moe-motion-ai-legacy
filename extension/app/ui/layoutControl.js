@@ -33,20 +33,17 @@ const DEFAULTS = {
   beats: { on: false }
 };
 const BLUR_PX = 24;
-/** v0.74: what Wiggle moves — each is the expression library's own preset (amount = its amp) */
-const WIGGLES = [['position', 'Position', 'wiggle', 'px', 200], ['rotation', 'Rotation', 'wiggleRot', '°', 90], ['scale', 'Scale', 'wiggleScale', '%', 50]];
-const wiggleOf = (w) => WIGGLES.find(([id]) => id === w.target) || WIGGLES[0];
 /** v0.74: the numbers you set stay for next time (the switches do not — nothing is armed when the panel opens) */
 const TUNE_KEY = 'cc-tune';
 const MIX_KEY = 'cc-mixes';
-const numbersOf = (cc) => { const out = {}; for (const k of Object.keys(cc)) { out[k] = Object.assign({}, cc[k]); delete out[k].on; } return out; };
+const numbersOf = (cc) => { const out = {}; for (const k of Object.keys(cc)) { out[k] = Object.assign({}, cc[k]); delete out[k].on; } if (out.wiggle) { delete out.wiggle.from; delete out.wiggle.to; } return out; }; // v1.41: a part of one comp's time is not kept for the next
 const RISE_PX = 120;
 
 /** The Control state (switches and numbers), defaults filled in. */
 function ccOf(s) {
   const cur = (s && s.cc) || {};
   const out = {};
-  for (const k of Object.keys(DEFAULTS)) out[k] = Object.assign({}, DEFAULTS[k], cur[k] || {});
+  for (const k of Object.keys(DEFAULTS)) out[k] = k === 'wiggle' ? require('./wiggleField').stateOf(cur[k]) : Object.assign({}, DEFAULTS[k], cur[k] || {});
   return out;
 }
 function setCc(app, key, patch) {
@@ -139,7 +136,7 @@ function plan(cc0, kind, nLayers, o = {}) {
   if (mods.includes('type') && cc.type.on) runs.push({ id: 'type', label: 'Typewriter', tool: 'quick.typewriter', args: {} });
   const MB = require('./motionBlocks');
   if (mods.includes('trim') && cc.trim.on) runs.push({ id: 'trim', label: MB.trimLabel(cc.trim), tool: 'quick.trimPaths', args: MB.trimArgs(cc.trim, nLayers) });
-  if (mods.includes('wiggle') && cc.wiggle.on) runs.push({ id: 'wiggle', label: MB.wiggleLabel(cc.wiggle), tool: 'expressions.quick', args: MB.wiggleArgs(cc.wiggle) });
+  if (mods.includes('wiggle') && cc.wiggle.on) runs.push({ id: 'wiggle', label: MB.wiggleLabel(cc.wiggle, o.wiggle), tool: 'expressions.quick', args: MB.wiggleArgs(cc.wiggle, o.wiggle) });
   if (mods.includes('loop') && cc.loop.on) runs.push({ id: 'loop', label: `Loop ${(LOOPS.find(([id]) => id === cc.loop.preset) || LOOPS[0])[1]}`, tool: 'expressions.quick', args: { preset: cc.loop.preset } });
   if (mods.includes('delay') && cc.delay.on) runs.push({ id: 'delay', label: MB.delayLabel(cc.delay, nLayers), tool: 'kit.delay', args: MB.delayArgs(cc.delay, nLayers) });
   if (mods.includes('beats') && cc.beats.on) runs.push({ id: 'beats', label: 'Beat Markers', tool: 'markers.beats', args: {} });
@@ -191,16 +188,16 @@ async function runOne(app, run) {
   return r;
 }
 /** The single run a square would make if it were the only one on (for double-click). */
-function soloRun(cc, kind, n, id) {
+function soloRun(cc, kind, n, id, o) {
   const one = ccOf({ cc: Object.assign({}, cc, { [id]: Object.assign({}, cc[id], { on: true }) }) });
   for (const k of Object.keys(one)) if (k !== id) one[k].on = false;
-  return plan(one, kind, n)[0] || null;
+  return plan(one, kind, n, o)[0] || null;
 }
 
 /* ---------- squares ---------- */
 const pressHandlers = (app, s, kind, n, id, page) => ({
   onclick: () => setCc(app, id, { on: !ccOf(s)[id].on }),
-  ondblclick: (e) => { e.preventDefault(); const r = soloRun(ccOf(s), kind, n, id); if (r) runOne(app, r); },
+  ondblclick: (e) => { e.preventDefault(); const r = soloRun(ccOf(s), kind, n, id, mixOpts(app)); if (r) runOne(app, r); },
   oncontextmenu: page ? (e) => { e.preventDefault(); app.go(page); } : undefined
 });
 
@@ -320,7 +317,7 @@ function controlCard(app, s, kind, mode) {
 }
 
 /** v1.12: what the plugin leaves out of the Mix (app/ui/scope.js) — MOE Animate's Typewriter is on its Text tab. */
-function mixOpts(app) { return { noType: require('./scope').pluginOf(app) === 'animate' }; }
+function mixOpts(app) { return { noType: require('./scope').pluginOf(app) === 'animate', wiggle: require('./wiggleField').about(app.state.get().ctx) }; }
 
 function squares(app, s, kind) {
   const cc = ccOf(s);
@@ -343,7 +340,7 @@ function squares(app, s, kind) {
   }
   // v1.22 (EDGE_CASES.md): what a selected property cannot take is said on the block itself, from the tool's own
   // prepare() — only a wrong KIND of property, never "select something" (the head already says that)
-  const whyNot = (k) => { const r = soloRun(cc, kind, n, k); if (!r || kind !== 'keys') return ''; const rd = readyOf(app, r); return rd.ok ? '' : rd.hint; };
+  const whyNot = (k) => { const r = soloRun(cc, kind, n, k, mixOpts(app)); if (!r || kind !== 'keys') return ''; const rd = readyOf(app, r); return rd.ok ? '' : rd.hint; };
   if (mods.includes('loop')) {
     const lp = cc.loop, no = whyNot('loop');
     add.push(h('div', { class: `cc-sq cc-wide cc-loop ${lp.on ? 'on' : ''}`, 'data-key': 'cc-w-loop' },
@@ -355,7 +352,7 @@ function squares(app, s, kind) {
   // v1.13 (the owner): Trim Paths, Wiggle and Delay are blocks of their own (app/ui/motionBlocks.js) — still squares of
   // the Mix: the switch puts them in, Run (or a double-click elsewhere) runs only that one
   const MB = require('./motionBlocks');
-  const ctl = { why: whyNot, set: (k, p) => setCc(app, k, p), solo: (k) => { const r = soloRun(ccOf(app.state.get()), kind, n, k); if (r) runOne(app, r); } };
+  const ctl = { ctx: s.ctx, has: ['trim', 'wiggle', 'delay'].filter((k) => mods.includes(k)), why: whyNot, set: (k, p) => setCc(app, k, p), solo: (k) => { const r = soloRun(ccOf(app.state.get()), kind, n, k, mixOpts(app)); if (r) runOne(app, r); } };
   const layersOf = ((s.ctx && s.ctx.layers) || []);
   if (mods.includes('trim')) add.push(MB.trimBlock(app, cc.trim, n, ctl, layersOf.some((l) => l.type === 'shape')));
   if (mods.includes('wiggle')) add.push(MB.wiggleBlock(app, cc.wiggle, ctl));
@@ -455,4 +452,4 @@ function build(app, s, body) {
     content, bottom: home ? built.bottom : null, overlay: s.aeMenu ? AE.panelMenu(app, s) : null, menuBtn: AE.menuButton(app, s) };
 }
 
-module.exports = { build, moveBody, sliderSquare, roundSwitch, selectionHead, mixBar, restoreTune, plan, modulesFor, ccOf, soloRun, applyMix, MOVES, LOOPS, DEFAULTS, BLUR_PX, WIGGLES, numbersOf, saveMix, mixesOf, loadMix, removeMix, TUNE_KEY, MIX_KEY };
+module.exports = { build, moveBody, sliderSquare, roundSwitch, selectionHead, mixBar, restoreTune, plan, modulesFor, ccOf, soloRun, applyMix, MOVES, LOOPS, DEFAULTS, BLUR_PX, numbersOf, saveMix, mixesOf, loadMix, removeMix, TUNE_KEY, MIX_KEY };

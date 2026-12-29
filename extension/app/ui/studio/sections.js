@@ -250,7 +250,7 @@ const ZOOM = [
 ];
 
 // A tile carries its preset's own numbers (the form's generic defaults would override them otherwise).
-const EXPRESSIONS = Object.entries(EXPR).map(([id, p]) => Object.assign(T(`x-${id}`, p.label, 'expressions.quick', Object.assign({ preset: id }, p.nums), { k: 'expr', preset: id }, [p.tag || 'Periodic']), { hint: p.hint }));
+const EXPRESSIONS = Object.entries(EXPR).filter(([, p]) => !p.block).map(([id, p]) => Object.assign(T(`x-${id}`, p.label, 'expressions.quick', Object.assign({ preset: id }, p.nums), { k: 'expr', preset: id }, [p.tag || 'Periodic']), { hint: p.hint }));
 
 // Compositing (v0.7): one tile per tool — analyse, grade, match, key, green screen.
 const COMP_TOOLS = [...require('../../../features/compositing/index'), require('../../../features/generate/green').greenPrompt, require('../../../features/generate/green').importKey];

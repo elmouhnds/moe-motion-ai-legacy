@@ -21,7 +21,7 @@ function describe(scan) {
     const label = top ? `${top[1]} on top of yours` : parsed ? E.PRESETS[parsed.preset].label : (tag[2] || (tag[1] || 'MOE').replace(/^MOE\s*/, '') || 'MOE expression');
     const detail = top ? 'removing it keeps your expression' : parsed ? (parsed.live ? 'numbers on live sliders' : Object.entries(parsed.values).map(([k, v]) => `${k} ${v}`).join(' · ')) : (tag[1] || 'MOE');
     rows.push({ kind: 'expression', key: `x:${(x.address.matchNames || []).join('>')}`, label, on: prop, detail, off: x.enabled === false,
-      edit: parsed && !parsed.live ? { preset: parsed.preset, values: parsed.values } : null,
+      edit: parsed && !parsed.live && !E.PRESETS[parsed.preset].block ? { preset: parsed.preset, values: parsed.values } : null,
       only: { expressions: [(x.address.matchNames || []).join('>')], effects: [] } });
   }
   for (const name of scan.effects || []) {

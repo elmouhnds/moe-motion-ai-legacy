@@ -1,5 +1,16 @@
 # Test Report
 
+## 1.41.0 - Wiggle, by hand (2026-12-29)
+- **Mock and browser only.** `tests/wiggle.field.test.js`: the layer stays inside Wide and Tall in their own angle and does move; outside From and To it stands still, inside it is the same
+  movement times the pure envelope (Position, One way, Rotation, Scale, Blinker, and on top of a user's expression); old numbers and mixes convert; Restore leaves no slider.
+- The mock has After Effects' `wiggle(freq, amp, octaves, amp_mult)` now. Its noise is a stand-in: the rules are After Effects', the path is not.
+- Tool Check 35 of 35 on the mock. Its fault test caught the new row passing on numbers that were not numbers; it fails on them now.
+- Found by the tests: a timed wiggle on a shape layer made text of an array in the mock (`instanceof Array` across two script contexts); the expression asks for `value.length` instead.
+- Chromium, the real page at 400 and 300 px, dark and light: pulled, cancelled with Esc, a feel tried and chosen, a part of the time, applied, Delay opened under the hand.
+- `npm run check` in parts: ES3 lint, contrast, 1,007 tests passed. Audits cut, size, overlay, repeat: 0. Undo group mismatches: 0; a write with no undo group: 0. Stress: stable (7 pages, 20 of 20 clicks,
+  nothing replaced under the mouse). Every button of the three blocks pressed in the full panel and in Animate: 62 presses, 0 errors, 0 unnamed.
+- **Not in After Effects yet**: all of it.
+
 ## Unreleased - headings in Alexandria at every weight (2026-12-29)
 - Browser preview only (Chromium), by the font that really draws, at 300, 400, 500, 600, 700, 800 and 900: Latin and Arabic letters in Alexandria; the riyal and the dirham in
   MOE Sign at the nearest weight. Before: letters fell to Sora or the system's font at 400, 500, 700 and 900, the signs at 300, 600 and 800.

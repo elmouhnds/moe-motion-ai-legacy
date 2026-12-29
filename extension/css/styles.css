@@ -941,22 +941,50 @@ html.moe-scrub-x .qh-pie.dragging, html.moe-scrub-x .qh-pie.dragging * { cursor:
 /* ---------- v1.13 Motion tab blocks: Wiggle · Trim Paths · Delay (app/ui/motionBlocks.js) ---------- */
 .cc-wide.mb { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; cursor: default; }
 .mb-h { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.mb-h > .svg-i { color: var(--accent); }
+.mb-hit { flex: 1 1 auto; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 28px; padding: 0; border: 0; background: none; color: inherit; text-align: start; cursor: pointer; }
+.mb-hit > .svg-i:first-child { color: var(--accent); flex: none; }
+.mb-hit > .svg-i:last-child { color: var(--text-3); flex: none; }
+.mb-hit > b { flex: none; }
+.mb:not(.cannot) .mb-hit > .mb-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mb-hit:hover > .svg-i:last-child, .wf-more:hover { color: var(--text); }
+.mb-hit[aria-expanded="true"] > .svg-i:last-child, .wf-more[aria-expanded="true"] .svg-i { transform: rotate(90deg); }
+.cc-wide.mb.mb-fold:not(.mb-open) { min-height: 0; padding-block: 7px; }
+@keyframes mb-in { from { opacity: 0; transform: translateY(-6px); } }
+:root:not([data-motion="reduced"]) .mb-in > :not(.mb-h) { animation: mb-in .2s cubic-bezier(.2, 0, 0, 1) backwards; }
 .mb-h b { font: 700 var(--fs-md, 13px) var(--display, inherit); white-space: nowrap; }
 .mb-sub { flex: 1 1 auto; min-width: 0; color: var(--text-3); font-size: 11px; overflow-wrap: anywhere; }
 .mb-run { flex: none; }
-.mb-row { display: flex; flex-direction: column; gap: 6px; }
 .mb-stage-box { position: relative; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-sunken); overflow: hidden; }
-.mb-stage { display: block; width: 100%; height: 84px; }
-.mb-trim .mb-stage { height: 96px; }
-.mb-delay .mb-stage { height: 96px; }
+.mb-stage { display: block; width: 100%; height: 96px; }
 .mb-note { position: absolute; left: 6px; bottom: 3px; color: var(--text-3); font-size: 10px; pointer-events: none; }
-.mb .ccx-strip.mb-targets, .mb .ccx-strip.mb-trim-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.mb .mb-targets .ccx-cell:nth-child(5), .mb .mb-trim-modes .ccx-cell:nth-child(5) { border-left: 0; }
-.mb .mb-targets .ccx-cell:nth-child(n+5), .mb .mb-trim-modes .ccx-cell:nth-child(n+5) { border-top: 1px solid var(--line); }
-.mb .mb-targets .ccx-cell { min-height: 28px; }
+.mb .ccx-strip.mb-trim-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mb .mb-trim-modes .ccx-cell:nth-child(5) { border-left: 0; }
+.mb .mb-trim-modes .ccx-cell:nth-child(n+5) { border-top: 1px solid var(--line); }
 .mb .mb-trim-modes .ccx-cell { min-height: 40px; }
 
+/* v1.41 Wiggle: limits on the stage, ready feels, a part of the time (docs/features/WIGGLE_FIELD.md) */
+.wf-box { user-select: none; }
+.wf-cv { display: block; width: 100%; height: 152px; touch-action: none; }
+.wf-bub { position: absolute; transform: translate(-50%, -50%); padding: 3px 8px; border-radius: var(--r); background: var(--text); color: var(--bg); font-size: 11px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; }
+.wf-bub.on { opacity: 1; }
+.wf-feels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.mb .wf-f { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 4px 2px 6px; border: 1px solid transparent; border-radius: var(--r); background: var(--bk-well, var(--bg-sunken)); color: var(--text-2); font-size: 11px; }
+.mb .wf-f:hover:not(:disabled) { border-color: var(--line-strong); color: var(--text); }
+.mb .wf-f[aria-checked="true"] { border-color: var(--accent); color: var(--text); background: rgba(var(--accent-rgb), .16); }
+.mb .wf-f:disabled { opacity: 0.35; }
+.wf-fp { width: 100%; height: 36px; }
+.wf-when { display: grid; grid-template-columns: auto minmax(0, 1fr) 78px; align-items: center; gap: 12px; font-size: 12px; color: var(--text-2); }
+.wf-wt { text-align: end; color: var(--text); white-space: nowrap; font-size: 11px; }
+.wf-line { position: relative; height: 24px; cursor: ew-resize; touch-action: none; }
+.wf-tr { position: absolute; inset: 11px 0; background: var(--line-strong); }
+.wf-seg { position: absolute; top: 5px; bottom: 5px; background: rgba(var(--accent-rgb), .42); }
+.wf-seg.fi { clip-path: polygon(0 100%, 10px 0, 100% 0, 100% 100%); }
+.wf-seg.fo { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0 100%); }
+.wf-seg.fi.fo { clip-path: polygon(0 100%, 10px 0, calc(100% - 10px) 0, 100% 100%); }
+.wf-k { position: absolute; top: 7px; width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg); background: var(--text); box-shadow: 0 0 0 2px var(--bg-sunken); }
+.wf-ph { position: absolute; top: 1px; bottom: 1px; width: 1px; background: var(--accent); opacity: 0; }
+.wf-more { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 4px; border: 0; background: none; color: var(--text-2); font-size: 12px; cursor: pointer; }
+@media (max-width: 330px) { .wf-when { grid-template-columns: auto minmax(0, 1fr); } .wf-wt { grid-column: 2; text-align: start; } }
 .mb-leds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 .mb .ccx-strip.mb-ease { --n: 3; flex: 1 1 150px; min-width: 0; }
 .mb .ccx-strip.mb-ease .ccx-cell { min-height: 24px; }
@@ -1042,7 +1070,7 @@ html.moe-scrub-x .qh-pie.dragging, html.moe-scrub-x .qh-pie.dragging * { cursor:
 .kit-place-h:hover b { color: var(--accent); }
 .kit-place > .kit-rail { width: 100%; border: 0; padding: 4px 0 0; }
 .cc-why { margin: 0; padding: 6px 8px; border-radius: var(--r); background: var(--warn-soft); color: var(--text); font-size: var(--fs-sm); line-height: 1.35; }
-.mb.cannot .mb-row, .mb.cannot .mb-nums, .mb.cannot .mb-leds { opacity: 0.45; }
+.mb.cannot .wf-box, .mb.cannot .wf-feels, .mb.cannot .wf-when, .mb.cannot .mb-nums, .mb.cannot .mb-leds { opacity: 0.45; }
 .cc-loop .cc-no { white-space: normal; color: var(--warn); }
 
 /* ---------- v1.23 updates (docs/features/UPDATES.md) ---------- */

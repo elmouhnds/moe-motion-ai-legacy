@@ -28,7 +28,7 @@ test('the Mix is the tools\' own args: motion first, then what rides on it; stag
   const one = C.plan(cc, 'layer', 1);
   assert.deepEqual(one.map((r) => r.tool), ['quick.animate', 'expressions.quick', 'markers.beats']);
   assert.deepEqual(one[0].args, { kind: 'moveBT', dir: 'in', duration: 0.8, ease: 'expo', overshoot: true, blur: C.BLUR_PX, distance: 120, stagger: 0, order: 'selection' });
-  assert.deepEqual(one[1].args, { preset: 'wiggle', freq: 2, amp: 12 });
+  assert.deepEqual(one[1].args, { preset: 'zone', wide: 12, tall: 12, angle: 0, freq: 2, mult: 0 }, 'an amount saved before v1.41 is the same amount both ways');
   const many = C.plan(cc, 'layers', 3);
   assert.equal(many[0].args.stagger, 0.1);
   assert.equal(many[0].args.order, 'screen');
@@ -56,17 +56,17 @@ test('one Apply runs the Mix in order through the executor (each verified), then
     toast: () => {}
   };
   const out = await C.applyMix(app);
-  assert.deepEqual(out, { done: ['Pop In', 'Wiggle 12'], stopped: null });
-  assert.deepEqual(ran, ['Pop In', 'Wiggle 12']);
+  assert.deepEqual(out, { done: ['Pop In', 'Wiggle 12 × 12 px'], stopped: null });
+  assert.deepEqual(ran, ['Pop In', 'Wiggle 12 × 12 px']);
   for (const L1 of comp._layers) {
     const T = L1.property('ADBE Transform Group');
     assert.ok(T.property('ADBE Scale').numKeys >= 2, `${L1.name}: Pop In wrote Scale keys`);
     // v0.87: the numbers arrive on the expression's own Slider Controls
-    assert.match(T.property('ADBE Position').expression, /wiggle\(effect\("MOE Wiggle Frequency"\)\(1\)\.value, effect\("MOE Wiggle Amount"\)\(1\)\.value\)/, `${L1.name}: wiggle on Position`);
-    assert.equal(L1._parade._children.find((f) => f.name === 'MOE Wiggle Amount')._children[0].value, 12, `${L1.name}: Amount slider`);
+    assert.match(T.property('ADBE Position').expression, /wiggle\(effect\("MOE Wiggle Zone Frequency"\)\(1\)\.value, 1, 3, m\)/, `${L1.name}: wiggle on Position`);
+    assert.equal(L1._parade._children.find((f) => f.name === 'MOE Wiggle Zone Wide')._children[0].value, 12, `${L1.name}: Wide slider`);
   }
   assert.equal(C.ccOf(st).move.on, false, 'switched off after it ran');
-  assert.equal(C.ccOf(st).wiggle.amp, 12, 'the numbers stay');
+  assert.equal(C.ccOf(st).wiggle.wide, 12, 'the numbers stay');
   assert.equal(await C.applyMix(app), null, 'an empty Mix does nothing');
 });
 
@@ -80,7 +80,7 @@ test('a square that does not fit stops the Mix before it runs and says what ran 
   const out = await C.applyMix(app);
   // Pop In fits, Wiggle would replace YOUR expression: the Mix stops before Wiggle and says what ran before it
   assert.equal(out.stopped, 'wiggle');
-  assert.match(toasts[0], /^Wiggle 30: .*Replace existing.* — done before it: Pop In/);
+  assert.match(toasts[0], /^Wiggle 60 × 40 px: .*Replace existing.* — done before it: Pop In/);
 });
 
 test('Control CSS: scoped, hover never moves a square, only Chromium 99 CSS; every page reachable from Libraries', () => {
@@ -171,14 +171,17 @@ test('v0.73: palette cards draw the real background (your look, or the tile\'s o
   assert.equal(EX.seedOnce(store2, own), 0, 'never over your own clients');
 });
 
-test('v0.74: Wiggle moves Position / Rotation / Scale (the library\'s own presets); numbers are kept, switches are not; My mixes', () => {
-  const rot = C.plan(on({ wiggle: { on: true, target: 'rotation', amp: 12 } }), 'layer', 1)[0];
-  assert.deepEqual([rot.tool, rot.args.preset, rot.args.amp, rot.label], ['expressions.quick', 'wiggleRot', 12, 'Wiggle Rotation 12']);
-  assert.equal(C.plan(on({ wiggle: { on: true, target: 'scale' } }), 'layer', 1)[0].args.preset, 'wiggleScale');
-  assert.equal(C.plan(on({ wiggle: { on: true } }), 'layer', 1)[0].args.preset, 'wiggle', 'Position by default');
-  const E = require('../extension/features/expressions/quick');
-  for (const [, , preset] of C.WIGGLES) assert.ok(E.PRESETS[preset] && 'amp' in E.PRESETS[preset].nums, preset);
+test('v0.74: Wiggle moves Position / Rotation / Scale; numbers are kept, switches are not; My mixes', () => {
+  const one = (w, o) => C.plan(on({ wiggle: Object.assign({ on: true }, w) }), 'layer', 1, o)[0];
+  // what was saved before v1.41 (a target and an amount) says the same thing in the new words
+  const rot = one({ target: 'rotation', amp: 12 });
+  assert.deepEqual([rot.tool, rot.args.preset, rot.args.amp, rot.label], ['expressions.quick', 'zoneTurn', 12, 'Wiggle Turn ±12°']);
+  assert.equal(one({ target: 'scale' }).args.preset, 'zoneSize');
+  assert.equal(one({}).args.preset, 'zone', 'Position by default');
+  // the selected property decides
+  assert.equal(one({}, { wiggle: { what: 'turn', dur: 10 } }).args.preset, 'zoneTurn');
   const nums = C.numbersOf(on({ move: { on: true, duration: 1.2 } }));
+  assert.deepEqual(['from', 'to'].filter((k) => k in C.numbersOf(on({ wiggle: { on: true, what: 'move', from: 1, to: 2 } })).wiggle), [], 'a part of one comp\'s time is not kept for the next');
   assert.equal(nums.move.duration, 1.2); assert.ok(!('on' in nums.move), 'a switch is never saved on');
   // My mixes: saved by name with its squares, loaded back, forgotten
   const mem = new Map(); let st = { cc: on({ move: { on: true, kind: 'fade' }, wiggle: { on: true, amp: 9 } }) };
@@ -187,7 +190,7 @@ test('v0.74: Wiggle moves Position / Rotation / Scale (the library\'s own preset
   const m = C.saveMix(app, 'Soft fade + wiggle');
   assert.equal(C.mixesOf(app).length, 1);
   st = { cc: on({}) }; C.loadMix(app, m);
-  assert.deepEqual(C.plan(C.ccOf(st), 'layer', 1).map((r) => r.label), ['Fade In', 'Wiggle 9']);
+  assert.deepEqual(C.plan(C.ccOf(st), 'layer', 1).map((r) => r.label), ['Fade In', 'Wiggle 9 × 9 px']);
   C.removeMix(app, m.id); assert.equal(C.mixesOf(app).length, 0);
   st = { cc: on({}) }; assert.equal(C.saveMix(app, 'empty'), null, 'an empty Mix is not saved');
   const sh = fs.readFileSync(path.join(__dirname, '../extension/app/ui/shell.js'), 'utf8');
@@ -210,8 +213,8 @@ test('a Mix runs each tool through the executor; v0.94: no run-wide tx.begin / t
   assert.deepEqual(env.undo.entries.filter((e) => /^\(no undo group\)/.test(e)), [], 'every write is inside an undo group');
   assert.equal(env.undo.depth, 0);
   assert.equal(services.executor.history(5).filter((x) => x.status === 'success').length, 2, 'each run in History');
-  assert.match(comp._layers[0].property('ADBE Transform Group').property('ADBE Position').expression, /wiggle\(effect\("MOE Wiggle Frequency"\)/);
-  assert.equal(comp._layers[0]._parade._children.find((f) => f.name === 'MOE Wiggle Amount')._children[0].value, 5);
+  assert.match(comp._layers[0].property('ADBE Transform Group').property('ADBE Position').expression, /wiggle\(effect\("MOE Wiggle Zone Frequency"\)/);
+  assert.equal(comp._layers[0]._parade._children.find((f) => f.name === 'MOE Wiggle Zone Wide')._children[0].value, 5);
   // batch() still nests and passes errors through, and opens nothing
   calls.length = 0;
   await services.executor.batch('outer', async () => { await services.executor.batch('inner', async () => {}); throw Object.assign(new Error('x'), {}); }).catch(() => {});
