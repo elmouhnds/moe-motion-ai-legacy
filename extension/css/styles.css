@@ -830,8 +830,6 @@
 .en19 .lk-col .ccx-cell:first-child { border-top: 0; }
 .en19 .lk-col .ccx-cell[aria-checked="true"] { box-shadow: inset 2px 0 0 var(--accent); }
 .lk-col .ccx-cell-t { white-space: nowrap; font-size: 11px; }
-.lk-gl { flex: none; width: 16px; height: 12px; border-radius: 6px; border: 1.5px solid rgba(255, 255, 255, .7); background: linear-gradient(135deg, var(--c, #fff) 0%, transparent 85%); opacity: .9; }
-.lk-sg { display: inline-flex; flex: none; }
 .st-drag { cursor: ns-resize; touch-action: none; }
 
 .lk-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); flex: none; }
@@ -1183,3 +1181,61 @@ div.upd-notes p.upd-whose:first-child { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .ic .m, .ab .cc-apply::after { animation: none !important; } .en35 *, .en35 *::before, .ab * { transition: none !important; } }
 :root[data-motion="reduced"] .ic .m, :root[data-motion="reduced"] .ab .cc-apply::after { animation: none !important; }
 :root[data-motion="reduced"] .en35 *, :root[data-motion="reduced"] .en35 *::before, :root[data-motion="reduced"] .ab * { transition: none !important; }
+
+/* ---------- v1.37 · Entry's touches on the other pages (docs/features/PAGE_TOUCHES.md) ---------- */
+/* softer blocks */
+.app.layout-control :is(.en-stage, .en-casc, .en-deck, .en-feel, .mb, .mg-ctl, .mg-bars, .blk, .cc-page-hero, .tx-toolbar, .tw-deck, .en19 .en-moves):not(.en35 *) { background: linear-gradient(180deg, var(--bk-1), var(--bk-2)); box-shadow: inset 0 1px 0 var(--bk-hi), 0 10px 22px -14px var(--bk-sha); }
+.app.layout-control :is(.en-casc .ccx-strip, .en-feel-names, .mb .ccx-strip, .mg-ctl .ccx-strip):not(.en35 *) { background: var(--bk-well); }
+/* the stage's light */
+.app.layout-control { --lit: radial-gradient(80% 95% at 50% -12%, rgba(var(--accent-rgb), .34), rgba(var(--accent-rgb), 0) 72%), linear-gradient(#131218, #0a0a0d); }
+:root[data-theme="light"] .app.layout-control { --lit: radial-gradient(80% 95% at 50% -12%, rgba(var(--accent-rgb), .22), rgba(var(--accent-rgb), 0) 72%), linear-gradient(#fbfaff, #f0eef7); }
+.app.layout-control :is(.mg-stage .en-frame, .cn-stage .en-frame, .mb-stage-box, .cc-page-hero .cc-hero-hit) { background: var(--lit); }
+.app.layout-control :is(.mg-stage-cv, .cn-canvas, .mb-stage) { background: transparent; }
+.app.layout-control .en-stage { overflow: hidden; }
+/* Backgrounds lends its own colours to the edge of its stage */
+.app.layout-control .bgx-stage.en-stage { box-shadow: inset 0 1px 0 var(--bk-hi), -10px 14px 30px -16px var(--amb1), 10px 14px 30px -16px var(--amb2); }
+/* the lit choice */
+.app.layout-control .ccx-cell:not(.en35 *) { transition: background-color .18s, color .18s; }
+.app.layout-control :is(.ccx-cell, .tx-tool)[aria-checked="true"]:not(.en35 *) { background: linear-gradient(180deg, rgba(var(--accent-rgb), .1), rgba(var(--accent-rgb), .36)); box-shadow: inset 0 -2px 0 var(--accent-hover), inset 0 -16px 18px -14px var(--accent), inset 0 1px 0 rgba(255, 255, 255, .1); color: var(--text); }
+.app.layout-control .en19 .en-moves .ccx-cell[aria-checked="true"]:not(.en35 *) { background: linear-gradient(90deg, rgba(var(--accent-rgb), .42), rgba(var(--accent-rgb), .07)); box-shadow: inset 2px 0 0 var(--accent-hover), inset 16px 0 18px -14px var(--accent); }
+:root[data-theme="light"] .app.layout-control .ccx-cell[aria-checked="true"]:not(.en35 *) { background: linear-gradient(180deg, rgba(var(--accent-rgb), .06), rgba(var(--accent-rgb), .2)); }
+.ccx-cell[aria-checked="true"] :is(.svg-i, .ccx-svg, .mg-lg, .cn-glyph):not(.en35 *) { color: var(--accent-hover); filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), .7)); }
+.app.layout-control :is(.ccx-cell, .tx-tool)[aria-checked="false"]:not([disabled]):hover:not(.en35 *) { outline: 1.5px solid var(--accent-hover); outline-offset: -2px; background: var(--accent-soft); color: var(--text); }
+.app.layout-control .cc-item:not(.on):hover { border-color: var(--accent-hover); }
+.app.layout-control .cc-item.on { box-shadow: inset 0 -2px 0 var(--accent-hover), 0 8px 22px -12px rgba(var(--accent-rgb), .9); }
+/* trying a choice on the page's stage (tryOn.js) */
+.cc-hero-art, .mb-stage-box, .en-frame { isolation: isolate; }
+.app .try { position: absolute; inset: 0; z-index: 3; display: block; margin: 0; padding: 0; border: 0; border-radius: inherit; background: var(--lit); overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .16s; }
+.app .try.in { opacity: 1; }
+.app .try > canvas, .app .try .mg-fr, .app .try .mg-stage-cv, .app .try .st-thumb { display: block; width: 100%; height: 100%; max-width: none; max-height: none; }
+.try .mg-morph, .try .mg-modes, .try .en-life { display: none; }
+.app.layout-control .p-text .try > .tp-canvas { height: 64%; }
+.try-b { position: absolute; left: 8px; top: 8px; z-index: 4; height: 22px; padding: 0 9px; border-radius: 11px; font-size: 11px; line-height: 22px; font-weight: 500; color: #cfcdd8; background: #0a0910; } .try-b b { font-weight: 600; color: #fff; }
+/* pictures that act once, under the mouse (inside their own box) */
+:root:not([data-motion="reduced"]) .ccx-cell:hover .mg-lg circle { animation: pt-in .55s cubic-bezier(.16, .9, .2, 1) both; }
+.mg-lg circle { transform-box: view-box; transform-origin: 50% 50%; } .ccx-cell .cn-glyph { display: inline-block; }
+:root:not([data-motion="reduced"]) .ccx-cell:hover .cn-glyph { animation: pt-flip .42s cubic-bezier(.16, .9, .2, 1) both; }
+@keyframes pt-in { from { transform: scale(.1) rotate(-70deg); opacity: 0; } }
+@keyframes pt-flip { from { transform: translateY(70%); opacity: 0; } }
+/* Looks and Styles: the picture of a look is the look */
+.lk-lens { flex: none; width: 26px; height: 22px; border-radius: 5px; }
+.en19 .lk-col .ccx-cell { min-height: 32px; padding: 0 4px 0 6px; gap: 6px; }
+.lk-lens.style { width: 36px; height: 30px; } .p-styles .en19 .lk-col .ccx-cell-t { white-space: normal; overflow-wrap: normal; text-align: left; line-height: 14px; }
+/* Templates: the picture is the whole stage, 16:9, its name under it */
+.app.layout-control .p-design .cc-page-hero { padding: 0 0 54px; overflow: hidden; }
+.app.layout-control .p-design .cc-hero-hit { display: block; min-height: 0; aspect-ratio: 16 / 9; overflow: visible; }
+.app.layout-control .p-design .cc-hero-art { inset: 0; padding: 0; }
+.app.layout-control .p-design .cc-hero-art > .st-thumb, .app.layout-control .p-design .cc-hero-art canvas { width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.app.layout-control .p-design .cc-hero-cap { bottom: -54px; padding: 9px 12px 10px; background: none; }
+/* Text: the playhead over In · Hold · Out */
+.tl-now { position: absolute; top: 0; bottom: 0; left: 0; z-index: 2; width: 1.5px; margin-left: -.75px; background: #fff; box-shadow: 0 0 8px var(--accent-hover), 0 0 2px var(--accent-hover); pointer-events: none; opacity: 0; transition: opacity .15s; }
+.tl-now::before { content: ""; position: absolute; left: -3.5px; top: -1px; width: 8px; height: 8px; background: #fff; clip-path: polygon(0 0, 100% 0, 100% 45%, 50% 100%, 0 45%); }
+:root[data-theme="light"] .tl-now, :root[data-theme="light"] .tl-now::before { background: var(--accent); }
+/* Backgrounds in a narrow panel: the name keeps its word whole, the row of actions wraps */
+@media (max-width: 340px) { .bgx .en-stage-cap { grid-template-columns: minmax(0, 1fr); row-gap: 6px; } .bgx .bgx-sws { justify-content: flex-start; max-width: none; } .bgx-actions { flex-wrap: wrap; } }
+/* the bar that knows, on Backgrounds' own bar */
+.app.layout-control .st-actbar.ab { flex-wrap: nowrap; gap: 4px; min-height: 56px; padding: 10px 12px; } .st-actbar.ab .st-act-text { flex: 1 1 0; width: 0; min-width: 0; }
+.st-actbar.ab .st-act-hint.ab-s { white-space: nowrap; } .st-actbar.ab .st-qbpin { padding: 0 6px; }
+@media (max-width: 350px) { .st-actbar.ab .st-qbpin { padding: 0 6px; } .st-actbar.ab.m-is .st-qbpin, .st-actbar.ab.m-up .st-qbpin { display: none; } }
+@media (prefers-reduced-motion: reduce) { .app .try, .tl-now { transition: none; } .ccx-cell:hover .mg-lg circle, .ccx-cell:hover .cn-glyph { animation: none !important; } }
+:root[data-motion="reduced"] .app .try, :root[data-motion="reduced"] .tl-now { transition: none; }

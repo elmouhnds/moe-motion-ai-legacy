@@ -14,7 +14,7 @@ test('back in the panel after changing the selection in After Effects: the first
   const dom = new JSDOM('<!doctype html><html><body><div id="app"></div></body></html>', { pretendToBeVisual: true });
   global.window = dom.window; global.document = dom.window.document; global.Node = dom.window.Node; global.getComputedStyle = dom.window.getComputedStyle;
   global.requestAnimationFrame = (f) => setTimeout(f, 0); global.cancelAnimationFrame = (id) => clearTimeout(id);
-  dom.window.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : () => {}) });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : /Gradient$/.test(k) ? () => ({ addColorStop() {} }) : () => {}) });
   let focused = true;
   dom.window.document.hasFocus = () => focused;
   const { createTestServices } = require('./helpers/harness');

@@ -131,7 +131,9 @@ function install() {
   });
 }
 
-let seq = 0;
+let seq = 0, quiet = 0;
+/** v1.37: draw a page nobody will touch (tryOn.js) — its bars must not take the place of the ones on screen. */
+function muted(fn) { quiet++; try { return fn(); } finally { quiet--; } }
 function attach(input, o) {
   const E = engine(input, o, o.fill || null);
   const { step, read, show, live, commit, clamp, round } = E;
@@ -144,7 +146,7 @@ function attach(input, o) {
   if (surface && E.ranged) {
     const id = surface.getAttribute('data-key') || `scrub-${++seq}`;
     surface.setAttribute('data-scrub', id); surface.classList.add('scrub-surface');
-    SURFACES.set(id, o); // the newest options win: the bar itself is morphed in place, never rebuilt
+    if (!quiet) SURFACES.set(id, o); // the newest options win: the bar itself is morphed in place, never rebuilt
     install();
   }
 
@@ -187,4 +189,4 @@ function guard(el, isDragging, end) {
   window.addEventListener('blur', stop);
 }
 
-module.exports = { attach, guard, engine, track };
+module.exports = { attach, muted, guard, engine, track };

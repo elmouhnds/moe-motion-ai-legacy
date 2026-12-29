@@ -45,11 +45,13 @@ const placeOf = (v, min, max, reset) => `${Math.round(Math.pow(Math.max(0, Math.
  * The slider (the owner chose it: docs/features/KEYFRAME_SLIDER.md): the number is the big thing, under it a thin line, and
  * its handle is a keyframe. Every number of the panel's pages is this one control. o: { label, unit, value, min, max, step,
  * reset, note (a small word beside the name), title, disabled (why), disabledShort, commit }.
- * v1.35 `fine: (v) => 'small words'` (Entry, the owner approved it there): the same line and key with a ruler that rises around
+ * v1.35 `fine: (v) => 'small words'` (Entry; v1.37 every page, its words in numberWords.js): the same line and key with a ruler that rises around
  * the key, a dot at `reset` (the value made for this move), the value in small words (frames), and while you drag a ghost of the
  * key where you started with how far you went.
  */
-function slider(key, o) {
+function slider(key, o0) {
+  // v1.37: every number of a page has its small words (numberWords.js); Entry brings its own
+  const o = o0.fine ? o0 : Object.assign({}, o0, { fine: o0.disabled ? () => '' : require('./numberWords').wordsOf(key, o0.unit) });
   const curve = curveOf(o.min, o.max, o.reset), two = o.min < 0 && o.max > 0, at = (v) => placeOf(v, o.min, o.max, o.reset);
   const own = (v) => o.reset !== undefined && Math.abs(Number(v) - o.reset) > 1e-9; // not at its default: the number says so
   const input = number(key, o), note = o.disabled ? o.disabledShort : o.note, tip = [o.title || o.label];

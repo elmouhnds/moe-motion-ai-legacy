@@ -1,0 +1,8 @@
+جرّب أي اختيار قبل ما تحطه: وقّف الماوس عليه وشوفه. واللي حطيته تقدر تحدّثه أو تشيله بضغطة.
+Try any choice before you use it: rest the mouse on it. What you applied can be updated or removed in one press.
+
+• Entry, Motion, Text and Numbers play what you point at on the page's own stage. Leave, and yours is back.
+• On Entry, Text and Numbers the bar knows what it put on your layers: Applied, Update with what you changed (it replaces the old one, where it started), and Remove.
+• Entry: drag a layer from where it should come in, three ready values for every move, and one clear curve to shape your own feel.
+• A word by the numbers: frames for a time, "gritty", "bouncy".
+• Text: a playhead runs over In, Hold and Out. Numbers: a bar for every frame of the count.

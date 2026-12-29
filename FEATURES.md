@@ -1,5 +1,6 @@
 # Features (v0.26.0)
 
+**Every page, finer** (v1.37): rest on a choice and the page plays it, a word by every number, and a bar that knows what it put in the comp, on Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks and Styles (docs/features/PAGE_TOUCHES.md).
 **MOE Quick's Light** (v1.36): one style for every moving picture, a quiet wheel, one shape for presets from outside and one for tools from outside, 126 more effects and 30 more commands (docs/features/QUICK_PICTURES.md). Not tried in After Effects or Premiere yet.
 
 **Entry, finer** (v1.35): try a choice by resting on it, pull a layer by hand, ready values, one curve you can shape, and a bar that knows what is on the layers: Apply, Update, Reset, Remove (docs/features/ENTRY_COMPOSER.md).
@@ -34,7 +35,7 @@
 
 **Trial versions** (the owner's computer only): a trial copy finds, verifies and installs the next trial when After Effects closes.
 
-**Tool Check** (next release; since 1.24.4 it runs again only what has not passed): Diagnostics runs the 21 tools made since v1.14 in a test comp, reads the results back from After Effects, presses Ctrl+Z and reports each in plain words (docs/features/TOOL_CHECK.md).
+**Tool Check** (since 1.24.4 it runs again only what has not passed; since 1.38 it also checks Applied, Update and Remove on nine tools): Diagnostics runs the 21 tools made since v1.14 in a test comp, reads the results back from After Effects, presses Ctrl+Z and reports each in plain words (docs/features/TOOL_CHECK.md).
 
 **Number Counter v2** (v1.6.0): number / short / minutes / hours, grouping, mark, sign, zeros, Arabic-Indic digits, symbols ($, the new riyal and dirham signs, ر.س, د.إ, €, £, %), settle — one code for the preview and After Effects, its own composer (docs/features/COUNTER.md).
 

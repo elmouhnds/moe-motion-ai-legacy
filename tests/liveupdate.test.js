@@ -77,7 +77,7 @@ test('the panel: cover, installer, loads again once as the new version on the sa
   t.after(() => { clearInterval(alive); global.setTimeout = real; dom.window.close(); });
   global.window = dom.window; global.document = dom.window.document; global.Node = dom.window.Node; global.getComputedStyle = dom.window.getComputedStyle;
   global.requestAnimationFrame = (f) => setTimeout(f, 0); global.cancelAnimationFrame = (id) => clearTimeout(id);
-  dom.window.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (o, k) => (k === 'measureText' ? () => ({ width: 10 }) : () => {}) });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (o, k) => (k === 'measureText' ? () => ({ width: 10 }) : /Gradient$/.test(k) ? () => ({ addColorStop() {} }) : () => {}) });
   const { createTestServices } = require('./helpers/harness');
   const { createApp } = require('../extension/app/ui/shell');
   const { services } = await createTestServices(require('../dev/preview-fixture.js'));

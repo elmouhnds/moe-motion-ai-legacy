@@ -1,5 +1,34 @@
 # Test Report
 
+## Unreleased - headings in Alexandria at every weight (2026-12-29)
+- Browser preview only (Chromium), by the font that really draws, at 300, 400, 500, 600, 700, 800 and 900: Latin and Arabic letters in Alexandria; the riyal and the dirham in
+  MOE Sign at the nearest weight. Before: letters fell to Sora or the system's font at 400, 500, 700 and 900, the signs at 300, 600 and 800.
+- `tests/counter.test.js` keeps it so (MOE Display is Alexandria alone; MOE Sign after it). `npm run check`: 969 passed. Audits cut, size, overlay, repeat: 0.
+- After it was brought into `editions/panels` (with 1.37 and 1.38): 999 tests passed, the four audits 0 again.
+- **Not in After Effects yet**: the panel's own window (CEP 12, Chromium 99).
+
+## 1.38.0 - The Tool Check covers Applied, Update and Remove (2026-12-29)
+- **Mock only; its report from After Effects is what it is for.** `tests/toolcheck.test.js`: 34 of 34 pass, each with one Ctrl+Z. Four faults are caught: a Remove that leaves something and a
+  bar that finds nothing (9 of 9 rows each), a bar that still finds what Ctrl+Z took away (9 of 9), an Update that follows the playhead (the 4 tools with a beginning).
+- Found by a fault: a failed row left MOE's own pre-comps in the project. It takes its runs back now.
+- Not covered: the start of a text preset after an Update (its row checks that it is found, replaced and removed), and the page itself, clicked by a person.
+
+## 1.37.0 for customers - published (2026-12-29)
+- Both feeds read back from updates.moemotion.com: version, size and SHA-256 as built. No customer computer has been seen updating yet.
+- `tools/test-installer.sh` in Wine from the released 1.24.11: 9 of 9. Both installers installed there: no trial file, no debug file, no key, the licence off.
+- **Nothing since 1.24.11 has a report from After Effects**: Entry (1.35), these touches, the wheel's looks and numbers (1.25 to 1.27). The owner published on that footing.
+
+## 1.37.0 - Entry's touches on eight more pages (2026-12-29)
+- Mock and browser preview only. New: `tests/page.touches.test.js` (26): on each of the eight pages every choice is tried and nothing is saved, changed or asked of
+  After Effects; a dry page never takes the place of the bars on screen; the bar's Apply, Applied, Update in place and Remove for seven tools, at the time they were first put;
+  something deleted or changed by hand is no longer called Applied; an Out beside an In; Alt adds; History; the words in the comp's own frames. `npm run check`: 998 passed.
+- Three older tests drew on a stand-in canvas that had no gradients: the stand-in has them now, as a real canvas does.
+- Chromium, the real pages in the five panels: tried, left, chosen, applied, updated and removed at 360 and 300 px, dark and light, no error; the bar is 56 px in every state; no word lies
+  on a number; no task over 50 ms while trying choices one after the other.
+- Audits cut, size, overlay, repeat: 0. Undo group mismatches: 0; a write with no undo group: 0. Contrast 208 of 208. Stress: stable.
+- Click audit of the eight pages and Entry: 1,374 clicks, 0 errors, 0 unnamed controls (Backgrounds was stopped at 500, in the middle of its palettes); what refused said why (a delay with no keys, beats with no sound).
+- **Not in After Effects yet**: Update and Remove from the new bar, a real Ctrl+Z followed by the bar going back to Apply, and how the previews feel in After Effects' own panel.
+
 ## 1.36.1 - match names for the new effects (2026-12-29)
 - Browser, mock and Wine only. `npm run check`: 1,032 tests pass. `audit-pictures`: 1,960 names, 784 pictures, 0 faults. The 164 match names from before were compared with the Scripting Guide's list: no difference.
 - **Not proven**: in After Effects itself.

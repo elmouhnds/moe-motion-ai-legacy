@@ -1,0 +1,11 @@
+جرّب أي اختيار قبل ما تحطه: وقّف الماوس عليه وشوفه. واللي حطيته تقدر تحدّثه أو تشيله بضغطة.
+Try any choice before you use it: rest the mouse on it. What you applied can be updated or removed in one press.
+
+• Entry, Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks and Styles play what you point at on the page's own stage. Leave, and yours is back.
+• The bar knows what it put in your comp: Applied, Update with what you changed (it replaces the old one, where it started), and Remove.
+• Entry: drag a layer from where it should come in, three ready values for every move, and one clear curve to shape your own feel.
+• A word by the numbers: frames for a time, "frosted", "floating", "bouncy".
+• Templates use the whole stage, and Looks and Styles show the looks themselves.
+• The wheel has five looks. Click its middle and type a name with a number: blur 40, opacity 50, scale 120. A slice with three dots takes a number when you pull it.
+• Click effects (Ripple, Neon Ring, Burst, Pixel Ring) land in the same place when you run one after another.
+• Fixed: Templates were hard to read on a light theme, and morphing into a Fan opened into a full ring.

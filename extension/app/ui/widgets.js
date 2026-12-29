@@ -50,6 +50,7 @@ function loop(now) {
     // v0.75 (owner: "a preview of anything that moves plays when the mouse rests on it"): tiles, Control's squares and
     // heroes, palette cards — all play under the mouse in Calm; Inspector / tool previews keep playing (you are tuning them)
     if (mode === 'calm' && !e.still) { const host = e.canvas.closest('.ccx-cell, .mb-hov, .st-tile, .ae-tile, .tp-card, .cc-item, .cc-hero, .pc, .sk-item, .bk-curve, .st-inspector, .tool, .en-stage'); animate = !!host && (/(^| )(ccx-cell|mb-hov|st-tile|ae-tile|tp-card|cc-item|cc-hero|pc|sk-item|bk-curve)( |$)/.test(host.className) ? isOver(host) : true); } // v1.13.1: a Motion-tab stage or a move's cell plays only under the mouse
+    if (mode === 'calm' && !e.still && e.canvas.closest('.try')) animate = true; // v1.37: what you are trying plays on the page's stage
     if (away) animate = false;
     // After a hover ends, draw the still frame once (it used to freeze on the last moving frame).
     if (!animate && e.drawn && !e.moving) continue;
@@ -57,15 +58,29 @@ function loop(now) {
   }
   if (!live.size && raf) { cancelAnimationFrame(raf); raf = null; }
 }
+let aside = null;
+/** v1.37 (tryOn.js): draw a page aside — its pictures wait in a list and only the ones inside `keep(value)` go live. */
+function setAside(fn, keep) {
+  const was = aside; let v, list;
+  aside = list = [];
+  try { v = fn(); } finally { aside = was; }
+  const el = keep(v);
+  if (el) list.forEach((e) => { if (el.contains(e.canvas)) go(e); });
+  return el;
+}
 /** opts.still: the picture never changes — drawn once (and on resize), never per frame. */
 function animated(canvas, draw, opts = {}) {
   const entry = { canvas, draw, still: !!opts.still };
+  if (aside) aside.push(entry); else go(entry);
+  return canvas;
+}
+function go(entry) {
+  const { draw } = entry;
   live.add(entry);
   if (!raf && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(loop);
   // First paint is the still frame. (It used to be a random moment of the animation, and it ran
   // after the loop's still frame, so Calm tiles could rest on an empty frame — e.g. Text "OUT" cards.)
   setTimeout(() => draw(null), 0);
-  return canvas;
 }
 function prep(canvas) {
   const c = canvas.getContext('2d');
@@ -509,4 +524,4 @@ const body = {
 };
 const result = { 'generate.greenPrompt': greenResult };
 
-module.exports = { body, result, animated, prep, drawPlanFrame, ROLE_COLORS, drawCurve, curveGeom, drawKitCurve, kitGeom };
+module.exports = { body, result, animated, setAside, prep, drawPlanFrame, ROLE_COLORS, drawCurve, curveGeom, drawKitCurve, kitGeom };

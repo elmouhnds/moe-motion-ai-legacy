@@ -16,9 +16,11 @@
  * by colours is "unread", never failed.
  * A press After Effects ignores is "Undo not measured", never a pass on Undo and never the tool's failure (v0.99.6).
  * The comp is removed whatever happened, and the user's comp is opened again.
+ * v1.38: nine more rows for the pages' bar (BARS): Applied, Update and Remove, asked in the bar's own words (core/traces.js).
  */
 const { compare } = require('../../core/updater');
 const AM = require('../quickapply/amounts');
+const { tracesOf } = require('../../core/traces');
 
 const SCENE = { width: 1920, height: 1080, fps: 25, duration: 8, time: 1 };
 const FD = 1 / SCENE.fps, T0 = SCENE.time, CX = SCENE.width / 2, CY = SCENE.height / 2;
@@ -376,6 +378,71 @@ const CHECKS = [
   }
 ];
 
+/* ---------- v1.38 the bar that knows (docs/features/PAGE_TOUCHES.md): what a page put there can be updated and taken off ----------
+ * The tool is put at AT, before the playhead, as an Update is. Then, as the bar does it:
+ *   Applied   everything the run left is found (`rigs.present`), and after one Ctrl+Z nothing of it is
+ *   Update    its checkpoint goes back, the tool runs again with `then` at the same time: as many layers and effects as before
+ *   Remove    the comp is exactly what it was (its layers, times, effects, animators, texts, Transform)
+ * starts = where the run says it begins, in seconds (only for a tool that has a beginning). */
+const AT = 0.6;
+const keyStart = (run, there) => Math.min(...there.filter((x) => x.keys).map((x) => x.keys[0].t));
+const bar = (tool, label, args, then, starts) => ({ id: `bar:${tool}`, tool, since: '1.38.0', bar: true, label: `${label}: Update and Remove`, what: 'The page finds what it put there, replaces it in place, and takes it off: the comp is as it was',
+  args, then, starts, setup: one((T) => (/^(text|quick)\./.test(tool) ? T.text(WORDS) : T.card('ST Card', [CX, CY]))) });
+const BARS = [
+  bar('text.title', 'Text Title', { titleId: 'glide', reveal: 1.2, hold: 1, exit: 0.8 }, { exit: 1.4 }, (run) => Math.min(...run.result.items.map((i) => i.got.firstKey))),
+  bar('text.animate', 'Text preset', { presetId: 'moe-in-down' }, { presetId: 'rise-soft' }),
+  bar('quick.typewriter', 'Typewriter', { duration: 1.5 }, { duration: 2.4 }, keyStart),
+  bar('quick.counter', 'Number Counter', { from: 0, to: 100, duration: 1.5 }, { to: 250 }, keyStart),
+  bar('design.background', 'Background', { palette: 'tomato' }, { angle: 45 }),
+  bar('design.template', 'Template', { template: 'lowerThird', title: 'MOE', subtitle: 'Motion', useBrand: false }, { theme: 'dark' }, async (run, there, T) => (await T.layers()).find((l) => l.id === there[0].layerId).startTime),
+  bar('design.style', 'Style', { style: 'softShadow' }, { amount: 1.5 }),
+  bar('glass.thick', 'Thick glass', { look: 'glaze' }, { prism: false, reflection: false }),
+  bar('glass.apply', 'Glass', { look: 'liquid' }, { shadow: false })
+];
+CHECKS.push(...BARS);
+const idOf = (c) => c.id || c.tool;
+
+/** One page's bar, start to end. o: { run(args), state, T, services, base, args, fingerprint } → { ok, detail, numbers, undo } */
+async function checkBar(c, o) {
+  const { T, services, base } = o, { host, executor } = services, says = (r) => why(r);
+  const put = async (args) => {
+    const r = await o.run(args, AT);
+    if (r.status !== 'success') throw new Error(`it did not run: ${says(r)}`);
+    return { r, there: tracesOf(c.tool, r, executor.checkpoint(r.checkpointId).data) };
+  };
+  const found = async (there) => (await host.call('rigs.present', { compId: T.compId, items: there })).there.filter(Boolean).length;
+  const off = async (x, name) => {
+    const r = await T.restore(x.r.checkpointId);
+    if (!r.ok) return `${name} could not take it off: ${(r.errors || []).join(' ')}`;
+    const now = await o.fingerprint();
+    if (now.layers.join('\n') !== base.layers.join('\n')) return `${name} did not bring back: ${changed(base, now)}`;
+    items = Math.max(items, now.items - base.items); // After Effects keeps its own Solids folder: said, not judged
+    await o.state.select();
+    return '';
+  };
+  // the start is read from After Effects' own answer, and may not follow the playhead (at 1 s)
+  const start = async (x) => (c.starts ? c.starts(x.r, x.there, T) : null);
+  let items = 0, x = await put(o.args);
+  const n = x.there.length;
+  if (!n) return bad('the run left nothing the bar could look for');
+  if (await found(x.there) !== n) return bad(`the bar finds ${await found(x.there)} of the ${n} things it has just put there`);
+  const undo = await pressUndo(host, T.compId, base);
+  if (undo.back) {
+    const left = await found(x.there);
+    if (left) return Object.assign(bad(`after Ctrl+Z the bar still finds ${left} of ${n}`), { undo });
+    await o.state.select();
+  } else { const e = await off(x, 'Remove'); if (e) return Object.assign(bad(e), { undo }); }
+  x = await put(o.args);
+  let e = await off(x, 'Update');
+  if (e) return Object.assign(bad(e), { undo });
+  const y = await put(Object.assign({}, o.args, c.then)), m = y.there.length, seen = await found(y.there), t = await start(y);
+  if (seen !== m) return Object.assign(bad(`after Update the bar finds ${seen} of ${m}`), { undo });
+  if (t !== null && !near(t, AT, FD * 0.6)) return Object.assign(bad(`Update starts it at ${t.toFixed(2)} s instead of ${AT.toFixed(2)} s, where it was`, { t }), { undo });
+  e = await off(y, 'Remove');
+  if (e) return Object.assign(bad(e), { undo });
+  return Object.assign(ok(`${n} found, updated${t === null ? '' : ` at ${t.toFixed(2)} s`}, the comp is as it was${items > 0 ? ` (${items} item(s) stayed in the project panel)` : ''}`, { found: n, updated: m, start: t, items }), { undo });
+}
+
 /**
  * Text on Path is not where it should be: find it. Every state is read on a 12 x 9 grid over the whole comp (each cell is
  * the mean alpha there, so nothing can hide between points) → `at`: the box of the cells that hold text, in comp pixels.
@@ -448,7 +515,7 @@ async function pressUndo(host, compId, base) {
 
 async function checkOne(services, c, opts) {
   const { host, executor, registry } = services;
-  const row = { id: c.tool, label: c.label, what: c.what, status: 'fail', detail: '', ms: 0 }, s = Date.now();
+  const row = { id: idOf(c), label: c.label, what: c.what, status: 'fail', detail: '', ms: 0 }, s = Date.now();
   const tool = registry.get(c.tool);
   if (!tool) return Object.assign(row, { detail: 'this tool is not in this plugin' });
   const args = Object.assign(Object.fromEntries(Object.entries(tool.params || {}).filter(([, p]) => p.default !== undefined).map(([k, p]) => [k, p.default])), c.args);
@@ -461,11 +528,22 @@ async function checkOne(services, c, opts) {
   // the comp the user had open is the one the FIRST begin saw; a second scene must hand that one back
   let home = null;
   const close = async () => { if (!begin) return; const b = begin; begin = null; await host.call('selftest.end', { compId: b.compId, previousId: home }); };
-  const run = () => executor.run(c.tool, args, { origin: 'user', approved: true, batchId: opts.batchId });
+  const run = (a, at) => executor.run(c.tool, a || args, Object.assign({ origin: 'user', approved: true, batchId: opts.batchId }, at === undefined ? {} : { at }));
   try {
     await open(); home = begin.previousId;
     const base = await host.call('selftest.fingerprint', { compId: begin.compId });
     await host.call('selftest.resetUndoLabels', {});
+    if (c.bar) {
+      let v;
+      try { v = await checkBar(c, { run, state, T, services, base, args, fingerprint: () => host.call('selftest.fingerprint', { compId: begin.compId }) }); } catch (e) { v = bad(`the check stopped: ${String(e.message || e)}`.slice(0, 400)); }
+      // a template and thick glass also make a pre-comp in the project: a row that failed half way takes its own runs back
+      if (!v.ok) { try { await pressUndo(host, begin.compId, base); } catch (e) { /* the comp itself is removed below */ } }
+      const u = v.undo;
+      Object.assign(row, { detail: v.detail, numbers: v.numbers }, u ? { undo: u } : {});
+      if (v.ok && u.measured && !(u.back && u.presses === 1)) row.detail = u.back ? `it needs ${u.presses} Ctrl+Z to come back` : `Ctrl+Z did not bring back: ${u.left}`;
+      else if (v.ok) row.status = 'pass';
+      return row;
+    }
     const first = await run();
     if (first.status !== 'success') { row.detail = `it did not run: ${why(first)}`; return row; }
     if (same(base, await host.call('selftest.fingerprint', { compId: begin.compId }))) { row.detail = 'it reported success but nothing changed'; return row; }
@@ -486,7 +564,7 @@ async function checkOne(services, c, opts) {
   return row;
 }
 
-/** The checks of a plugin (`has(toolId)` says what it holds) — all 25 in the full panel. */
+/** The checks of a plugin (`has(toolId)` says what it holds) — all 34 in the full panel. */
 const checksFor = (has) => CHECKS.filter((c) => !has || has(c.tool));
 
 /**
@@ -528,7 +606,7 @@ const totalsOf = (rows) => {
 function leftOf(list, report, ae) {
   const by = new Map(((report && report.rows) || []).map((r) => [r.id, r]));
   return list.filter((c) => {
-    const r = by.get(c.tool);
+    const r = by.get(idOf(c));
     if (!r || r.status !== 'pass') return true;
     if (c.seenIn && parseInt(ae, 10) === c.seenIn && parseInt(r.ae || (report.ae && report.ae.appVersion), 10) !== c.seenIn) return true;
     return !!c.since && compare(r.moe || report.moe || '0.0.0', c.since) < 0;
@@ -540,8 +618,8 @@ function mergeReport(was, now) {
   if (!was || !(was.rows || []).length) return now;
   const by = new Map(was.rows.map((r) => [r.id, Object.assign({ moe: was.moe, ae: (was.ae && was.ae.appVersion) || '' }, r)]));
   now.rows.forEach((r) => by.set(r.id, r));
-  const order = CHECKS.map((c) => c.tool), rows = [...by.values()].filter((r) => order.includes(r.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const order = CHECKS.map(idOf), rows = [...by.values()].filter((r) => order.includes(r.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   return Object.assign({}, now, { rows, totals: totalsOf(rows), reader: now.reader || was.reader });
 }
 
-module.exports = { CHECKS, SCENE, COMP, checksFor, runToolChecks, leftOf, mergeReport };
+module.exports = { CHECKS, idOf, SCENE, COMP, checksFor, runToolChecks, leftOf, mergeReport };

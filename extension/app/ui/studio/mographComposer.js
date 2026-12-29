@@ -82,6 +82,7 @@ function argsFor(st) {
     animateMorph: !!(st.morphTo && st.animateMorph)
   });
   if (ring) a.arc = st.arc;
+  else if (a.morphTo === 'radial') a.arc = st.morphTo === 'fan' ? 120 : 360; // v1.37: morphing into a Fan opened into a full ring
   return { tool: 'grid.build', label: `${clone ? 'Clone' : ''} ${lay[1]}`.trim(), args: a };
 }
 const fullArgs = (app, r) => { const tool = app.services.registry.get(r.tool); return Object.assign(S.defaults((tool && tool.params) || {}), r.args); };
@@ -106,8 +107,10 @@ function layoutStage(app, st, s, r) {
   const p = GT.resolveParams(full, auto);
   const sig = JSON.stringify([r.args, n, comp.width, comp.height, st.morph]);
   const cv = h('canvas', { class: 'mg-stage-cv', 'data-key': `mg-stage|${sig}`, 'aria-label': 'Preview of the layout', style: { aspectRatio: `${comp.width} / ${comp.height}` } });
+  const from = app.glideFrom || 0; // v1.37: a layout you are trying — the squares travel to it from the one you have, by the grid's own Morph
   W.animated(cv, (now) => {
     const { c, W: Wd, H } = W.prep(cv);
+    const morph = from && now !== null ? 100 * (1 - Math.pow(1 - Math.max(0, Math.min(1, (performance.now() - from - 120) / 620)), 4)) : st.morph;
     const k = Math.min(Wd / comp.width, H / comp.height), ox = Wd / 2, oy = H / 2;
     const css = (q, fb) => (typeof getComputedStyle === 'function' ? getComputedStyle(cv).getPropertyValue(q).trim() : '') || fb;
     const bd = r.args.animateIn ? r.args.buildDuration : 0, cycle = 0.4 + bd + 1.2;
@@ -118,7 +121,7 @@ function layoutStage(app, st, s, r) {
       const pts = (u) => [comp.width * (0.1 + 0.8 * u), comp.height * (0.5 - 0.3 * Math.sin(u * Math.PI))];
       path = { point: (u) => { const q = pts(u); return [q[0] - comp.width / 2, q[1] - comp.height / 2]; }, tangent: (u) => { const a = pts(u), b = pts(Math.min(1, u + 0.01)); return [b[0] - a[0], b[1] - a[1]]; } };
     }
-    const pp = Object.assign({}, p, { build, path, morph: r.args.morphTo !== 'none' ? st.morph : 0 });
+    const pp = Object.assign({}, p, { build, path, morph: r.args.morphTo !== 'none' ? morph : 0 });
     const pts = L.placeMorph(pp, n).map((it) => Object.assign(it, { m: L.modifiers(pp, it, n) }));
     const is3D = r.args.mode === 'sphere' || r.args.morphTo === 'sphere';
     if (is3D) pts.sort((a, b) => a.z - b.z);
@@ -140,8 +143,10 @@ const secs = () => (typeof performance !== 'undefined' ? performance.now() : Dat
 function effectStage(app, st, r) {
   const args = r.args;
   if (!shared) { shared = { sim: SIM.createSim({ args }), key: '' }; shared.sim.reset(secs()); }
-  const sim = shared.sim, key = JSON.stringify(args);
-  if (key !== shared.key) { const sw = !!args.sweep !== !!JSON.parse(shared.key || '{}').sweep; sim.setArgs(args); if (sw || !shared.key) sim.reset(secs()); shared.key = key; }
+  let box = shared; // v1.37: an effector you are only trying plays in its own simulation — yours is not touched
+  if (app.trying) { box = { sim: SIM.createSim({ args }), key: '' }; box.sim.reset(secs()); }
+  const sim = box.sim, key = JSON.stringify(args);
+  if (key !== box.key) { const sw = !!args.sweep !== !!JSON.parse(box.key || '{}').sweep; sim.setArgs(args); if (sw || !box.key) sim.reset(secs()); box.key = key; }
   const cv = h('canvas', { class: 'mg-stage-cv fx', 'data-key': 'mg-fx-cv', 'data-fresh': '', role: 'img', 'aria-label': 'Live preview: drag the null; drag the rings to size the falloff' });
   let view = { k: 1, ox: 0, oy: 0 }, grab = null, draft = null;
   const V = () => Object.assign({}, sim.values, draft || {});

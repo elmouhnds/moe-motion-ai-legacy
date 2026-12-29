@@ -208,6 +208,11 @@ test('the composer: every setting is a valid Quick Counter arg; the riyal shows 
   assert.ok(!require('../extension/app/ui/panels').PANELS.animate.tabs.some(([id]) => id === 'counter'), 'no Counter tab (the owner: one place)');
   const css = require('fs').readFileSync(require('path').join(__dirname, '../extension/css/tokens.css'), 'utf8');
   // v1.21: the panel draws the signs from MOE Sign, the same five fonts After Effects uses (every weight has both)
-  for (const w of ['Light', 'Regular', 'Medium', 'Bold', 'Black']) assert.match(css, new RegExp(`moe-sign/MOESign-${w}\\.ttf[\\s\\S]*?unicode-range: U\\+20C1,U\\+20C3`));
+  for (const w of ['Light', 'Regular', 'Medium', 'Bold', 'Black']) assert.match(css, new RegExp(`moe-sign/MOESign-${w}\\.ttf[\\s\\S]*?unicode-range: U\\+0020,U\\+20C1,U\\+20C3`));
+  // the signs are a family of their own, after MOE Display: a face with one exact weight inside MOE Display takes every
+  // letter of that weight away from Alexandria (its range has none), and before it MOE Sign would draw the spaces
+  const faces = css.match(/@font-face \{[^}]*\}/g).filter((x) => /font-family: "MOE Display"/.test(x));
+  assert.ok(faces.length === 2 && faces.every((x) => /font-weight: 100 900;/.test(x) && /alexandria/.test(x)), 'MOE Display is Alexandria alone, every weight');
+  assert.match(css, /--display: "MOE Display", "MOE Sign", "MOE Sora"/);
   assert.ok(require('fs').existsSync(require('path').join(__dirname, '../extension/assets/fonts/moe-sign/MOESign-Black.ttf')));
 });

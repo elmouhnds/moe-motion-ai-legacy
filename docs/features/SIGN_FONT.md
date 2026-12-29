@@ -57,8 +57,11 @@ The owner asked for:
   - **Guard:** no gap between two strokes gets narrower than 20 units, and no piece or counter is lost. The riyal's own
     spacing between its bars caps the heaviest stroke near 100, so Black is not as heavy as black digits. Heavier would
     close the sign's gaps.
-- **The panel** draws the sign from the same five files: `"MOE Display"` for the sign characters, and `"MOE Sign"` in
-  the Counter's weight chips and stage. The preview shows the weight After Effects will use.
+- **The panel** draws the sign from the same five files, always as the family `"MOE Sign"`: in the Counter's weight chips and stage, and in
+  every heading through `--display`. The preview shows the weight After Effects will use.
+  - It is never part of `"MOE Display"`: a face with one exact weight there takes the letters of that weight away from
+    Alexandria, and the signs are missing at the weights between.
+  - In `--display` it comes after `"MOE Display"`: it has a space of its own, which would otherwise be used in every text.
 - **The installer** installs the five fonts for the current user, with no admin rights:
   - `%LOCALAPPDATA%\Microsoft\Windows\Fonts`;
   - a value under `HKCU\Software\Microsoft\Windows NT\CurrentVersion\Fonts`;

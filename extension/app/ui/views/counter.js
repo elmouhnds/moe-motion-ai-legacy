@@ -18,7 +18,7 @@ const TOOL = 'quick.counter';
 const DEFAULTS = { from: 0, to: 50000, duration: 2, decimals: 0, prefix: '', suffix: '', ease: 'smooth', settle: false,
   style: 'number', group: 'comma', mark: 'dot', sign: 'minus', pad: 0, digits: 'latin', currency: 'none', currencyAt: 'auto', signFont: 'moe', signWeight: 'bold' };
 const FEELS = [['linear', 'Linear'], ['smooth', 'Smooth'], ['gentle', 'Gentle'], ['snappy', 'Snappy'], ['expo', 'Expo']];
-/** v1.8: the riyal and dirham signs are drawn by the bundled sign fonts (css/tokens.css, MOE Display) — no stand-in. */
+/** v1.8: the riyal and dirham signs are drawn by the bundled sign fonts (css/tokens.css, MOE Sign) — no stand-in. */
 const shown = (txt) => txt;
 
 function argsOf(app) {
@@ -50,14 +50,13 @@ function stage(app, a) {
   const cur = CF.currency(a.currency);
   const side = sideOf(a);
   const cv = h('canvas', { class: 'en-canvas cn-canvas', 'data-key': `cn-canvas|${sig}`, 'aria-label': 'Preview of the counter' });
-  const keys = keysOf(a), loop = a.duration + 1;
+  const keys = keysOf(a), loop = a.duration + 1, fps = require('../numberWords').rate();
   const room = a.currency !== 'none' ? 76 : 32; // the side arrows take the edges
   W.animated(cv, (now) => {
     const { c, W: Wd, H: Hd } = W.prep(cv);
     const css = (k, fb) => (typeof getComputedStyle === 'function' ? getComputedStyle(cv).getPropertyValue(k).trim() : '') || fb;
     const t = now === null ? a.duration : ((now / 1000) % loop);
     const txt = shown(CF.format(PLAN.valueAt(keys, t), a));
-    c.fillStyle = css('--bg-sunken', '#000'); c.fillRect(0, 0, Wd, Hd);
     let size = Math.min(Hd * 0.36, 60);
     c.font = `800 ${size}px ${css('--display', 'sans-serif')}`;
     while (c.measureText(txt).width > Wd - room && size > 12) { size -= 2; c.font = `800 ${size}px ${css('--display', 'sans-serif')}`; }
@@ -76,10 +75,17 @@ function stage(app, a) {
       c.font = signFont; c.fillText(txt[at], x, Hd * 0.44); x += wSign;
       c.font = digitFont; c.fillText(post, x, Hd * 0.44);
     }
-    // the count's progress (the same keys, so a settle shows past the end)
-    const p = (PLAN.valueAt(keys, t) - a.from) / ((a.to - a.from) || 1);
-    c.fillStyle = css('--line', 'rgba(255,255,255,.1)'); c.fillRect(Wd * 0.2, Hd * 0.7, Wd * 0.6, 3);
-    c.fillStyle = css('--accent', '#8052ff'); c.fillRect(Wd * 0.2, Hd * 0.7, Math.max(0, Math.min(1.1, p)) * Wd * 0.6, 3);
+    // v1.37: the count itself, a bar per frame (every 2nd, 3rd… when there are many) as tall as the number is there; the
+    // keyframe runs along them. The same keys as the number, so a settle rises past the end and comes back.
+    const span = (a.to - a.from) || 1, share = (at) => Math.max(0, Math.min(1.1, (PLAN.valueAt(keys, at) - a.from) / span));
+    const N = Math.max(1, Math.round(a.duration * fps)), every = Math.max(1, Math.ceil(N / 40)), x0 = Wd * 0.14, w = Wd * 0.72, y = Hd * 0.75, high = Math.min(15, Hd * 0.09), here = Math.min(1, t / a.duration);
+    const lit = css('--accent-hover', '#a98bff'), rest = css('--text-3', '#888');
+    for (let i = 0; i <= N; i += every) {
+      const u = i / N, tall = 3 + high * share(u * a.duration);
+      c.globalAlpha = u <= here ? 1 : 0.35; c.fillStyle = u <= here ? lit : rest; c.fillRect(x0 + u * w, y - tall, 1.6, tall);
+    }
+    const px = x0 + here * w;
+    c.globalAlpha = 1; c.fillStyle = css('--text', '#fff'); c.beginPath(); c.moveTo(px, y + 2); c.lineTo(px + 4.5, y + 6.5); c.lineTo(px, y + 11); c.lineTo(px - 4.5, y + 6.5); c.fill();
   });
   const digits = h('div', { class: 'en-life', role: 'radiogroup', 'aria-label': 'Digits', 'data-key': 'cn-digits' }, [['latin', '123', 'Latin digits'], ['arabic', '١٢٣', 'Arabic digits (and the Arabic separators, ألف for Short)']].map(([id, label, title]) => h('button', {
     class: 'en-life-b', role: 'radio', 'aria-checked': String(a.digits === id), 'data-key': `cn-digits-${id}`, 'aria-label': title, title, onclick: () => set(app, { digits: id }) }, label)));
@@ -153,17 +159,13 @@ function bar(app, s, a) {
   const lib = require('../studio/library');
   const args = fullArgs(app, a);
   const rd = lib.readiness(app, { id: 'counter', label: 'Number Counter', tool: TOOL, args });
-  let line = rd.ok ? null : rd.hint;
+  let line = rd.ok ? null : rd.hint, warn = null;
   if (!line && s.ctx) {
-    try { const c = require('../../../core/toolcard').card(app.services.registry.get(TOOL), args, s.ctx, app.services); line = (c.warnings && c.warnings[0]) || (c.target ? `on ${c.target}` : null); } catch (_) { line = null; }
+    try { const c = require('../../../core/toolcard').card(app.services.registry.get(TOOL), args, s.ctx, app.services); warn = (c.warnings && c.warnings[0]) || null; line = warn || (c.target ? `on ${c.target}` : null); } catch (_) { line = null; }
   }
-  return h('div', { class: `cc-mix cc-pick cn-bar ${rd.ok ? '' : 'blocked'}`, 'data-key': 'cn-bar', role: 'region', 'aria-label': 'Counter' },
-    h('div', { class: 'cc-mix-row' },
-      h('span', { class: 'cc-mix-dot', 'aria-hidden': 'true' }),
-      h('span', { class: 'cc-mix-t', title: line || '' }, h('b', {}, 'Number Counter'), line ? ` · ${line}` : ''),
-      h('button', { class: 'btn primary cc-apply', 'data-key': 'cn-apply', disabled: !!(!rd.ok || s.running), title: rd.ok ? 'Count on the selected text layers' : rd.hint,
-        onclick: () => app.runTool(TOOL, args, { label: 'Number Counter' }).then((r) => r && app.toast(r.status === 'success' ? (r.summary || 'Counter') : `Counter: ${(r.errors || r.reasons || [r.status]).join(' · ')}`, 3000, r.status === 'success' ? 'ok' : 'err')) },
-      icon('play', 'sm'), 'Apply')));
+  const spec = { tool: TOOL, args, label: 'Number Counter' };
+  // v1.37: the bar knows whether this count is on the layers (pageBar.js)
+  return require('../pageBar').bar(app, s, { key: 'cn-bar', btn: 'cn-apply', aria: 'Counter', cls: 'cn-bar', spec, rd, line, warn: !!warn, run: (o) => require('../pageBar').apply(app, spec, o) });
 }
 
 module.exports = { render, bar, argsOf, keysOf, shown, sideOf, DEFAULTS, KEY };

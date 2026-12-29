@@ -35,11 +35,11 @@ const RESULT = { pass: 'Passed', fail: 'Failed', unread: 'Not read', now: 'Check
 function line(app, c, r, now, can) {
   const s = r ? r.status : now ? 'now' : '';
   const note = r && (r.status === 'fail' || r.status === 'unread') ? r.detail : c.what;
-  return h('div', { class: `tc-row ${s}`, 'data-key': `tc-${c.tool}` },
+  return h('div', { class: `tc-row ${s}`, 'data-key': `tc-${TC.idOf(c)}` },
     h('span', { class: 'tc-dot', 'aria-hidden': 'true' }),
     h('span', { class: 'tc-t' }, h('b', {}, c.label), h('span', {}, note)),
     h('span', { class: 'tc-s' }, RESULT[s] || ''),
-    h('button', { class: 'icon-btn tc-one', 'data-key': `tc-one-${c.tool}`, disabled: !can, title: `Check only ${c.label}`, 'aria-label': `Check only ${c.label}`, onclick: () => run(app, [c]) }, icon(r ? 'refresh' : 'play', 'sm')));
+    h('button', { class: 'icon-btn tc-one', 'data-key': `tc-one-${TC.idOf(c)}`, disabled: !can, title: `Check only ${c.label}`, 'aria-label': `Check only ${c.label}`, onclick: () => run(app, [c]) }, icon(r ? 'refresh' : 'play', 'sm')));
 }
 
 /** The card, or null when this plugin has none of the new tools. */
@@ -49,7 +49,7 @@ function toolCheckCard(app) {
   if (!st.report && st.step === 'idle') { try { st.report = app.services.store.get(KEY, null); } catch (_) { st.report = null; } }
   const busy = st.step === 'running', r = st.report, by = new Map((busy && st.list.length === list.length ? [] : (r && r.rows) || []).map((x) => [x.id, x]));
   if (busy) st.rows.forEach((x) => by.set(x.id, x));
-  const rows = list.filter((c) => by.has(c.tool)), left = TC.leftOf(list, r, (app.state.get().hostInfo || {}).appVersion), some = rows.length > 0 && left.length > 0 && left.length < list.length;
+  const rows = list.filter((c) => by.has(TC.idOf(c))), left = TC.leftOf(list, r, (app.state.get().hostInfo || {}).appVersion), some = rows.length > 0 && left.length > 0 && left.length < list.length;
   const connected = !!app.state.get().hostInfo, t = (r && r.totals) || {}, now = busy && st.list[st.i];
   const start = (key, cls, ic, label, checks) => h('button', { class: `btn ${cls}`, 'data-key': key, disabled: !connected, title: connected ? 'Run the check in After Effects' : 'Connect to After Effects first', onclick: () => run(app, checks) }, icon(ic, 'sm'), label);
   return h('div', { class: 'toolcheck', 'data-key': 'toolcheck' },
@@ -69,7 +69,7 @@ function toolCheckCard(app) {
     !busy && t.undoUnmeasured ? h('div', { class: 'why pad', 'data-key': 'tc-undo' }, `Undo was not measured on ${t.undoUnmeasured}: After Effects ignored the press. Try Ctrl+Z on them by hand.`) : null,
     r && r.error ? h('div', { class: 'notice err' }, r.error) : null,
     !busy && r && r.startedAt ? h('div', { class: 'why pad' }, `${r.ae && r.ae.appVersion ? `After Effects ${r.ae.appVersion} · ` : ''}MOE ${r.moe} · last run ${r.startedAt.slice(0, 16).replace('T', ' ')}`) : null,
-    h('div', { class: 'tc-rows' }, list.map((c) => line(app, c, now && now.tool === c.tool ? null : by.get(c.tool), !!now && now.tool === c.tool, connected && !busy))));
+    h('div', { class: 'tc-rows' }, list.map((c) => line(app, c, now && TC.idOf(now) === TC.idOf(c) ? null : by.get(TC.idOf(c)), !!now && TC.idOf(now) === TC.idOf(c), connected && !busy))));
 }
 
 module.exports = { toolCheckCard, run, own, st, KEY };

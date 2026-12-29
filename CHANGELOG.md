@@ -3,6 +3,27 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
+- **Headings and numbers in one typeface**: Alexandria at every weight, as the owner approved it on a before / after preview. At 400, 500, 700 and 900 they were drawn in Sora, and
+  Arabic in the system's font, because the sign fonts sat inside the same family (since 1.21).
+- **The riyal and dirham signs** come from MOE Sign at every weight. At 300, 600 and 800 they fell to whatever font the computer had.
+
+## [1.38.0] - 2026-12-29
+A trial for the owner; not published. **The Tool Check covers the bar that knows** (docs/features/TOOL_CHECK.md): what 1.37.0 gave people is proven inside After Effects before anything is built on it.
+- Nine new rows, one for each tool with a bar (Text Title, Text preset, Typewriter, Number Counter, Background, Template, Style, Thick glass, Glass): the bar finds what it put there,
+  finds nothing after one Ctrl+Z, Update replaces it where it started, Remove brings the comp back.
+- MOE Design and MOE Look have the check too now, for their own pages.
+- A row that fails takes its own runs back, so no pre-comp of the check stays in your project.
+
+## [1.37.0] - 2026-12-29
+Published 2026-12-29 for the full panel and Animate, on the owner's word (1.36.0 and 1.36.1 are MOE Quick's own). **Entry's touches on eight more pages**, as the owner approved them on a live preview (docs/features/PAGE_TOUCHES.md).
+- **Rest the mouse on a choice** on Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks or Styles and the page's own stage plays it. Nothing is saved or written.
+- **The bar knows what is in the comp** on Text, Numbers, Backgrounds, Templates, Looks and Styles: Applied, Update with what changed (it replaces the old one, where it started), Remove.
+- **Small words by every number**: the frames of a time in the comp that is open, "frosted", "floating", "bouncy".
+- **Each page's own touch**: a pen of light, a fading trace and trails (Motion), a playhead over In · Hold · Out (Text), a bar per frame (Numbers), squares that travel (Layout),
+  the background's own light (Backgrounds), the whole stage (Templates), real pictures of the looks (Looks, Styles).
+- New read-only host op `rigs.present`; `executor.run` takes `at`.
+- Fixed: morphing into a Fan opened into a full ring; a button on Backgrounds' bar did nothing; Backgrounds was too wide in a narrow panel.
+
 
 ## [1.36.1] - 2026-12-29
 A trial for the owner; not published. MOE Quick: **the new effects are known in any language**. 96 of 1.36.0's 110 have their match names now, read in After Effects' Scripting Guide, and 16 more effects of its

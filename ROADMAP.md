@@ -7,6 +7,7 @@
 4. **Future**: [x] one tool on UXP is built, with the Tool Check in it (docs/features/UXP_TEST.md, mock only) - [ ] its report from After Effects (Beta) 27.1 - [ ] the Mac decision
 No new tools before step 1 is finished.
 
+**Entry, finer** (v1.35, docs/features/ENTRY_COMPOSER.md): [x] the page the owner approved - [ ] a trial in After Effects, with the Tool Check's Entry - [x] a live preview of its touches on eight other pages - [x] all nine, approved and built (v1.37, docs/features/PAGE_TOUCHES.md) - [x] published in 1.37.0, on the owner's word - [x] the Tool Check covers their bar (v1.38, a trial) - [ ] its report from After Effects
 **Entry, finer** (v1.35, docs/features/ENTRY_COMPOSER.md): [x] the page the owner approved - [ ] a trial in After Effects, with the Tool Check's Entry - [x] a live preview of its touches on eight other pages (nothing built) - [ ] what the owner approves of it - [ ] publish, on the owner's word.
 **MOE Quick's Light** (v1.36, docs/features/QUICK_PICTURES.md): [x] one style, the quiet wheel, the outside shapes, 126 effects and 30 commands more - [ ] a trial in After Effects and Premiere - [ ] the new commands' names read in After Effects - [x] match names for the new effects (1.36.1) - [ ] publish, on the owner's word.
 

@@ -127,7 +127,7 @@ test('in the panel: a tool opens the window, the trial lets it run, then the win
   t.after(() => { global.setTimeout = real; dom.window.close(); });
   global.window = dom.window; global.document = dom.window.document; global.Node = dom.window.Node; global.getComputedStyle = dom.window.getComputedStyle;
   global.requestAnimationFrame = (f) => setTimeout(f, 0); global.cancelAnimationFrame = (id) => clearTimeout(id);
-  dom.window.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (x, k) => (k === 'measureText' ? () => ({ width: 10 }) : () => {}) });
+  dom.window.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (x, k) => (k === 'measureText' ? () => ({ width: 10 }) : /Gradient$/.test(k) ? () => ({ addColorStop() {} }) : () => {}) });
   const { services } = await require('./helpers/harness').createTestServices(require('../dev/preview-fixture.js'));
   const w = world(), $ = (k) => document.querySelector(`[data-key=${k}]`);
   services.settings.update({ ui: { seenVersion: services.version } });
