@@ -5,6 +5,7 @@ Turned down before: a two-tone key (820a06b), the selected layer as the hero (c0
 
 - `identity.js`: one disc in two halves; no frame, ground or logo. The tones come from the panel's own text colour and background; the accent
   marks only what acts. Colour effects use a violet and peach disc.
+- The owner liked it and asked for a quicker motion: one round is 1.5 s (was 3), the change about half a second.
 - Proposals: `style` (the pictures and the quiet wheel, CSS `.mat` in `build.js`), `out` (presets and tools from outside), `more` (`more.js`).
 - The names in `more.js` are from memory: check them in After Effects. The light theme was not looked at.
 - `:has()` is used here; After Effects' Chromium 99 does not have it: use a class when building.

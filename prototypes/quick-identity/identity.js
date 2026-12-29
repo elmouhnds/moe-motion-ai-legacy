@@ -64,12 +64,14 @@ function pen(d) {
 }
 
 /* ---------- the container: 104 x 104 on the wheel ---------- */
-const LOOP = 3000, S = 3;
+/** One round is 1.5 s: the change itself takes about half a second, then the result rests. */
+const LOOP = 1500, S = 3;
 /** demo = { f, fam, scene, fills, night }. play(demo, from, hold) · at(demo, t) draws one moment. */
 function lens(base) {
   const cv = base.el; cv.classList.add('lens'); cv.width = cv.height = 104 * S; let raw = null, demo = null, id = 0, t0 = 0; const pens = new Map(), cover = new Map();
   const penOf = () => { if (!pens.has(0)) pens.set(0, pen(raw)); return pens.get(0); };
-  const draw = (t) => {
+  const draw = (u) => {
+    const t = u + 0.15 * Math.sin(PI * u); // quick first, slower at the end
     if (!raw) { raw = base.pen(); if (!raw) return; const bg = window.getComputedStyle(cv).getPropertyValue('--bg').trim(); raw.back = /^#[0-9a-f]{6}$/i.test(bg) ? bg : '#0b0b0b'; } const c = raw.c, f = demo.f, d = penOf(); d.scene = !!demo.scene;
     let whole = cover.get(f);
     if (whole === undefined) { d.used = new Set(); c.save(); try { f(d, 0.3); } catch (e) { /* drawn again below */ } c.restore(); whole = WHOLE.some((n) => d.used.has(n)); d.used = null; cover.set(f, whole); }
@@ -77,7 +79,7 @@ function lens(base) {
     c.save(); c.beginPath(); c.arc(52, demo.fills ? 46 : 52, demo.fills ? 26 : 51, 0, TAU); c.clip();
     const z = demo.fills ? 1 : whole ? 1.2 : 0.84; c.translate(52, 46); c.scale(z, z); c.translate(-46, demo.fills ? -30 : whole ? -HY : -30); f(d, t); c.restore();
     // it comes and it goes: no cut between two rounds
-    c.setTransform(S, 0, 0, S, 0, 0); c.globalAlpha = 1; c.filter = 'none'; c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${Math.min(ease(seg(t, 0, 0.07)), 1 - ease(seg(t, 0.92, 1)))})`; c.fillRect(0, 0, 104, 104); c.globalCompositeOperation = 'source-over';
+    c.setTransform(S, 0, 0, S, 0, 0); c.globalAlpha = 1; c.filter = 'none'; c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${Math.min(ease(seg(u, 0, 0.06)), 1 - ease(seg(u, 0.93, 1)))})`; c.fillRect(0, 0, 104, 104); c.globalCompositeOperation = 'source-over';
   };
   const tick = () => { if (!demo || !cv.isConnected) { id = 0; return; } draw(((performance.now() - t0) % LOOP) / LOOP); id = requestAnimationFrame(tick); };
   const stop = () => { cancelAnimationFrame(id); id = 0; };
