@@ -189,7 +189,9 @@ function nsi(src, E) {
   if (!page) throw new Error(`nsi: ${E.name} has no page to check after copying`);
   const CHECK = '${OrIfNot} ${FileExists} "$INSTDIR\\index.html"';
   if (!src.includes(CHECK)) throw new Error('nsi: the installer\'s read-back check changed — update edition.nsi');
-  return src
+  const MENU = /^ *; <menu>[\s\S]*?; <\/menu>\n/gm; // v1.42 one MOE Quick in the menu: the full panel's and MOE Quick's business only
+  if ((src.match(MENU) || []).length !== 3) throw new Error('nsi: the menu parts of the installer changed - update edition.nsi');
+  return (E.quick ? src : src.replace(MENU, ''))
     .replace(CHECK, () => `\${OrIfNot} \${FileExists} "$INSTDIR\\${page}"`)
     // the data folder is shared by every MOE plugin: name it, and say so before deleting it
     .replace(/\$APPDATA\\MOE Motion AI\)"/g, () => `$APPDATA\\${E.dataDir} — shared by every MOE plugin)"`)

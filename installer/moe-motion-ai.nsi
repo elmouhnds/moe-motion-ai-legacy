@@ -515,6 +515,16 @@ FunctionEnd
   System::Call 'gdi32::AddFontResource(t "$LOCALAPPDATA\Microsoft\Windows\Fonts\MOESign-${W}.ttf") i .r0'
 !macroend
 
+; <menu> only the full panel and MOE Quick have these parts (tools/edition.js)
+!define FULL  "tv.madtomato.moe.motionai"
+!define QUICK "tv.madtomato.moe.quick"
+!macro FULL_MENU FILE
+  ${If} ${FileExists} "$APPDATA\Adobe\CEP\extensions\${FULL}\CSXS\${FILE}"
+    CopyFiles /SILENT "$APPDATA\Adobe\CEP\extensions\${FULL}\CSXS\${FILE}" "$APPDATA\Adobe\CEP\extensions\${FULL}\CSXS\manifest.xml"
+  ${EndIf}
+!macroend
+; </menu>
+
 Section "MOE Motion AI" SecMain
   SectionIn RO
   SetShellVarContext current
@@ -567,6 +577,20 @@ Section "MOE Motion AI" SecMain
     MessageBox MB_OK|MB_ICONSTOP "$(VerifyFail)" /SD IDOK
     Abort
   ${EndIf}
+
+  ; <menu>
+  ; v1.42 one "MOE Quick" in Window > Extensions (docs/features/PLUGIN_SCOPE.md): the full panel carries its manifest twice, with and
+  ; without the menu line of its own Quick. The line goes while MOE Quick is installed as its own plugin, whichever came first.
+  ; After Effects reads it when it starts. A copy that fails leaves the line where it is: nothing else depends on it.
+  !if "${BUNDLE}" == "${FULL}"
+    ${If} ${FileExists} "$APPDATA\Adobe\CEP\extensions\${QUICK}\CSXS\manifest.xml"
+      !insertmacro FULL_MENU "manifest.quiet.xml"
+    ${EndIf}
+  !endif
+  !if "${BUNDLE}" == "${QUICK}"
+    !insertmacro FULL_MENU "manifest.quiet.xml"
+  !endif
+  ; </menu>
 
   ; v1.21 MOE Sign (docs/features/SIGN_FONT.md): the Counter writes the riyal / dirham sign in MOE Sign, so it shows
   ; whatever font the client uses. Installed for this user only (no admin): Windows 10 1809+ reads per-user fonts from
@@ -633,6 +657,11 @@ Section "Uninstall"
     StrCpy $0 "$APPDATA\Adobe\CEP\extensions\${BUNDLE}"
   ${EndIf}
   RMDir /r "$0"
+  ; <menu>
+  !if "${BUNDLE}" == "${QUICK}"
+    !insertmacro FULL_MENU "manifest.menu.xml" ; the full panel's own MOE Quick is in the menu again
+  !endif
+  ; </menu>
   DeleteRegKey HKCU "${UNINST}"
   IfSilent keep_data
   MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "$(AskData)" IDNO keep_data

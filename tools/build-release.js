@@ -65,6 +65,13 @@ function copyDir(src, dst, skip) {
 
 const sha256 = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 
+/** The full panel's manifest without the menu line of its own Quick: the window stays and opens by its id, only the line in Window > Extensions goes. */
+function quiet(xml) {
+  const line = /[ \t]*<Menu>MOE Quick<\/Menu>\r?\n/g;
+  if ((xml.match(line) || []).length !== 1) throw new Error('quiet: the manifest should name MOE Quick once');
+  return xml.replace(line, '');
+}
+
 /**
  * Build one product into DIST. E = null → MOE Motion AI (the full panel); E = a plugin (tools/edition.js PLUGINS).
  * The full product keeps its names (latest.json); a plugin's files carry its file name (MOE-Motion-latest.json).
@@ -76,6 +83,10 @@ function buildOne(version, E, ED) {
   // .debug opens a remote-debugging port — development only.
   copyDir(EXT, stage, (name) => name === '.debug' || name === '.DS_Store' || name === 'install.json' || name === 'trial.json');
   if (TRIAL) fs.writeFileSync(path.join(stage, 'trial.json'), JSON.stringify(Object.assign({ trial: true }, trialFrom()))); // tools/trial.js only: never in a release
+  if (!E) { // v1.42 one MOE Quick in the menu: the installers choose between these two (installer: FULL_MENU)
+    const m = fs.readFileSync(path.join(stage, 'CSXS/manifest.xml'), 'utf8');
+    fs.writeFileSync(path.join(stage, 'CSXS/manifest.menu.xml'), m); fs.writeFileSync(path.join(stage, 'CSXS/manifest.quiet.xml'), quiet(m));
+  }
   let nsiPath = path.join(ROOT, 'installer/moe-motion-ai.nsi');
   if (E) {
     console.log(`${E.name}: ${ED.apply(stage, version, E).length} files rewritten`);
@@ -137,4 +148,4 @@ function main() {
 if (require.main === module) {
   try { main(); } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); }
 }
-module.exports = { versions, notes, sha256, trialFrom };
+module.exports = { quiet, versions, notes, sha256, trialFrom };

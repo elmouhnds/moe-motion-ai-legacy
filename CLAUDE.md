@@ -159,6 +159,7 @@ Permanent rules for anyone (human or AI) working in this repository.
   - Its default pie is After Effects' own commands (`quickPie.js`), run only through `quick.runCommand` by NAME, and
     only names the catalogue asks for.
   - The shortcuts shown are After Effects' published defaults; say so.
+- **One MOE Quick in the menu** (v1.42): the full panel's installer and MOE Quick's choose between the full panel's two manifests (`FULL_MENU`). After a change to either: `tools/test-menu.sh`, all ok.
 - A plugin installer ships only its own pages and previews (`edition.trim`).
 - **MOE Quick on its own** (v1.25, docs/features/QUICK_REACH.md - the owner: only Quick is free): it runs After Effects' items and the tools of the MOE
   plugins on this computer. `scope.reach` is the one place that decides and `executor.run` the one gate; never a second list, and the Quick that

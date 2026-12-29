@@ -1,0 +1,6 @@
+MOE Quick بتظهر مرة واحدة بس في قايمة Extensions.
+MOE Quick shows once in the Extensions menu.
+
+• With the full panel and MOE Quick both installed, the menu showed MOE Quick twice. Now it shows once.
+• Remove MOE Quick and the full panel's own one is back in the menu.
+• The change shows the next time After Effects starts.

@@ -26,6 +26,12 @@ Every plugin showed only its tabs, but everything around them was the full MOE M
   plugins, and installed alone nothing held its shortcut.
 - Every installer carried every page and 2.7 MB of previews only Animate shows.
 
+## One MOE Quick in the menu (v1.42)
+Both the full panel and MOE Quick put "MOE Quick" in Window > Extensions. The full panel's build carries its manifest twice: `CSXS/manifest.menu.xml` and `CSXS/manifest.quiet.xml` (`tools/build-release.js quiet`, one line less).
+The installers choose (`FULL_MENU` in `installer/moe-motion-ai.nsi`), whichever plugin came first, in a live update too; removing MOE Quick puts the line back. A full panel older than 1.42 has no quiet copy and keeps its line until it is updated.
+Check: `tools/test-menu.sh <full Setup> <Quick Setup>` runs the real installers in Wine. **Not proven:** Adobe's CEP 12 cookbook describes leaving out `<Menu>` for invisible extensions only; that After Effects still opens the full
+panel's Quick (Modeless) from its shortcut without the line has to be seen in After Effects.
+
 ## The rule
 `app/ui/scope.js` is the one table:
 - **tools**: each registered tool belongs to exactly ONE plugin (tested).

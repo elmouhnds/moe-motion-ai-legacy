@@ -1,5 +1,10 @@
 # Test Report
 
+## 1.42.0 - One MOE Quick in the Extensions menu (2026-12-29)
+- `tools/test-menu.sh`, the real installers in Wine (never Windows, never After Effects): 12 of 12 - either plugin first, both installed again, live updates of both, MOE Quick removed, each alone.
+- `tests/quickmenu.test.js`; `npm run check`: 1085 passed. The installer test from 1.39.0 to 1.42.0 for MOE Quick: 9 of 9.
+- **Not in After Effects yet**: the menu itself, and the full panel's own Quick opening from its shortcut without a menu line.
+
 ## 1.41.0 - Wiggle, by hand (2026-12-29)
 - **Mock and browser only.** `tests/wiggle.field.test.js`: the layer stays inside Wide and Tall in their own angle and does move; outside From and To it stands still, inside it is the same
   movement times the pure envelope (Position, One way, Rotation, Scale, Blinker, and on top of a user's expression); old numbers and mixes convert; Restore leaves no slider.

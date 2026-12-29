@@ -4,6 +4,11 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.42.0] - 2026-12-29
+Not published. **One MOE Quick in Window > Extensions** (docs/features/PLUGIN_SCOPE.md), as the owner asked: with the full panel and MOE Quick both installed the menu named it twice.
+- The full panel's installer leaves out the menu line of its own Quick while MOE Quick is installed as its own plugin. MOE Quick's installer does the same to a full panel that is already there, and its uninstaller puts the line back.
+- The full panel's Quick stays: its window opens by its id, from the shortcut. After Effects reads the menu when it starts.
+
 ## [1.41.0] - 2026-12-29
 A trial for the owner; not published (1.39.0 and 1.40.0 are MOE Quick's own). **Wiggle, by hand**, as the owner approved it on a live preview (docs/features/WIGGLE_FIELD.md).
 - **Limits you pull on the layer itself**: the side, the top, the ring for the angle; an arc for turning, an outline for size. The layer never leaves them.
