@@ -14,8 +14,11 @@ const restyle = (s) => {
     ["i % 2 ? '#ffd28a' : d.A", "i % 2 ? d.Y : d.A"], ["k ? '#d2463c' : d.G", "k ? '#ffffff' : d.G"]]);
   s = mk(s, [["const w = ['M', 'O', 'E'], X = [22, 47, 70]; w.forEach(", 'const { w, X, px } = d.glyphs(); w.forEach('], ["0.06 + i * 0.13, 0.36 + i * 0.13", "0.06 + i * 0.4 / w.length, 0.34 + i * 0.4 / w.length"], ["d.txt(ch, X[i], 31, 28, i === 1 ? d.A : d.T)", 'd.txt(ch, X[i], 31, px, d.T)'],
     ["d.txt('MOE', 46, 31, 30, d.T, true)", "d.txt(d.glyphs().s, 46, 31, d.glyphs().px, d.T, true)"], ["d.txt('MOE', 46, 31, 30, d.A)", 'd.txt(d.glyphs().s, 46, 31, d.glyphs().px, d.A)']]);
-  // the sample is in MOE's colours now: Change Color takes its gold, Change to Color its dark violet
-  s = mk(s, [['v[0] > 95 && v[1] < 90 && v[2] < 90 ?', 'v[0] > 200 && v[1] > 120 && v[2] < 130 ?'], ['v[1] > v[0] + 40 && v[1] > v[2] + 25 ?', 'v[0] < 95 && v[2] > 110 ?'], ['if (k < 1) d.ring(25, 43, 12 - 4 * k, d.T); }],', 'if (k < 1) d.ring(65, 12, 14 - 3 * k, d.T); }],']]);
+  // the sample is a disc in two halves now: the keys and the picked colours follow it
+  s = mk(s, [['v[0] > 95 && v[1] < 90 && v[2] < 90 ?', 'v[0] > 200 && v[1] > 120 && v[2] < 190 ?'], ['v[1] > v[0] + 40 && v[1] > v[2] + 25 ?', 'v[2] > 220 && v[0] < 190 ?'], ['if (k < 1) d.ring(25, 43, 12 - 4 * k, d.T); }],', 'if (k < 1) d.ring(56, 32, 9 - 3 * k, d.B); }],'],
+    ['v[2] > v[0] + 10 ? [v[0]', 'v[0] < 160 ? [v[0]'], ["d.box(4, 4, 84, 52, 6, '#ffffff'); else show(d, 'full')", "d.flash(); else show(d, 'full')"]]);
+  s = mk(s, [['if (k > 0 && k < 1) d.line([[e, 5], [e, 55]], d.T, 1.5);', '']]);
+  s = s.replace(/\bframe\(d\);/g, '');
   return s.split("'#141225'").join('d.B').split("d.B = d.B || d.B;").join('');
 };
 const DEMO = `/** v-next: every picture through the one frame (identity.js). */

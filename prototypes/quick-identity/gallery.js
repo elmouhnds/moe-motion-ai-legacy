@@ -27,6 +27,6 @@
   requestAnimationFrame(function loop(now) {
     requestAnimationFrame(loop); if (document.hidden) return;
     if (at >= ring.length) { ring = Array.from(seen); at = 0; }
-    var t0 = performance.now(), k = (now % 2600) / 2600; while (at < ring.length && performance.now() - t0 < 7) { var t = ring[at++]; if (t.p && !t.el.hidden && (!slow || t.hot)) show(t, k); }
+    var t0 = performance.now(), k = (now % 3000) / 3000; while (at < ring.length && performance.now() - t0 < 7) { var t = ring[at++]; if (t.p && !t.el.hidden && (!slow || t.hot)) show(t, k); }
   });
 }());

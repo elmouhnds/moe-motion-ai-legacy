@@ -7,20 +7,19 @@ def X(a,c):
     global s; assert s.count(a)>=1,a[:80]; s=s.replace(a,c,1)
 s=re.sub(r"<title>.*?</title>","<title>هوية صور MOE Quick</title>",s,count=1)
 s=re.sub(r'(<meta name="claude:search" content=")[^"]*',r'\1One visual style for the small moving pictures on the MOE Quick command wheel: a live before and after of the wheel, a searchable gallery of 400 pictures that switches between the old and the new style, and approve, edit or reject for each of three proposals.',s,count=1)
-s=re.sub(r"<div><h1>.*?</p></div>","<div><h1>صور العجلة بهوية MOE</h1>\n    <p>كل الصور من لوجو MOE نفسه: خط واحد تخين، أشكال بسيطة، وألواننا بس. مفيش حاجة هتتبني غير اللي توافق عليه.</p></div>",s,count=1,flags=re.S)
+s=re.sub(r"<div><h1>.*?</p></div>","<div><h1>العجلة، أهدى وأبسط</h1>\n    <p>قرص واحد نصّين، والتأثير بيحصل عليه. من غير إطارات ولا زحمة ألوان. مفيش حاجة هتتبني غير اللي توافق عليه.</p></div>",s,count=1,flags=re.S)
 fx=[['fx','إفكتات'],['commands','أوامر'],['colour','ألوان'],['presets','بريستس الأفتر']]
 P=[
-dict(id='style',t='الصور من لوجو MOE',now='كل صورة من عالم مختلف، ومحشورة في شاشة صغيرة في النص.',after='علامة MOE هي البطل في كل صورة، وكل إفكت بيحصل عليها هي. أربع ألوان بس: أسود وأبيض، البنفسجي للعنصر، والدهبي للتغيير. والصورة دايما جوه مربع اللوجو.',tr='بدّل النوع فوق العجلة، وشوف العلامة وهي بتتغيّر.',warn='الصور رسم لفكرة الأداة، مش رندر من After Effects. اسم الأداة بيتكتب على الخانة بس. ده بيظهر في ستايل Live screen.',subs=fx),
- dict(id='wheel',t='العجلة نفسها بألوان MOE',now='الأيقونات بأربع ألوان من غير سبب واضح للعميل.',after='كل الأيقونات أبيض وأوضح، واللي جاي من بره بس دهبي، والخانة المضيّة بنفسجي MOE. وحوالين العجلة نفس إطار اللوجو.',tr='عجلة فيها أدوات من جوه ومن بره مع بعض.',warn='الاقتراح ده منفصل: تقدر توافق على الصور وتسيب العجلة زي ما هي.',subs=[['mix','كله مع بعض'],['fx','إفكتات'],['commands','أوامر']]),
- dict(id='out',t='شكل للبريستس الخارجية وشكل للأدوات الخارجية',now='أي بريست أو أداة من بره بياخدوا رسمة عامة واحدة.',after='تلات أشكال وبس: مربع لكل اللي جوه After Effects، معيّن دهبي (زي الكي فريم) للبريست الخارجي، ودايرة بيضا فيها أول حرفين للأداة الخارجية.',tr='في العجلة دي أربع بريستس وأربع أدوات. الأسماء أمثلة.',warn='المسار علامة مميزة للبريست، مش حركته الحقيقية. والسكريبتات والبانلز من بره ليها الشكل جاهز بس، وQuick لسه مش بيشغلها.',subs=[['out','من بره']]),
+dict(id='style',t='القرص',now='خانات كتير، ألوان كتير، وكل صورة من عالم مختلف.',after='العجلة بقت سطح واحد هادي، والخانة اللي إنت عليها بس هي اللي بتنوّر. وفي النص قرص نصّه فاتح ونصّه هادي: كل لفّة أو قلبة أو تشويه بتبان عليه فورًا.',tr='بدّل النوع فوق العجلة، وسيبها تلف مرة أو اتنين.',warn='الصور رسم لفكرة الأداة، مش رندر من After Effects. ده بيظهر في ستايل Live screen.',subs=fx),
+ dict(id='out',t='شكل للبريستس الخارجية وشكل للأدوات الخارجية',now='أي بريست أو أداة من بره بياخدوا رسمة عامة واحدة.',after='البريست الخارجي: القرص ماشي على خط رفيع، والخط مرسوم من اسم البريست فكل واحد ليه خطه. الأداة الخارجية: دايرة رفيعة وجواها أول حرفين من اسمها.',tr='في العجلة دي أربع بريستس وأربع أدوات. الأسماء أمثلة.',warn='المسار علامة مميزة للبريست، مش حركته الحقيقية. والسكريبتات والبانلز من بره ليها الشكل جاهز بس، وQuick لسه مش بيشغلها.',subs=[['out','من بره']]),
  dict(id='more',t='تكملة المكتبة',now='164 إفكت و67 أمر ليهم رسمة. أي إفكت تاني بياخد رسمة نوعه.',after='274 إفكت و99 أمر و16 نوع بريست، كلهم بنفس الأسلوب. من الإفكتات الجديدة 63 برسمة ليهم و47 برسمة أقرب إفكت. وأي إفكت أو بريست بره القايمة بياخد شكل «من بره».',tr='في المكتبة تحت، الجديد مكتوب عليه «جديد».',warn='أسماء الزيادة دي من معرفتي بالبرنامج، ولازم تتراجع على After Effects عندك قبل البناء. الأيقونة الصغيرة للأوامر الجديدة لسه عامة هنا، وكل أمر هياخد أيقونته وقت البناء.',subs=[['more','أوامر جديدة']]),
 ]
 i=s.index("  var G = {"); j=s.index("  var PLAN = ")
 for p in P: p['g']='lib'
 s=s[:i]+"  var G = { lib: 'الاقتراحات' };\n  var P = "+json.dumps(P,ensure_ascii=False)+";\n"+s[j:]
-X("var LS = 'moe-proposals'","var LS = 'moe-quick-identity-4'")
+X("var LS = 'moe-proposals'","var LS = 'moe-quick-identity-5'")
 W=json.loads(os.popen("node -e \"console.log(JSON.stringify(require('./wheels.js').WHEELS))\"").read())
-X("  /* ---------- the live panel ---------- */","  var WH = "+json.dumps(W,ensure_ascii=False)+", MINE = null, put = 0;\n  function wheel() { return MINE || WH[sub[cur.id]]; }\n  function flags() { var a = view[cur.id] === 'after'; return { style: a || cur.id === 'wheel', out: true, wheel: a && cur.id === 'wheel' }; }\n  /* ---------- the live panel ---------- */")
+X("  /* ---------- the live panel ---------- */","  var WH = "+json.dumps(W,ensure_ascii=False)+", MINE = null, put = 0;\n  function wheel() { return MINE || WH[sub[cur.id]]; }\n  function flags() { var a = view[cur.id] === 'after'; return { style: a, out: true, wheel: a }; }\n  /* ---------- the live panel ---------- */")
 X("JSON.stringify({ plug: p.plug, scene: p.scene }));","JSON.stringify({ plug: 'win', scene: 'layers', theme: 'black', q: flags(), mine: wheel(), layer: 1, beside: [] }));")
 i=s.index("    var k = p.plug + '|' + p.scene;"); j=s.index("  }\n  window.addEventListener('message'",i)
 s=s[:i]+"""    var k = p.id + '|' + view[p.id] + '|x';

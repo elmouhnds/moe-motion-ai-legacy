@@ -58,9 +58,9 @@ body.quick .pie-res-item[aria-selected="true"] .qz-keep{color:var(--accent-ink)}
 .qz-keep .svg-i{color:inherit!important;width:12px;height:12px}
 
 /* the lens: the picture is the whole middle; the name stays for a screen reader, the lit slice already shows it */
-.pie-say.plays:has(.lens){padding:0;gap:0;background:none}.plays .pie-screen.lens{position:absolute;inset:0;width:104px;height:104px}.pie-say.plays .lens~b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pie-say.plays .lens~span{position:absolute;left:50%;bottom:0;transform:translateX(-50%);padding:4px 10px;border-radius:99px;background:#1d1b20;font-size:10.5px;line-height:1.1;color:#fff;white-space:nowrap}
-/* the wheel itself: three colours. Icons white, what comes from outside gold, the lit slice violet */
-.mat .pie-disc{fill:#0b0b0b;stroke:#34245f;stroke-width:3}.mat .pie-seg{fill:#1d1b24;stroke:#1d1b24}.mat .pie-slot .svg-i{width:21px;height:21px;color:#fff;stroke-width:2.2}.mat .pie-slot .pie-l{color:#fff}.mat .pie-slot.m-out .svg-i,.mat .pie-slot.m-tool .svg-i{color:#ffb829}.mat .pie-seg.on:not(.no){fill:#8052ff;stroke:#8052ff}.mat .pie-slot.hot .svg-i{color:#fff}
+.pie-say.plays:has(.lens){padding:0;gap:0}.plays .pie-screen.lens{position:absolute;inset:0;width:104px;height:104px}.pie-say.plays .lens~b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pie-say.plays .lens~span{position:absolute;left:0;right:0;bottom:7px;font-size:10px;line-height:1.1;color:var(--text-3)}
+/* the wheel itself: one quiet disc. No blocks, no colours; only the slice you are on lights up */
+.mat .pie-seg{fill:var(--bg);stroke:var(--bg)}.mat .pie-seg.on:not(.no){fill:var(--bg-elev);stroke:var(--bg-elev)}.mat .pie-slot .svg-i{width:20px;height:20px;color:var(--text-2)}.mat .pie-slot .pie-l{color:var(--text-3);font-weight:500}.mat .pie-slot.hot .svg-i,.mat .pie-slot.hot .pie-l{color:var(--text)}
 </style></head><body><div class="ae" id="ae"><div class="v"><div class="cp" id="vw"></div></div><div class="t" id="tl"></div></div><div id="app"></div><div id="cur"></div>
 <script>window.__OPTS={/*OPTS*/};window.__Q=Object.assign({},window.__OPTS.q);</script><script>
 ${fs.readFileSync(OLD+"/proto.js","utf8").replace("['Card 2','','#3f7f8c']","['Photo','','#3f7f8c']")}
