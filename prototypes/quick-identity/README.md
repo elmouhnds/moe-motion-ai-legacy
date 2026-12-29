@@ -1,11 +1,12 @@
-# MOE Quick: the pictures show your own layer (proposal, second round; nothing is built in the plugin)
+# MOE Quick: the pictures after Google's Material 3 Expressive (proposal, third round; nothing is built in the plugin)
 
-The first round (one two-tone key as the hero, commit 820a06b) was turned down by the owner. This one:
+Turned down before: one two-tone key as the hero (820a06b), the selected layer as the hero (c0cbe8b). The owner then asked for "google material 5";
+no release of that name was found (December 2026 search), so this follows Material 3 Expressive.
 
-- `identity.js`: the hero is the selected layer (kind, name, label colour); the picture fills the middle of the wheel; the ring is time.
-- A preset from outside: the layer on a path drawn from its name. A tool from outside: a badge with its two letters.
-- `more.js`: 110 more effects (63 drawn, 47 with the nearest effect's picture) and 32 commands. Names from memory: check them in After Effects.
+- `identity.js`: a family = one shape + one tonal colour (`FAM`, `SHAPE`); the container springs from a circle into the shape. Shapes and colours
+  are drawn here, nothing of Google's is copied (no logo, font or asset).
+- Proposals: `style` (the pictures), `wheel` (the wheel itself, CSS `.mat` in `build.js`), `out` (presets and tools from outside), `more` (`more.js`).
+- The names in `more.js` are from memory: check them in After Effects. The light theme of `.mat` was not looked at.
+- `:has()` is used here; After Effects' Chromium 99 does not have it: use a class when building.
 
-To build it the panel's selection read (`context.jsx`) needs one more field, the layer's label colour; name and kind are read already.
-The CSS here uses `:has()`, which After Effects' Chromium 99 does not have: use a class.
-Build: `node build.js && python3 mk.py`. Check: `node lib.js && node sheet.js out.png 0.42 <layer 0-3>` and `node shot.js <folder>`.
+Build: `node build.js && python3 mk.py`. Check: `node lib.js && node sheet.js out.png 0.42` and `node shot.js <folder>`.
