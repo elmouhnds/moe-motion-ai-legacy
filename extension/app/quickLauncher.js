@@ -54,6 +54,8 @@ function windowOf(cs, startOwn, wait = 500) {
     holdBy(f) { direct = f; },
     /** STAY: what is drawn from here on is the next wheel, out of sight until the shortcut. false = nobody holds the window. */
     park() { let ok = false; gone = false; last = ''; const p = new Promise((done) => { const f = () => { ok = true; clearTimeout(t); acks = acks.filter((x) => x !== f); done(true); }, t = setTimeout(() => { acks = acks.filter((x) => x !== f); done(ok); }, 400); acks.push(f); }); tell('park'); return p; },
+    /** v1.34 another page holds the helper, and this window was opened by hand: its frame goes. */
+    adopt() { send(cs, WINDOW, 'adopt'); },
     painted() { frames(() => tell('ready')); },
     /** v1.28.2 invisible at once, before anything After Effects has to do (hotkeyWin Hide); what is drawn next is shown when it is painted. */
     hide() { if (gone) return Promise.resolve(); gone = true; last = ''; const p = said(120); tell('hide'); return p; },
@@ -76,7 +78,8 @@ function openQuick(cs, app, how) {
   try { cs.requestOpenExtension(QUICK_ID, ''); } catch (_) { /* not in a panel */ }
   /* v1.27.2: After Effects keeps the page of a closed window alive, and it used to be asked for the wheel once, 350 ms
      after the press: 350 ms of a black window. Now it is asked at once, and again in case it was not listening yet. */
-  for (const ms of [0, 60, 160, 350]) setTimeout(() => send(cs, SHOW, id), ms);
+  send(cs, SHOW, id); // not on a timer: a page nobody sees gets its timers once a second
+  for (const ms of [60, 160, 350]) setTimeout(() => send(cs, SHOW, id), ms);
 }
 
 /**
@@ -181,7 +184,7 @@ function attachOne(app, cs, deps = {}) {
     /* v1.0.2: the default is Ctrl+Shift+Space (the owner, after his own test). Ctrl+Alt+Space was the default and
        RegisterHotKey refused it on his machine with FAIL 1409 - another program already holds it - which is a quiet
        way to ship a shortcut that does nothing. Both are still in the list in Settings. */
-    const combo = ((services.settings.get().ui.pie || {}).globalKey) || 'ctrl+shift+space';
+    const combo = ((services.settings.get().ui.pie || {}).globalKey) || require('../core/platform/hostWin').COMBOS[0];
     const bare = ((services.settings.get().ui.pie || {}).bare) !== false;
     // v1.28.2: the helper that is running changes its shortcut itself, at once (a new one takes seconds to compile)
     if (combo !== 'off' && hk.key && hk.bare === bare && hk.combo !== combo && hk.key(combo)) { hk.asked = combo; return; }

@@ -13,7 +13,7 @@ const noop = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitiv
 dom.window.HTMLCanvasElement.prototype.getContext = () => noop;
 
 const B = require('../tools/build-premiere'), { createPpro } = require('./mock/ppro-mock'), { createOps, edges, toLevel } = require('../premiere/uxp/ops');
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-pr-')), ROOT = B.stageAt(TMP, '9.9.9');
+const PRE = path.join(__dirname, '../premiere'), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'moe-pr-')), ROOT = B.stageAt(TMP, '9.9.9');
 test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 const st = (r) => require(path.join(ROOT, r));
 const C = st('core/pr/commands'), LINK = st('core/pr/link'), R = st('core/pr/run'), A = st('app/ui/actions'), Q = st('app/ui/quickPie'), QS = st('app/ui/quickSearch'), AM = st('features/quickapply/amounts'), HK = st('core/platform/hotkeyWin');
@@ -40,11 +40,11 @@ test('MOE Quick Link is a UXP plugin for Premiere 25.6+, with its files and a ve
   for (const f of ['manifest.json', 'index.html', 'index.js', 'ops.js', 'icons/panel.png', 'icons/panel@2x.png', 'icons/plugin.png']) assert.ok(l.includes(f), f);
   const m = JSON.parse(execFileSync('unzip', ['-p', path.join(ROOT, 'link/MOE-Quick-Link.ccx'), 'manifest.json'], { encoding: 'utf8' }));
   assert.equal(m.version, B.LINK.version); assert.equal(fs.readFileSync(path.join(ROOT, 'link/version.txt'), 'utf8'), B.LINK.version);
-  assert.equal(B.linkSum(), B.LINK.sum, 'premiere/uxp changed: raise LINK.version in tools/build-premiere.js and put this sum'); assert.equal(m.manifestVersion, 5); assert.deepEqual(m.host, { app: 'premierepro', minVersion: '25.6.0' });
+  assert.equal(B.linkSum(), B.LINK.sum, 'premiere/uxp changed: raise LINK.version in tools/build-premiere.js and put this sum'); assert.equal(m.manifestVersion, 5); assert.deepEqual(m.host, { app: 'premierepro', minVersion: '25.6.0', data: { loadEvent: 'startup' } }); assert.equal(m.hostUIContext.hideFromMenu, true);
 });
 test('the installer waits for Premiere, checks Premiere’s page, and gives the link to Adobe’s own installer', () => {
   const s = B.nsi(fs.readFileSync(path.join(__dirname, '../installer/moe-motion-ai.nsi'), 'utf8'));
-  assert.match(s, /tasklist \/NH \/FO CSV \| find "Adobe Premiere"/); assert.match(s, /'\.exe","'\n[\s\S]{0,60}StrCpy \$4 \$3 "" 7/); assert.match(s, /\$INSTDIR\\panel-quick\.html/);
+  assert.match(s, /tasklist \/NH \/FO CSV \| find "Adobe Premiere"/); assert.match(s, /'\.exe","'\n[\s\S]{0,60}StrCpy \$4 \$3 "" 7/); assert.match(s, /\$INSTDIR\\background\.html/);
   assert.match(s, /UnifiedPluginInstallerAgent\.exe" \/install "\$INSTDIR\\link\\MOE-Quick-Link\.ccx"/); assert.doesNotMatch(s, /After Effects|AfterFX|moe\.panels|tv\.madtomato\.moe\.motion"/);
   assert.ok(s.indexOf('FileRead $4 $LinkWas') < s.indexOf('File /r "${SRC}'), 'the installed link is read before its files go'); assert.match(s, /\$\{If\} \$\{Silent\}\n {2}\$\{AndIf\} \$LinkWas == "\d+\.\d+\.\d+"\n {4}StrCpy \$R6 "0"/);
   assert.equal('"Adobe Premiere Pro.exe","1234"'.slice('"Adobe Premiere Pro.exe","1234"'.indexOf('.exe","')).slice(7, 11), '1234');
@@ -165,8 +165,8 @@ function extendScript(o = {}) {
   const vm = require('vm'), log = []; const coll = (l) => Object.assign(l.slice(), { numItems: l.length });
   const param = (n, v, keyed) => ({ displayName: n, v, isTimeVarying: () => !!keyed, getValue() { return this.v; }, setValue(x, ui) { log.push([n, x, ui]); this.v = x; } });
   const sel = (o.sel || []).map((k) => ({ mediaType: k, components: coll(k === 'Video' ? [{ matchName: 'AE.ADBE Opacity', displayName: 'Opacity', properties: coll([param('Opacity', 100)]) }, { matchName: 'AE.ADBE Motion', displayName: 'Motion', properties: coll([param('Scale', 100, o.keyed)]) }] : [{ matchName: '', displayName: 'Volume', properties: coll([param('Level', 0.1778)]) }]) }));
-  const ctx = vm.createContext({ app: { project: { activeSequence: o.none ? null : { getSelection: () => sel } } } }); ctx.$ = { evalFile: (f) => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx) };
-  return { log, sel, evalScript: (s, cb) => setTimeout(() => { let r; try { r = vm.runInContext(s, ctx); } catch (e) { r = 'EvalScript error.'; } cb(String(r)); }, 1) };
+  const bound = [], events = [], ctx = vm.createContext(Object.assign({ app: Object.assign({ project: { activeSequence: o.none ? null : { getSelection: () => sel } } }, o.bind ? { bind: (n, f) => bound.push([n, f]) } : {}) }, o.bind ? { ExternalObject: function (n) { if (n !== 'lib:PlugPlugExternalObject') throw new Error(n); }, CSXSEvent: function () { this.dispatch = () => events.push(this); } } : {})); ctx.$ = { global: {}, evalFile: (f) => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx) };
+  return { log, sel, bound, events, evalScript: (s, cb) => setTimeout(() => { let r; try { r = vm.runInContext(s, ctx); } catch (e) { r = 'EvalScript error.'; } cb(String(r)); }, 1) };
 }
 global.CSEvent = function CSEvent(type) { this.type = type; };
 function plugin({ mode = 'panel', es = {}, p = nextPort(), bus = {} } = {}) {
@@ -180,14 +180,14 @@ function plugin({ mode = 'panel', es = {}, p = nextPort(), bus = {} } = {}) {
   return { app, services, host, mount, bus, p, stop: () => { services.link.stop(); mount.remove(); } };
 }
 test('without the link: the selection and the clips’ numbers go through ExtendScript, an effect says what to open', async () => {
-  const x = plugin({ es: { sel: ['Video', 'Audio', 'Video'] } }); R.es.ready = false;
+  const x = plugin({ mode: 'quick', es: { sel: ['Video', 'Audio', 'Video'] } }); R.es.ready = false;
   await x.app.reconnect(); assert.equal(C.kindOf(x.app.state.get().ctx), 'clips'); assert.equal(x.app.state.get().ctx.layers.length, 3);
   const r = await R.run(x.app, 'val:opacity', 'Opacity 40 %', 40); assert.equal(r.on, 'on 2 clips · 2 undo steps'); assert.deepEqual(x.host.log, [['Opacity', 40, 0], ['Opacity', 40, 1]]);
   await R.run(x.app, 'val:volume', 'Volume', 0); assert.ok(Math.abs(x.host.sel[1].components[0].properties[0].v - 0.17783) < 1e-4);
-  const e = await R.run(x.app, 'fx:|Gaussian Blur', 'Gaussian Blur'); assert.equal(e.code, 'NO_LINK'); assert.match(e.error, /UXP Plugins › MOE Quick Link/);
+  const e = await R.run(x.app, 'fx:|Gaussian Blur', 'Gaussian Blur'); assert.equal(e.code, 'NO_LINK'); assert.match(e.error, /Close it and open it again/);
   assert.equal(x.services.executor.running, false); x.stop();
-  const y = plugin({ es: { sel: ['Video'], keyed: true } }); R.es.ready = false; assert.match((await R.run(y.app, 'val:scale', 'Scale', 50)).error, /has keyframes/); y.stop();
-  const z = plugin({ es: { none: true } }); R.es.ready = false; await z.app.reconnect(); assert.equal(z.app.state.get().ctx.comp, null); assert.equal(A.resolve('ae:Add Edit').ready(z.app).hint, 'open a sequence'); z.stop();
+  const y = plugin({ mode: 'quick', es: { sel: ['Video'], keyed: true } }); R.es.ready = false; assert.match((await R.run(y.app, 'val:scale', 'Scale', 50)).error, /has keyframes/); y.stop();
+  const z = plugin({ mode: 'quick', es: { none: true } }); R.es.ready = false; await z.app.reconnect(); assert.equal(z.app.state.get().ctx.comp, null); assert.equal(A.resolve('ae:Add Edit').ready(z.app).hint, 'open a sequence'); z.stop();
 });
 test('a command with no API presses Premiere’s own shortcut through the page that holds the helper, and says what is known', async () => {
   const bus = {}, p = nextPort(), home = plugin({ bus, p }), wheel = plugin({ mode: 'quick', bus, p, es: { sel: ['Video'] } }), sent = []; let answer = '';
@@ -214,15 +214,31 @@ test('the search: English, Arabic, one slip of the finger, and numbers in any or
   assert.deepEqual(n('opacity 50'), ['val:opacity', 50]); assert.deepEqual(n('شفافية ٥٠'), ['val:opacity', 50]); assert.deepEqual(n('حجم 120'), ['val:scale', 120]); assert.deepEqual(n('volume -6'), ['val:volume', -6]); assert.deepEqual(n('opacity 900'), ['val:opacity', 100]); assert.equal(n('blur 40')[0], 'fx:|Gaussian Blur');
   const l = QS.aeItems(x.app); assert.equal(new Set(l.map((i) => i.id)).size, l.length); l.forEach((i) => assert.ok(A.resolve(i.ref), i.ref)); assert.equal(QS.lately(x.app).length, 5); x.stop();
 });
-test('Quick Home: every slice, My pie, the settings’ four tabs and the shortcuts page draw and answer', async () => {
-  const x = plugin({}), $ = (s) => x.mount.querySelector(s), K = (k) => $(`[data-key="${k}"]`); x.app.boot = () => {}; x.app.applyAppearance(); x.app.state.set({ ctx: LINK.cleanSel({ sequence: true, video: 1, audio: 1 }), view: 'quick-home' }); x.app.render();
-  assert.equal(x.mount.querySelectorAll('.qh-slot').length, 8); assert.match(K('prq-link').textContent, /UXP Plugins › MOE Quick Link/);
-  for (const k of ['clips', 'audio', 'none', 'clip']) { K(`qh-k-${k}`).click(); x.app.render(); for (let i = 0; i < 8; i++) { K(`qh-slot-${i}`).click(); x.app.render(); assert.ok(K('qh-card').textContent.length > 5); } }
-  x.app.state.set({ linked: true }); x.app.render(); assert.match(K('prq-link').textContent, /Linked/);
-  K('qh-mode-mine').click(); x.app.render(); assert.equal(x.services.settings.get().ui.pie.mine.length, 8);
-  x.app.go('settings'); x.app.render(); for (const t of ['open', 'look', 'slices', 'about']) { st('app/ui/quickSettings').tab(t); x.app.render(); assert.ok($('.qs').textContent.length > 20, t); }
-  x.app.go('pr-keys'); x.app.render(); const i = $('[data-fk="prk-Nest..."]'); i.value = 'ctrl+shift+n'; i.dispatchEvent(new dom.window.Event('change')); assert.deepEqual(x.services.store.get('pr-keys'), { 'Nest...': 'Ctrl+Shift+N' }); assert.ok(Q.slotsHere(x.app, 'clip', {}).includes('ae:Nest...'));
-  x.stop();
+test('1.34 one thing to open: no panel in Premiere’s menu, and the page that holds the shortcut starts itself, unseen', () => {
+  const m = fs.readFileSync(path.join(ROOT, 'CSXS/manifest.xml'), 'utf8'), W = st('core/platform/hostWin'), QL = st('app/quickLauncher'); assert.deepEqual([...m.matchAll(/<Menu>([^<]*)</g)].map((x) => x[1]), ['MOE Quick for Premiere']);
+  const back = m.slice(m.indexOf('<Extension Id="tv.madtomato.moe.quickpr.background">'), m.indexOf('<Extension Id="tv.madtomato.moe.quickpr.window">')); assert.match(back, /<AutoVisible>false</); assert.match(back, /<Type>Custom</); assert.match(back, /<StartOn>\s*<Event>com\.adobe\.csxs\.events\.ApplicationActivate</); assert.doesNotMatch(back, /<Menu>/);
+  assert.equal(QL.PANEL_ID, 'tv.madtomato.moe.quickpr.background'); assert.ok(fs.existsSync(path.join(ROOT, 'background.html'))); assert.ok(!fs.existsSync(path.join(ROOT, 'panel-quick.html')));
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  for (const f of walk(path.join(ROOT, 'core/pr')).concat(walk(path.join(PRE, 'overlay/app')), walk(path.join(PRE, 'uxp')))) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /Quick Home|UXP Plugins ›/, f);
+  // the shortcut: its own, taken from no other program, and none that Adobe lists for Premiere
+  assert.equal(W.COMBOS[0], 'alt+q'); assert.ok(!W.COMBOS.includes('ctrl+shift+space') && !W.COMBOS.includes('ctrl+alt+q')); const t = HK.script(1, 0x51, true); assert.match(t, /seenRival = !\(n == "Adobe Premiere Pro"/); assert.match(t, /Run\(1, 81\)/);
+  assert.match(require('../extension/core/platform/hotkeyWin').script(6, 32, true), /seenRival = n == "Adobe Premiere Pro"/, 'After Effects’ stays as it was');
+});
+test('1.34 the page nobody sees draws nothing and runs no script in Premiere; a shortcut of 1.33 becomes the new one', async () => {
+  const x = plugin(); let ran = 0; const ev = x.app.env.cs.evalScript; x.app.env.cs.evalScript = (...a) => { ran++; ev(...a); }; await x.app.reconnect(); x.app.render(); assert.equal(x.mount.textContent, ''); assert.equal(ran, 0); assert.equal(x.services.link.role, 'hub'); x.stop();
+  const N = st('core/platform/node'), dir = fs.mkdtempSync(path.join(TMP, 'old-')), plat = { fs: N.createFs(dir), info: { platform: 'test' }, http: {}, system: null }, S = st('core/services').createServices({ platform: plat, rootPath: ROOT });
+  S.settings.update({ ui: { pie: { globalKey: 'ctrl+shift+space', look: 'halo' } } }); st('app/ui/shell').createApp(document.createElement('div'), S, { cs: { addEventListener() {} }, mode: 'panel' }); assert.equal(S.settings.get().ui.pie.globalKey, 'alt+q'); assert.equal(S.settings.get().ui.pie.look, 'halo'); S.link.stop();
+});
+test('1.34 without the link Premiere itself says the selection changed, once per change, and the waiting wheel follows', async () => {
+  const bus = {}, x = plugin({ mode: 'quick', bus, es: { sel: ['Audio'], bind: true } }); R.es.ready = false; await x.app.reconnect(); await until(() => x.host.bound.length === 1); assert.equal(x.host.bound[0][0], 'onActiveSequenceSelectionChanged');
+  await R.es(x.app, 'follow'); assert.equal(x.host.bound.length, 1, 'asked once'); x.host.sel.splice(0, 1); x.host.sel.push({ mediaType: 'Video' }, { mediaType: 'Video' }); x.host.bound[0][1](); assert.equal(x.host.events.length, 1);
+  bus['tv.madtomato.moe.quickpr.sel'].forEach((f) => f({ data: x.host.events[0].data })); assert.equal(C.kindOf(x.app.state.get().ctx), 'clips'); bus['tv.madtomato.moe.quickpr.sel'].forEach((f) => f({ data: JSON.parse(x.host.events[0].data) })); assert.equal(C.kindOf(x.app.state.get().ctx), 'clips');
+  bus['tv.madtomato.moe.quickpr.sel'].forEach((f) => f({ data: 'nonsense' })); assert.equal(C.kindOf(x.app.state.get().ctx), 'clips'); x.stop();
+});
+test('1.34 the settings are on the wheel, with Premiere’s shortcuts in About', () => {
+  const x = plugin({ mode: 'quick' }), S = st('app/ui/quickSettings'), $ = (s) => document.querySelector(`.qs ${s}`); x.app.applyAppearance(); S.open(x.app, 'about'); for (const t of ['open', 'look', 'slices', 'about']) { document.querySelector(`[data-key="qs-tab-${t}"]`).click(); x.app.render(); S.draw(x.app); assert.ok($('.qs-b').textContent.length > 10, t); if (t === 'open') assert.match($('.qs-b').textContent, /AltQ/); }
+  $('[data-key="qs-i-keys"]').click(); S.draw(x.app); const put = (v) => { const i = $('[data-fk="prk-Nest..."]'); i.value = v; i.dispatchEvent(new dom.window.Event('change')); S.draw(x.app); };
+  put('ctrl+shift+n'); assert.deepEqual(x.services.store.get('pr-keys'), { 'Nest...': 'Ctrl+Shift+N' }); assert.ok(Q.slotsHere(x.app, 'clip', {}).includes('ae:Nest...')); put('ctrl+z'); assert.deepEqual(x.services.store.get('pr-keys'), { 'Nest...': 'Ctrl+Shift+N' }); S.drop(x.app); x.stop();
 });
 test('without the link the wheel reads the selection each time it opens, and follows it', async () => {
   const x = plugin({ mode: 'quick', es: { sel: ['Audio'] } }), P = st('app/ui/pie'); R.es.ready = false; x.app.applyAppearance(); x.app.state.set({ ctx: LINK.cleanSel({ sequence: true, video: 1 }) }); x.app.showQuick();
@@ -288,7 +304,7 @@ test('1.33 a trial copy finds Premiere’s own next trial and nobody else’s; a
   asked.length = 0; assert.equal((await make(false).checkAll()).items.length, 0); assert.deepEqual(asked, [`${U.SERVER}${B.P.feed}`]);
 });
 
-test('1.33 the whole way in Quick Home: the trial is found, downloaded, checked, put in while Premiere is open, and the page loads again as it', async (t) => {
+test('1.33 the whole way in the page that is always open: the trial is found, downloaded, checked, put in while Premiere is open, and the page loads again as it', async (t) => {
   const U = st('core/updater'), x = plugin(), { app, services } = x, now = Date.now; t.after(() => { Date.now = now; x.stop(); });
   let disk = '9.9.9', reloads = 0; const ran = [], sha = 'b'.repeat(64), feed = JSON.stringify({ format: 'moe-update', version: 1, product: B.P.bundle, release: { version: '10.0.0' }, installer: { url: `${B.P.file}-Setup-10.0.0.exe`, sha256: sha, size: 9 } });
   const system = { tempPath: (n) => `/tmp/${n}`, download: async (u) => { ran.push(u); }, fileSize: () => 9, sha256File: async () => sha, removeFile() {}, siblings: () => [], launch: () => ran.push('waits'),

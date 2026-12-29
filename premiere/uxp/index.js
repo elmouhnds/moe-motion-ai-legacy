@@ -4,7 +4,7 @@ const ppro = require('premierepro');
 const { createOps } = require('./ops.js');
 const URL = 'ws://127.0.0.1:47653/moe-quick', VERSION = '0.0.0';
 const el = document.getElementById('s');
-const show = (on) => { el.textContent = on ? 'Linked with MOE Quick' : 'Open Window › Extensions › MOE Quick Home'; el.className = on ? 'on' : ''; };
+const show = (on) => { el.textContent = on ? 'Linked with MOE Quick' : 'Waiting for MOE Quick'; el.className = on ? 'on' : ''; };
 const ops = createOps(ppro);
 let ws = null, line = Promise.resolve(), wait = 400, timer = null;
 

@@ -17,7 +17,7 @@ const HOME = () => require('./views/quickHome');
 const TABS = [['look', 'Look'], ['open', 'Shortcut'], ['slices', 'Slices'], ['about', 'About']];
 /** [id, name, what it means, the panel's grey, the surface on it] */
 const THEMES = [['auto', 'Auto', `As ${W.app}`, '#4a4a4a', '#1d1d1d'], ['black', 'Black', '', '#0b0b0b', '#1f1f1f'], ['dark', 'Dark', '', '#232323', '#383838'], ['midnight', 'Midnight', '', '#0f1524', '#27324d'], ['light', 'Light', '', '#f4f4f6', '#cfcfd6']];
-const DEF = { theme: 'black', accent: 'moe', motion: 'calm', glass: 14 }, GLASS = 40, KEY = 'ctrl+shift+space';
+const DEF = { theme: 'black', accent: 'moe', motion: 'calm', glass: 14 }, GLASS = 40, KEY = require('../../core/platform/hostWin').COMBOS[0];
 const ME = `w${Math.random().toString(36).slice(2, 10)}`; // this page: it does not answer its own news
 const PEEK = 1100, WAIT = 5000;
 
@@ -70,7 +70,7 @@ function keyState(app) {
   if (Date.now() - asked < WAIT) return { say: 'One moment…' };
   if (q && q.combo === key) return { bad: true, say: /taken by another/.test(q.reason) ? 'Another program uses this one. Pick another.' : `Not listening: ${q.reason}` };
   if (app.env.mode === 'panel') return { bad: true, say: 'Not listening yet' };
-  return { bad: true, say: 'Open Window › Extensions › MOE Quick Home: it listens for the shortcut.' };
+  return { bad: true, say: W.listens };
 }
 function opens(app) {
   const p = pie(app), key = p.globalKey || KEY, where = p.globalTarget || 'window', C = HOME().COMBOS, caps = (C.find(([id]) => id === key) || C[0])[1], k = keyState(app);
@@ -134,7 +134,7 @@ function reset(app) {
 function about(app) {
   const up = app.services.settings.get().updates || {}, at = K.idOf(pie(app));
   const news = () => h('ul', {}, require('./chrome').PLUGIN_NEWS.quick.slice(0, 4).map(([, t, d]) => h('li', {}, h('b', {}, t), ` ${d}`)));
-  const items = [['new', "What's new", 'gift', news], ['send', 'Send a problem', 'mail', () => problem(app)], ['reset', 'Reset these settings', 'restore', null]];
+  const items = [['new', "What's new", 'gift', news], ['send', 'Send a problem', 'mail', () => problem(app)], ...(W.more ? W.more(app) : []), ['reset', 'Reset these settings', 'restore', null]];
   const tap = (id, body) => { if (!body) { reset(app); return; } more = more === id ? null : id; if (id === 'send' && more) require('./problem').fresh({ kind: 'note' }); app.render(); };
   return [
     h('div', { class: 'qs-ver' }, h('span', { class: `qk-wheel look-${at} aiming` }, K.picture(at, 1)), h('div', {}, h('b', {}, 'MOE Quick'), h('span', {}, `Version ${app.services.version}`))),

@@ -1,5 +1,7 @@
 # Features (v0.26.0)
 
+**MOE Quick for Premiere Pro: press Alt+Q, nothing else to open** (v1.34): it starts with Premiere, unseen (docs/features/QUICK_PREMIERE.md). Not seen in Premiere yet.
+
 **MOE Quick for Premiere Pro updates by itself** (v1.33): on the owner's trial channel, while Premiere stays open (docs/features/UPDATES.md). Not seen in Premiere yet.
 
 **MOE Quick opens at once** (v1.32): in After Effects and Premiere the next wheel waits, painted and invisible, and the shortcut only shows it (docs/features/QUICK_FAST.md). Not tried in either yet.

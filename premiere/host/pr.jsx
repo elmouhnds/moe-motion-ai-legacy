@@ -1,6 +1,7 @@
 /*
- * MOE Quick for Premiere Pro, ExtendScript (ES3, ASCII): used only where MOE Quick Link is not open. Two fixed functions, no eval:
+ * MOE Quick for Premiere Pro, ExtendScript (ES3, ASCII): used only where MOE Quick Link is not open. Three fixed functions, no eval:
  *   MOE_pr("read")                 what is selected
+ *   MOE_pr("follow")               Premiere says when the selection changes (Application.bind), sent to the wheel as a CSXSEvent
  *   MOE_pr("value", prop, number)  a clip's Scale, Rotation, Opacity or Volume
  * Documented calls only (ppro-scripting.docsforadobe.dev): Sequence.getSelection, TrackItem.components, Component.matchName / displayName,
  * ComponentParam.displayName / isTimeVarying / getValue / setValue. Premiere keeps one undo step per clip here; the panel says so.
@@ -12,6 +13,13 @@ var MOE_prOps = {
     sel = seq.getSelection() || [];
     for (i = 0; i < sel.length; i++) { if (sel[i].mediaType === 'Video') { v++; } else if (sel[i].mediaType === 'Audio') { a++; } }
     return '{"project":true,"sequence":true,"video":' + v + ',"audio":' + a + '}';
+  },
+  follow: function () {
+    if (!$.global.MOE_prOn) {
+      $.global.MOE_prLib = new ExternalObject('lib:PlugPlugExternalObject');
+      app.bind('onActiveSequenceSelectionChanged', MOE_prSaid); $.global.MOE_prOn = true;
+    }
+    return '{"on":true}';
   },
   value: function (prop, num) {
     var W = { scale: ['Video', 'AE.ADBE Motion', 'Motion', 'Scale'], rotation: ['Video', 'AE.ADBE Motion', 'Motion', 'Rotation'], opacity: ['Video', 'AE.ADBE Opacity', 'Opacity', 'Opacity'], volume: ['Audio', '', 'Volume', 'Level'] }[prop];
@@ -40,6 +48,10 @@ var MOE_prOps = {
     return '{"done":' + go.length + ',"skipped":' + (keyed + none) + ',"undo":' + go.length + '}';
   }
 };
+function MOE_prSaid() {
+  var e;
+  try { e = new CSXSEvent(); e.type = 'tv.madtomato.moe.quickpr.sel'; e.data = MOE_pr('read'); e.dispatch(); } catch (x) { return; }
+}
 function MOE_pr(op, a, b) {
   var s = '', m, i, n;
   try {

@@ -1,0 +1,6 @@
+MOE Quick في Premiere Pro: دوس Alt+Q والعجلة تفتح. مفيش أي حاجة تانية تفتحها.
+MOE Quick for Premiere Pro: press Alt+Q and the wheel opens. There is nothing else to open.
+
+• It starts with Premiere by itself: MOE Quick Home is gone.
+• Alt+Q replaces Ctrl+Shift+Space, which is Premiere's own shortcut for Play In to Out.
+• Settings and your own shortcuts are behind the small wheel beside the close button.

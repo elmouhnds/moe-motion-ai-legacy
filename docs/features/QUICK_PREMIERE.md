@@ -2,7 +2,7 @@
 
 The owner asked (2026-12-27 and 28) for the same wheel in Adobe Premiere Pro, as a real plugin. It is its own product: own bundle (`tv.madtomato.moe.quickpr`), own data folder,
 own installer and own update feed (`MOE-Quick-Premiere-latest.json`). It needs no other MOE plugin, and does not touch MOE Quick for After Effects.
-Both use one shortcut: each lets it go while the other's program is in front. That needs 1.30.0 or newer of both; an older one for After Effects keeps the shortcut while After Effects is open.
+Each lets its shortcut go while the other's program is in front. That needs 1.30.0 or newer of both; an older one for After Effects keeps the shortcut while After Effects is open.
 
 ## The same as in After Effects
 The wheel that follows the selection (one clip, several, audio, nothing), the five looks, a moving picture for everything, the search in English and Arabic, a name with its number
@@ -13,9 +13,9 @@ say what the program is.
 ## How it speaks to Premiere, in this order
 | Way | For | Needs |
 |---|---|---|
-| **MOE Quick Link** (`premiere/uxp`), Adobe's UXP API | effects, transitions, numbers, enable, delete, ripple delete, marker, the selection as it changes. Read back; one Ctrl+Z (an effect with a number: two, and said) | Premiere 25.6 or newer; the panel open once from Window › UXP Plugins and left docked |
+| **MOE Quick Link** (`premiere/uxp`), Adobe's UXP API | effects, transitions, numbers, enable, delete, ripple delete, marker, the selection as it changes. Read back; one Ctrl+Z (an effect with a number: two, and said) | Premiere 25.6 or newer; started by Premiere itself (v1.34) |
 | ExtendScript (`premiere/host/pr.jsx`) | the selection and the clip's own numbers without the link | nothing |
-| Premiere's own shortcut, pressed by the helper | what Adobe gives plugins no way to do: Add Edit, Speed, Nest, Unlink, Group, Match Frame, Render, Export... | the person's own shortcut, if they changed Adobe's default: Quick Home › Premiere's shortcuts |
+| Premiere's own shortcut, pressed by the helper | what Adobe gives plugins no way to do: Add Edit, Speed, Nest, Unlink, Group, Match Frame, Render, Export... | the person's own shortcut, if they changed Adobe's default: the wheel's settings › About › Premiere's shortcuts |
 
 - **A pressed shortcut is not proof.** The answer says "Ctrl K pressed in Premiere Pro", never "Done", and promises no Ctrl+Z.
 - The key goes out only when Premiere is in front and the person's own Ctrl, Shift, Alt, Enter and mouse are up. Undo, Alt+F4 and the like are refused.
@@ -25,11 +25,21 @@ say what the program is.
 - A clip with keyframes on the number is left alone, and said.
 - Objects read before a change are fetched again before the read-back: the old ones may keep the old value.
 
+## Nothing to open but the wheel (v1.34, the owner, 2026-12-29)
+- `background.html` is an invisible CEP extension (Type Custom, AutoVisible false, StartOn): it holds the shortcut, listens for the link and installs the updates. It draws nothing and runs no script in Premiere.
+- **Adobe's sources do not agree that it starts by itself.** Its sample says Premiere sends `com.adobe.csxs.events.ApplicationActivate` at the start; an old forum answer says only when Premiere is activated again; the cookbook's table does not list
+  Premiere on Windows for `applicationActivate`. Four events are listed. If none comes, opening the wheel once from Window › Extensions starts it for that session (`main.js alone`).
+- Shortcut: Alt+Q (`hostWin.COMBOS`), held only while Premiere is in front (`ONLY`). Adobe's default list has Ctrl+Shift+Space (Play In to Out) and Ctrl+Alt+Q (Trim Previous Edit to Playhead); Alt+Q was not found in it.
+- MOE Quick Link: `loadEvent: startup` (seen by a developer in 25.4 Beta) and `hostUIContext.hideFromMenu` (Adobe's getting-started page). An answer on Adobe's developer forum in June 2026 says invisible UXP comes later. Where it does not load, effects and
+  the transitions without a shortcut are not available, and the wheel says so; everything else goes by ExtendScript and Premiere's shortcuts.
+- `MOE_pr("follow")`: `app.bind('onActiveSequenceSelectionChanged')` and a CSXSEvent, so the waiting wheel has the right eight.
+- The page is hidden, so its claim is renewed with Node's timers (`main.js unseen`).
+
 ## Opened from the Window menu (v1.33, the owner's first pictures of it in Premiere)
 MOE Quick Home was closed, so nobody held the Windows helper: *Cut Here* could not press Ctrl+K, the shortcut was dead, and only the wheel was cut out of a window that kept its frame. Then the page, kept alive after
 the window closed, was opened again with nothing drawn.
 - `hostWin.ALONE`: when no panel answers in half a second, the wheel's page takes the claim and starts the helper itself (`main.js alone`), told directly (`windowOf.holdBy`). `adopt` takes the frame off where the window stands.
-- From then on it waits like any other wheel, so the shortcut works until Premiere is closed. Docked, Quick Home makes it ready at every start: Adobe documents no event that starts a hidden panel with Premiere on Windows.
+- From then on it waits like any other wheel, so the shortcut works until Premiere is closed.
 - A page opened again draws the wheel (`reopened`). Check: `node tools/win-check/run.js 1 --alone`.
 
 ## How fast (v1.31, the owner: "the fastest way possible when the shortcut is pressed")

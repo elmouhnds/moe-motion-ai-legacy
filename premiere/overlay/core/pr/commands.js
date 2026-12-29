@@ -5,7 +5,7 @@
  *   COMMANDS [Premiere's name, slice name, Windows default shortcut, icon, needs, family, api, words]
  *     api   the op of the link (premiere/uxp/ops.js) that does it through Adobe's documented UXP API and reads it back; '' = Adobe
  *           gives no API for it, so Premiere's own shortcut is pressed (core/pr/keys.js)
- *     Shortcuts are Adobe's published Windows defaults. A person who changed one writes theirs in Quick Home (`keysOf`).
+ *     Shortcuts are Adobe's published Windows defaults. A person who changed one writes theirs in the wheel’s settings (`keysOf`).
  *   VALUES   the numbers every clip has by itself (Motion, Opacity, Volume)
  *   EFFECTS / TRANSITIONS   everyday ones by their English names, offered before the link has read Premiere's own list
  */

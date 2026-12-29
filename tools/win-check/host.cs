@@ -14,6 +14,7 @@ public static class Host {
   [DllImport("user32.dll")] static extern bool GetLayeredWindowAttributes(IntPtr h, out uint k, out byte a, out uint f); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r); [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern IntPtr GetWindowLongPtr(IntPtr h, int n);
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  static bool altq = false;
   [DllImport("user32.dll")] static extern void keybd_event(byte k, byte s, uint f, UIntPtr e); [DllImport("user32.dll")] static extern int GetWindowRgnBox(IntPtr h, out RECT r);
   [StructLayout(LayoutKind.Sequential)] struct PT { public int X; public int Y; } [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(PT p); [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
   static IntPtr main, wheel, child; static WndProc keep; static object g = new object();
@@ -44,7 +45,7 @@ public static class Host {
       if (l == "open") { PostMessageW(main, 0x8010, new IntPtr(5), IntPtr.Zero); } else if (l == "hide") { PostMessageW(main, 0x8010, new IntPtr(0), IntPtr.Zero); }
       else if (l == "state") { RECT b; int g2 = GetWindowRgnBox(wheel, out b); Say("STATE frame=" + ((GetWindowLongPtr(wheel, -16).ToInt64() & 0xC00000) != 0 ? "yes" : "no") + " cut=" + (g2 > 0 ? (b.R - b.L) + "x" + (b.B - b.T) : "none")); }
       else if (l == "front") { PostMessageW(main, 0x8011, IntPtr.Zero, IntPtr.Zero); } // Wine's own desktop may come to the front after the start
-      else if (f[0] == "press") { SetCursorPos(int.Parse(f[1]), int.Parse(f[2])); Thread.Sleep(40); t0 = Ms(); keybd_event(0x11, 0x1d, 0, UIntPtr.Zero); keybd_event(0x10, 0x2a, 0, UIntPtr.Zero); keybd_event(0x20, 0x39, 0, UIntPtr.Zero); keybd_event(0x20, 0x39, 2, UIntPtr.Zero); keybd_event(0x10, 0x2a, 2, UIntPtr.Zero); keybd_event(0x11, 0x1d, 2, UIntPtr.Zero); }
+      else if (f[0] == "press") { SetCursorPos(int.Parse(f[1]), int.Parse(f[2])); Thread.Sleep(40); t0 = Ms(); if (altq) { keybd_event(0x12, 0x38, 0, UIntPtr.Zero); keybd_event(0x51, 0x10, 0, UIntPtr.Zero); keybd_event(0x51, 0x10, 2, UIntPtr.Zero); keybd_event(0x12, 0x38, 2, UIntPtr.Zero); continue; } keybd_event(0x11, 0x1d, 0, UIntPtr.Zero); keybd_event(0x10, 0x2a, 0, UIntPtr.Zero); keybd_event(0x20, 0x39, 0, UIntPtr.Zero); keybd_event(0x20, 0x39, 2, UIntPtr.Zero); keybd_event(0x10, 0x2a, 2, UIntPtr.Zero); keybd_event(0x11, 0x1d, 2, UIntPtr.Zero); }
       else if (f[0] == "tap") { byte v = byte.Parse(f[1]); keybd_event(v, 0, 0, UIntPtr.Zero); keybd_event(v, 0, 2, UIntPtr.Zero); }
       else if (f[0] == "who") { IntPtr w = GetForegroundWindow(); PT p; p.X = int.Parse(f[1]); p.Y = int.Parse(f[2]); IntPtr u = GetAncestor(WindowFromPoint(p), 2); Say("WHO front=" + (w == main ? "main" : w == wheel ? "wheel" : "other") + " click=" + (u == main ? "main" : u == wheel ? "wheel" : "other")); }
       } Process.GetCurrentProcess().Kill(); }) { IsBackground = true }.Start();

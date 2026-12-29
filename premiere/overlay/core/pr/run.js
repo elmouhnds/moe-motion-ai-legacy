@@ -6,7 +6,7 @@
  */
 const C = require('./commands');
 const oops = (code, message) => Object.assign(new Error(message), { code });
-const NEED = 'Effects need MOE Quick Link: open Window › UXP Plugins › MOE Quick Link once and leave it docked';
+const NEED = 'Effects are not ready in this Premiere Pro. Close it and open it again (they need version 25.6 or newer)';
 const clips = (n) => `${n} clip${n === 1 ? '' : 's'}`;
 /** "on 2 of 3 clips" */
 const on = (r) => { const d = r.done || 0, all = d + (r.skipped || 0); return d ? `on ${all > d ? `${d} of ${clips(all)}` : clips(d)}` : ''; };
@@ -35,7 +35,7 @@ async function read(app) {
 
 async function press(app, name) {
   const t = C.keyFor(name, keysOf(app)), k = C.parseKey(t);
-  if (!k) throw oops('NO_KEY', `${C.base(name)} has no shortcut in Premiere Pro. Give it one there (Edit › Keyboard Shortcuts), then write it in MOE Quick Home › Premiere’s shortcuts`);
+  if (!k) throw oops('NO_KEY', `${C.base(name)} has no shortcut in Premiere Pro. Give it one there (Edit › Keyboard Shortcuts), then write it in the wheel’s settings › About › Premiere’s shortcuts`);
   if (app.env.mode === 'panel') throw oops('FROM_WHEEL', 'Run this one from the wheel: Premiere Pro must be in front');
   const w = await require('./keys').press(app, k);
   if (w) throw oops('NOT_SENT', w);

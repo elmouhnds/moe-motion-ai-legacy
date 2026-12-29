@@ -1,14 +1,6 @@
+/* MOE Quick for Premiere Pro: Premiere's shortcuts, in the settings' About */
+.prq-keys p { margin: 2px 0 6px; } .prq-keys { max-height: 190px; overflow: auto; }
+.prq-keys label { display: flex; align-items: center; gap: 8px; min-height: 32px; border-top: 1px solid var(--line); font-size: 12px; } .prq-keys label span { flex: 1; min-width: 0; } .prq-keys input { width: 104px; flex: none; }
 
-/* MOE Quick for Premiere Pro: Quick Home around the shared stage */
-.prq { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--bg); color: var(--text); }
-.prq-h { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; flex: none; border-bottom: 1px solid var(--line); }
-.prq-h b { font-size: 14px; } .prq-h span { color: var(--text-3); font-size: 12px; }
-.prq-b { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px 24px; } .prq-b .qs.page { position: static; margin: 0 auto; }
-.prq-link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 8px 10px; flex: none; border: 1px solid var(--line-strong); border-radius: var(--r-lg); font-size: 12px; line-height: 1.45; }
-.prq-link span { flex: 1 1 180px; } .prq-link b { display: block; } .prq-link.on { border-color: transparent; padding: 2px 0; color: var(--text-2); } .prq-link i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok, #35c28b); }
-.prq-more { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 360px; margin: 8px auto 0; height: var(--h-l); padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: none; color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer; }
-.prq-more:hover { border-color: var(--accent); color: var(--text); }
-.prq-keys { max-width: 420px; margin: 0 auto; } .prq-keys p { margin: 4px 0 10px; color: var(--text-2); font-size: 12px; line-height: 1.5; }
-.prq-keys label { display: flex; align-items: center; gap: 8px; min-height: 34px; border-top: 1px solid var(--line); font-size: 13px; } .prq-keys label span { flex: 1; } .prq-keys input { width: 124px; flex: none; }
 /* the wheel's window as Windows gives it, until the helper has taken its frame off */
 html.framed, html.framed body.quick { background: var(--bg); }

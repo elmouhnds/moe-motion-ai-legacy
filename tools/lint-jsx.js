@@ -15,7 +15,7 @@ const FORBIDDEN = [
   [/\.trim\(\)/, 'String.prototype.trim'],
   [/\bArray\.isArray\b/, 'Array.isArray'],
   [/\.indexOf\(/, 'indexOf (Array.indexOf is not ES3; avoid for safety)'],
-  [/\bDate\.now\b|\.toISOString\(|\.bind\(|\bObject\.(defineProperty|getPrototypeOf|getOwnPropertyNames)\b/, 'ES5 Date/Function/Object APIs'],
+  [/\bDate\.now\b|\.toISOString\(|(?<!\bapp)\.bind\(|\bObject\.(defineProperty|getPrototypeOf|getOwnPropertyNames)\b/, 'ES5 Date/Function/Object APIs'], // app.bind is Premiere's own (Application.bind)
   [/\bArray\.from\b|\.includes\(|\.startsWith\(|\.endsWith\(|\.repeat\(|\.padStart\(|\.padEnd\(|\.find\(|\.findIndex\(|\.fill\(/, 'ES2015+ array/string methods'],
   [/\bNumber\.(isFinite|isInteger|isNaN|parseFloat|parseInt)\b|\bMath\.(trunc|sign|hypot|log10|log2|cbrt)\b/, 'ES2015+ Number/Math helpers'],
   [/\bnew (Map|Set|WeakMap|WeakSet|Promise|Proxy)\b|\bSymbol\b|\bReflect\./, 'ES2015+ built-ins']

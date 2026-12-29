@@ -18,7 +18,7 @@ const K = require('../quickLooks');
 const SCRUB = require('../scrub'), W = require('../host');
 
 const KINDS = W.KINDS;
-const COMBOS = [['ctrl+shift+space', ['Ctrl', 'Shift', 'Space']], ['ctrl+alt+space', ['Ctrl', 'Alt', 'Space']], ['ctrl+alt+q', ['Ctrl', 'Alt', 'Q']], ['off', ['Off']]];
+const COMBOS = require('../../../core/platform/hostWin').COMBOS.map((id) => [id, require('../../../core/platform/hotkeyWin').COMBOS[id].label.split('+')]).concat([['off', ['Off']]]);
 const KEY = 'quick-home';
 
 const pieOf = (app) => Object.assign({ holdQ: true, rightHold: true, mine: [] }, app.services.settings.get().ui.pie || {});

@@ -1,5 +1,12 @@
 # Test Report
 
+## 1.34.0 - in Premiere, nothing to open but the wheel (2026-12-29)
+- **Not in a real Premiere Pro.** Adobe's sources do not agree on whether Premiere starts an unseen page by itself, nor on whether a hidden UXP plugin loads at the start; only a real Premiere shows it.
+- On the Windows stand-in (Wine, the real helper with Alt+Q): 12 presses, the wheel seen after 6.4 ms in the middle, 13.3 ms at most; `--alone` (nobody else holds the shortcut): 0 findings. After Effects' stand-in with its own shortcut: 12 presses, 0 findings.
+- Installer in Wine, 1.33.0 to 1.34.0: 11 of 11.
+- 1015 tests pass; lint clean; contrast 208 of 208; audit-premiere 58 pictures (Quick Home's are gone), audit-quick 80, audit-pictures 480: 0 findings.
+- **Not proven**: the start by itself, effects without opening anything, that no other plugin or custom shortcut of the person's uses Alt+Q.
+
 ## 1.33.0 - MOE Quick for Premiere opened from the Window menu, and its trials (2026-12-29)
 - **In the real Premiere Pro (the owner, two pictures, version not known): it did not work.** Opened from the Window menu with Quick Home closed, *Cut Here* had nobody to press Ctrl+K, a Windows frame stayed round the wheel, and
   the window was empty when it was opened again. The pictures do show that the window is found and cut to its shape there.

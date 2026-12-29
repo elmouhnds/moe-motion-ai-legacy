@@ -21,8 +21,8 @@ function program(cs, dll, exe) {
 const HOST = require(path.join(EXT, 'core/platform/hostWin')); if (CLOSED) HOST.STAY = false;
 const HK = require(path.join(EXT, 'core/platform/hotkeyWin'));
 const EXE = AE ? 'AfterFX' : 'Adobe Premiere Pro';
-program(fs.readFileSync(path.join(__dirname, 'host.cs'), 'utf8').replace('"MOE Quick for Premiere"', JSON.stringify(HOST.TITLE)), 'StandIn', EXE);
-const SRC = require(path.join(EXT, 'core/platform/psRun')).parts(HK.script(6, 32, true)).source, MAIN = '\npublic static class P { public static void Main() { MoeHotkey.Run(6, 32); } }';
+program(fs.readFileSync(path.join(__dirname, 'host.cs'), 'utf8').replace('"MOE Quick for Premiere"', JSON.stringify(HOST.TITLE)).replace('altq = false', `altq = ${!AE}`), 'StandIn', EXE);
+const CB = HK.COMBOS[HOST.COMBOS[0]], SRC = require(path.join(EXT, 'core/platform/psRun')).parts(HK.script(CB.mods, CB.vk, true)).source, MAIN = `\npublic static class P { public static void Main() { MoeHotkey.Run(${CB.mods}, ${CB.vk}); } }`; // the shortcut each comes with
 program(SRC + MAIN, 'helper', 'helper'); if (!CLOSED) program(SRC.replace(/TotalSeconds < \d+/, 'TotalSeconds < 0') + MAIN, 'later', 'later'); // later: the program was started long ago
 const env = { HOME: TMP, PATH: '/usr/bin:/bin', USER: 'root', LANG: 'C.UTF-8', DISPLAY: `:${D}`, WINEDEBUG: '-all', WINEDLLOVERRIDES: 'mscoree=;mshtml=', WINEPREFIX: path.join(TMP, 'wp') };
 const wine = (exe) => spawn('wine', [path.join(RUN, `${exe}.exe`)], { env, stdio: ['pipe', 'pipe', 'ignore'] }), wait = (ms) => new Promise((r) => setTimeout(r, ms));

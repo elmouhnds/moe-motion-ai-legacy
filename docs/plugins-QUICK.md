@@ -4,7 +4,8 @@ This branch, `plugin/quick`, is where MOE Quick is made. The rest of MOE is on `
 finished version is merged back there.
 
 ## State
-- **1.33.0** is the newest, for Premiere: its trials arrive by themselves (docs/features/UPDATES.md). It works when opened from the Window menu with Quick Home closed (the owner's pictures). In After Effects only an empty window after a second opening from the menu is put right.
+- **1.34.0** is the newest, for Premiere (the owner: nothing else to open): Quick Home is gone there, an unseen page starts with Premiere, the shortcut is Alt+Q, the settings are on the wheel. After Effects' Quick is as it was.
+- **1.33.0**, for Premiere: its trials arrive by themselves (docs/features/UPDATES.md). It works when opened from the Window menu with Quick Home closed (the owner's pictures). In After Effects only an empty window after a second opening from the menu is put right.
 - **1.32.0**: the waiting wheel in After Effects too, and the shortcut's helper starts again (it was too long for Windows' command line since 1.28.2: docs/features/QUICK_FAST.md). Not in After Effects yet.
 - **1.31.0**: in Premiere the next wheel waits ready and the shortcut only shows it; two fixes for both programs (a black moment on the first press, a wheel that came back). Not in a real Premiere yet.
 - **1.30.0**: MOE Quick for Premiere Pro, a plugin of its own (docs/features/QUICK_PREMIERE.md). Not in a real Premiere yet. In MOE Quick for After Effects one thing changed: it leaves the shortcut to Premiere while Premiere is in front.

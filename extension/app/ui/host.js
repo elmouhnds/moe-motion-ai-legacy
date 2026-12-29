@@ -5,6 +5,7 @@
  * file is replaced by premiere/overlay/app/ui/host.js; nothing else may say a program's name in those pages.
  *
  * picture(ref): a picture of this program's own for a slice, or null (the library's, quickPictures.js).
+ * more(app): this program's own rows in the settings' About, [id, title, icon, body]. listens: what to do when nobody listens for the shortcut.
  */
 module.exports = {
   app: 'After Effects', ONE: 'layer', MANY: 'layers', adjust: true, first: 'layer',
@@ -13,5 +14,6 @@ module.exports = {
   KINDS: [['keys', 'Keys'], ['layer', 'Layer'], ['layers', 'Layers'], ['text', 'Text'], ['shapes', 'Shapes'], ['none', 'Nothing']],
   eight: 'These eight are for one layer. Keyframes, text and shapes get their own.',
   FIRST: ['Gaussian Blur', 'Glow', 'Drop Shadow', 'Pre-compose', 'New Null', 'Easy Ease'],
+  listens: 'Open Window › Extensions › MOE Quick Home: it listens for the shortcut.',
   picture: () => null
 };

@@ -4,6 +4,14 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-29
+For the owner to try; not published. MOE Quick for Premiere Pro (the owner: "I will open nothing else, only the plugin, with a shortcut that suits Premiere"):
+- **Nothing to open.** MOE Quick Home is gone from Premiere. A page nobody sees starts with Premiere and holds the shortcut, the link and the updates; the only menu item left is the wheel itself.
+- **The shortcut is Alt+Q.** Ctrl+Shift+Space is Premiere's own Play In to Out. It is held only while Premiere is in front, so no other program loses it. Alt+W and Ctrl+Alt+Space are the other choices.
+- MOE Quick Link asks Premiere to start it by itself and to stay out of the menu. Commands and numbers never need it.
+- The waiting wheel follows the selection without the link (Premiere says when it changes).
+- Premiere's shortcuts moved to the wheel's settings, About.
+
 ## [1.33.0] - 2026-12-29
 For the owner to try; not published. MOE Quick, mostly for Premiere Pro (the owner tried it in Premiere: two pictures):
 - **Fixed: opened from the Window menu with MOE Quick Home closed, it could not press Premiere's shortcuts, had no shortcut of its own, and kept an empty Windows frame.** The wheel's own page does all of it now.

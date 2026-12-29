@@ -11,6 +11,9 @@ const QUICK_EVENT = require('./quickLauncher').SHOW;
 /* true in the MOE Panels build (tools/edition.js sets it); the full edition keeps its single listener */
 const EDITION_PANELS = false;
 
+/* v1.34 a page nobody sees (MOE Quick for Premiere) gets Chromium's timers once a minute, and a claim that is not renewed looks like nobody holds the shortcut: Node's own timers */
+const unseen = () => { if (!require('../core/platform/hostWin').ALONE) return {}; try { const T = require('timers'); return { setInterval: (f, ms) => T.setInterval(f, ms), clearInterval: (t) => T.clearInterval(t) }; } catch (_) { return {}; } };
+
 async function start({ cs, root, platform, mount, ui, mode, panel }) {
   const plat = platform || require('../core/platform/node').createNodePlatform();
   const services = createServices({ platform: plat, evalScript: (script, cb) => cs.evalScript(script, cb), rootPath: root });
@@ -66,6 +69,10 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
         const up = () => { document.documentElement.classList.remove('framed'); shaper.holdBy((l) => !!app.quickTell && app.quickTell(l)); app.quickTell('adopt'); shaper.again();
           if (app.quickAlpha) app.applyAppearance(); if (require('./ui/pie').isOpen() || app.quickSheet || document.querySelector('.qk-done')) cut(); else if (!app.quickParked) shaper.hide(); };
         const h = L.attach(app, cs, { shared: true, who: 'window', spawn, alone: { up, show: (lifted) => app.quickPressed(lifted) } });
+        try { cs.requestOpenExtension(L.PANEL_ID, ''); } catch (_) { /* v1.34 the page nobody sees did not start with the program: it brings the updates */ }
+        /* it was only still starting: its helper takes this window's frame off when it is ready */
+        let t = null; if (!h.holds()) { t = setInterval(() => { if (h.holds()) clearInterval(t); else shaper.adopt(); }, 300);
+          cs.addEventListener(L.HEARD, () => { if (!t || h.holds()) return; clearInterval(t); t = null; app.quickAlone = false; document.documentElement.classList.remove('framed'); shaper.again(); if (require('./ui/pie').isOpen() || app.quickSheet) cut(); }); }
         return { set() {}, clear() {}, stop: () => h.stop() };
       };
       shaper = require('./quickLauncher').windowOf(cs, () => (require('../core/platform/hostWin').ALONE && isBare() ? alone() : require('../core/platform/shapeWin').start({
@@ -145,7 +152,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       window.addEventListener('focus', () => { if (app.quickParked) setTimeout(() => { if (app.quickParked && document.hasFocus()) { const shown = show(); if (GATED) shown.then(behind); } }, 250); });
     }
     // id: the press that asked. What the file says may be one press behind, and then the same press brought the wheel back after it was closed (v1.31)
-    app.quickPressed = (lifted) => { const id = `${lifted ? 'l' : 'p'}${Date.now()}`; app.services.store.set(QL.QUICK_CTX, { at: Date.now(), id, ctx: app.state.get().ctx || null }); show(id); };
+    app.quickPressed = (lifted) => { const v = services.updater.installedVersion(); if (v && require('../core/updater').compare(v, services.version) > 0 && app.live.reload(v)) return; const id = `${lifted ? 'l' : 'p'}${Date.now()}`; app.services.store.set(QL.QUICK_CTX, { at: Date.now(), id, ctx: app.state.get().ctx || null }); show(id); };
     /* v1.33 opened again from the Window menu: the program kept the page of the closed window, and nobody told it to draw - an empty window. */
     const reopened = () => setTimeout(() => { if (!shutAt || app.quickParked || app.quickSheet || services.executor.running || Date.now() - shutAt < 500 || app.state.get().toast || require('./ui/pie').isOpen()) return; if (!document.hasFocus()) return; shutAt = 0; const s = show(); if (GATED) s.then(behind); }, 60);
     window.addEventListener('focus', reopened); document.addEventListener('visibilitychange', () => { if (!document.hidden) reopened(); });
@@ -166,7 +173,11 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       if (shaper && !b) shaper.clear(); // an ordinary window: its rectangle, and no shape of an earlier, bare, run
       return new Promise((ok) => { setTimeout(ok, 600); requestAnimationFrame(() => requestAnimationFrame(() => { if (shaper) shaper.ready(); ok(); })); });
     };
-    const first = QL.STAY && /^w/.test(String(handed().id || '')) ? (seen = handed().id, handed().ctx && app.state.set({ ctx: handed().ctx }), park()) : show();
+    /* v1.34 the program put the window of the last time back as it started: nobody asked for a wheel, so it waits */
+    const putBack = () => { try { const b = services.store.get('quick-back', null); return !handed().id && !document.hasFocus() && !!b && Date.now() - b.at < 60000; } catch (_) { return false; } };
+    // the two pages load beside each other: the unseen one has 0.7 s to say that the program is only starting (storage looks at a file twice a second)
+    const asked = async () => { for (let i = 0; i < 7 && !putBack() && !document.hasFocus() && !seen; i++) await new Promise((ok) => setTimeout(ok, 100)); if (seen || app.quickParked) return; await (putBack() ? park() : show()); };
+    const first = QL.STAY && require('../core/platform/hostWin').ALONE && !handed().id ? asked() : QL.STAY && /^w/.test(String(handed().id || '')) ? (seen = handed().id, handed().ctx && app.state.set({ ctx: handed().ctx }), park()) : show();
     services.logger.info('app', `MOE Quick ${services.version}`, plat.info);
     if (cs.addEventListener) cs.addEventListener(QUICK_EVENT, (e) => {
       const id = (e && e.data) || null; // one press is asked for several times and answered once
@@ -198,7 +209,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
   else await app.reconnect();
   // v1.0: the main panel opens MOE Quick for the global shortcut and for the "MOE Quick" script (quickLauncher.js)
   // MOE Panels edition: every panel can hold the shortcut, one at a time (quickLauncher claim); the full edition as before
-  if (EDITION_PANELS || mode === 'panel') require('./quickLauncher').attach(app, cs, { shared: true, who: panel || mode });
+  if (EDITION_PANELS || mode === 'panel') require('./quickLauncher').attach(app, cs, Object.assign({ shared: true, who: panel || mode }, unseen()));
   else if (mode !== 'kit') require('./quickLauncher').attach(app, cs);
   // a plugin opens on its first tab (Control page or library)
   if (mode === 'panel') app.go((back && back.view) || require('./ui/panels').startPage(panel));

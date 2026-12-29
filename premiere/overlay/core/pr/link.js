@@ -105,7 +105,7 @@ function createLink({ token, port = PORT, onChange = () => {}, onSel = () => {},
       q.on('response', (r) => { r.resume(); no(oops('BUSY_PORT', `Another program uses port ${port}`)); });
       q.on('error', no);
       q.on('upgrade', (r, sock, first) => {
-        const w = wire(sock, { masked: true, first, onEnd: () => { if (hub !== w) return; hub = null; info = null; failAll('MOE Quick Home was closed'); say(); if (!over) setTimeout(() => L.join().catch(() => {}), 50); },
+        const w = wire(sock, { masked: true, first, onEnd: () => { if (hub !== w) return; hub = null; info = null; failAll('MOE Quick started again. Try once more'); say(); if (!over) setTimeout(() => L.join().catch(() => {}), 50); },
           onText: (m) => { if (m.type === 'state') { info = m.linked ? { version: String(m.version || '') } : null; if (m.sel !== undefined) setSel(m.sel); say(); ok(); } else if (m.id) answered(m); } });
         hub = w;
       });

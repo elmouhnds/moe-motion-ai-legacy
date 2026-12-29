@@ -10,7 +10,9 @@
 const COMBOS = {
   'ctrl+alt+space': { mods: 0x2 | 0x1, vk: 0x20, label: 'Ctrl+Alt+Space' },
   'ctrl+shift+space': { mods: 0x2 | 0x4, vk: 0x20, label: 'Ctrl+Shift+Space' },
-  'ctrl+alt+q': { mods: 0x2 | 0x1, vk: 0x51, label: 'Ctrl+Alt+Q' }
+  'ctrl+alt+q': { mods: 0x2 | 0x1, vk: 0x51, label: 'Ctrl+Alt+Q' },
+  'alt+q': { mods: 0x1, vk: 0x51, label: 'Alt+Q' }, // Premiere's (hostWin.COMBOS)
+  'alt+w': { mods: 0x1, vk: 0x57, label: 'Alt+W' }
 };
 const W = require('./hostWin');
 const AE_PROCESS = new RegExp(`^(${W.PROCESSES.join('|').replace(/[()]/g, '\\$&')})$`, 'i');
@@ -340,7 +342,7 @@ function script(mods, vk, bare, alpha = 220) {
   static bool Rival() {
     uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); if (pid == seenPid) { return seenRival; }
     string n = ""; try { n = Process.GetProcessById((int)pid).ProcessName; } catch { }
-    seenPid = pid; seenRival = ${isOne('n', W.RIVALS)}; return seenRival;
+    seenPid = pid; seenRival = ${W.ONLY ? `!(${isOne('n', W.PROCESSES)})` : isOne('n', W.RIVALS)}; return seenRival;
   }`,
     ...(W.KEYS || W.STAY ? BACK_CS : []),
     ...(W.KEYS ? KEYS_CS : []),
