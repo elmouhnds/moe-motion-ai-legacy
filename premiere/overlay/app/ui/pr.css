@@ -10,3 +10,5 @@
 .prq-more:hover { border-color: var(--accent); color: var(--text); }
 .prq-keys { max-width: 420px; margin: 0 auto; } .prq-keys p { margin: 4px 0 10px; color: var(--text-2); font-size: 12px; line-height: 1.5; }
 .prq-keys label { display: flex; align-items: center; gap: 8px; min-height: 34px; border-top: 1px solid var(--line); font-size: 13px; } .prq-keys label span { flex: 1; } .prq-keys input { width: 124px; flex: none; }
+/* the wheel's window as Windows gives it, until the helper has taken its frame off */
+html.framed, html.framed body.quick { background: var(--bg); }

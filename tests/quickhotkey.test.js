@@ -55,7 +55,7 @@ test('a helper that dies without a reason is still reported as stopped', async (
   assert.equal(states[0].on, true, 'it was listening');
   calls[0].child.emit('exit');
   await tick();
-  assert.deepEqual(states[states.length - 1], { on: false, reason: 'stopped' }, 'a silent death still says something');
+  assert.deepEqual(states[states.length - 1], { on: false, reason: 'stopped', stopped: true }, 'a silent death still says something');
 });
 
 test('every change of state asks for a render, so Settings never shows a stale answer', async () => {

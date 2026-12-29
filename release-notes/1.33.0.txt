@@ -1,0 +1,6 @@
+MOE Quick في Premiere Pro بقى يتحدّث وبريمير مفتوح.
+MOE Quick for Premiere Pro can now update while Premiere stays open.
+
+• It works when you open the wheel from the Window menu, with MOE Quick Home closed.
+• No empty window or frame is left on the screen.
+• An update leaves MOE Quick Link alone when nothing in it changed.

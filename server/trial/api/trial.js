@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const { Readable } = require('stream');
 
 const FROM = 'https://api.github.com/repos/elmouhnds/moe-motion-ai-legacy/contents/';
-const FILE = /^(latest\.json|MOE-(Animate|MoGraph|Design|Look|Quick)-latest\.json|MOE-(Motion-AI|Animate|MoGraph|Design|Look|Quick)-Setup-\d+\.\d+\.\d+\.exe)$/;
+const FILE = /^(latest\.json|MOE-(Animate|MoGraph|Design|Look|Quick|Quick-Premiere)-latest\.json|MOE-(Motion-AI|Animate|MoGraph|Design|Look|Quick|Quick-Premiere)-Setup-\d+\.\d+\.\d+\.exe)$/;
 const same = (a, b) => crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(), crypto.createHash('sha256').update(b).digest());
 
 module.exports = async (req, res, { env = process.env, get = fetch } = {}) => {

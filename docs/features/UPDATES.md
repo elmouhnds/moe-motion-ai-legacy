@@ -71,6 +71,14 @@ commit → npm run trial -- --for full,animate --push → branch "trial" → the
 - Raise the version for every trial; the installed copy only goes up.
 - A trial names its plugins, and the others keep the trial they have (`tools/trial.js carried`), so MOE Quick's own chat never touches MOE Motion or MOE Animate.
 
+### MOE Quick for Premiere Pro (v1.33)
+- Named alone: `npm run trial -- --for quickpr --push`. Its files are `MOE-Quick-Premiere-latest.json` and its installer. It is in `tools/trial.js ALL`, not in `release-scope.js`: customers get it only when the owner says so.
+- Its settings are its own folder, so the first trial copy is installed by hand once; a copy of 1.30 to 1.32 was not a trial and never joins by itself.
+- It looks when MOE Quick Home opens, then every 15 minutes, and is replaced while Premiere stays open. MOE Quick Link is installed again only when `LINK.version` moved (`link/version.txt` of the installed copy is compared), or
+  when a person runs the installer: replacing a UXP panel under an open Premiere was not tried.
+- A trial made from a branch without this `trial.js` would drop Premiere's files; the next `--for quickpr` puts them back.
+- `server/trial` hands them on after its next deploy. Until then Premiere's copy reads the branch itself, which works while the repository is public. **Before the repository is made private**: deploy, and one Premiere trial with the address.
+
 ## Making the repository private (before the licence is on)
 ```
 npm run trial -- --push → branch "trial" (as today) → server/trial reads it with a read-only token → https://<server>/t/<key>/ → the owner's panel

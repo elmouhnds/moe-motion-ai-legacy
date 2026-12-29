@@ -269,6 +269,10 @@ function script(mods, vk, bare, alpha = 220) {
     `    lock (gate) { ++press; ${W.STAY ? 'parking = false; parked = false; ' : ''}veiled = true; hid = true; ready = false; shape = null; idle = null; IntPtr w = Quick(); if (w != IntPtr.Zero) { Alpha(w, 0); } }`,
     ...(W.STAY && W.KEYS ? ['    IntPtr g = Quick(); if (g != IntPtr.Zero) { GiveBack(g); }'] : []),
     '  }',
+    /* v1.33 the wheel was opened from the Window menu and its own page started this helper: the window on the screen loses its frame where it stands.
+       (The owner's pictures of Premiere: the wheel was cut to its shape, and an empty Windows frame stayed around it.) */
+    ...(W.ALONE ? ['  static void Adopt() {', '    bool bare = BARE; if (!bare) { return; }',
+      '    lock (gate) { IntPtr w = Quick(); if (veiled || w == IntPtr.Zero || !IsWindowVisible(w)) { return; } Undress(w); SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, 0x0001u | 0x0002u | 0x0004u | 0x0010u | 0x0020u); Alpha(w, solid); }', '  }'] : []),
     '  static void Back(int id) {',
     '    string s; lock (gate) { if (id != press) { return; } s = shape; }',
     '    Apply(s);',
@@ -288,6 +292,7 @@ function script(mods, vk, bare, alpha = 220) {
     `        lock (gate) { ready = true; if (hid && shape != null) { int id = press; Thread b = new Thread(delegate() { ${W.STAY ? 'if (parking) { Parked(id); return; } ' : ''}Back(id); }); b.IsBackground = true; b.Start(); } }`,
     '      }',
     '      else if (line == "hide") { Hide(); }',
+    ...(W.ALONE ? ['      else if (line == "adopt") { Adopt(); }'] : []),
     ...(W.KEYS ? [SEND_CS] : []),
     '      else if (line.StartsWith("key ")) {',
     '        string[] k = line.Split(new char[] { \' \' }); uint km; uint kv;',
@@ -412,12 +417,15 @@ function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, onBlocks
       else if (/^HOTKEY/.test(line)) { const who = line.slice(7).trim(), l = lifted; lifted = false; if (AE_PROCESS.test(who)) onKey(l); }
     }
   });
-  child.on('exit', () => { up = on = false; if (said) return; if (onState) onState({ on: false, reason: 'stopped' }); });
+  let wrong = ''; // v1.33 what PowerShell complained of: "stopped" alone told nobody anything
+  if (child.stderr && child.stderr.on) child.stderr.on('data', (d) => { wrong = `${wrong}${d}`.slice(0, 2000); });
+  child.on('error', (e) => { up = on = false; if (!said && onState) onState({ on: false, reason: `Windows did not start it (${e.code || e.message})`, stopped: true }); said = true; });
+  child.on('exit', () => { up = on = false; if (said) return; const w = wrong.replace(/#< CLIXML[\s\S]*?<S S="Error">|_x000D__x000A_|<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160); if (onState) onState({ on: false, reason: `stopped${w ? `: ${w}` : ''}`, stopped: true }); });
   if (child.stdin && child.stdin.on) child.stdin.on('error', () => { up = false; });
   return {
     child,
     tell(line) {
-      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide' || (W.STAY && (s === 'warm' || s === 'warm now' || s === 'park')) || (W.KEYS && sendable(s));
+      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide' || (W.ALONE && s === 'adopt') || (W.STAY && (s === 'warm' || s === 'warm now' || s === 'park')) || (W.KEYS && sendable(s));
       if (!up || !ok || !child.stdin) return false;
       try { child.stdin.write(`${m ? `shape ${ok}` : s}\r\n`); return true; } catch (_) { return false; }
     },

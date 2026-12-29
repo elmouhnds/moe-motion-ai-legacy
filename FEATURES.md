@@ -1,5 +1,7 @@
 # Features (v0.26.0)
 
+**MOE Quick for Premiere Pro updates by itself** (v1.33): on the owner's trial channel, while Premiere stays open (docs/features/UPDATES.md). Not seen in Premiere yet.
+
 **MOE Quick opens at once** (v1.32): in After Effects and Premiere the next wheel waits, painted and invisible, and the shortcut only shows it (docs/features/QUICK_FAST.md). Not tried in either yet.
 
 **MOE Quick for Premiere Pro** (v1.30, a plugin of its own): the same wheel, search, numbers, looks and settings in Premiere (docs/features/QUICK_PREMIERE.md). Since v1.31 the wheel waits, painted, and the shortcut only shows it. Not tried in Premiere yet.

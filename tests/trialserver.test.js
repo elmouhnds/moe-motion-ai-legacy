@@ -89,3 +89,9 @@ test('a release is built from a private repository with the token, and without o
   assert.deepEqual(seen.map((x) => x[1]), ['token abc', 'token abc', '', '']);
   assert.match(seen[1][0], /\/a{40}\/release\.json$/);
 });
+
+test('1.33 the private address hands on Premiere’s trials too, and still nothing else', async (t) => {
+  const w = await served(t, () => new Response('FEED', { status: 200 }));
+  const code = async (f) => (await w.at(`/t/${KEY}/${f}`)).status;
+  assert.equal(await code('MOE-Quick-Premiere-latest.json'), 200); assert.equal(await code('MOE-Quick-Premiere-Setup-1.33.0.exe'), 200); assert.equal(await code('MOE-Premiere-latest.json'), 404);
+});

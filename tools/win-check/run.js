@@ -2,13 +2,14 @@
 /**
  * MOE Quick, from the press to the picture, on real windows (docs/features/QUICK_FAST.md).
  *   node tools/win-check/run.js [presses] [--ae] [--closed]     --ae = MOE Quick for After Effects (else Premiere)     --closed = the way before 1.31: the window is closed and opened again
+ *   --alone = the wheel opened from the Window menu, Quick Home closed (v1.33): the page starts the helper itself
  * Real: the helper's own C# (from hotkeyWin.script, on .NET in Wine), windows, regions, focus and keys; the launcher; the page in Chromium.
  * Not real: Premiere and CEP (host.cs stands for them, and opens its window with no delay - CEP is slower, so --closed is flattered).
  * Needs wine, mcs, Xvfb, and .NET for Windows from NuGet in WIN_NET (default <tmp>/moe-win-net), fetched once.
  */
 const fs = require('fs'), os = require('os'), path = require('path'), { spawn, execFileSync } = require('child_process'), { chromium } = require('playwright');
 const N = Number(process.argv[2]) || 12, CLOSED = process.argv.includes('--closed'), AE = process.argv.includes('--ae'), NAME = AE ? 'After Effects' : 'Premiere', V = '6.0.36', NET = process.env.WIN_NET || path.join(os.tmpdir(), 'moe-win-net'), RT = path.join(NET, 'rt');
-const { TMP, EXT } = require(AE ? './page-ae' : '../audit-premiere'), D = String((CLOSED ? 94 : 95) - (AE ? 2 : 0)), sh = (c) => execFileSync('bash', ['-c', c], { stdio: ['ignore', 'ignore', 'inherit'] });
+const { TMP, EXT } = require(AE ? './page-ae' : '../audit-premiere'), D = String(100 + process.pid % 20000), sh = (c) => execFileSync('bash', ['-c', c], { stdio: ['ignore', 'ignore', 'inherit'] });
 if (!fs.existsSync(path.join(NET, 'ok'))) sh(`mkdir -p ${RT} && cd ${NET} && for p in runtime host; do curl -sfL -o $p.zip https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.$p.win-x64/${V}/microsoft.netcore.app.$p.win-x64.${V}.nupkg && unzip -qo $p.zip -d $p; done && cp runtime/runtimes/win-x64/lib/net6.0/*.dll runtime/runtimes/win-x64/native/* rt/ && cp host/runtimes/win-x64/native/apphost.exe . && touch ok`);
 const RUN = path.join(TMP, 'run'); fs.mkdirSync(RUN); for (const f of fs.readdirSync(RT)) fs.symlinkSync(path.join(RT, f), path.join(RUN, f));
 /** A C# file as a Windows program of that name. */
@@ -37,19 +38,37 @@ const until = async (f, ms = 6000) => { const t = Date.now(); while (!f()) { if 
   const b = await chromium.launch(), page = await b.newPage({ viewport: { width: 330, height: 344 } }); page.on('pageerror', (e) => bad.push(e.message));
   // the bus of events between the two pages, as CEP's
   const on = {}, data = {}, calls = []; let live = false, ctx = null;
-  const toPage = (t, d) => { if (live) page.evaluate(([a, c, x]) => window.__in(a, c, x), [t, d, JSON.stringify({ schemaVersion: 1, data: data['quick-ctx'] || null })]).catch(() => {}); };
+  const toPage = (t, d) => { if (live) page.evaluate(([a, c, x]) => { window.name = x; window.__in(a, c, x); }, [t, d, JSON.stringify({ schemaVersion: 1, data: data['quick-ctx'] || null })]).catch(() => {}); };
   await page.exposeFunction('__bus', (t, d) => { if (t === 'host') { calls.push(d); return; } if (t === 'close') { say('hide'); return; } (on[t] || []).forEach((f) => f({ type: t, data: d })); });
   global.CSEvent = class { constructor(t) { this.type = t; } }; global.window = { addEventListener() {} };
   const cs = { addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); }, dispatchEvent: (e) => { (on[e.type] || []).forEach((f) => f(e)); toPage(e.type, String(e.data)); },
-    requestOpenExtension: () => { say('open'); if (!live) { live = true; page.addInitScript((x) => { window.__ctx = x; }, JSON.stringify({ schemaVersion: 1, data: data['quick-ctx'] })).then(() => page.goto(`file://${TMP}/quick.html#v=1&a=1${CLOSED ? '&closed=1' : ''}`)); } }, getExtensions: null };
+    requestOpenExtension: () => { say('open'); if (!live) { live = true; page.addInitScript((x) => { window.__ctx = /^\{/.test(window.name) ? window.name : x; }, JSON.stringify({ schemaVersion: 1, data: data['quick-ctx'] })).then(() => page.goto(`file://${TMP}/quick.html#v=1&a=1${CLOSED ? '&closed=1' : ''}`)); } }, getExtensions: null };
   if (CLOSED) { const f = path.join(TMP, 'quick.html'); const t = fs.readFileSync(f, 'utf8'); if (!/(KEYS: \w+), STAY: true/.test(t)) throw Error('hostWin changed'); fs.writeFileSync(f, t.replace(/(KEYS: \w+), STAY: true/, '$1, STAY: false')); }
   const store = { get: (k) => data[k] || null, set: (k, v) => { data[k] = JSON.parse(JSON.stringify(v)); } }, ui = { pie: {}, quick: {} };
   const app = { services: { store, settings: { get: () => ({ ui }), update() {} }, logger: { info() {}, warn() {} } }, state: { get: () => ({ ctx }) }, scheduleRender() {} };
   ctx = { project: true, comp: { name: '' }, layers: [{ type: 'video' }], properties: [] };
   const QL = require(path.join(EXT, 'app/quickLauncher'));
   app.env = { cs }; if (AE) ctx = null; else require(path.join(EXT, 'core/pr/keys')).hold(app);
+  if (process.argv.includes('--alone')) {
+    // the page's own child_process: what it starts is the real helper, and its lines go both ways
+    let p = null, spawns = 0; await page.exposeFunction('__spawn', () => { spawns++; p = wine('helper'); kids.push(p); lines(p, (l) => { log.push(`helper ${l}`); page.evaluate((x) => window.__line(x), l).catch(() => {}); }); });
+    await page.exposeFunction('__write', (t) => { t.split(/\r?\n/).forEach((l) => { if (l && !src && /^(shape|alpha|ready|open|hide|adopt|park|warm|key|send)\b/.test(l)) { log.push(`page ${l.slice(0, 40)}`); p.stdin.write(`${l}\r\n`); } if (l === '//MOE-END') src = false; }); }); let src = true;
+    await page.addInitScript(() => { window.__spawnIt = () => { let f = () => {}; window.__line = (l) => f(`${l}\n`); window.__spawn(); return { stdout: { on: (e, g) => { f = g; } }, stderr: { on() {} }, on() {}, kill() {}, stdin: { on() {}, end() {}, write: (t) => window.__write(t) } }; }; const t = setInterval(() => { if (typeof NODE !== 'undefined') { NODE.child_process.spawn = window.__spawnIt; clearInterval(t); } }, 0); Object.defineProperty(window, 'NODE', { configurable: true, get() { return window.__n; }, set(v) { v.child_process.spawn = window.__spawnIt; window.__n = v; } }); });
+    say('front'); await wait(300); say('open'); live = true; await page.goto(`file://${TMP}/quick.html#v=1&a=1`); await wait(200);
+    const vis = () => eye && eye.a > 0, look = () => page.evaluate(() => ({ wheel: !!document.querySelector('.pie-ov:not(.gone) .pie-disc'), card: (document.querySelector('.qk-done') || {}).innerText || '', parked: !!window.__app.quickParked, framed: document.documentElement.classList.contains('framed') }));
+    if (!await until(() => log.includes('helper READY'), 15000)) bad.push('the page did not start the helper'); await wait(500); let l = await look();
+    say('state'); await until(() => log.some((x) => /^host STATE/.test(x)), 1000); const st = log.filter((x) => /^host STATE/.test(x)).pop() || ''; if (!/frame=no/.test(st) || !/cut=3\d\dx3\d\d/.test(st)) bad.push(`the frame stayed round the wheel (${st})`); if (!l.wheel || l.framed || !vis()) bad.push(`the wheel is not there (${JSON.stringify(l)})`);
+    // Cut Here, the owner's own click
+    keys.length = 0; const t0 = Date.now(); await page.keyboard.press('1'); if (!await until(() => keys.includes('KEY main 75'), 4000) || !keys.includes('KEY main 17')) bad.push(`Ctrl K did not reach Premiere (${keys.join()})`); else console.log(`opened from the menu, with no Quick Home: Cut Here reached the program in ${Date.now() - t0} ms`);
+    await wait(600); l = await look(); if (!/pressed in Premiere/.test(l.card)) bad.push(`the answer: ${l.card}`); await wait(3500); l = await look(); if (vis() || !l.parked) bad.push(`something stayed on the screen after the answer (${JSON.stringify(eye)} ${JSON.stringify(l)})`);
+    for (let i = 0; i < 4; i++) { const x = 400 + i * 200; seen.length = 0; keys.length = 0; say(`press ${x} 400`); if (!await until(vis, 3000)) { bad.push(`the shortcut, ${i + 1}: nothing came`); break; } await wait(300); const e = seen.find((z) => z.a > 0); console.log(`the shortcut, with no Quick Home: ${e.ms} ms`); if (Math.abs(e.x + 165 - x) > 12) bad.push('not at the pointer'); if (!(await look()).wheel) bad.push('no wheel'); say('tap 65'); await until(() => keys.includes('KEY wheel 65'), 700); if (!keys.includes('KEY wheel 65')) bad.push(`no keyboard (${keys.join()})`); await page.keyboard.press('Escape'); await until(() => !vis(), 2000); await wait(500); if (vis()) bad.push('it came back'); }
+    if (spawns !== 1) bad.push(`${spawns} helpers were started`);
+    console.log(`opened alone: ${bad.length} findings`); bad.forEach((x) => console.log(` x ${x}`)); if (process.env.LOG) fs.writeFileSync(process.env.LOG, log.join('\n'));
+    await b.close(); try { execFileSync('wineserver', ['-k'], { env }); } catch (_) { /* gone */ } kids.forEach((k) => { try { k.kill('SIGKILL'); } catch (_) { /* gone */ } }); fs.rmSync(TMP, { recursive: true, force: true }); process.exit(bad.length ? 1 : 0);
+  }
   const h = QL.attach(app, cs, { platform: 'win32', warmAfter: 200, spawn: () => { const p = wine('helper'); p.hot = true; kids.push(p); lines(p, (l) => log.push(`helper ${l}`)); return p; } });
   await until(() => log.includes('helper READY'), 15000);
+  say('front');
   if (!CLOSED) { if (!await until(() => log.includes('helper PARKED'), 12000)) bad.push('the wheel was never made ready'); if (seen.some((e) => e.a > 0)) bad.push('something was seen while it was made ready'); if (AE) { await wait(700); if (calls.length) bad.push(`${calls.length} scripts ran in After Effects before any press (${calls.join()})`); } }
   else await wait(700);
   const times = [];
@@ -82,7 +101,7 @@ const until = async (f, ms = 6000) => { const t = Date.now(); while (!f()) { if 
       await shut(); await wait(300); await pick(0); say('press 700 420'); await until(up); await wait(500); const none = await names(); await shut(); await wait(300); await pick(1); await wait(300); const t2 = Date.now(); say('press 700 420'); await until(up); let now = none; while (now === none && Date.now() - t2 < 2000) { await wait(10); now = await names(); }
       if (now === none) bad.push(`the wheel did not follow the selection (${none})`); else console.log(`another selection: the right eight ${Date.now() - t2} ms after the press`);
       // a slice runs, the answer is read, and the next wheel is ready again
-      await wait(200); const n0 = calls.length; await page.keyboard.press('1'); if (!await until(() => calls.length > n0, 2500)) bad.push('the picked slice did not run'); if (!await until(() => up(), 1500) || !await inPage(() => !!document.querySelector('.qk-done'))) bad.push('no answer after a run'); await wait(5200); if (up()) bad.push('the answer stayed'); say('press 600 420'); await check('after a run'); await shut(); await wait(300);
+      await wait(200); const n0 = calls.length; await page.keyboard.press('1'); if (!await until(() => calls.length > n0, 2500)) bad.push('the picked slice did not run'); const card = await page.waitForSelector('.qk-done', { state: 'attached', timeout: 1500 }).catch(() => null); if (!card || !await until(up, 1500)) bad.push('no answer after a run'); await wait(5200); if (up()) bad.push('the answer stayed'); say('press 600 420'); await check('after a run'); await shut(); await wait(300);
       // the person may be typing in After Effects, and the panel that holds the window starts again: nothing takes the keyboard; the first press opens it the old way, the second is lifted
       h.stop(); kids.filter((k) => k.hot).forEach((k) => k.kill('SIGKILL')); say('hide'); await wait(700); const at = log.length;
       const h3 = QL.attach(app, cs, { platform: 'win32', warmAfter: 200, spawn: () => { const p = wine('later'); p.hot = true; kids.push(p); lines(p, (l) => log.push(`later ${l}`)); return p; } });
@@ -96,6 +115,11 @@ const until = async (f, ms = 6000) => { const t = Date.now(); while (!f()) { if 
     }
     h.stop(); kids.filter((k) => k.hot).forEach((k) => k.kill('SIGKILL')); await wait(600); const again = log.length; const h2 = QL.attach(app, cs, { platform: 'win32', warmAfter: 200, spawn: () => { const p = wine('helper'); p.hot = true; kids.push(p); lines(p, (l) => log.push(`helper ${l}`)); return p; } });
     if (!await until(() => log.slice(again).includes('helper PARKED'), 9000)) bad.push('a new holder did not take the waiting wheel over'); await wait(200); say('press 640 400'); await check('with a new holder'); h2.stop();
+    // v1.33 an update came in while the program is open: Quick Home has loaded again, the program started long ago, and the wheel that waits is still the old page
+    kids.filter((k) => k.hot).forEach((k) => k.kill('SIGKILL')); await wait(600); const upd = log.length; const h4 = QL.attach(app, cs, { platform: 'win32', warmAfter: 200, spawn: () => { const p = wine('later'); p.hot = true; kids.push(p); lines(p, (l) => log.push(`later ${l}`)); return p; } });
+    await until(() => log.slice(upd).includes('later READY'), 9000); await wait(1200); await inPage(() => { window.__old = true; window.__app.services.updater.installedVersion = () => '99.0.0'; }); seen.length = 0; say('press 640 400'); const came = await until(up, 6000), e = seen.find((x) => x.a > 0);
+    if (came) { if (!/^3\d\dx3\d\d$/.test(e.cut)) bad.push(`after an update: seen before it was cut (${e.cut})`); if (await inPage(() => !!window.__old || !!document.querySelector('.live-cover')).catch(() => true)) bad.push('after an update: the old page was seen'); console.log(`the first press after an update: ${e.ms} ms`); }
+    await check('after an update'); if (!await until(() => log.slice(upd).includes('later PARKED'), 3000)) bad.push('after an update: the next one was not made ready'); say('press 500 500'); await check('the second after an update'); h4.stop();
   }
   const s = times.slice().sort((p, q) => p - q);
   console.log(`${CLOSED ? 'closed and opened again (the way before)' : 'waiting, painted'} · ${NAME} stand-in: ${times.length} presses · middle ${s[s.length >> 1]} ms · slowest ${s[s.length - 1]} ms · first ${times[0]} ms · ${bad.length} findings`);

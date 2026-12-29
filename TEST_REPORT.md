@@ -1,5 +1,14 @@
 # Test Report
 
+## 1.33.0 - MOE Quick for Premiere opened from the Window menu, and its trials (2026-12-29)
+- **In the real Premiere Pro (the owner, two pictures, version not known): it did not work.** Opened from the Window menu with Quick Home closed, *Cut Here* had nobody to press Ctrl+K, a Windows frame stayed round the wheel, and
+  the window was empty when it was opened again. The pictures do show that the window is found and cut to its shape there.
+- On the Windows stand-in (Wine, the real helper; `win-check --alone`, 6 runs, 0 findings): opened that way the frame goes, Cut Here arrives, and the shortcut works with no Quick Home. After an update the first press shows the new wheel, never the old page.
+- `win-check` 12 presses, 3 runs of each program at the same time: 0 findings. Its earlier now-and-then failures were two runs on one X display; each has its own now.
+- Installer in Wine, 1.32.0 to 1.33.0: 11 of 11; an update with the same MOE Quick Link does not call Adobe's installer.
+- 1012 tests pass; audit-premiere 64 pictures, audit-quick 80, audit-pictures 480: 0 findings.
+- **Not proven**: any of it in Premiere Pro or After Effects; an update arriving in Premiere by itself.
+
 ## 1.32.0 - the same speed in After Effects, and a helper that starts (2026-12-29)
 - **Not in a real After Effects or Premiere Pro.** Real windows in Wine; the programs and CEP are stand-ins.
 - `npm run check`: lint clean, contrast 208 of 208, 1,008 tests. `audit-quick` 80 pictures, `audit-premiere` 62, `audit-pictures` 480: 0 findings. `npm run stress`: stable.

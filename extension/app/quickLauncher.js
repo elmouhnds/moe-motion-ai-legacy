@@ -38,25 +38,30 @@ const send = (cs, type, data) => { try { const e = new CSEvent(type, 'APPLICATIO
  * it. When nobody answers (the window was opened from the menu, or by an older MOE plugin) the page starts its own helper, as before.
  */
 function windowOf(cs, startOwn, wait = 500) {
-  let own = null, last = '', drawn = null, timer = null, heard = false, gone = false, acks = [];
+  let own = null, direct = null, last = '', drawn = null, timer = null, heard = false, gone = false, acks = [];
   const NOTHING = '0,0,1,1,0', frames = (f) => requestAnimationFrame(() => requestAnimationFrame(f));
   /** Said, and heard by the panel that holds the window - or nobody answered in `ms`. */
   const said = (ms) => new Promise((ok) => { const f = () => { clearTimeout(t); acks = acks.filter((x) => x !== f); ok(); }, t = setTimeout(f, ms); acks.push(f); });
-  if (cs.addEventListener) cs.addEventListener(HEARD, () => { heard = true; clearTimeout(timer); timer = null; acks.slice().forEach((f) => f()); });
-  const say = (line) => { send(cs, WINDOW, line); if (!heard && !own && !timer) timer = setTimeout(() => { timer = null; if (heard || own) return; own = startOwn(); put(); }, wait); };
+  const heardIt = () => { heard = true; clearTimeout(timer); timer = null; acks.slice().forEach((f) => f()); };
+  if (cs.addEventListener) cs.addEventListener(HEARD, heardIt);
+  /** To the helper: this page's own (ALONE), else the panel that holds the shortcut. */
+  const tell = (line) => { if (direct && direct(line)) setTimeout(heardIt, 0); else send(cs, WINDOW, line); };
+  const say = (line) => { tell(line); if (!heard && !own && !timer) timer = setTimeout(() => { timer = null; if (heard || own) return; own = startOwn(); put(); }, wait); };
   const put = () => { if (own && last) { if (last === 'all') own.clear(); else own.set(drawn); } };
   return {
-    shape(parts) { const s = require('../core/platform/shapeWin').spec(parts); if (!s || s === last) return; last = s; drawn = parts; say(`shape ${s}`); put(); if (gone && s !== NOTHING) { gone = false; frames(() => send(cs, WINDOW, 'ready')); } },
+    shape(parts) { const s = require('../core/platform/shapeWin').spec(parts); if (!s || s === last) return; last = s; drawn = parts; say(`shape ${s}`); put(); if (gone && s !== NOTHING) { gone = false; frames(() => tell('ready')); } },
+    /** v1.33 this page holds the helper now: it is told first, and directly. */
+    holdBy(f) { direct = f; },
     /** STAY: what is drawn from here on is the next wheel, out of sight until the shortcut. false = nobody holds the window. */
-    park() { let ok = false; gone = false; last = ''; const p = new Promise((done) => { const f = () => { ok = true; clearTimeout(t); acks = acks.filter((x) => x !== f); done(true); }, t = setTimeout(() => { acks = acks.filter((x) => x !== f); done(ok); }, 400); acks.push(f); }); send(cs, WINDOW, 'park'); return p; },
-    painted() { frames(() => send(cs, WINDOW, 'ready')); },
+    park() { let ok = false; gone = false; last = ''; const p = new Promise((done) => { const f = () => { ok = true; clearTimeout(t); acks = acks.filter((x) => x !== f); done(true); }, t = setTimeout(() => { acks = acks.filter((x) => x !== f); done(ok); }, 400); acks.push(f); }); tell('park'); return p; },
+    painted() { frames(() => tell('ready')); },
     /** v1.28.2 invisible at once, before anything After Effects has to do (hotkeyWin Hide); what is drawn next is shown when it is painted. */
-    hide() { if (gone) return Promise.resolve(); gone = true; last = ''; const p = said(120); send(cs, WINDOW, 'hide'); return p; },
+    hide() { if (gone) return Promise.resolve(); gone = true; last = ''; const p = said(120); tell('hide'); return p; },
     heard: said,
     clear() { last = 'all'; say('shape all'); put(); },
     /** How solid the window is (hotkeyWin.alphaFor). An older holder does not know the line and keeps its own number. */
-    alpha(n) { send(cs, WINDOW, `alpha ${n}`); },
-    ready() { send(cs, WINDOW, 'ready'); },
+    alpha(n) { tell(`alpha ${n}`); },
+    ready() { tell('ready'); },
     // the window is opened again: say the shape again even when it is the same, to a helper that has forgotten it
     again() { heard = false; gone = false; last = ''; },
     stop() { clearTimeout(timer); if (own) own.stop(); }
@@ -140,7 +145,7 @@ function quickInstalled(cs) {
 
 /** Several panels: the one that holds the claim listens; the others check again every CLAIM_MS / 3. */
 function attachShared(app, cs, deps) {
-  if (!quickInstalled(cs)) { app.services.logger.info('quick', 'MOE Quick is not installed: no global shortcut'); return { stop() {}, holds: () => false }; }
+  if (!deps.alone && !quickInstalled(cs)) { app.services.logger.info('quick', 'MOE Quick is not installed: no global shortcut'); return { stop() {}, holds: () => false }; }
   const c = claimer(app.services, deps.who || 'panel', deps.now);
   let mine = null;
   const tick = () => {
@@ -156,7 +161,8 @@ function attachShared(app, cs, deps) {
 
 function attachOne(app, cs, deps = {}) {
   const services = app.services;
-  let hk = { tell: () => false, stop() {} }, over = false, turn = 0, warmed = false;
+  const alone = deps.alone || null; // v1.33 the wheel's own page: its window is open already, and it is told without the bus of events
+  let hk = { tell: () => false, stop() {} }, over = false, turn = 0, warmed = !!alone, again = 0;
   const tell = (l) => hk.tell(l);
   let onRequest = () => { tell('open'); openQuick(cs, app); };
   if (cs.addEventListener) cs.addEventListener(REQUEST, (e) => onRequest(e));
@@ -179,7 +185,7 @@ function attachOne(app, cs, deps = {}) {
     const bare = ((services.settings.get().ui.pie || {}).bare) !== false;
     // v1.28.2: the helper that is running changes its shortcut itself, at once (a new one takes seconds to compile)
     if (combo !== 'off' && hk.key && hk.bare === bare && hk.combo !== combo && hk.key(combo)) { hk.asked = combo; return; }
-    const mine = ++turn; hk.stop(); warmed = false; up = false; // a new helper knows of no waiting wheel
+    const mine = ++turn; hk.stop(); warmed = !!alone; up = false; // a new helper knows of no waiting wheel
     hk = require('../core/platform/hotkeyWin').start({
       combo, spawn: deps.spawn || require('child_process').spawn, platform: deps.platform || process.platform,
       // v1.0.2: bare = no frame, no title bar, no background — only the wheel and its search float over After
@@ -189,7 +195,7 @@ function attachOne(app, cs, deps = {}) {
       alpha: QUICK_ID.indexOf('.motionai.') < 0 ? require('../core/platform/hotkeyWin').alphaFor(require('./ui/quickSettings').own(app).glass) : undefined,
       // v1.14.1: the shortcut is the user's own act — the panel may read for it for a moment (shell.js gate, intentAt)
       onSent: (why) => { if (app.quickSent) app.quickSent(why); }, // MOE Quick for Premiere: its own shortcut was pressed, or not
-      onKey: (lifted) => { app.intentAt = Date.now(); warmed = true; openFor(cs, app, lifted ? 'lifted' : ''); },
+      onKey: (lifted) => { app.intentAt = Date.now(); warmed = true; if (alone) { alone.show(lifted); return; } openFor(cs, app, lifted ? 'lifted' : ''); },
       onWarm: () => { warmed = true; openQuick(cs, app, 'warm'); },
       onBlocks: () => { services.logger.warn('quick', 'the waiting window takes clicks: closed instead'); send(cs, BLOCKS, 'close'); },
       onShown: (l) => services.logger.info('quick', l), // how long from the press to the picture
@@ -197,6 +203,8 @@ function attachOne(app, cs, deps = {}) {
       // "Not listening: …") kept the state it had at render time — it read "Not listening: stopped." while the
       // shortcut was working. The state belongs on screen the moment it changes.
       onState: (st) => { if (mine !== turn) return;
+        if (alone && !over && (st.on || /taken/.test(st.reason || ''))) alone.up();
+        if (st.stopped && !over && again < 2) { again++; const t = setTimeout(() => { if (mine === turn && !over) apply(); }, 1500); if (t.unref) t.unref(); }
         if (STAY && bare && (st.on || /taken/.test(st.reason || ''))) { up = true; warmSoon(mine, 0); }
         const want = hk.asked; hk.asked = null;
         if (want && !st.refused) hk.combo = want;

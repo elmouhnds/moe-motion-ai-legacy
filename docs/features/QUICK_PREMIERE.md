@@ -25,6 +25,13 @@ say what the program is.
 - A clip with keyframes on the number is left alone, and said.
 - Objects read before a change are fetched again before the read-back: the old ones may keep the old value.
 
+## Opened from the Window menu (v1.33, the owner's first pictures of it in Premiere)
+MOE Quick Home was closed, so nobody held the Windows helper: *Cut Here* could not press Ctrl+K, the shortcut was dead, and only the wheel was cut out of a window that kept its frame. Then the page, kept alive after
+the window closed, was opened again with nothing drawn.
+- `hostWin.ALONE`: when no panel answers in half a second, the wheel's page takes the claim and starts the helper itself (`main.js alone`), told directly (`windowOf.holdBy`). `adopt` takes the frame off where the window stands.
+- From then on it waits like any other wheel, so the shortcut works until Premiere is closed. Docked, Quick Home makes it ready at every start: Adobe documents no event that starts a hidden panel with Premiere on Windows.
+- A page opened again draws the wheel (`reopened`). Check: `node tools/win-check/run.js 1 --alone`.
+
 ## How fast (v1.31, the owner: "the fastest way possible when the shortcut is pressed")
 The wheel's window is not closed. The next wheel is drawn as soon as one is done, and waits at 0 % (`hostWin.STAY`, `hotkeyWin.js STAY_CS`, `main.js park`), so a press opens, loads and draws nothing.
 - When Quick Home starts, the helper watches for the window first (`warm` -> `WARMING`) and only then is it opened: it is never seen.

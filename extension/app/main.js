@@ -58,10 +58,20 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
     let shaper = null, cut = null;
     try {
       const { spawn } = require('child_process');
-      shaper = require('./quickLauncher').windowOf(cs, () => require('../core/platform/shapeWin').start({
+      /* v1.33 (the owner's pictures of Premiere: "it does not work"): opened from the Window menu with Quick Home closed, nobody held the shortcut or pressed
+         Premiere's own, and the window's frame stayed. This page then does all of it, for as long as Premiere is open. */
+      const alone = () => {
+        document.documentElement.classList.add('framed'); // a plain window until the helper is ready
+        const L = require('./quickLauncher'); app.quickAlone = true;
+        const up = () => { document.documentElement.classList.remove('framed'); shaper.holdBy((l) => !!app.quickTell && app.quickTell(l)); app.quickTell('adopt'); shaper.again();
+          if (app.quickAlpha) app.applyAppearance(); if (require('./ui/pie').isOpen() || app.quickSheet || document.querySelector('.qk-done')) cut(); else if (!app.quickParked) shaper.hide(); };
+        const h = L.attach(app, cs, { shared: true, who: 'window', spawn, alone: { up, show: (lifted) => app.quickPressed(lifted) } });
+        return { set() {}, clear() {}, stop: () => h.stop() };
+      };
+      shaper = require('./quickLauncher').windowOf(cs, () => (require('../core/platform/hostWin').ALONE && isBare() ? alone() : require('../core/platform/shapeWin').start({
         spawn,
         onState: (st) => services.logger.info('quick', `window shape ${st.on ? 'on' : 'off'}${st.line ? `: ${st.line}` : ''}${st.reason ? `: ${st.reason}` : ''}`)
-      }));
+      })));
       /* The window is exactly what this page draws, and nothing else — measured here, never assumed, because the
          drawing changes: the wheel, the search with its results, the toast a run leaves behind. Whatever is drawn
          at this moment is the window; when nothing is, the window is one pixel, because a shape that outlives its
@@ -101,7 +111,8 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
     let seen = null;
     /* The wheel that waits (hostWin STAY, docs/features/QUICK_FAST.md): when it is done the window is not closed. The next wheel is drawn at once, out of
        sight, and follows the selection; the shortcut only shows it. Nobody holds the window (Home is closed): it closes as before. */
-    const shutWindow = () => { app.quickParked = false; try { if (cs.closeExtension) cs.closeExtension(); } catch (_) { /* preview */ } };
+    let shutAt = 0;
+    const shutWindow = () => { app.quickParked = false; shutAt = Date.now(); try { if (cs.closeExtension) cs.closeExtension(); } catch (_) { /* preview */ } };
     const picture = () => { app.applyAppearance(); app.quickShape = cut; app.quickHide = shaper.hide; app.quickHeard = shaper.heard; app.quickAlpha = shaper.alpha; app.showQuick({ still: true }); cut(); };
     const inPanel = () => (services.settings.get().ui.pie || {}).globalTarget === 'panel'; // the shortcut opens the wheel in Home: no window waits
     const park = () => {
@@ -134,6 +145,10 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       window.addEventListener('focus', () => { if (app.quickParked) setTimeout(() => { if (app.quickParked && document.hasFocus()) { const shown = show(); if (GATED) shown.then(behind); } }, 250); });
     }
     // id: the press that asked. What the file says may be one press behind, and then the same press brought the wheel back after it was closed (v1.31)
+    app.quickPressed = (lifted) => { const id = `${lifted ? 'l' : 'p'}${Date.now()}`; app.services.store.set(QL.QUICK_CTX, { at: Date.now(), id, ctx: app.state.get().ctx || null }); show(id); };
+    /* v1.33 opened again from the Window menu: the program kept the page of the closed window, and nobody told it to draw - an empty window. */
+    const reopened = () => setTimeout(() => { if (!shutAt || app.quickParked || app.quickSheet || services.executor.running || Date.now() - shutAt < 500 || app.state.get().toast || require('./ui/pie').isOpen()) return; if (!document.hasFocus()) return; shutAt = 0; const s = show(); if (GATED) s.then(behind); }, 60);
+    window.addEventListener('focus', reopened); document.addEventListener('visibilitychange', () => { if (!document.hidden) reopened(); });
     const show = (id) => {
       const c = handed(); seen = id || c.id || seen;
       const b = shaper && isBare(), waited = !!app.quickParked, lifted = waited && /^l/.test(seen || '');

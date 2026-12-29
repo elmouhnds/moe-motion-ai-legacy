@@ -14,6 +14,11 @@ prog() { printf 'OutFile "%s"\nSilentInstall silent\nRequestExecutionLevel user\
 prog "$APP" ''
 prog hold.exe "System::Call 'kernel32::CreateFileW(w \"\$APPDATA\\Adobe\\CEP\\extensions\\$BUNDLE\\core\\services.js\", i 0x80000000, i 1, p 0, i 3, i 0, p 0) p .r0'"
 X=wp/drive_c/users/root/AppData/Roaming/Adobe/CEP/extensions/$BUNDLE
+LOG=wp/drive_c/upia.txt; asked() { [ -f $LOG ] && wc -c < $LOG || echo 0; }
+if [ "${3:-}" = premiere ]; then # a dummy of Adobe's installer of UXP plugins, that counts how often it was asked
+  U='wp/drive_c/Program Files/Common Files/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.exe'; mkdir -p "$(dirname "$U")"
+  printf 'OutFile "upia.exe"\nSilentInstall silent\nRequestExecutionLevel user\nSection\nFileOpen $0 "C:\\upia.txt" a\nFileSeek $0 0 END\nFileWrite $0 "x"\nFileClose $0\nSectionEnd\n' > u.nsi; makensis -V1 u.nsi; mv upia.exe "$U"
+fi
 sums() { (cd $X && find . -type f ! -name install.json | sort | xargs -d '\n' sha256sum | sha256sum | cut -c1-12); }
 quit() { pkill -9 -f "C:.$1"; sleep 0.3; }
 bad=0; exec 3>&2 2>/dev/null; say() { [ "$2" = "$3" ] && echo "ok   $1" || { echo "FAIL $1: $2, expected $3"; bad=1; }; }
@@ -31,4 +36,8 @@ quit "$APP"; (w wine "C:\\$APP" &) # a fresh one: the dummy ends by itself after
 rm -rf $X; w wine 'C:\old.exe' /S; (w wine 'C:\new.exe' /WAITAE &); sleep 3
 say '/WAITAE leaves an open After Effects alone' "$(sums)" "$O"
 quit "$APP"; sleep 0.7; (w wine "C:\\$APP" &); sleep 3; say '/WAITAE installs although it was opened again after 1 s' "$(sums)" "$N"
+if [ "${3:-}" = premiere ]; then
+  rm -f $LOG; w wine 'C:\new.exe' /LIVE; say 'an update with the same MOE Quick Link leaves it alone' "$(asked)" 0
+  echo 0.0.1 > $X/link/version.txt; w wine 'C:\new.exe' /LIVE; say 'an update with a newer link installs it once' "$(asked)" 1
+fi
 quit "$APP"; env -i WINEPREFIX="$T/wp" PATH=/usr/bin:/bin wineserver -k; kill $XV; cd /; rm -rf "$T"; exit $bad

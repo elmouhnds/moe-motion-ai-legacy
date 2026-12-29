@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { versionsOf, titleOf, together, listed } = require('../tools/versions');
-const { carried } = require('../tools/trial');
+const { carried, named, ALL } = require('../tools/trial');
 
 test('a version is the last commit that changed what is installed, not a later note or marketing file', () => {
   const c = (hash, version, ships) => ({ hash, date: '2026-01-01', version, ships });
@@ -37,4 +37,14 @@ test('a trial of MOE Quick keeps the trial MOE Motion and MOE Animate have, and 
   assert.deepEqual(carried(tree, ['quick']).map((x) => x[2]), ['MOE-Animate-Setup-1.27.2.exe', 'MOE-Animate-latest.json', 'MOE-Motion-AI-Setup-1.27.2.exe', 'latest.json']);
   assert.deepEqual(carried(tree, ['quick'])[0], ['100644', 'a1', 'MOE-Animate-Setup-1.27.2.exe']);
   assert.deepEqual(carried(tree, ['full', 'animate', 'quick']), []);
+});
+
+test('1.33 MOE Quick for Premiere has a trial channel of its own: named alone or beside others, and no other trial takes it away', () => {
+  assert.deepEqual(named('quickpr'), ['quickpr']); assert.deepEqual(named('quick,quickpr'), ['quick', 'quickpr']); assert.throws(() => named('nope'));
+  assert.ok(!named('full').includes('quickpr')); assert.ok(!require('../tools/stage-update').PRODUCTS.some((p) => p.id === 'quickpr'), 'it is not published to customers');
+  const at = (f) => `100644 blob ${'a'.repeat(40)}\t${f}`, tree = ['MOE-Quick-Setup-1.32.0.exe', 'MOE-Quick-latest.json', 'MOE-Quick-Premiere-Setup-1.33.0.exe', 'MOE-Quick-Premiere-latest.json', 'latest.json'].map(at).join('\n');
+  const kept = (ids) => carried(tree, ids).map((x) => x[2]);
+  assert.deepEqual(kept(['quick']), ['MOE-Quick-Premiere-Setup-1.33.0.exe', 'MOE-Quick-Premiere-latest.json', 'latest.json']);
+  assert.deepEqual(kept(['quickpr']), ['MOE-Quick-Setup-1.32.0.exe', 'MOE-Quick-latest.json', 'latest.json']);
+  const { P } = require('../tools/build-premiere'), U = require('../extension/core/updater'); assert.ok(ALL.some((p) => p.feed === P.feed && p.product === P.bundle)); assert.equal(U.SUITE[P.bundle], undefined, 'the After Effects plugins never look for it');
 });

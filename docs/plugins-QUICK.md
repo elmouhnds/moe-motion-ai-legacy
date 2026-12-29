@@ -4,7 +4,8 @@ This branch, `plugin/quick`, is where MOE Quick is made. The rest of MOE is on `
 finished version is merged back there.
 
 ## State
-- **1.32.0** is the newest: the waiting wheel in After Effects too, and the shortcut's helper starts again (it was too long for Windows' command line since 1.28.2: docs/features/QUICK_FAST.md). Not in After Effects yet.
+- **1.33.0** is the newest, for Premiere: its trials arrive by themselves (docs/features/UPDATES.md). It works when opened from the Window menu with Quick Home closed (the owner's pictures). In After Effects only an empty window after a second opening from the menu is put right.
+- **1.32.0**: the waiting wheel in After Effects too, and the shortcut's helper starts again (it was too long for Windows' command line since 1.28.2: docs/features/QUICK_FAST.md). Not in After Effects yet.
 - **1.31.0**: in Premiere the next wheel waits ready and the shortcut only shows it; two fixes for both programs (a black moment on the first press, a wheel that came back). Not in a real Premiere yet.
 - **1.30.0**: MOE Quick for Premiere Pro, a plugin of its own (docs/features/QUICK_PREMIERE.md). Not in a real Premiere yet. In MOE Quick for After Effects one thing changed: it leaves the shortcut to Premiere while Premiere is in front.
 - **1.29.0**: a picture, an icon and a whole name for everything a slice may hold, and 15 more commands (docs/features/QUICK_PICTURES.md). A trial; not in After Effects yet.
@@ -30,5 +31,5 @@ CLAUDE.md (Plugin scope + MOE Quick, Quick Apply, MOE Quick on its own / looks /
 ## How a version goes out from here
 1. `git fetch origin editions/panels && git merge origin/editions/panels`; take the next number above both branches' docs/VERSIONS.md; release notes `release-notes/<version>.quick.txt`.
 2. `npm run check` and the audits, commit, push `plugin/quick`, `npm run versions`, commit the list.
-3. The owner's computer: `npm run trial -- --for quick --push` (the other plugins' trials stay as they are).
+3. The owner's computer: `npm run trial -- --for quick --push` (the other plugins' trials stay as they are). Premiere: `--for quickpr`; both: `--for quick,quickpr`.
 4. Customers: only the main chat prepares the update, and only the owner publishes it.

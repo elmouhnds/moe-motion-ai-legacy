@@ -35,16 +35,18 @@ test('the staged plugin is Premiere’s own: its bundle, its data folder, its fe
   assert.match(fs.readFileSync(path.join(ROOT, 'quick.html'), 'utf8'), new RegExp(`<title>${st('core/platform/hostWin').TITLE}</title>`));
   assert.notEqual(st('core/platform/hostWin').TITLE, require('../extension/core/platform/hostWin').TITLE);
 });
-test('MOE Quick Link is a UXP plugin for Premiere 25.6+, with its files and the plugin’s version', () => {
+test('MOE Quick Link is a UXP plugin for Premiere 25.6+, with its files and a version of its own that moves when it changes', () => {
   const l = execFileSync('unzip', ['-Z1', path.join(ROOT, 'link/MOE-Quick-Link.ccx')], { encoding: 'utf8' }).split('\n');
   for (const f of ['manifest.json', 'index.html', 'index.js', 'ops.js', 'icons/panel.png', 'icons/panel@2x.png', 'icons/plugin.png']) assert.ok(l.includes(f), f);
   const m = JSON.parse(execFileSync('unzip', ['-p', path.join(ROOT, 'link/MOE-Quick-Link.ccx'), 'manifest.json'], { encoding: 'utf8' }));
-  assert.equal(m.version, '9.9.9'); assert.equal(m.manifestVersion, 5); assert.deepEqual(m.host, { app: 'premierepro', minVersion: '25.6.0' });
+  assert.equal(m.version, B.LINK.version); assert.equal(fs.readFileSync(path.join(ROOT, 'link/version.txt'), 'utf8'), B.LINK.version);
+  assert.equal(B.linkSum(), B.LINK.sum, 'premiere/uxp changed: raise LINK.version in tools/build-premiere.js and put this sum'); assert.equal(m.manifestVersion, 5); assert.deepEqual(m.host, { app: 'premierepro', minVersion: '25.6.0' });
 });
 test('the installer waits for Premiere, checks Premiere’s page, and gives the link to Adobe’s own installer', () => {
   const s = B.nsi(fs.readFileSync(path.join(__dirname, '../installer/moe-motion-ai.nsi'), 'utf8'));
   assert.match(s, /tasklist \/NH \/FO CSV \| find "Adobe Premiere"/); assert.match(s, /'\.exe","'\n[\s\S]{0,60}StrCpy \$4 \$3 "" 7/); assert.match(s, /\$INSTDIR\\panel-quick\.html/);
   assert.match(s, /UnifiedPluginInstallerAgent\.exe" \/install "\$INSTDIR\\link\\MOE-Quick-Link\.ccx"/); assert.doesNotMatch(s, /After Effects|AfterFX|moe\.panels|tv\.madtomato\.moe\.motion"/);
+  assert.ok(s.indexOf('FileRead $4 $LinkWas') < s.indexOf('File /r "${SRC}'), 'the installed link is read before its files go'); assert.match(s, /\$\{If\} \$\{Silent\}\n {2}\$\{AndIf\} \$LinkWas == "\d+\.\d+\.\d+"\n {4}StrCpy \$R6 "0"/);
   assert.equal('"Adobe Premiere Pro.exe","1234"'.slice('"Adobe Premiere Pro.exe","1234"'.indexOf('.exe","')).slice(7, 11), '1234');
 });
 
@@ -276,4 +278,25 @@ test('1.31 the helper: brings the waiting wheel itself, then says the shortcut w
   assert.equal(warm, 1); assert.deepEqual(keys, [true, false]); assert.deepEqual(shown, ['SHOWN 6']); assert.equal(hk.tell('warm now'), true); assert.deepEqual(out, ['warm', 'park', 'warm now']);
   const t = HK.script(6, 32, true), run = t.slice(t.indexOf('static void Run(')); assert.match(run, /if \(!Lift\(cp\)\) \{ Open\(cp, false\); \}[\s\S]*HOTKEY/); assert.ok(run.indexOf('Prime();') < run.indexOf('Take('));
   const ae = require('../extension/core/platform/hotkeyWin').script(6, 32, true); assert.match(ae, /if \(!Lift\(cp\)\)/); assert.doesNotMatch(ae, /keybd_event|"send /, 'After Effects is never sent a key'); assert.match(ae, /Prime\(\);/); hk.stop();
+});
+
+test('1.33 a trial copy finds Premiere’s own next trial and nobody else’s; a copy that is no trial asks only the server', async () => {
+  const U = st('core/updater'), asked = [], feed = (v) => JSON.stringify({ format: 'moe-update', version: 1, product: B.P.bundle, release: { version: v }, installer: { url: `${B.P.file}-Setup-${v}.exe`, sha256: 'a'.repeat(64), size: 9 } });
+  const make = (trial) => U.createUpdater({ current: '9.9.9', root: ROOT, http: { get: async (o) => { const url = o.url || o; asked.push(url); return url.startsWith(U.TRIAL) ? { status: 200, text: feed('10.0.0'), body: feed('10.0.0') } : { status: 404, text: '', body: '' }; } }, getSettings: () => ({ updates: { trial } }), system: null });
+  const r = await make(true).checkAll(); assert.deepEqual(r.items.map((x) => [x.product, x.name, x.from, x.update.version]), [[B.P.bundle, B.P.name, '9.9.9', '10.0.0']]);
+  assert.ok(asked.includes(`${U.TRIAL}${B.P.feed}`) && asked.every((u) => u.endsWith(B.P.feed)), asked.join()); assert.match(r.items[0].update.url, /MOE-Quick-Premiere-Setup-10\.0\.0\.exe$/);
+  asked.length = 0; assert.equal((await make(false).checkAll()).items.length, 0); assert.deepEqual(asked, [`${U.SERVER}${B.P.feed}`]);
+});
+
+test('1.33 the whole way in Quick Home: the trial is found, downloaded, checked, put in while Premiere is open, and the page loads again as it', async (t) => {
+  const U = st('core/updater'), x = plugin(), { app, services } = x, now = Date.now; t.after(() => { Date.now = now; x.stop(); });
+  let disk = '9.9.9', reloads = 0; const ran = [], sha = 'b'.repeat(64), feed = JSON.stringify({ format: 'moe-update', version: 1, product: B.P.bundle, release: { version: '10.0.0' }, installer: { url: `${B.P.file}-Setup-10.0.0.exe`, sha256: sha, size: 9 } });
+  const system = { tempPath: (n) => `/tmp/${n}`, download: async (u) => { ran.push(u); }, fileSize: () => 9, sha256File: async () => sha, removeFile() {}, siblings: () => [], launch: () => ran.push('waits'),
+    extensionInfo: (root) => ({ root, linked: false, trial: true, install: { installer: 'nsis', version: disk } }), run: async (f, a) => { ran.push(a.join()); disk = '10.0.0'; return { code: 0 }; } };
+  services.updater = U.createUpdater({ current: '9.9.9', root: ROOT, store: services.store, system, getSettings: services.settings.get, http: { get: async (u) => (u.startsWith(U.TRIAL) ? { status: 200, body: feed } : { status: 404, body: '' }) } });
+  const live = st('app/ui/liveUpdate'); services.platform = Object.assign({}, services.platform, { system }); app.reloadPage = () => { reloads++; };
+  st('app/ui/appUpdates').attach(app, { mode: 'panel', panel: 'quick' }, { lastInput: () => 0, pressing: () => false }); assert.ok(live);
+  app.startUpdates(); assert.equal(services.settings.get().updates.trial, true, 'the copy joins the trials by itself');
+  await app.checkUpdates(false);
+  assert.deepEqual(ran, [`${U.TRIAL}${B.P.file}-Setup-10.0.0.exe`, '/LIVE']); assert.equal(services.updater.installedVersion(), '10.0.0'); assert.equal(reloads, 1);
 });

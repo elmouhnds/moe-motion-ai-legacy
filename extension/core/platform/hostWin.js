@@ -9,5 +9,6 @@
  *   KEYS       may the helper press one of the program's own shortcuts? ("send"; Premiere has no command for everything)
  *   STAY       the wheel's window is never closed: it waits, painted and invisible, and the shortcut only brings it (docs/features/QUICK_FAST.md)
  *   GATED      a waiting wheel never runs a script in the program: it is read only after a press (After Effects' own text edit, docs/features/FOCUS_GATE.md)
+ *   ALONE      the wheel's own page holds the shortcut when no panel does (it was opened from the Window menu; docs/features/QUICK_PREMIERE.md)
  */
-module.exports = { PROCESSES: ['AfterFX', 'CEPHtmlEngine'], RIVALS: ['Adobe Premiere Pro', 'Adobe Premiere', 'Adobe Premiere Pro (Beta)', 'Adobe Premiere (Beta)'], TITLE: 'MOE Quick', KEYS: false, STAY: true, GATED: true };
+module.exports = { PROCESSES: ['AfterFX', 'CEPHtmlEngine'], RIVALS: ['Adobe Premiere Pro', 'Adobe Premiere', 'Adobe Premiere Pro (Beta)', 'Adobe Premiere (Beta)'], TITLE: 'MOE Quick', KEYS: false, STAY: true, GATED: true, ALONE: false };

@@ -22,6 +22,7 @@ public static class Host {
   static IntPtr Proc(IntPtr h, uint m, IntPtr w, IntPtr l) {
     if (m == 0x100 || m == 0x104) { Say("KEY " + (h == main ? "main" : h == child ? "wheel" : "other") + " " + w.ToInt64()); }
     if (m == 0x07) { Say("FOCUS " + (h == main ? "main" : h == child ? "wheel" : "frame")); if (h == wheel && child != IntPtr.Zero && Frame) { SetFocus(child); } return IntPtr.Zero; }
+    if (m == 0x8011) { SetForegroundWindow(main); SetFocus(main); return IntPtr.Zero; }
     if (m == 0x8010) { ShowWindow(wheel, w.ToInt32()); if (w.ToInt32() == 5) { SetForegroundWindow(wheel); SetFocus(child); } return IntPtr.Zero; }
     return DefWindowProcW(h, m, w, l);
   }
@@ -41,6 +42,8 @@ public static class Host {
     new Thread(Watch) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
     new Thread(delegate () { string l; while ((l = Console.In.ReadLine()) != null) { l = l.Trim(); string[] f = l.Split(' ');
       if (l == "open") { PostMessageW(main, 0x8010, new IntPtr(5), IntPtr.Zero); } else if (l == "hide") { PostMessageW(main, 0x8010, new IntPtr(0), IntPtr.Zero); }
+      else if (l == "state") { RECT b; int g2 = GetWindowRgnBox(wheel, out b); Say("STATE frame=" + ((GetWindowLongPtr(wheel, -16).ToInt64() & 0xC00000) != 0 ? "yes" : "no") + " cut=" + (g2 > 0 ? (b.R - b.L) + "x" + (b.B - b.T) : "none")); }
+      else if (l == "front") { PostMessageW(main, 0x8011, IntPtr.Zero, IntPtr.Zero); } // Wine's own desktop may come to the front after the start
       else if (f[0] == "press") { SetCursorPos(int.Parse(f[1]), int.Parse(f[2])); Thread.Sleep(40); t0 = Ms(); keybd_event(0x11, 0x1d, 0, UIntPtr.Zero); keybd_event(0x10, 0x2a, 0, UIntPtr.Zero); keybd_event(0x20, 0x39, 0, UIntPtr.Zero); keybd_event(0x20, 0x39, 2, UIntPtr.Zero); keybd_event(0x10, 0x2a, 2, UIntPtr.Zero); keybd_event(0x11, 0x1d, 2, UIntPtr.Zero); }
       else if (f[0] == "tap") { byte v = byte.Parse(f[1]); keybd_event(v, 0, 0, UIntPtr.Zero); keybd_event(v, 0, 2, UIntPtr.Zero); }
       else if (f[0] == "who") { IntPtr w = GetForegroundWindow(); PT p; p.X = int.Parse(f[1]); p.Y = int.Parse(f[2]); IntPtr u = GetAncestor(WindowFromPoint(p), 2); Say("WHO front=" + (w == main ? "main" : w == wheel ? "wheel" : "other") + " click=" + (u == main ? "main" : u == wheel ? "wheel" : "other")); }

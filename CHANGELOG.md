@@ -4,6 +4,15 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.33.0] - 2026-12-29
+For the owner to try; not published. MOE Quick, mostly for Premiere Pro (the owner tried it in Premiere: two pictures):
+- **Fixed: opened from the Window menu with MOE Quick Home closed, it could not press Premiere's shortcuts, had no shortcut of its own, and kept an empty Windows frame.** The wheel's own page does all of it now.
+- **Fixed: closed and opened again from the Window menu, the window was empty.** (In After Effects too.)
+- A Windows helper that does not start is tried twice more, and the answer says what Windows said.
+- **Its trials arrive by themselves**, as MOE Quick's do in After Effects: `npm run trial -- --for quickpr --push`. A copy installed by hand once (it carries trial.json) finds the next ones, with Premiere open.
+- **An update no longer touches MOE Quick Link when the link did not change.** Every install gave it to Adobe's installer again, also while Premiere was open. The link has a version of its own now.
+- No other plugin's trial takes Premiere's away, and the private trial address knows its files.
+
 ## [1.32.0] - 2026-12-29
 For the owner to try; not published. MOE Quick only (docs/features/QUICK_FAST.md):
 - **Fixed: the shortcut's helper could not start on Windows since the 1.28.2 trial.** Its script had grown past the longest command line Windows takes, in After Effects and in Premiere. It now goes in through the helper's
