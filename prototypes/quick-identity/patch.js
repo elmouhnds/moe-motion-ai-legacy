@@ -5,13 +5,15 @@ const mk = (s, list) => { for (const [a, b] of list) { const c = s.split(a).leng
 const restyle = (s) => {
   const i = s.indexOf('const DRAW = {'), j = s.indexOf('function img(d, name) {'); if (i < 0 || j < i) throw Error('DRAW');
   s = s.slice(0, i) + "const DRAW = require('./identity').DRAW;\n" + s.slice(j);
-  s = mk(s, [["function img(d, name) {", "function img(d, name) {\n  if (!d.scene && (name === 'photo' || name === 'dull')) name = 'full';"],
+  s = mk(s, [["function img(d, name) {", "function img(d, name) {\n  if (!d.scene && (name === 'photo' || name === 'dull')) name = 'full';\n  if (d.used) d.used.add(name);"], ["const k = `${name}|${d.A}|${d.T}`;", "const k = `${name}|${d.A}|${d.H}`;"],
     ["const loop = (t) => 0.5 - 0.5 * Math.cos(t * TAU);", "const loop = (t) => go(t);"]]);
-  const outline = (k, w, c) => `d.line(part([[46, 12], [55, 21], [64, 30], [55, 39], [46, 48], [37, 39], [28, 30], [37, 21], [46, 12]], ${k}), ${c}, ${w});`;
+  const outline = (k, w, c) => `d.contour(${k}, ${w}, ${c});`;
   s = mk(s, [["d.line([[4, 40], [24, 20], [40, 36], [54, 26], [88, 44]], `rgba(255,255,255,${0.75 * k})`, 1.2);", outline('k', 1.6, "'#ffffff'")],
     ["d.line([[4, 40], [24, 20], [40, 36], [54, 26], [88, 44]], `rgba(255,255,255,${0.8 * k})`, 1.5); d.line([[4, 41.6], [24, 21.6], [40, 37.6], [54, 27.6], [88, 45.6]], `rgba(20,10,40,${0.7 * k})`, 1.5);", outline('k', 2.2, "'#160c30'")],
     ["(d, t) => { show(d, 'photo', 0.55); const P = Array", "(d, t) => { const q0 = go(t, 0.12, 0.6); show(d, 'full', 0.55); " + outline('Math.max(0.01, q0)', 2.6, 'd.Y') + " return; const P = Array"],
     ["i % 2 ? '#ffd28a' : d.A", "i % 2 ? d.Y : d.A"], ["k ? '#d2463c' : d.G", "k ? '#ffffff' : d.G"]]);
+  s = mk(s, [["const w = ['M', 'O', 'E'], X = [22, 47, 70]; w.forEach(", 'const { w, X, px } = d.glyphs(); w.forEach('], ["0.06 + i * 0.13, 0.36 + i * 0.13", "0.06 + i * 0.4 / w.length, 0.34 + i * 0.4 / w.length"], ["d.txt(ch, X[i], 31, 28, i === 1 ? d.A : d.T)", 'd.txt(ch, X[i], 31, px, d.T)'],
+    ["d.txt('MOE', 46, 31, 30, d.T, true)", "d.txt(d.glyphs().s, 46, 31, d.glyphs().px, d.T, true)"], ["d.txt('MOE', 46, 31, 30, d.A)", 'd.txt(d.glyphs().s, 46, 31, d.glyphs().px, d.A)']]);
   return s.split("'#141225'").join('d.B').split("d.B = d.B || d.B;").join('');
 };
 const DEMO = `/** v-next: every picture through the one frame (identity.js). */
@@ -24,11 +26,12 @@ const demoOf = (a) => {
   if (k === 'fx:') { const cut = r.lastIndexOf('|'), m = r.slice(0, cut), n = r.slice(cut + 1), x = M.FXN.find((z) => z[0] === n); play = L.known(m, n) ? L.effect(m, n)[1] : x ? x[2] : window.__Q.out ? I.outTool(n) : L.effect(m, n)[1]; const cat = Object.keys(L.EFFECTS).find((c) => L.EFFECTS[c][n]) || (x && x[1]); scene = cat === 'Color Correction'; }
   if (k === 'pr:') { const n = r.split('/').pop().replace(/\\.ffx$/i, ''); play = window.__Q.out && /User Presets/.test(r) ? I.outPreset(n) : L.preset(r)[3]; }
   if (k === 'ex:') play = I.outTool(r);
-  const f = play && I.frame(play, scene); styled.set(id, f); return f;
+  const f = play && { f: play, scene, fills: I.fills(k === 'fx:' ? r.slice(r.lastIndexOf('|') + 1) : k === 'pr:' ? r : '') }; styled.set(id, f); return f;
 };
 `;
 module.exports = (f, s) => {
-  if (/app\/ui\/quickLooks\.js$/.test(f)) return mk(s, [['const demoOf = (a) =>', 'const demoWas = (a) =>'], ['const LOOP = 1700;', DEMO + 'const LOOP = window.__Q.style ? 2100 : 1700;']]);
+  if (/app\/ui\/quickLooks\.js$/.test(f)) return mk(s, [['const demoOf = (a) =>', 'const demoWas = (a) =>'], ['const LOOP = 1700;', DEMO + 'const LOOP = 1700;'],
+    ['return { el: cv, stop: m.stop,', 'return { el: cv, pen: () => (g = g || pen()), stop: m.stop,'], ['pl = player(hold);', "pl = window.__Q.style ? require('./identity').lens(player(true)) : player(hold);"], ['pl.play(demo); } };', 'pl.play(demo, window.__Q.style ? i * 45 : undefined, hold); } };']]);
   if (/quickapply\/catalog\.js$/.test(f)) return mk(s, [['const MENU = [', 'const MENU = [\n  ' + require('./more')(require('../../extension/app/ui/quickPictures'), require('./identity')).CMDN.map((c) => JSON.stringify(c[0]) + ',').join(' ')]]);
   return s;
 };

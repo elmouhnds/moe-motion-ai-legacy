@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), R = path.join(__dirname, '../.
 const P = require('../../extension/app/ui/quickPictures'), Q = require('../../extension/app/ui/quickPie'), { restyle } = require('./patch'), W = require('./wheels');
 const L = rd(R + 'quickLooks.js'), a = L.indexOf('/* ---------- the live screen'), z = L.indexOf('function screenLook');
 let looks = L.slice(a, z); const di = looks.indexOf('/** The picture of an action'), dj = looks.indexOf('const LOOP = 1700;'); looks = looks.slice(0, di) + looks.slice(dj);
-looks = looks.replace('return { el: cv,', 'return { at: (f, t) => { run = f; g = g || pen(); if (g) frame(t); }, el: cv,');
+looks = looks.replace('return { el: cv,', 'return { at: (f, t) => { run = f; g = g || pen(); if (g) frame(t); }, pen: () => (g = g || pen()), el: cv,');
 const m = (n, s) => `${JSON.stringify(n)}: function (module, exports, require) {\n${s}\n}`;
 const main = `const theme = null, W = {}; const motor = (step) => { let id = 0; const run = () => { id = step() ? requestAnimationFrame(run) : 0; }; return { go: () => { if (!id) id = requestAnimationFrame(run); }, stop: () => { cancelAnimationFrame(id); id = 0; } }; };
 ${looks}
@@ -21,8 +21,8 @@ const demo = (id, after) => { const key = after + id; if (kept.has(key)) return 
   if (k === 'pr:') f = after ? I.outPreset(r.split('/').pop().replace('.ffx', '')) : B.PRESETS[15][3];
   if (k === 'ex:') f = after ? I.outTool(r) : null;
   if (k === 'fx:') { const n = r.split('|')[1], x = M.FXN.find((z) => z[0] === n); f = N.FX.has(n) ? X.FX.get(n)[1] : x ? (after ? x[2] : B.FAMILY[x[1]] ? B.FAMILY[x[1]][1] : B.FAMILY[''][1]) : after ? I.outTool(n) : B.FAMILY[''][1]; scene = N.FX.has(n) ? !!N.EFFECTS['Color Correction'][n] : !!x && x[1] === 'Color Correction'; }
-  const o = !f ? null : after ? I.frame(f, scene) : (d, t) => { d.B = '#141225'; f(d, t); }; kept.set(key, o); return o; };
-window.LIBN = { items, demo, player, own: M.own, kin: M.kin };`;
+  const o = !f ? null : after ? { f, scene, fills: I.fills(k === 'fx:' ? r.split('|')[1] : k === 'pk:' ? N.PRESETS[r][1] : '') } : (d, t) => { d.B = '#141225'; f(d, t); }; kept.set(key, o); return o; };
+window.LIBN = { items, demo, player, lens: () => I.lens(player(true)), hero: I.hero, LAYERS: I.LAYERS, own: M.own, kin: M.kin };`;
 const code = `(function () { var M = {\n${[m('./old', rd(R + 'quickPictures.js')), m('./picturesNew', restyle(rd(R + 'quickPictures.js'))), m('./identity', rd(path.join(__dirname, 'identity.js'))), m('./more', rd(path.join(__dirname, 'more.js'))), m('./quickPictures', 'module.exports = { of: function () { return null; } };'), m('./host', 'module.exports = { picture: function () {} };'), m('../../core/pr/x', ''), m('main', main)].join(',\n')}\n}, C = {}; function R(n) { if (!C[n]) { C[n] = { exports: {} }; if (!M[n]) throw Error(n); M[n](C[n], C[n].exports, R); } return C[n].exports; } R('main'); }());`;
 module.exports = code;
 if (require.main === module) { const f = (n) => fs.readFileSync(path.join(__dirname, '../../extension/assets/fonts', n)).toString('base64'); const css = rd(path.join(__dirname, '../../extension/css/tokens.css')).match(/@font-face\s*{[^}]*MOE Display[^}]*}/g).slice(0, 2).join('\n').replace(/url\("\.\.\/assets\/fonts\/([^"]+)"\)/g, (_, n) => `url("data:font/woff2;base64,${f(n)}")`);

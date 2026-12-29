@@ -9,7 +9,7 @@ module.exports = (L, I) => {
   const card = (d, x, y, w, h, c) => d.box(x, y, w, h, 4, c);
   const slot = (f) => (d, t) => { const k = go(t); f(d, k, t); };
   const globe = (inner) => (d, t) => { const k = go(t), c = d.c; c.save(); c.beginPath(); c.arc(46, 30, 23, 0, 7); c.fillStyle = I.mix(d.A, d.P, 0.35); c.fill(); c.clip(); inner(d, k, t); c.restore(); d.ring(46, 30, 23, d.Y); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1; for (const w of [8, 17]) { c.beginPath(); c.ellipse(46, 30, w, 23, 0, 0, 7); c.stroke(); } c.beginPath(); c.ellipse(46, 30, 23, 8, 0, 0, 7); c.stroke(); };
-  const K = (d, x, y, r, a) => I.key(d.c, x, y, r, '#ffffff', I.mix('#ffffff', d.A, 0.32), a);
+  const K = (d, x, y, r, a) => I.key(d.c, x, y, r * 0.95, '#ffffff', I.mix('#ffffff', d.A, 0.38), a);
   const depth = (f) => (d, t) => { const k = go(t); [0, 1, 2].forEach((i) => { d.c.save(); f(d, i, k); K(d, 24 + i * 22, 36 - i * 7, 15 - i * 3.5); d.c.restore(); }); };
   const chan = (f) => slot((d, k) => { ['#ff5a5a', '#4fd58a', '#5a8bff'].forEach((q, i) => f(d, i, k, q)); });
   const NEW = {
