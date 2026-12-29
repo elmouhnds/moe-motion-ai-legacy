@@ -1,6 +1,6 @@
 # Every version of MOE
 
-Written by `npm run versions` - do not edit. 192 versions; each number opens its code on GitHub.
+Written by `npm run versions` - do not edit. 193 versions; each number opens its code on GitHub.
 
 ## Going back to one
 - **An installer of an old version:** `npm run versions -- --build 1.24.11 --for animate` (or `full`, `mograph`, `design`, `look`, `quick`). It builds from the version's own commit, beside
@@ -28,22 +28,23 @@ Written by `npm run versions` - do not edit. 192 versions; each number opens its
 ## The versions
 | Version | Date | What it brought |
 |---|---|---|
+| [1.39.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/264b97bd8910c40bc4aeb2033aa10f0f231d6a16) | 2026-12-29 | The helper remembers which panel of Premiere had the keyboard when the wheel was called, and gives it back before it presses a shortcut and after a cancel |
 | [1.38.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/9ab8cd181d605c03abf5a9442bbf22263c99ae4c) | 2026-12-29 | Nine new rows, one for each tool with a bar (Text Title, Text preset, Typewriter, Number Counter, Background, Template, Style, Thick glass, Glass) |
 | [1.37.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/d08471e9a00d7d314c3e10843dd3bef790ba0374) | 2026-12-29 | Rest the mouse on a choice |
-| [1.36.1](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/76ea9f2356fb57068afbdca9ceee0ff2e6ec5347) | 2026-12-29 |  |
-| [1.36.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/67e5971afd809580977e03fbfb5bac576a0d5a4b) | 2026-12-29 |  |
+| [1.36.1](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/76ea9f2356fb57068afbdca9ceee0ff2e6ec5347) | 2026-12-29 | A trial for the owner; not published. MOE Quick: **the new effects are known in any language**. 96 of 1.36.0's 110 have their match names now, read in After Effects' Scripting Guide, and 16 more effects of its |
+| [1.36.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/67e5971afd809580977e03fbfb5bac576a0d5a4b) | 2026-12-29 | Every moving picture is drawn the same way |
 | [1.35.1](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/bf798971c24933a87807399b5bd028f9dd9dfc22) | 2026-12-29 | MOE Look has its click effects as tiles |
 | [1.35.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/65f2b7baa502a9a2ad80f749b4c1cd8b3d899baa) | 2026-12-29 | Rest the mouse on a choice |
-| [1.34.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/72a671176270c3f462cf1445b72e523d2b8219ea) | 2026-12-29 |  |
-| [1.33.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/b21d6daa6f707c40839919f0e3e0e649444d756e) | 2026-12-29 |  |
-| [1.32.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/73c930f5dee0b810c4742881d49bf5df6de8bf35) | 2026-12-29 |  |
-| [1.31.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/3b468cdc131711c925ffd23cef8185c394bcd9a3) | 2026-12-29 |  |
-| [1.30.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/cf2dc1130cc7bfabf2a3ef02acc8a51a4deac50c) | 2026-12-28 |  |
-| [1.29.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/23f5b44ad015a88b34f9f8ad59b40432a5ee5791) | 2026-12-27 |  |
-| [1.28.3](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/8bbd6d105f69a94ac0adfd0ce10717e6c35d7fc0) | 2026-12-27 |  |
-| [1.28.2](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/42e4f5e67a72bde5249c6a31acccea4e2e82db74) | 2026-12-27 |  |
+| [1.34.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/72a671176270c3f462cf1445b72e523d2b8219ea) | 2026-12-29 | Nothing to open |
+| [1.33.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/b21d6daa6f707c40839919f0e3e0e649444d756e) | 2026-12-29 | Fixed: opened from the Window menu with MOE Quick Home closed, it could not press Premiere's shortcuts, had no shortcut of its own, and kept an empty Windows frame |
+| [1.32.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/73c930f5dee0b810c4742881d49bf5df6de8bf35) | 2026-12-29 | Fixed: the shortcut's helper could not start on Windows since the 1.28.2 trial |
+| [1.31.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/3b468cdc131711c925ffd23cef8185c394bcd9a3) | 2026-12-29 | The next wheel waits, already painted and invisible |
+| [1.30.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/cf2dc1130cc7bfabf2a3ef02acc8a51a4deac50c) | 2026-12-28 | MOE Quick for After Effects |
+| [1.29.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/23f5b44ad015a88b34f9f8ad59b40432a5ee5791) | 2026-12-27 | A moving picture for everything a slice may hold |
+| [1.28.3](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/8bbd6d105f69a94ac0adfd0ce10717e6c35d7fc0) | 2026-12-27 | Camera, Light and Solid |
+| [1.28.2](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/42e4f5e67a72bde5249c6a31acccea4e2e82db74) | 2026-12-27 | No black quarter when the wheel opens |
 | [1.28.1](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/343b32f2e82e05d69e8b01e7db45fb9b885f3554) | 2026-12-27 | trial.moemotion.com |
-| [1.28.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/ffb499df3f1963e23bf1c5ee96bb4b495c145742) | 2026-12-27 |  |
+| [1.28.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/ffb499df3f1963e23bf1c5ee96bb4b495c145742) | 2026-12-27 | A small gear on the wheel |
 | [1.27.2](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/d8b2f38266dd5af589ebcdd2ea04cfa02ead8009) | 2026-12-27 | No black window any more |
 | [1.27.1](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/cc92443a3e7597efcc6113a15ac7455256762ac4) | 2026-12-27 | A release for `quick` alone no longer takes the full panel with it |
 | [1.27.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/4eb123ff1c54c5552feb36c1c77c5db3206595eb) | 2026-12-26 | Type a name and a number |
