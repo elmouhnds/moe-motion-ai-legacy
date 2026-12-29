@@ -1,5 +1,11 @@
 # Test Report
 
+## Unreleased - headings in Alexandria at every weight (2026-12-29)
+- Browser preview only (Chromium), by the font that really draws, at 300, 400, 500, 600, 700, 800 and 900: Latin and Arabic letters in Alexandria; the riyal and the dirham in
+  MOE Sign at the nearest weight. Before: letters fell to Sora or the system's font at 400, 500, 700 and 900, the signs at 300, 600 and 800.
+- `tests/counter.test.js` keeps it so (MOE Display is Alexandria alone; MOE Sign after it). `npm run check`: 969 passed. Audits cut, size, overlay, repeat: 0.
+- **Not in After Effects yet**: the panel's own window (CEP 12, Chromium 99).
+
 ## 1.35.1 - click effects in MOE Look, templates on a light theme, the installer's old text (2026-12-29)
 - Mock, browser preview and Wine only. New tests: MOE Look's Zoom page has the five tiles once and Search lands on them, the full panel is unchanged
   (`tests/plugins.scope.test.js`); a template's picture shows its text on light and dark themes (`tests/templates.test.js`); a second click effect lands on the first one's place

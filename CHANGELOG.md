@@ -2,6 +2,11 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
+## [Unreleased]
+- **Headings and numbers in one typeface**: Alexandria at every weight, as the owner approved it on a before / after preview. At 400, 500, 700 and 900 they were drawn in Sora, and
+  Arabic in the system's font, because the sign fonts sat inside the same family (since 1.21).
+- **The riyal and dirham signs** come from MOE Sign at every weight. At 300, 600 and 800 they fell to whatever font the computer had.
+
 ## [1.35.1] - 2026-12-29
 A trial for the owner; not published. Four faults fixed; no page looks different on a dark theme.
 - **MOE Look has its click effects as tiles** (Liquid Ripple, Neon Ring, Particle Burst, Pixel Ring, Tap): on Zoom, under *Click FX*. They were MOE Look's own tools, but
