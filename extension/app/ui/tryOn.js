@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Trying a choice (v1.36, docs/features/PAGE_TOUCHES.md — the owner approved it from a live preview): rest the mouse on a
+ * Trying a choice (v1.37, docs/features/PAGE_TOUCHES.md — the owner approved it from a live preview): rest the mouse on a
  * choice and the page's own stage plays it, with a "Preview <name>" badge; leave, and your own choice is back. A click picks.
  *
  * It is never a second drawing. The page's own button is pressed on a DRY copy of the panel — its own state and store kept in

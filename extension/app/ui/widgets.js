@@ -50,7 +50,7 @@ function loop(now) {
     // v0.75 (owner: "a preview of anything that moves plays when the mouse rests on it"): tiles, Control's squares and
     // heroes, palette cards — all play under the mouse in Calm; Inspector / tool previews keep playing (you are tuning them)
     if (mode === 'calm' && !e.still) { const host = e.canvas.closest('.ccx-cell, .mb-hov, .st-tile, .ae-tile, .tp-card, .cc-item, .cc-hero, .pc, .sk-item, .bk-curve, .st-inspector, .tool, .en-stage'); animate = !!host && (/(^| )(ccx-cell|mb-hov|st-tile|ae-tile|tp-card|cc-item|cc-hero|pc|sk-item|bk-curve)( |$)/.test(host.className) ? isOver(host) : true); } // v1.13.1: a Motion-tab stage or a move's cell plays only under the mouse
-    if (mode === 'calm' && !e.still && e.canvas.closest('.try')) animate = true; // v1.36: what you are trying plays on the page's stage
+    if (mode === 'calm' && !e.still && e.canvas.closest('.try')) animate = true; // v1.37: what you are trying plays on the page's stage
     if (away) animate = false;
     // After a hover ends, draw the still frame once (it used to freeze on the last moving frame).
     if (!animate && e.drawn && !e.moving) continue;
@@ -59,7 +59,7 @@ function loop(now) {
   if (!live.size && raf) { cancelAnimationFrame(raf); raf = null; }
 }
 let aside = null;
-/** v1.36 (tryOn.js): draw a page aside — its pictures wait in a list and only the ones inside `keep(value)` go live. */
+/** v1.37 (tryOn.js): draw a page aside — its pictures wait in a list and only the ones inside `keep(value)` go live. */
 function setAside(fn, keep) {
   const was = aside; let v, list;
   aside = list = [];

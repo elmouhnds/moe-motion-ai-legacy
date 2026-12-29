@@ -1,6 +1,6 @@
 'use strict';
 /**
- * The bar that knows what it put in the comp (v1.36, docs/features/PAGE_TOUCHES.md): Entry's bar (entryBar.js) for the pages
+ * The bar that knows what it put in the comp (v1.37, docs/features/PAGE_TOUCHES.md): Entry's bar (entryBar.js) for the pages
  * that run one tool: Text · Numbers · Backgrounds · Templates · Looks · Styles.
  *   Apply     nothing of this page is there yet
  *   Applied   this very thing is there — Remove takes it off

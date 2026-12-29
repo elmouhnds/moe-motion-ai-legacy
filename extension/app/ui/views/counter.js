@@ -75,7 +75,7 @@ function stage(app, a) {
       c.font = signFont; c.fillText(txt[at], x, Hd * 0.44); x += wSign;
       c.font = digitFont; c.fillText(post, x, Hd * 0.44);
     }
-    // v1.36: the count itself, a bar per frame (every 2nd, 3rd… when there are many) as tall as the number is there; the
+    // v1.37: the count itself, a bar per frame (every 2nd, 3rd… when there are many) as tall as the number is there; the
     // keyframe runs along them. The same keys as the number, so a settle rises past the end and comes back.
     const span = (a.to - a.from) || 1, share = (at) => Math.max(0, Math.min(1.1, (PLAN.valueAt(keys, at) - a.from) / span));
     const N = Math.max(1, Math.round(a.duration * fps)), every = Math.max(1, Math.ceil(N / 40)), x0 = Wd * 0.14, w = Wd * 0.72, y = Hd * 0.75, high = Math.min(15, Hd * 0.09), here = Math.min(1, t / a.duration);
@@ -164,7 +164,7 @@ function bar(app, s, a) {
     try { const c = require('../../../core/toolcard').card(app.services.registry.get(TOOL), args, s.ctx, app.services); warn = (c.warnings && c.warnings[0]) || null; line = warn || (c.target ? `on ${c.target}` : null); } catch (_) { line = null; }
   }
   const spec = { tool: TOOL, args, label: 'Number Counter' };
-  // v1.36: the bar knows whether this count is on the layers (pageBar.js)
+  // v1.37: the bar knows whether this count is on the layers (pageBar.js)
   return require('../pageBar').bar(app, s, { key: 'cn-bar', btn: 'cn-apply', aria: 'Counter', cls: 'cn-bar', spec, rd, line, warn: !!warn, run: (o) => require('../pageBar').apply(app, spec, o) });
 }
 

@@ -152,7 +152,7 @@ function argsOf(app, page, it) {
   return Object.assign(base, mine || {});
 }
 const specOf = (app, page, it) => ({ tool: it.tile.tool, args: argsOf(app, page, it), label: it.label });
-/** v1.36: a text animation, a title and a template go through the bar that knows what is there (pageBar.js); a run that is not
+/** v1.37: a text animation, a title and a template go through the bar that knows what is there (pageBar.js); a run that is not
     ready, and every other tool, as before. */
 function apply(app, it, page, o) {
   const PB = require('./pageBar'), spec = specOf(app, page, it), s = app.state.get();

@@ -186,7 +186,7 @@
         return true;
     }
 
-    /* v1.36 (docs/features/PAGE_TOUCHES.md): is what a page made still there? Read-only, no walk over the layer.
+    /* v1.37 (docs/features/PAGE_TOUCHES.md): is what a page made still there? Read-only, no walk over the layer.
        args: { compId, items: [{ layerId, effect?, params?: [{ index, value }], animator?, address?, keys?: [{ t, v }] }] } -> { there: [bool] } */
     ops['rigs.present'] = {
         mutates: false,

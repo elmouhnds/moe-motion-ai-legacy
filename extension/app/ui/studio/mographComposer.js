@@ -82,7 +82,7 @@ function argsFor(st) {
     animateMorph: !!(st.morphTo && st.animateMorph)
   });
   if (ring) a.arc = st.arc;
-  else if (a.morphTo === 'radial') a.arc = st.morphTo === 'fan' ? 120 : 360; // v1.36: morphing into a Fan opened into a full ring
+  else if (a.morphTo === 'radial') a.arc = st.morphTo === 'fan' ? 120 : 360; // v1.37: morphing into a Fan opened into a full ring
   return { tool: 'grid.build', label: `${clone ? 'Clone' : ''} ${lay[1]}`.trim(), args: a };
 }
 const fullArgs = (app, r) => { const tool = app.services.registry.get(r.tool); return Object.assign(S.defaults((tool && tool.params) || {}), r.args); };
@@ -107,7 +107,7 @@ function layoutStage(app, st, s, r) {
   const p = GT.resolveParams(full, auto);
   const sig = JSON.stringify([r.args, n, comp.width, comp.height, st.morph]);
   const cv = h('canvas', { class: 'mg-stage-cv', 'data-key': `mg-stage|${sig}`, 'aria-label': 'Preview of the layout', style: { aspectRatio: `${comp.width} / ${comp.height}` } });
-  const from = app.glideFrom || 0; // v1.36: a layout you are trying — the squares travel to it from the one you have, by the grid's own Morph
+  const from = app.glideFrom || 0; // v1.37: a layout you are trying — the squares travel to it from the one you have, by the grid's own Morph
   W.animated(cv, (now) => {
     const { c, W: Wd, H } = W.prep(cv);
     const morph = from && now !== null ? 100 * (1 - Math.pow(1 - Math.max(0, Math.min(1, (performance.now() - from - 120) / 620)), 4)) : st.morph;
@@ -143,7 +143,7 @@ const secs = () => (typeof performance !== 'undefined' ? performance.now() : Dat
 function effectStage(app, st, r) {
   const args = r.args;
   if (!shared) { shared = { sim: SIM.createSim({ args }), key: '' }; shared.sim.reset(secs()); }
-  let box = shared; // v1.36: an effector you are only trying plays in its own simulation — yours is not touched
+  let box = shared; // v1.37: an effector you are only trying plays in its own simulation — yours is not touched
   if (app.trying) { box = { sim: SIM.createSim({ args }), key: '' }; box.sim.reset(secs()); }
   const sim = box.sim, key = JSON.stringify(args);
   if (key !== box.key) { const sw = !!args.sweep !== !!JSON.parse(box.key || '{}').sweep; sim.setArgs(args); if (sw || !box.key) sim.reset(secs()); box.key = key; }

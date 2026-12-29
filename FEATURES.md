@@ -1,6 +1,6 @@
 # Features (v0.26.0)
 
-**Every page, finer** (v1.36): rest on a choice and the page plays it, a word by every number, and a bar that knows what it put in the comp, on Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks and Styles (docs/features/PAGE_TOUCHES.md).
+**Every page, finer** (v1.37): rest on a choice and the page plays it, a word by every number, and a bar that knows what it put in the comp, on Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks and Styles (docs/features/PAGE_TOUCHES.md).
 
 **Entry, finer** (v1.35): try a choice by resting on it, pull a layer by hand, ready values, one curve you can shape, and a bar that knows what is on the layers: Apply, Update, Reset, Remove (docs/features/ENTRY_COMPOSER.md).
 

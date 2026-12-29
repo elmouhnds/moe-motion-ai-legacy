@@ -106,7 +106,7 @@ function render(app, section) {
   const swatches = h('span', { class: 'bgx-sws', 'data-key': 'bgx-sws' }, cols.map((hex, i) => h('button', {
     class: 'bgx-sw', style: { background: hex }, 'data-key': `bgc-sw-${i}`, title: `${hex} — click to copy`, 'aria-label': `Copy ${hex}`,
     onclick: () => { try { navigator.clipboard.writeText(hex).then(() => app.toast(`${hex} copied`, 1400, 'ok'), () => app.toast(hex, 1600)); } catch (e) { app.toast(hex, 1600); } } })));
-  // v1.36: the background lends its colours to the edge of the stage
+  // v1.37: the background lends its colours to the edge of the stage
   const stage = h('div', { class: 'cc-sq en-stage bgx-stage', 'data-key': 'bgx-stage', style: { '--amb1': cols[2] || cols[0] || 'transparent', '--amb2': cols[1] || cols[0] || 'transparent' } },
     h('div', { class: 'en-frame', 'data-key': 'bgx-frame' }, canvas, dial),
     h('div', { class: 'en-stage-cap', 'data-key': 'bgx-cap' },

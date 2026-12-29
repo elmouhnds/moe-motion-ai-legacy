@@ -1,6 +1,6 @@
 'use strict';
 /**
- * v1.36 Entry's touches on the other pages (docs/features/PAGE_TOUCHES.md): trying a choice changes nothing, every number has
+ * v1.37 Entry's touches on the other pages (docs/features/PAGE_TOUCHES.md): trying a choice changes nothing, every number has
  * its words, and the bar that knows what is in the comp replaces it in place. Mock After Effects: this proves MOE's logic,
  * not After Effects' own behaviour.
  */

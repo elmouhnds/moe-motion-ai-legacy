@@ -1,6 +1,6 @@
 'use strict';
 /**
- * The value in small words (v1.36, docs/features/PAGE_TOUCHES.md — the owner approved them from a live preview): under every
+ * The value in small words (v1.37, docs/features/PAGE_TOUCHES.md — the owner approved them from a live preview): under every
  * number of a page, what it means for THIS number: frames for a time, "gritty" for octaves, "frosted" for a frost.
  * Used by ccControls.slider for every slider that does not bring its own words (`fine`). Pure, except the comp's frame rate,
  * which the shell sets when After Effects is read (`setRate`): a time is counted in the frames of the comp you have open.

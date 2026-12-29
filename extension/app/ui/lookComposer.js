@@ -90,7 +90,7 @@ function fineTune(page, st, set) {
       commit: (x) => put(round2(x) === round2(own) ? without(k) : Object.assign({}, cur, { [k]: x })) })));
 }
 
-/** v1.36: the picture of a look is the look: the tile's own drawing, cropped to the glass (or the card and its shadow). */
+/** v1.37: the picture of a look is the look: the tile's own drawing, cropped to the glass (or the card and its shadow). */
 function lens(th, id) {
   const cv = h('canvas', { class: `lk-lens ${th.k}`, 'data-key': `lens-${id}`, 'aria-hidden': 'true' }), thumbs = require('./studio/thumbs');
   return W.animated(cv, (now) => {
@@ -176,7 +176,7 @@ function bar(app, s, page) {
   const rd = lib.readiness(app, { id: `inst-${page}`, label: r.label, tool: r.tool, args });
   let line = rd.ok ? null : rd.hint, warn = null;
   if (!line && s.ctx) { try { const c = require('../../core/toolcard').card(app.services.registry.get(r.tool), args, s.ctx, app.services); warn = (c.warnings && c.warnings[0]) || null; line = warn || (c.target ? `on ${c.target}` : null); } catch (_) { line = null; } }
-  // v1.36: the bar knows whether this look is on the layers (pageBar.js)
+  // v1.37: the bar knows whether this look is on the layers (pageBar.js)
   return require('./pageBar').bar(app, s, { key: `lk-bar-${page}`, btn: `lk-apply-${page}`, aria: page === 'styles' ? 'Styles' : 'Looks', spec: { tool: r.tool, args, label: r.label }, rd, line, warn: !!warn, run: (o) => apply(app, page, o) });
 }
 async function apply(app, page, o) {

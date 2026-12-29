@@ -1,4 +1,4 @@
-# Entry's touches on the other pages (v1.36)
+# Entry's touches on the other pages (v1.37)
 
 The owner approved Entry (docs/features/ENTRY_COMPOSER.md), then a live preview of its touches on eight more pages, all nine points
 ("build all nine", 2026-12-29). Same pages, same style; nothing moved to another place.

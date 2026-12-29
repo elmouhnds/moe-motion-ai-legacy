@@ -1238,7 +1238,7 @@ div.upd-notes p.upd-whose:first-child { margin-top: 0; }
 :root[data-motion="reduced"] .ic .m, :root[data-motion="reduced"] .ab .cc-apply::after { animation: none !important; }
 :root[data-motion="reduced"] .en35 *, :root[data-motion="reduced"] .en35 *::before, :root[data-motion="reduced"] .ab * { transition: none !important; }
 
-/* ---------- v1.36 · Entry's touches on the other pages (docs/features/PAGE_TOUCHES.md) ---------- */
+/* ---------- v1.37 · Entry's touches on the other pages (docs/features/PAGE_TOUCHES.md) ---------- */
 /* softer blocks */
 .app.layout-control :is(.en-stage, .en-casc, .en-deck, .en-feel, .mb, .mg-ctl, .mg-bars, .blk, .cc-page-hero, .tx-toolbar, .tw-deck, .en19 .en-moves):not(.en35 *) { background: linear-gradient(180deg, var(--bk-1), var(--bk-2)); box-shadow: inset 0 1px 0 var(--bk-hi), 0 10px 22px -14px var(--bk-sha); }
 .app.layout-control :is(.en-casc .ccx-strip, .en-feel-names, .mb .ccx-strip, .mg-ctl .ccx-strip):not(.en35 *) { background: var(--bk-well); }

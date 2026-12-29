@@ -50,7 +50,7 @@ function titleCanvas(T, text, a, big) {
   });
 }
 
-/** v1.36: the line that runs over In · Hold · Out in the timeline, on the stage's own clock (it rests with the stage). */
+/** v1.37: the line that runs over In · Hold · Out in the timeline, on the stage's own clock (it rests with the stage). */
 function playhead(u, on) {
   const p = document.querySelector('.tl-bar .tl-now'); if (!p) return;
   p.style.left = `${Math.round(Math.max(0, Math.min(1, u)) * 1000) / 10}%`; p.style.opacity = on && u >= 0 && u <= 1 ? '1' : '0';

@@ -393,7 +393,7 @@ function actionBar(app, section, tile, tool) {
   const args = Object.assign(defaults(tool.params || {}), s.args[tool.id] || start);
   const rd = readiness(app, tile, args);
   const running = s.running === tool.id;
-  // v1.36: Backgrounds is a page of its own, so its bar knows what is in the comp (pageBar.js)
+  // v1.37: Backgrounds is a page of its own, so its bar knows what is in the comp (pageBar.js)
   const PB = section.composer === 'background' ? require('../pageBar') : null, spec = { tool: tool.id, args, label: tile.label }, v = PB && PB.look(app, s, spec, rd), there = !!v && !!v.d && v.mode !== 'no';
   return h('div', { class: `st-actbar ${PB ? `ab m-${v.mode}` : ''}`, role: 'region', 'aria-label': 'Apply' },
     h('div', { class: 'st-act-text' },
@@ -410,7 +410,7 @@ function actionBar(app, section, tile, tool) {
       return h('button', { class: `btn ghost st-qbpin ${on ? 'on' : ''}`, 'data-key': `qbpin-${tile.id}`, 'aria-pressed': String(on), 'aria-label': on ? `Remove ${tile.label} from the Quick Bar` : `Add ${tile.label} to the Quick Bar`,
         title: on ? 'On your Quick Bar — click to remove' : 'Add this preset to your Quick Bar', onclick: () => { qb.togglePin(app, ref); app.toast(on ? `${tile.label} removed from the Quick Bar` : `${tile.label} added to the Quick Bar`, 2200, 'ok'); } }, icon('star', 'sm'));
     })(),
-    // v1.36: Backgrounds has no inspector under a row (its More button opens the rest), so this button did nothing there
+    // v1.37: Backgrounds has no inspector under a row (its More button opens the rest), so this button did nothing there
     PB ? null : s.studioWide || !section || !section.tiles ? (s.studioWide ? null : h('button', { class: 'btn ghost', title: 'Show the settings of this tile', onclick: () => { const el = document.querySelector('.st-inspector'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, icon('sliders', 'sm'), h('span', { class: 'label' }, 'Settings')))
       : h('button', { class: `btn ghost ${stateOf(app, section).open ? 'on' : ''}`, 'data-key': 'act-settings', 'aria-pressed': String(!!stateOf(app, section).open), title: 'Show the settings of this tile under its row', onclick: () => { const open = !stateOf(app, section).open; setSt(app, section, { open }); if (open) setTimeout(() => { const el = document.querySelector('.st-inspector.inline'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); } }, icon('sliders', 'sm'), h('span', { class: 'label' }, 'Settings')),
     PB ? PB.removeBtn(app, s, v, 'bgx-apply') : null,

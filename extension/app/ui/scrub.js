@@ -132,7 +132,7 @@ function install() {
 }
 
 let seq = 0, quiet = 0;
-/** v1.36: draw a page nobody will touch (tryOn.js) — its bars must not take the place of the ones on screen. */
+/** v1.37: draw a page nobody will touch (tryOn.js) — its bars must not take the place of the ones on screen. */
 function muted(fn) { quiet++; try { return fn(); } finally { quiet--; } }
 function attach(input, o) {
   const E = engine(input, o, o.fill || null);

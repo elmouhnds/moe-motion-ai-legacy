@@ -1,6 +1,6 @@
 # Test Report
 
-## 1.36.0 - Entry's touches on eight more pages (2026-12-29)
+## 1.37.0 - Entry's touches on eight more pages (2026-12-29)
 - Mock and browser preview only. New: `tests/page.touches.test.js` (26): on each of the eight pages every choice is tried and nothing is saved, changed or asked of
   After Effects; a dry page never takes the place of the bars on screen; the bar's Apply, Applied, Update in place and Remove for seven tools, at the time they were first put;
   something deleted or changed by hand is no longer called Applied; an Out beside an In; Alt adds; History; the words in the comp's own frames. `npm run check`: 998 passed.

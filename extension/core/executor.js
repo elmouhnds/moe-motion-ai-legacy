@@ -105,7 +105,7 @@ function createExecutor({ registry, host, store, logger, getSettings, services }
     if (!v.ok) return { ok: false, stage: 'validate', errors: v.errors, tool };
     // v0.61 (ENGINE2.md): locked layers never reach a tool that writes — the same rule the panel shows (lockpolicy.js)
     const lp = LOCK.apply(tool, ctx || (await readContext()));
-    // v1.36 (docs/features/PAGE_TOUCHES.md): an Update starts where it was first put, wherever the playhead is now
+    // v1.37 (docs/features/PAGE_TOUCHES.md): an Update starts where it was first put, wherever the playhead is now
     if (Number.isFinite(at) && lp.ctx && lp.ctx.comp) lp.ctx = Object.assign({}, lp.ctx, { comp: Object.assign({}, lp.ctx.comp, { time: at }) });
     const context = lp.ctx, lockedSkipped = lp.skipped;
     if (lp.error) return { ok: false, stage: 'context', errors: [lp.error], tool, ctx: context, lockedSkipped };

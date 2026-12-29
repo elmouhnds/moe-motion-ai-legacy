@@ -223,7 +223,7 @@ function createApp(root, services, env = {}) {
     const last = (ui.wsLast || {})[wsId];
     app.go(items.includes(last) ? last : (items[0] || w.items[0]));
   };
-  /** v1.36 (tryOn.js): a full-panel page drawn on another copy of the panel. */
+  /** v1.37 (tryOn.js): a full-panel page drawn on another copy of the panel. */
   app.pageBody = Object.assign((a, id) => [views[id] ? views[id].render(a) : null], { has: (id) => !!views[id] });
   if (env.mode !== 'kit' && env.mode !== 'quick') require('./tryOn').bind(app);
   /** Fill a tool's settings (e.g. from an analysis or an AI suggestion) and open it — nothing runs. */
@@ -466,7 +466,7 @@ function createApp(root, services, env = {}) {
         if (sync.switched) app.toast(`${sync.project} → client ${sync.switched.name}`, 3200, 'ok');
         lastProject = sync.project || lastProject;
         // v1.35: Entry's bar says "Applied" only while After Effects agrees (one read, only when this selection has a record)
-        // v1.36: the bar of the other pages the same way (pageBar.js; one read for all of them)
+        // v1.37: the bar of the other pages the same way (pageBar.js; one read for all of them)
         if (force || JSON.stringify(ctx) !== prev) require('./entryBar').confirm(app).then(() => require('./pageBar').confirm(app)).catch((e) => services.logger.warn('ui', 'the check of what is applied failed', { message: e.message }));
       } catch (e) {
         if (e.code === 'AWAY') return; // v1.14.1: After Effects has the focus — the panel reads when you are back in it
