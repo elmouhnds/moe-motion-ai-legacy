@@ -8,7 +8,7 @@
 - Chromium, the real pages in the five panels: tried, left, chosen, applied, updated and removed at 360 and 300 px, dark and light, no error; the bar is 56 px in every state; no word lies
   on a number; no task over 50 ms while trying choices one after the other.
 - Audits cut, size, overlay, repeat: 0. Undo group mismatches: 0; a write with no undo group: 0. Contrast 208 of 208. Stress: stable.
-- Click audit of the eight pages and Entry: more than 1,200 clicks, 0 errors, 0 unnamed controls; what refused said why (a delay with no keys, beats with no sound).
+- Click audit of the eight pages and Entry: 1,374 clicks, 0 errors, 0 unnamed controls (Backgrounds was stopped at 500, in the middle of its palettes); what refused said why (a delay with no keys, beats with no sound).
 - **Not in After Effects yet**: Update and Remove from the new bar, a real Ctrl+Z followed by the bar going back to Apply, and how the previews feel in After Effects' own panel.
 
 ## 1.35.1 - click effects in MOE Look, templates on a light theme, the installer's old text (2026-12-29)
