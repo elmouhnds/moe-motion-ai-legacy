@@ -121,6 +121,9 @@ Update (or a trial, when nobody is at the panel) → downloaded and verified →
 - While one version waits, the panel keeps looking. A newer one starts its own installer; the older one leaves by itself.
 
 ## Where it stands
+- **MOE Quick 1.36.1 is prepared alone, not published** (2026-12-29, asked for by the owner in Quick's chat): its first release for people. Built from `release/quick-1.36.1`
+  (`plugin/quick` 5e307e1 + the customer words); files `e388d1c`, preview `dpl_FukTKMPCWx8zHhrw8zwNuVjJpxAG` (`target: null`). MOE Motion and Animate stay at 1.37.0 in it, the same
+  bytes. If any other release goes live first, make this one again. Wine: a clean install, over 1.27.1 and beside the full panel 1.37.0 end in the same files, and the full panel does not change.
 - **1.37.0 is live for the full MOE Motion and MOE Animate** (the owner's word, 2026-12-29; files `d89455c`, preview `dpl_hqMHKZs1mAJmPGkiLz3u3EzHWG63`,
   production `dpl_8u2iDgbDYZyFkGJF1FTCVrXT4m3D`). Both feeds were read back from updates.moemotion.com. It was published before a report from After Effects.
   To take it back: Instant Rollback to `dpl_6s7h4tvBGGXkqgK8nPyTsRGvfaf3` (1.24.11), then `--approved 434b0f10caf96e90443f4f8e9de26c3c67f1e4d5`. A copy already at 1.37.0 stays there: fix forward.
