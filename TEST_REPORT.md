@@ -1,5 +1,10 @@
 # Test Report
 
+## 1.37.0 for customers - published (2026-12-29)
+- Both feeds read back from updates.moemotion.com: version, size and SHA-256 as built. No customer computer has been seen updating yet.
+- `tools/test-installer.sh` in Wine from the released 1.24.11: 9 of 9. Both installers installed there: no trial file, no debug file, no key, the licence off.
+- **Nothing since 1.24.11 has a report from After Effects**: Entry (1.35), these touches, the wheel's looks and numbers (1.25 to 1.27). The owner published on that footing.
+
 ## 1.37.0 - Entry's touches on eight more pages (2026-12-29)
 - Mock and browser preview only. New: `tests/page.touches.test.js` (26): on each of the eight pages every choice is tried and nothing is saved, changed or asked of
   After Effects; a dry page never takes the place of the bars on screen; the bar's Apply, Applied, Update in place and Remove for seven tools, at the time they were first put;
