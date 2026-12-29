@@ -17,8 +17,8 @@ const alive = of([[0, 'still'], [25, 'calm'], [60, 'alive'], [I, 'strong']]);
 /** One line per number: ccControls' own key → its words. */
 const WORDS = {
   // Motion: Wiggle · Trim Paths · Delay
-  'mb-w-freq': each, 'mb-w-amp': (v) => (v > 0 ? `± ${Math.round(v)}` : 'still'), 'mb-w-angle': arrow, 'mb-w-rate': each,
-  'mb-w-oct': of([[1, 'smooth'], [3, 'fine'], [6, 'gritty'], [I, 'very gritty']]), 'mb-w-mult': of([[0.3, 'soft detail'], [0.65, 'natural'], [I, 'harsh']]),
+  'wf-freq': of([[0.8, 'slow'], [3, 'calm'], [8, 'busy'], [I, 'shaky']]), 'wf-rough': of([[0.04, 'smooth'], [0.44, 'a little grain'], [0.74, 'alive'], [I, 'rough']]), 'wf-amp': (v) => (v > 0 ? `± ${Math.round(v)}` : 'still'),
+  'wf-zangle': arrow, 'wf-lightRate': each, 'wf-dark': (v) => (v <= 0 ? 'off' : v >= 100 ? 'no change' : ''),
   'mb-t-lag': of([[15, 'short tail'], [50, 'tail'], [I, 'long tail']]), 'mb-t-length': () => 'of the path', 'mb-t-turns': (v) => `${v}× round`,
   'mb-d-frames': (v) => `${(v / FPS).toFixed(2)} s`, 'mb-d-stiffness': of([[60, 'loose'], [220, 'springy'], [I, 'tight']]), 'mb-d-damping': of([[6, 'bouncy'], [16, 'settles'], [I, 'no bounce']]), 'mb-d-strength': of([[40, 'light'], [80, 'follows'], [I, 'heavy']]),
   // Text and Numbers

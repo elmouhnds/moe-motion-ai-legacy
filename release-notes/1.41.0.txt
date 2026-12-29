@@ -1,0 +1,7 @@
+Wiggle on the Motion tab is new: you see the layer move, and you set how far with your hand.
+
+• Pull the side, the top or the ring on the picture: how wide, how tall, at what angle. The layer never leaves the limits you drew.
+• Eight ready feels: Float, Handheld, Nervous, Quake, Sway, Breathe, Flicker, Blink. Rest the mouse on one to see it.
+• When: pull either end of the line and it moves only in that part of the time, with a soft start and stop.
+• Trim Paths, Wiggle and Delay are one line each until you open one.
+• Your saved mixes keep working.

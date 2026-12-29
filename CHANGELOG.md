@@ -3,6 +3,15 @@
 All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
+
+## [1.41.0] - 2026-12-29
+A trial for the owner; not published (1.39.0 and 1.40.0 are MOE Quick's own). **Wiggle, by hand**, as the owner approved it on a live preview (docs/features/WIGGLE_FIELD.md).
+- **Limits you pull on the layer itself**: the side, the top, the ring for the angle; an arc for turning, an outline for size. The layer never leaves them.
+- **Eight ready feels**: Float, Handheld, Nervous, Quake, Sway, Breathe, Flicker, Blink.
+- **When**: it can move in a part of the time only, with a soft start and stop.
+- **Trim Paths, Wiggle and Delay are one line each** until you open one.
+- A selected property decides what moves. Numbers and mixes saved before keep their meaning.
+- The Tool Check has a row for it (35 in all): inside the limits, and still outside From and To.
 - **Headings and numbers in one typeface**: Alexandria at every weight, as the owner approved it on a before / after preview. At 400, 500, 700 and 900 they were drawn in Sora, and
   Arabic in the system's font, because the sign fonts sat inside the same family (since 1.21).
 - **The riyal and dirham signs** come from MOE Sign at every weight. At 300, 600 and 800 they fell to whatever font the computer had.

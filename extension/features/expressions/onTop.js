@@ -91,6 +91,6 @@ function wrap(theirs, presetCode, label) {
 }
 
 /** Presets that move the property around its value, so what they add can sit on another expression. */
-const ADDS = new Set(['wiggle', 'wiggleX', 'wiggleY', 'wiggleRot', 'wiggleScale', 'wiggleDetail', 'wiggleXDetail', 'wiggleYDetail', 'wiggleRotDetail', 'wiggleScaleDetail', 'wiggleAlong', 'wiggleOneWay', 'organic', 'loopWiggle', 'float', 'orbit', 'drift', 'scatter', 'slideIn', 'swing', 'pendulum', 'timeRotate', 'clock']);
+const ADDS = new Set(['wiggle', 'wiggleX', 'wiggleY', 'wiggleRot', 'wiggleScale', 'wiggleDetail', 'wiggleXDetail', 'wiggleYDetail', 'wiggleRotDetail', 'wiggleScaleDetail', 'wiggleAlong', 'wiggleOneWay', 'zone', 'zoneTurn', 'zoneSize', 'organic', 'loopWiggle', 'float', 'orbit', 'drift', 'scatter', 'slideIn', 'swing', 'pendulum', 'timeRotate', 'clock']);
 
 module.exports = { split, wrap, yours, isWrapped, statements, ADDS, MARK };

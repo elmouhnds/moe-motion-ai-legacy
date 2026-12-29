@@ -21,31 +21,6 @@ const reg = require('../extension/features/index').registerAll(new Registry());
 
 const valid = (toolId, args) => { const t = reg.get(toolId); const r = S.validateArgs(t.params, Object.assign(S.defaults(t.params), args)); assert.ok(r.ok, `${toolId} ${JSON.stringify(args)}: ${JSON.stringify(r.errors)}`); return r.value; };
 
-test('Wiggle: every target × Detail × One way gives a valid expressions.quick preset; 2 values or 4', () => {
-  for (const [id, , plain, detail] of MB.WIGGLE) {
-    for (const det of [false, true]) {
-      for (const oneWay of [false, true]) {
-        const a = MB.wiggleArgs({ target: id, detail: det, oneWay, amp: 500, freq: 3, oct: 4, mult: 0.7, angle: -45 });
-        valid('expressions.quick', a);
-        const p = E.PRESETS[a.preset];
-        assert.ok(p, a.preset);
-        for (const k of Object.keys(a)) if (k !== 'preset') assert.ok(k in p.nums, `${a.preset}: ${k} is one of its own sliders`);
-        if (id === 'blink' || id === 'flicker') continue;
-        assert.ok(a.amp <= MB.WIGGLE.find((x) => x[0] === id)[5], 'the amount is clamped to the target’s range');
-        if (id === 'along') assert.equal(a.preset, oneWay ? 'wiggleOneWay' : 'wiggleAlong');
-        else assert.equal(a.preset, det && detail ? detail : plain);
-        assert.equal(Object.keys(a).length - 1, det && detail ? 4 : id === 'along' ? 3 : 2, `${id}: ${det ? 4 : 2} values`);
-      }
-    }
-  }
-  // the labels the History and F4 already know stay the same
-  assert.equal(MB.wiggleLabel({ target: 'position', amp: 12 }), 'Wiggle 12');
-  assert.equal(MB.wiggleLabel({ target: 'rotation', amp: 12 }), 'Wiggle Rotation 12');
-  // the stage's stand-in: more octaves add detail, the same seed repeats
-  assert.equal(MB.wiggleFeel({ freq: 2 }, 1.3), MB.wiggleFeel({ freq: 2 }, 1.3));
-  assert.notEqual(MB.wiggleFeel({ freq: 2, detail: true, oct: 5, mult: 0.8 }, 1.3), MB.wiggleFeel({ freq: 2 }, 1.3));
-});
-
 test('The new expressions read as they should in the expression engine: Along stays on its rail, One Way never passes its place, Blinker Duty', () => {
   // the code with literal numbers (live off) — checked as text, the exact values the slider would carry
   const along = E.code('wiggleAlong', { freq: 2, amp: 40, angle: 90 }, false);

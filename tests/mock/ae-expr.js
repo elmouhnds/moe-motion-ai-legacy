@@ -187,6 +187,9 @@ function contentNode(group, name, layerCtx, t) {
   return out;
 }
 
+const hash = (i, s) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+const noise = (x, s) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i, s) * (1 - u) + hash(i + 1, s) * u; };
+
 /** Evaluate `prop`'s expression at comp time t. */
 let EXTRA = {};
 function evaluate(prop, t, extra = {}) {
@@ -204,7 +207,15 @@ function evaluate(prop, t, extra = {}) {
     if (!c) throw new Error(`Expression error: comp "${n}" is missing`);
     return { name: c.name, width: c.width, height: c.height, numLayers: c.numLayers, layer(k) { return exprLayer(typeof k === 'number' ? c.layer(k) : c._layers.find((x) => x.name === k), t); } };
   };
+  /* wiggle(freq, amp, octaves = 1, amp_mult = 0.5, t = time) - Expression Reference, Property: the value plus random
+     noise per dimension; each octave is twice as fast and amp_mult as strong. The noise itself is a stand-in: its shape is
+     not After Effects', only its rules (it is smooth, it stays within the sum of the octaves, the same time answers the same). */
+  const wiggle = (freq, amp, octaves = 1, mult = 0.5, at = t) => {
+    const base = prop.valueAtTime(at, true), one = (d) => { let v = 0, a = 1, f = 1; for (let o = 0; o < octaves; o++) { v += noise(unwrap(at) * unwrap(freq) * f, d * 17 + o * 5 + layer.index) * a; a *= unwrap(mult); f *= 2; } return v * unwrap(amp); };
+    return Array.isArray(base) ? base.map((x, d) => x + one(d)) : base + one(0);
+  };
   const scope = Object.assign({}, vec, {
+    wiggle,
     comp: compByName, thisComp, thisLayer, time: t, value: /^ADBE Text (Position|Scale) 3D$/.test(prop.matchName || '') && Array.isArray(prop.valueAtTime(t, true)) ? prop.valueAtTime(t, true).slice(0, 2) : prop.valueAtTime(t, true), index: layer.index,
     // AE: a property's own valueAtTime() inside its expression returns the pre-expression value.
     thisProperty: { numKeys: prop.numKeys, value: prop.valueAtTime(t, true), valueAtTime: (tt) => prop.valueAtTime(tt, true), key: (i) => ({ index: i, time: prop.keyTime(i), value: prop.keyValue(i) }) },

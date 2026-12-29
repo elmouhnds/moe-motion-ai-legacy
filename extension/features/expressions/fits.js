@@ -17,9 +17,9 @@ const NAMES = { SHAPE: 'a path', TEXT_DOCUMENT: 'text', COLOR: 'a colour' };
 /** They only choose WHEN the property is read, so they work on anything that can be keyed. */
 const TIME = new Set(['loopCycle', 'loopPingPong', 'loopInOut', 'posterize', 'cascade', 'markerTrigger']);
 /** They return (or multiply down to) one number: a rotation, an opacity. */
-const ONE = { opacity: ['blink', 'blinkDuty', 'flicker', 'autoFade', 'breathe', 'markerInOut'], rotation: ['timeRotate', 'pendulum', 'swing', 'clock', 'faceMotion'] };
+const ONE = { opacity: ['blink', 'blinkDuty', 'flicker', 'autoFade', 'breathe', 'markerInOut'], rotation: ['timeRotate', 'pendulum', 'swing', 'clock', 'faceMotion', 'zoneTurn'] };
 /** They read value[0] / value[1]: they need two values or more, and those are pixels or percent, not a colour. */
-const TWO = { position: ['float', 'orbit', 'drift', 'scatter', 'slideIn', 'wiggleAlong', 'wiggleOneWay'], scale: ['squash', 'wiggleScale', 'wiggleScaleDetail'] };
+const TWO = { position: ['float', 'orbit', 'drift', 'scatter', 'slideIn', 'wiggleAlong', 'wiggleOneWay', 'zone'], scale: ['squash', 'zoneSize', 'wiggleScale', 'wiggleScaleDetail'] };
 const TARGET = { opacity: 'Opacity', rotation: 'Rotation', position: 'Position', scale: 'Scale' };
 const groupOf = (map, id) => Object.keys(map).find((k) => map[k].includes(id)) || null;
 

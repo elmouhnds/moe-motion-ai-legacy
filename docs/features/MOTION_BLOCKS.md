@@ -12,17 +12,10 @@ Each block is one square of the Mix: the switch puts it in, Run runs only it. It
 args. The pure `wiggleArgs`, `trimArgs` and `delayArgs` are validated against the schemas in
 `tests/motion.blocks.test.js`. Nothing calls the host while you tune, and every stage plays under the mouse (Calm).
 
-**Wiggle** runs `expressions.quick`.
-- Eight targets: Position · X · Y · Angle · Rotation · Scale · Blinker · Flicker.
-- **2 values** (Frequency · Amount), or **4 with Detail**: + Octaves · Roughness. These are After Effects' own
-  `wiggle(freq, amp, octaves, amp_mult)`. They use the presets `wiggleDetail`, `wiggleXDetail`, `wiggleYDetail`,
-  `wiggleRotDetail` and `wiggleScaleDetail`.
-- **Angle**: `wiggleAlong` moves back and forth on a rail at an angle. With **One way** it uses `wiggleOneWay`, which
-  stays on one side of the layer's place and never goes past it.
-- **Blinker**: `blinkDuty` has Rate, On % (its on-time) and Off % (the opacity it drops to, not always 0).
-- **Flicker**: the existing preset.
-- The stage draws the wiggle's *feel*: value noise summed over octaves the way wiggle sums them. It is a labelled
-  stand-in, because After Effects' own noise differs in detail.
+**Wiggle** runs `expressions.quick`. Since v1.41 it is its own file and page: docs/features/WIGGLE_FIELD.md. The v1.13 presets (Along, One Way, Detail,
+Blinker Duty) are still in the Expressions library.
+
+**Since v1.41 each block is one line until you open it** (`fold`): one open at a time, kept in the store as `mb-open`.
 
 **Trim Paths** runs `quick.trimPaths`.
 - Eight moves come from `animatePlan.trim`, the plan the tool writes. The stage, the glyphs and the tile previews draw

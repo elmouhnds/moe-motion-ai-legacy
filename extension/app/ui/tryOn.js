@@ -15,7 +15,7 @@ const { ownsFocus } = require('./dom');
 const CELLS = '.ccx-cell, .cc-item, .tx-tool, .bgc-pal, .mb-dmode .en-life-b';
 const REST = 140; // ms the mouse rests before anything is drawn, so crossing a row draws nothing
 /** Controls that lie on a stage and are not part of its picture. */
-const NOT_PICTURE = ['en-life', 'mg-morph', 'cn-edge', 'mb-note', 'bgx-angle', 'mg-bub', 'try', 'cc-stage-drag'];
+const NOT_PICTURE = ['en-life', 'mg-morph', 'cn-edge', 'mb-note', 'wf-bub', 'bgx-angle', 'mg-bub', 'try', 'cc-stage-drag'];
 
 /** A dry copy of the panel: its buttons work on it, nothing is kept and After Effects cannot be reached from it. */
 function dry(app) {
