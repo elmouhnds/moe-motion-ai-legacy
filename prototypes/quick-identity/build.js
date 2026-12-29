@@ -59,17 +59,8 @@ body.quick .pie-res-item[aria-selected="true"] .qz-keep{color:var(--accent-ink)}
 
 /* the lens: the picture is the whole middle; the name stays for a screen reader, the lit slice already shows it */
 .pie-say.plays:has(.lens){padding:0;gap:0;background:none}.plays .pie-screen.lens{position:absolute;inset:0;width:104px;height:104px}.pie-say.plays .lens~b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pie-say.plays .lens~span{position:absolute;left:50%;bottom:0;transform:translateX(-50%);padding:4px 10px;border-radius:99px;background:#1d1b20;font-size:10.5px;line-height:1.1;color:#fff;white-space:nowrap}
-/* the wheel itself in Material: tonal surfaces, bigger corners, each icon in its family's colour, the lit slice filled with it */
-.mat .pie-disc{fill:#141218;stroke:#141218}.mat .pie-seg{fill:#2b2930;stroke:#2b2930;stroke-width:30}.mat .pie-slot .svg-i{box-sizing:content-box;width:18px;height:18px;padding:5px;border-radius:9px;background:var(--md);color:var(--mc)}.mat .pie-slot{gap:4px;height:70px;margin-top:-35px}.mat .pie-l{line-height:1.15}.mat .pie-l{color:#e6e0e9}.mat .pie-slot.hot:not(.blocked) .svg-i{background:var(--ma);color:#fff;border-radius:50%}.mat .pie-slot.hot:not(.blocked) .pie-l{color:var(--mo)}
-.mat .pie-seg.on.no{fill:#49454f;stroke:#49454f}
-[data-theme=light] .mat .pie-disc{fill:#fffbff;stroke:#e7e0ec}[data-theme=light] .mat .pie-seg{fill:#f1ebf7;stroke:#f1ebf7}[data-theme=light] .mat .pie-slot .svg-i{background:var(--mc);color:var(--mo)}[data-theme=light] .mat .pie-l{color:#1d1b20}
-.mat .m-fx{--mc:#e9ddff;--ma:#6f43e8;--mo:#22005d;--md:#421c97}.mat .pie-seg[data-m=fx],[data-theme=light] .mat .pie-seg[data-m=fx]{fill:#e9ddff;stroke:#e9ddff}
-.mat .m-colour{--mc:#ffd8e6;--ma:#c2256e;--mo:#3e001f;--md:#751040}.mat .pie-seg[data-m=colour],[data-theme=light] .mat .pie-seg[data-m=colour]{fill:#ffd8e6;stroke:#ffd8e6}
-.mat .m-cmd{--mc:#cfe5ff;--ma:#1b6ec2;--mo:#001d35;--md:#0b3f70}.mat .pie-seg[data-m=cmd],[data-theme=light] .mat .pie-seg[data-m=cmd]{fill:#cfe5ff;stroke:#cfe5ff}
-.mat .m-pre{--mc:#ffdf9b;--ma:#b06f00;--mo:#281900;--md:#613d00}.mat .pie-seg[data-m=pre],[data-theme=light] .mat .pie-seg[data-m=pre]{fill:#ffdf9b;stroke:#ffdf9b}
-.mat .m-out{--mc:#ffdbcf;--ma:#cc4a20;--mo:#3a0b00;--md:#77250d}.mat .pie-seg[data-m=out],[data-theme=light] .mat .pie-seg[data-m=out]{fill:#ffdbcf;stroke:#ffdbcf}
-.mat .m-tool{--mc:#c2f0cb;--ma:#1e8e3e;--mo:#00210b;--md:#0d4f20}.mat .pie-seg[data-m=tool],[data-theme=light] .mat .pie-seg[data-m=tool]{fill:#c2f0cb;stroke:#c2f0cb}
-
+/* the wheel itself: three colours. Icons white, what comes from outside gold, the lit slice violet */
+.mat .pie-disc{fill:#0b0b0b;stroke:#34245f;stroke-width:3}.mat .pie-seg{fill:#1d1b24;stroke:#1d1b24}.mat .pie-slot .svg-i{width:21px;height:21px;color:#fff;stroke-width:2.2}.mat .pie-slot .pie-l{color:#fff}.mat .pie-slot.m-out .svg-i,.mat .pie-slot.m-tool .svg-i{color:#ffb829}.mat .pie-seg.on:not(.no){fill:#8052ff;stroke:#8052ff}.mat .pie-slot.hot .svg-i{color:#fff}
 </style></head><body><div class="ae" id="ae"><div class="v"><div class="cp" id="vw"></div></div><div class="t" id="tl"></div></div><div id="app"></div><div id="cur"></div>
 <script>window.__OPTS={/*OPTS*/};window.__Q=Object.assign({},window.__OPTS.q);</script><script>
 ${fs.readFileSync(OLD+"/proto.js","utf8").replace("['Card 2','','#3f7f8c']","['Photo','','#3f7f8c']")}

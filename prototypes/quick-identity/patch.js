@@ -14,6 +14,8 @@ const restyle = (s) => {
     ["i % 2 ? '#ffd28a' : d.A", "i % 2 ? d.Y : d.A"], ["k ? '#d2463c' : d.G", "k ? '#ffffff' : d.G"]]);
   s = mk(s, [["const w = ['M', 'O', 'E'], X = [22, 47, 70]; w.forEach(", 'const { w, X, px } = d.glyphs(); w.forEach('], ["0.06 + i * 0.13, 0.36 + i * 0.13", "0.06 + i * 0.4 / w.length, 0.34 + i * 0.4 / w.length"], ["d.txt(ch, X[i], 31, 28, i === 1 ? d.A : d.T)", 'd.txt(ch, X[i], 31, px, d.T)'],
     ["d.txt('MOE', 46, 31, 30, d.T, true)", "d.txt(d.glyphs().s, 46, 31, d.glyphs().px, d.T, true)"], ["d.txt('MOE', 46, 31, 30, d.A)", 'd.txt(d.glyphs().s, 46, 31, d.glyphs().px, d.A)']]);
+  // the sample is in MOE's colours now: Change Color takes its gold, Change to Color its dark violet
+  s = mk(s, [['v[0] > 95 && v[1] < 90 && v[2] < 90 ?', 'v[0] > 200 && v[1] > 120 && v[2] < 130 ?'], ['v[1] > v[0] + 40 && v[1] > v[2] + 25 ?', 'v[0] < 95 && v[2] > 110 ?'], ['if (k < 1) d.ring(25, 43, 12 - 4 * k, d.T); }],', 'if (k < 1) d.ring(65, 12, 14 - 3 * k, d.T); }],']]);
   return s.split("'#141225'").join('d.B').split("d.B = d.B || d.B;").join('');
 };
 const DEMO = `/** v-next: every picture through the one frame (identity.js). */
@@ -32,7 +34,7 @@ const demoOf = (a) => {
 module.exports = (f, s) => {
   if (/app\/ui\/pie\.js$/.test(f)) return mk(s, [["' still' : ''} qk-wheel look-", "' still' : ''} qk-wheel${window.__Q.wheel ? ' mat' : ''} look-"], ["fam-${K.famOf(a)}`", "fam-${K.famOf(a)} m-${((K.demoOf(a) || {}).fam) || 'cmd'}`"]]);
   if (/app\/ui\/quickLooks\.js$/.test(f)) return mk(s, [['const demoOf = (a) =>', 'const demoWas = (a) =>'], ['const LOOP = 1700;', DEMO + 'const LOOP = 1700;'],
-    ["const seg = EIGHT.map((i) => S('path', { d: wedge(i * 45, 45), class: 'pie-seg' })), pl", "const mat = window.__Q.wheel, seg = EIGHT.map((i) => S('path', { d: mat ? wedge(i * 45, 45, 57, 152, 5, 30) : wedge(i * 45, 45), class: 'pie-seg' })), pl"], ['keysOn(seg, i, no); const demo = no ? null : demoOf(a);', "keysOn(seg, i, no); const demo = no ? null : demoOf(a); if (mat) seg.forEach((e, k) => e.setAttribute('data-m', k === i && demo ? demo.fam : ''));"],
+    ["const seg = EIGHT.map((i) => S('path', { d: wedge(i * 45, 45), class: 'pie-seg' })), pl", "const mat = window.__Q.wheel, seg = EIGHT.map((i) => S('path', { d: wedge(i * 45, 45), class: 'pie-seg' })), pl"], ['keysOn(seg, i, no); const demo = no ? null : demoOf(a);', "keysOn(seg, i, no); const demo = no ? null : demoOf(a); if (mat) seg.forEach((e, k) => e.setAttribute('data-m', k === i && demo ? demo.fam : ''));"],
     ['return { el: cv, stop: m.stop,', 'return { el: cv, pen: () => (g = g || pen()), stop: m.stop,'], ['pl = player(hold);', "pl = window.__Q.style ? require('./identity').lens(player(true)) : player(hold);"], ['pl.play(demo); } };', 'pl.play(demo, window.__Q.style ? i * 45 : undefined, hold); } };']]);
   if (/quickapply\/catalog\.js$/.test(f)) return mk(s, [['const MENU = [', 'const MENU = [\n  ' + require('./more')(require('../../extension/app/ui/quickPictures'), require('./identity')).CMDN.map((c) => JSON.stringify(c[0]) + ',').join(' ')]]);
   return s;
