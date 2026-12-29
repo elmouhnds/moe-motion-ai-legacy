@@ -12,6 +12,7 @@ const { plan: PLAN1 } = require('../../core/host/plan');
 const HOLDER = require('../../core/holder'); // v0.99.7 one holder per run
 
 const PREFIX = 'MOE Click';
+const CONTROLS = new RegExp(`^${PREFIX} \\d+ Controls$`);
 const TR = (id, mn) => ({ layerId: id, matchNames: ['ADBE Transform Group', mn] });
 const FXA = (id, fx, param) => ({ layerId: id, matchNames: ['ADBE Effect Parade', `name:${fx}`, `name:${param}`] });
 const STROKE = (id, group) => ({ layerId: id, matchNames: ['ADBE Root Vectors Group', `name:${group}`, 'ADBE Vectors Group', 'ADBE Vector Graphic - Stroke', 'ADBE Vector Stroke Width'] });
@@ -40,20 +41,26 @@ const clickFx = {
     if (!CP.STYLES[args.style]) return { ok: false, error: `Unknown style ${args.style}` };
     const target = (ctx.layers || []).find((x) => !['camera', 'light', 'audio'].includes(x.type)) || null;
     const S = CP.STYLES[args.style];
-    return { ok: true, target, preview: { summary: `${S.label} at ${target ? `the centre of ${target.name}` : 'the comp\'s centre'} · at the playhead`, items: [] } };
+    // v1.35.1: a run leaves its own controller selected. That null has no picture (its box sits in the comp's corner), so a second
+    // click effect goes where the first one is: the controller's Position (core/holder.js puts it on the click).
+    const again = !!target && CONTROLS.test(target.name);
+    return { ok: true, target, again, preview: { summary: `${S.label} at ${again ? `the same place as ${target.name.replace(/ Controls$/, '')}` : target ? `the centre of ${target.name}` : 'the comp\'s centre'} · at the playhead`, items: [] } };
   },
   explain(args, ctx, prepared) {
     if (!prepared) return {};
     const p = CP.build(args);
     return {
-      target: prepared.target ? `the visual centre of ${prepared.target.name}, measured by After Effects at the playhead` : 'the comp\'s centre',
+      target: prepared.again ? `the same place as ${prepared.target.name.replace(/ Controls$/, '')}` : prepared.target ? `the visual centre of ${prepared.target.name}, measured by After Effects at the playhead` : 'the comp\'s centre',
       writes: [`${p.layers.length} shape layer(s) "${PREFIX} N …" with ${[...new Set([].concat(...p.layers.map((l) => l.effects.map((e) => e.matchName.replace('ADBE ', '')))))].join(', ')}`, `"${PREFIX} N Controls": ${p.controls.map((c) => c.key).join(' · ')} — linked by expressions`]
     };
   },
   async execute({ args, ctx, prepared, host }) {
     const comp = ctx.comp, fd = comp.frameDuration || 1 / 25, t0 = FG.snap(comp.time, fd);
     let C = [comp.width / 2, comp.height / 2];
-    if (prepared.target) {
+    if (prepared.again) {
+      const r = await host.call('props.values', { compId: comp.id, items: [{ address: TR(prepared.target.id, 'ADBE Position'), time: t0 }] });
+      C = [0, 1].map((i) => Math.round(r.items[0].value[i] * 100) / 100);
+    } else if (prepared.target) {
       const m = await host.call('layers.bounds', { compId: comp.id, layerIds: [prepared.target.id], times: [t0] });
       const b = m.layers[0] && m.layers[0].boxes[0];
       if (b) C = [Math.round((b[0] + b[2]) / 2 * 100) / 100, Math.round((b[1] + b[3]) / 2 * 100) / 100];

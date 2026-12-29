@@ -4,6 +4,28 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.35.1] - 2026-12-29
+A trial for the owner; not published. Four faults fixed; no page looks different on a dark theme.
+- **MOE Look has its click effects as tiles** (Liquid Ripple, Neon Ring, Particle Burst, Pixel Ring, Tap): on Zoom, under *Click FX*. They were MOE Look's own tools, but
+  their tiles sat on Product UI, a page only MOE Design and the full panel open. A search result now opens on a page the plugin has.
+- **Templates on a light theme** show their text. It was white on white, in the tiles and in the big preview; the text you get in After Effects was always right.
+- **A second click effect** right after the first goes to the same place. It went to the comp's corner, because the first run leaves its own controller selected.
+- **The installer** no longer shows an old version's news, and its foot is dark like the rest of the window.
+- **Preparing a release** asks GitHub again when it answers 503 or 429 now and then (two test builds stopped on one such answer), instead of stopping. What a customer has was never touched.
+
+## [1.35.0] - 2026-12-29
+A trial for the owner; not published. The full panel and Animate (1.28.2 to 1.34.0 are MOE Quick's own). **Entry, finer**, as the owner approved it on live previews
+(docs/features/ENTRY_COMPOSER.md): the same page and style.
+- **Rest the mouse on a choice** and the stage plays it; choose it and it goes on. Drag a layer on the stage from where it should come.
+- **Ready values** for every move, made for the comp and the number of layers.
+- **One clear curve** for the feel, with two handles for your own (*Mine*).
+- **The bar knows what is on the layers**: Apply, Applied, Update with what changed, Reset, Remove. Update replaces the move where it started.
+- **Finer sliders** on Entry: a ruler, where you started, how far you went, frames.
+- `quick.animate`: your own two influences, a start time. Restore puts a property without keys back to the value it had.
+- Fixed: Order's pictures were cut at the bottom; In / Out could not be read in the light theme.
+- Tool Check: Entry too (25).
+- A trial of one plugin keeps every other trial on the branch, MOE Quick for Premiere too.
+
 ## [1.34.0] - 2026-12-29
 For the owner to try; not published. MOE Quick for Premiere Pro (the owner: "I will open nothing else, only the plugin, with a shortcut that suits Premiere"):
 - **Nothing to open.** MOE Quick Home is gone from Premiere. A page nobody sees starts with Premiere and holds the shortcut, the link and the updates; the only menu item left is the wheel itself.

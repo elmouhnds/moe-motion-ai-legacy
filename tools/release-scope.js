@@ -22,7 +22,7 @@ const PLUGINS = IDS.slice(1);
 
 /** Interface files only one plugin shows (full = only the full panel). */
 const PAGES = {
-  animate: ['entryComposer', 'textPreview', 'textTitles', 'textToolsUi', 'motionBlocks', 'views/text', 'views/counter', 'views/expressions', 'views/kit', 'views/kitGraph'],
+  animate: ['entryComposer', 'entryModel', 'entryStage', 'entryPics', 'entryBar', 'textPreview', 'textTitles', 'textToolsUi', 'motionBlocks', 'views/text', 'views/counter', 'views/expressions', 'views/kit', 'views/kitGraph'],
   mograph: ['mgControls', 'clonerPreview', 'gridPanel', 'studio/mographComposer'],
   design: ['bgDraw', 'paletteCard', 'studio/bgComposer', 'views/brand', 'views/shapes', 'views/scene', 'views/deliver'],
   look: ['lookComposer'],

@@ -1,5 +1,6 @@
 # Features (v0.26.0)
 
+**Entry, finer** (v1.35): try a choice by resting on it, pull a layer by hand, ready values, one curve you can shape, and a bar that knows what is on the layers: Apply, Update, Reset, Remove (docs/features/ENTRY_COMPOSER.md).
 **MOE Quick for Premiere Pro: press Alt+Q, nothing else to open** (v1.34): it starts with Premiere, unseen (docs/features/QUICK_PREMIERE.md). Not seen in Premiere yet.
 
 **MOE Quick for Premiere Pro updates by itself** (v1.33): on the owner's trial channel, while Premiere stays open (docs/features/UPDATES.md). Not seen in Premiere yet.

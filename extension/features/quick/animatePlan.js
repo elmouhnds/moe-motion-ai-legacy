@@ -13,9 +13,12 @@
 const { EASES } = require('../zoom/math');
 const BZ = require('../curves/bezier');
 
+const infl = (v, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0.1, Math.min(100, n)) : fb; };
+/** v1.35: the influences of an ease — a named one, or your own (`custom`: args.easeOut / args.easeIn in %). null = linear. */
+const influenceOf = (name, own) => (name === 'custom' ? { out: infl(own && own.easeOut, 33), in: infl(own && own.easeIn, 33) } : EASES[name] || null);
 /** The ease pair a tool writes: AE influence on the outgoing / incoming side (speed 0), or linear. */
-const easePair = (name) => (name === 'linear' || !EASES[name] ? { out: { interp: 'linear' }, in: { interp: 'linear' } }
-  : { out: { easeOut: { speed: 0, influence: EASES[name].out } }, in: { easeIn: { speed: 0, influence: EASES[name].in } } });
+const easePair = (name, own) => { const e = influenceOf(name, own); return !e ? { out: { interp: 'linear' }, in: { interp: 'linear' } }
+  : { out: { easeOut: { speed: 0, influence: e.out } }, in: { easeIn: { speed: 0, influence: e.in } } }; };
 
 /** Two keys (or three with an overshoot `mid` at 72 %), exactly as Quick Animate writes them. */
 function keysFor(e, t0, dur, a, b, mid) {
@@ -26,7 +29,7 @@ function keysFor(e, t0, dur, a, b, mid) {
 
 /** Quick Animate on a layer at rest `pose` ({ position, offset, opacity, scale, rotation }); offset = where "away" is. */
 function animate(args, pose) {
-  const e = easePair(args.ease || 'snappy');
+  const e = easePair(args.ease || 'snappy', args);
   const dur = args.duration > 0 ? args.duration : 0.6;
   const p = pose || {};
   const k = (a, b, mid) => keysFor(e, 0, dur, a, b, mid);
@@ -61,7 +64,7 @@ function animate(args, pose) {
 /** v0.48: "Also fade" — Opacity keys on the same timing as the move (never an overshoot), or null. */
 function fade(args, pose) {
   if (!args.fade || args.kind === 'fade') return null;
-  const e = easePair(args.ease || 'snappy');
+  const e = easePair(args.ease || 'snappy', args);
   const dur = args.duration > 0 ? args.duration : 0.6;
   const o = pose && pose.opacity !== undefined ? pose.opacity : 100;
   const rest = args.dir === 'in' && o === 0 ? 100 : o;
@@ -75,7 +78,7 @@ function fade(args, pose) {
 function blur(args) {
   const b = Number(args.blur) || 0;
   if (b <= 0) return null;
-  const e = easePair(args.ease || 'snappy');
+  const e = easePair(args.ease || 'snappy', args);
   const dur = args.duration > 0 ? args.duration : 0.6;
   return { prop: 'blur', keys: args.dir === 'in' ? keysFor(e, 0, dur, b, 0) : keysFor(e, 0, dur, 0, b) };
 }
@@ -237,4 +240,4 @@ function startOffsets(ranks, o = {}) {
   return ranks.map((r) => delay + (n > 1 ? stagger * (n - 1) * f(r / (n - 1)) : 0));
 }
 
-module.exports = { TRIM_MODES, offsetFor, throughParents, easePair, keysFor, animate, fade, blur, trim, valueAt, endOf, screenOrder, ORDERS, BOXED, SPREADS, hs, rankOf, startOffsets };
+module.exports = { TRIM_MODES, offsetFor, throughParents, easePair, influenceOf, keysFor, animate, fade, blur, trim, valueAt, endOf, screenOrder, ORDERS, BOXED, SPREADS, hs, rankOf, startOffsets };

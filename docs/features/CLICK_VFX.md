@@ -13,6 +13,7 @@ From the study of the owner's Click VFX project file (docs/research/CLICK_VFX_ST
 Rings grow from 0 to 100 % with the Expo ease, hold, then fade. The stroke thins as the ring grows.
 
 ## The tool `interact.clickFx`
+- Right after a run its own controller is the selection; a second click effect then goes to that controller's Position, the same place (v1.35.1).
 - Where: the visual centre of the selected layer, measured by After Effects at the playhead (`layers.bounds`, the SaaS Interaction rule), or the comp's centre with nothing selected.
 - ONE host call (one Ctrl+Z after the measuring step that changes nothing): `MOE Click N <part>` shape layers placed above the layer, their effects and keys, and the controller.
 - **The controller null `MOE Click N Controls`** (owner, v0.98): only the look-and-feel values — Size %, Colour, Glow, plus Wobble (Ripple) or Pixel Blocks (Pixel). They are linked by `// MOE Click` expressions written through `expressions.set`, so the host adds the link ids. Change the style later without the panel and without a crowd of sliders.

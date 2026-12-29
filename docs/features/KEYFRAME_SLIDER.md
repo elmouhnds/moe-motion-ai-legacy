@@ -26,6 +26,10 @@ One write when the hand lets go, as before (docs/features/DRAG_ENGINE.md).
 - The number is in the accent colour when it is not the default.
 - An option it cannot use now is faint, does not drag, and its tooltip says why.
 
+## The finer slider (v1.35, Entry; option `fine`)
+The same line and the same key, with a ruler that rises near the key, a hollow key where the drag began, "+0.32" while dragging, a small dot at the
+recommended value, and small words from the option (`fine: (v) => '15 f'`). Only Entry has it; another page gets it after its own preview.
+
 ## Where
 Entry, Wiggle / Trim / Delay in Motion, Titles and the text tools, the Counter, Looks, Styles, Backgrounds, and the tap time in
 Quick. Two in a row; a last one alone takes the whole width. Tool forms and the other plain sliders got the same diamond handle.

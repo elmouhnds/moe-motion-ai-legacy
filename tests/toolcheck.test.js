@@ -1,8 +1,8 @@
 'use strict';
 /**
- * v1.24 Tool Check (docs/features/TOOL_CHECK.md): the check of the 24 tools (21 made since v1.14, 3 in v1.27). Here "After Effects" is
+ * v1.24 Tool Check (docs/features/TOOL_CHECK.md): the check of the 25 tools (21 made since v1.14, 3 in v1.27, Entry in v1.35). Here "After Effects" is
  * tests/mock, so this proves the CHECK: every tool passes when it does its job, and EVERY check fails when its tool
- * does something else (a fault for each of the 24). Mock results, not After Effects.
+ * does something else (a fault for each of the 25). Mock results, not After Effects.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,15 +18,15 @@ async function setup(o = {}) {
   return s;
 }
 
-test('all 24 tools pass, each with one Ctrl+Z, in comps that are removed; the user\'s comp is open again', async () => {
+test('all 25 tools pass, each with one Ctrl+Z, in comps that are removed; the user\'s comp is open again', async () => {
   const { services, env } = await setup();
   const mine = env.project.activeItem, seen = [];
   const r = await TC.runToolChecks(services, { onProgress: (i, n, c) => seen.push(`${i}/${n} ${c.tool}`) });
   assert.deepEqual(r.rows.filter((x) => x.status !== 'pass').map((x) => `${x.id}: ${x.detail}`), []);
-  assert.equal(r.rows.length, 24);
-  assert.deepEqual(r.totals, { pass: 24, fail: 0, unread: 0, undoUnmeasured: 0 });
+  assert.equal(r.rows.length, 25);
+  assert.deepEqual(r.totals, { pass: 25, fail: 0, unread: 0, undoUnmeasured: 0 });
   assert.ok(r.rows.every((x) => x.undo.presses === 1 && x.undo.back && x.what && x.detail));
-  assert.equal(seen.length, 24);
+  assert.equal(seen.length, 25);
   assert.equal(env.undo.mismatch || 0, 0, 'no undo group inside another');
   assert.deepEqual(env.project._items.map((i) => i.name), ['My Comp'], 'nothing left in the project');
   assert.equal(env.project.activeItem, mine);
@@ -40,11 +40,11 @@ const FAULTS = {
   'text.gradient': { from: '#FF5A3C', to: '#8052FF' }, 'text.outlineDraw': { duration: 2.6 }, 'text.fitFrame': { width: 70 }, 'text.echo': { delay: 0.4 },
   'text.lineBars': { pad: 30 }, 'text.caseClean': { mode: 'title' }, 'text.lens': { scale: 100, lift: 0 }, 'quick.releaseNull': 'nudge', 'quick.followPosition': { amount: 50 },
   'motion.keysToPlayhead': ['motion.offsetKeys', { frames: 3 }], 'motion.spaceKeys': ['motion.offsetKeys', { frames: 3 }], 'motion.offsetKeys': { frames: 4 }, 'motion.randomTiming': { range: 60 },
-  'quick.applyEffect': { amount: 60 }, 'quick.setValue': { value: 140 }, 'quick.easeKeys': { influence: 60 }
+  'quick.applyEffect': { amount: 60 }, 'quick.setValue': { value: 140 }, 'quick.easeKeys': { influence: 60 }, 'quick.animate': { easeOut: 40 }
 };
 
 test('every check fails when its tool does something else, and says what is wrong', async () => {
-  assert.deepEqual(Object.keys(FAULTS).sort(), TC.CHECKS.map((c) => c.tool).sort(), 'a fault for each of the 24');
+  assert.deepEqual(Object.keys(FAULTS).sort(), TC.CHECKS.map((c) => c.tool).sort(), 'a fault for each of the 25');
   const { services, env } = await setup();
   const real = services.executor.run;
   services.executor.run = async (id, args, o) => {
@@ -129,7 +129,7 @@ test('a tool that fails says so, the others still run; Stop works between tools'
   assert.deepEqual(env.project._items.map((i) => i.name), ['My Comp']);
 });
 
-const V27 = ['quick.applyEffect', 'quick.setValue', 'quick.easeKeys']; // v1.27, MOE Quick's own
+const V27 = ['quick.applyEffect', 'quick.setValue', 'quick.easeKeys', 'quick.animate']; // v1.27 MOE Quick's own, v1.35 Entry
 test('only what has not passed is run again; a pass is kept across updates until its tool changes', async () => {
   const { services, env } = await setup(), real = services.executor.run;
   services.executor.run = async (id, ...a) => (id === 'text.onPath' ? { status: 'failed', errors: ['simulated'] } : real(id, ...a));
@@ -142,9 +142,9 @@ test('only what has not passed is run again; a pass is kept across updates until
   const left = TC.leftOf(same, was);
   assert.deepEqual(left.map((c) => c.tool), ['text.onPath']);
   const seen = [], now = await TC.runToolChecks(services, { checks: left, onProgress: (i, n, c) => seen.push(c.tool) });
-  assert.deepEqual(seen, ['text.onPath'], 'the 23 others are not touched');
+  assert.deepEqual(seen, ['text.onPath'], 'the 24 others are not touched');
   const all = TC.mergeReport(was, now);
-  assert.deepEqual(all.totals, { pass: 24, fail: 0, unread: 0, undoUnmeasured: 0 });
+  assert.deepEqual(all.totals, { pass: 25, fail: 0, unread: 0, undoUnmeasured: 0 });
   assert.deepEqual(all.rows.map((r) => r.id), TC.CHECKS.map((c) => c.tool));
   assert.deepEqual([all.rows.find((r) => r.id === 'text.onPath').moe, all.rows[0].moe], [services.version, '1.24.3']);
   assert.deepEqual(TC.leftOf(same, all), []);
@@ -154,9 +154,9 @@ test('only what has not passed is run again; a pass is kept across updates until
   // v1.24.11: fixed after a fault in After Effects 2026, passed in 2025 only: still left in 2026, not in 2025
   const in25 = { moe: '1.24.10', rows: TC.CHECKS.map((c) => ({ id: c.tool, status: 'pass', moe: '1.24.10', ae: '25.6.6x4' })) };
   assert.deepEqual(TC.leftOf(TC.CHECKS, in25, '26.5.4x3').map((c) => c.tool), ['text.splitLayers', 'text.onPath', 'text.lineBars'].concat(V27));
-  assert.deepEqual(TC.leftOf(TC.CHECKS, in25, '25.6.6x4').map((c) => c.tool), V27, 'the owner runs only the three new ones');
-  assert.deepEqual(TC.leftOf(TC.CHECKS, { rows: in25.rows.map((r) => Object.assign({}, r, { ae: '26.5.4x3', moe: '1.27.0' })) }, '26.5.4x3'), []);
-  assert.equal(TC.leftOf(TC.CHECKS, null).length, 24, 'a new computer has everything left');
+  assert.deepEqual(TC.leftOf(TC.CHECKS, in25, '25.6.6x4').map((c) => c.tool), V27, 'the owner runs only the four new ones');
+  assert.deepEqual(TC.leftOf(TC.CHECKS, { rows: in25.rows.map((r) => Object.assign({}, r, { ae: '26.5.4x3', moe: '1.35.0' })) }, '26.5.4x3'), []);
+  assert.equal(TC.leftOf(TC.CHECKS, null).length, 25, 'a new computer has everything left');
   // the email says which MOE a kept pass is from
   const R = require('../extension/core/report');
   const text = R.asText(R.build({ id: 'MOE-ABC234', subject: { kind: 'check', check: all }, names: [], version: services.version, product: 'MOE', ae: '26', system: 'W' }));
@@ -171,26 +171,26 @@ test('the card\'s first button runs only the failed tool, and each row runs its 
   const C = require('../extension/app/ui/views/toolCheckCard'), real = TC.runToolChecks, asked = [];
   TC.runToolChecks = async (s, o) => { asked.push(o.checks.map((c) => c.tool)); return { moe: '1.24.4', ae: {}, startedAt: '2026-12-24T10:00:00Z', totals: {}, rows: o.checks.map((c) => ({ id: c.tool, status: 'pass', moe: '1.24.4' })) }; };
   try {
-    let kept = { moe: '1.24.7', ae: { appVersion: '26.5' }, startedAt: '2026-12-23T10:00:00Z', totals: { pass: 23, fail: 1 }, rows: TC.CHECKS.map((c) => ({ id: c.tool, status: c.tool === 'text.onPath' ? 'fail' : 'pass', detail: 'x' })) };
+    let kept = { moe: '1.35.0', ae: { appVersion: '26.5' }, startedAt: '2026-12-23T10:00:00Z', totals: { pass: 23, fail: 1 }, rows: TC.CHECKS.map((c) => ({ id: c.tool, status: c.tool === 'text.onPath' ? 'fail' : 'pass', detail: 'x' })) };
     const app = { env: { mode: 'panel', panel: 'animate' }, state: { get: () => ({ hostInfo: {} }) }, copy() {}, scheduleRender() {}, refreshContext: async () => {}, services: { store: { get: () => kept, set: (k, v) => { kept = v; } }, host: {} } };
     Object.assign(C.st, { step: 'idle', report: null, rows: [] });
     const btn = (key) => C.toolCheckCard(app).querySelector(`[data-key="${key}"]`), tick = () => new Promise((r) => setTimeout(r, 5));
     assert.match(btn('tc-left').textContent, /^Check Text on Path$/);
-    assert.match(btn('tc-run').textContent, /All 21/);
+    assert.match(btn('tc-run').textContent, /All 22/);
     btn('tc-left').click(); await tick();
     assert.deepEqual(asked, [['text.onPath']]);
-    assert.equal(kept.rows.filter((r) => r.status === 'pass').length, 24, 'the new result is kept with the 23 before it');
-    assert.equal(btn('tc-left'), null); assert.match(btn('tc-run').textContent, /Check all 21 again/);
+    assert.equal(kept.rows.filter((r) => r.status === 'pass').length, 25, 'the new result is kept with the 24 before it');
+    assert.equal(btn('tc-left'), null); assert.match(btn('tc-run').textContent, /Check all 22 again/);
     btn('tc-one-text.echo').click(); await tick();
     assert.deepEqual(asked[1], ['text.echo']);
   } finally { TC.runToolChecks = real; Object.assign(C.st, { step: 'idle', report: null, rows: [], list: [] }); Object.assign(global, keep); }
 });
 
-test('each plugin checks only its own tools: 21 are MOE Animate\'s, 3 are MOE Quick\'s; the full panel has them all', () => {
+test('each plugin checks only its own tools: 22 are MOE Animate\'s, 3 are MOE Quick\'s; the full panel has them all', () => {
   const of = (p) => TC.checksFor((id) => (SC.TOOLS[p] || []).includes(id)).length;
-  assert.equal(of('animate'), 21);
+  assert.equal(of('animate'), 22);
   for (const p of ['mograph', 'design', 'look', 'quick']) assert.equal(of(p), 0, p);
-  assert.equal(TC.checksFor(null).length, 24);
+  assert.equal(TC.checksFor(null).length, 25);
 });
 
 test('the two new reads work only on a self-test comp', async () => {
@@ -210,8 +210,8 @@ test('the card: before, while it runs and after; a plugin without these tools ha
     assert.equal(C.toolCheckCard(app({ mode: 'panel', panel: 'look' })), null);
     assert.equal(C.toolCheckCard(app({ mode: 'quick' })), null);
     const el = C.toolCheckCard(app({ mode: 'panel', panel: 'animate' }));
-    assert.equal(el.querySelectorAll('.tc-row').length, 21);
-    assert.match(el.textContent, /Check the 21 new tools/);
+    assert.equal(el.querySelectorAll('.tc-row').length, 22);
+    assert.match(el.textContent, /Check the 22 new tools/);
     assert.ok(!/Copy the result/.test(el.textContent), 'nothing to copy yet');
     C.st.step = 'done';
     C.st.report = { moe: '1', ae: { appVersion: '26.5' }, startedAt: '2026-12-22T10:00:00Z', totals: { pass: 1, fail: 1, undoUnmeasured: 1 }, rows: [{ id: 'text.title', status: 'pass', undo: { measured: false } }, { id: 'text.echo', status: 'fail', detail: 'copy 3 is 0 px from the text' }] };

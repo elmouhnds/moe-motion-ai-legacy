@@ -827,6 +827,20 @@ function templatePlan(c, th) {
   return { id, plan: TPL.layout(id, opts, FRAME, measured) };
 }
 const css = (rgb, a) => `rgba(${Math.round(rgb[0] * 255)},${Math.round(rgb[1] * 255)},${Math.round(rgb[2] * 255)},${a === undefined ? 1 : a})`;
+const lumOf = (rgb) => 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+/** The ground a template's picture needs: null = the theme's own (the theme's text colour says if it is light or dark). */
+function templateGround(plan, fg) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(String(fg || '').trim());
+  const lightTheme = m ? lumOf([1, 2, 3].map((i) => parseInt(m[i], 16) / 255)) < 0.5 : false;
+  const title = plan.elements.find((e) => e.kind === 'text' && e.key === 'title');
+  if (!title) return null;
+  const onShape = plan.elements.some((e) => e.kind === 'rect' && Math.min(e.size[0], e.size[1]) >= title.fontSize
+    && Math.abs(e.position[0] - title.position[0]) <= e.size[0] / 2 && Math.abs(e.position[1] - title.position[1]) <= e.size[1] / 2 + title.fontSize / 2);
+  const lightText = onShape ? !lightTheme : lumOf(title.color) > 0.5;
+  if (lightText && lightTheme) return '#17171c';
+  if (!lightText && !lightTheme) return '#e9e9ee';
+  return null;
+}
 DRAW.template = function (c, W, H, th, t) {
   const { plan } = templatePlan(c, th);
   const end = Math.max(0.01, ...plan.keys.map((k) => PLAN.endOf(k.keys)));
@@ -839,7 +853,11 @@ DRAW.template = function (c, W, H, th, t) {
   const view = th.strip ? [0, 0, FRAME.width, FRAME.height] : [b[0] - b[2] * pad, b[1] - Math.max(b[3], 60) * pad * 2, b[2] * (1 + 2 * pad), Math.max(b[3], 60) * (1 + 4 * pad)];
   const k = Math.min(W / view[2], H / view[3]), ox = (W - view[2] * k) / 2 - view[0] * k, oy = (H - view[3] * k) / 2 - view[1] * k;
   c.save(); c.translate(ox, oy); c.scale(k, k);
-  if (th.strip) { c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(0, 0, FRAME.width, FRAME.height); }
+  // v1.35.1: a template is white text by default, and on a light theme it was white on white. When the theme's own ground
+  // does not show the text, the picture gets a comp's ground that does (the text keeps its real colour).
+  const ground = templateGround(plan, FG);
+  if (ground) { c.fillStyle = ground; c.fillRect(-ox / k, -oy / k, W / k, H / k); }
+  else if (th.strip) { c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(0, 0, FRAME.width, FRAME.height); }
   const val = (key, prop, dflt) => { const kk = plan.keys.find((x) => x.key === key && x.prop === prop); return kk ? PLAN.valueAt(kk.keys, lt) : dflt; };
   for (const el of plan.elements) {
     const pos = val(el.key, 'position', el.kind === 'path' ? el.points[0] : el.position);
@@ -904,4 +922,4 @@ function draw(c, W, H, thumb, t) {
   if (thumb.strip) keyStrip(c, W, H, thumb, t);
 }
 
-module.exports = { draw, DRAW, EXPR_FN, planKeys, setFrame, templatePlan };
+module.exports = { draw, DRAW, EXPR_FN, planKeys, setFrame, templatePlan, templateGround };

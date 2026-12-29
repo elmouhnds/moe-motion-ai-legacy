@@ -13,6 +13,7 @@ const { renderTool, availability, verbOf } = require('../toolBlock');
 const { defaults, validateArgs } = require('../../../core/schema');
 const widgets = require('../widgets');
 const thumbs = require('./thumbs');
+const studio = require('./sections');
 const art = require('../art');
 
 function stateOf(app, section) {
@@ -228,12 +229,22 @@ function scoped(app, section) {
   const S = require('../scope');
   const P = S.pluginOf(app);
   if (!P || P === 'quick') return section;
-  const tiles = section.tiles.filter((t) => S.hasTool(P, t.tool));
+  // a tile whose own page is in another plugin while its tool is in this one shows on the section that adopts it
+  const guests = Object.entries(section.adopts || {}).filter(([id]) => !S.opens(P, id)).flatMap(([id, pick]) => studio.byId(id).tiles.filter(pick));
+  const tiles = section.tiles.concat(guests).filter((t) => S.hasTool(P, t.tool));
   if (!tiles.length) return section;
   const tools = (t) => S.hasTool(P, t.id) && (section.tools ? section.tools(t) : tiles.some((x) => x.tool === t.id));
   const modes = section.modes ? section.modes.filter(([m]) => tiles.some((t) => (t.tags || []).includes(m))) : null;
   const elsewhere = (section.elsewhere || []).filter(([id]) => S.opens(P, id));
-  return Object.assign({}, section, { tiles, tools, modes: modes && modes.length ? modes : null, elsewhere, filters: section.filters });
+  return Object.assign({}, section, { tiles, tools, modes: modes && modes.length ? modes : null, elsewhere, filters: section.filters.concat([...new Set(guests.flatMap((t) => t.tags))].filter((g) => g === 'Click FX')) });
+}
+/** Where a tile is found in this panel → [section id, tile id]: its own page, or in a plugin without it the page that adopts it (else the same tool's). */
+function homeOf(app, section, tile) {
+  const S = require('../scope'), P = S.pluginOf(app);
+  if (!P || P === 'quick' || S.opens(P, section.id)) return [section.id, tile.id];
+  const own = studio.SECTIONS.filter((x) => x.kind === 'library' && S.opens(P, x.id)).map((x) => scoped(app, x));
+  for (const same of [(t) => t.id === tile.id, (t) => t.tool === tile.tool]) for (const x of own) { const t = x.tiles.find(same); if (t) return [x.id, t.id]; }
+  return [section.id, tile.id];
 }
 
 function render(app, section) {
@@ -402,4 +413,4 @@ function actionBar(app, section, tile, tool) {
       running ? h('span', { class: 'spin' }) : icon('play', 'sm'), verbOf(tool)));
 }
 
-module.exports = { brandedArgs, saveAsPreset, removePreset, scoped, saveAsClient, fitCols, filterRow, HINT_KEY, render, stateOf, setSt, fill, applyNow, readiness, userTiles, actionBar, thumbEl, tileThumb };
+module.exports = { homeOf, brandedArgs, saveAsPreset, removePreset, scoped, saveAsClient, fitCols, filterRow, HINT_KEY, render, stateOf, setSt, fill, applyNow, readiness, userTiles, actionBar, thumbEl, tileThumb };

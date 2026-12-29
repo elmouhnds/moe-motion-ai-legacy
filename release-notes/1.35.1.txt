@@ -1,0 +1,6 @@
+Small fixes.
+
+• MOE Look: the click effects (Ripple, Neon Ring, Burst, Pixel Ring) and Tap are on the Zoom page, under Click FX.
+• A second click effect lands on the same place as the first.
+• Templates show their text on a light theme.
+• The installer is cleaner.

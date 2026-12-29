@@ -1,9 +1,9 @@
 # Tool Check (v1.24)
 
 The owner approved it on 2026-12-22 as the first step of the plan: prove the tools made since v1.14 before building more.
-The Self-Test and the Tile Test do not cover these 21 tools. Since v1.27 there are 24: MOE Quick's three by number.
+The Self-Test and the Tile Test do not cover these 21 tools. Since v1.27 there are 24 (MOE Quick's three by number), since v1.35 25: `quick.animate` with a feel of your own, a given start and Remove.
 
-Where: **Diagnostics > Check the 24 new tools** in the full panel; in MOE Animate the 21 it holds.
+Where: **Diagnostics > Check the 25 new tools** in the full panel; in MOE Animate the 22 it holds.
 
 **Two After Effects on one computer** (v1.24.11): `seenIn: 26` on a `CHECKS` entry = the fault was found in After Effects 26, so in 26 a pass from another version
 does not settle it. Every row says which After Effects it came from: read `ae` per row, not only at the top.
@@ -48,7 +48,7 @@ Each tool is checked with ONE set of settings on ONE subject. A pass says that c
 ## Files
 - `features/selftest/toolChecks.js` (checks + runner), `app/ui/views/toolCheckCard.js` (the card).
 - `host/ops/selftest.jsx`: `selftest.fingerprint` and `selftest.readText`, only on a `MOE Self-Test ...` comp.
-- `tests/toolcheck.test.js`: all 24 pass on the mock, and a fault put into each of the 24 is caught.
+- `tests/toolcheck.test.js`: all 25 pass on the mock, and a fault put into each of the 25 is caught.
 - The mock learned: a text layer's pixels (`tests/mock/text-pixels.js`, a model), an Undo that brings values back
   (`undo.deep`), and that setting `layer.parent` keeps the layer where it is on screen.
 

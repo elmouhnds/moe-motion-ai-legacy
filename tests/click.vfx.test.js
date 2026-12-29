@@ -92,3 +92,18 @@ test('bundled previews: every one matches its tile\'s current tool, version and 
   for (const [k, e] of Object.entries(idx)) assert.ok(fs.existsSync(path.join(dir, e.file)), `${k}: ${e.file}`);
   assert.ok(Object.keys(idx).length >= 100, 'about all motion / reveal / click tiles are rendered');
 });
+
+test('v1.35.1: a second click effect right after the first goes to the same place, not to the comp\'s corner', async () => {
+  const r0 = await setup(1);
+  const pos = (n, role) => Array.from(r0.comp._layers.find((l) => l.name === `MOE Click ${n} ${role}`).property('ADBE Transform Group').property('ADBE Position').value).slice(0, 2);
+  const one = await r0.services.executor.run('interact.clickFx', { style: 'neon' }, { approved: true });
+  assert.equal(one.status, 'success');
+  // as After Effects leaves it: the new controller is the selection
+  r0.comp._layers.forEach((l) => { l.selected = l.name === 'MOE Click 1 Controls'; });
+  const two = await r0.services.executor.run('interact.clickFx', { style: 'burst' }, { approved: true });
+  assert.equal(two.status, 'success', JSON.stringify(two.verification || two.errors));
+  assert.deepEqual(pos(2, 'Controls'), pos(1, 'Controls'));
+  assert.match(two.summary || JSON.stringify(two), /Particle Burst/);
+  const { prepare } = require('../extension/features/interact/clickFxTool').clickFx;
+  assert.match(prepare({ style: 'burst' }, { layers: [{ name: 'MOE Click 1 Controls', type: 'null' }] }).preview.summary, /the same place as MOE Click 1 /);
+});

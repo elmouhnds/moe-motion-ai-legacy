@@ -91,11 +91,13 @@ VIAddVersionKey "LegalCopyright" "© ${PUBLISHER}"
   !define MUI_HEADERIMAGE_UNBITMAP "${HEADER}"
 !endif
 !define MUI_ABORTWARNING
+; the strip under the pages (Back / Install / Cancel) is the same dark as the pages: Windows' own grey looked like a fault
+!define MUI_CUSTOMFUNCTION_GUIINIT DarkFrame
 !define MUI_FINISHPAGE_LINK_COLOR "FF8A66"
 
-; 1 · Welcome: what will happen (new install or update from x), whether After Effects is there, what is new
+; 1 · Welcome: what will happen (new install or update from x), whether After Effects is there (what is new is in the panel: a list here went stale)
 !define MUI_WELCOMEPAGE_TITLE "$(WelcomeTitle)"
-!define MUI_WELCOMEPAGE_TEXT "$Status$\r$\n$AELine$\r$\n$\r$\n$(WhatsNew)$\r$\n$\r$\n$(KeepData)"
+!define MUI_WELCOMEPAGE_TEXT "$Status$\r$\n$AELine$\r$\n$\r$\n$(KeepData)"
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeShow
 !insertmacro MUI_PAGE_WELCOME
 ; 2 · Install: a few seconds, one clear line per step (details on request)
@@ -120,10 +122,6 @@ VIAddVersionKey "LegalCopyright" "© ${PUBLISHER}"
 
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "Arabic"
-
-; What's new: one line per release (keep it to the headline; the panel's What's new has the rest)
-LangString WhatsNew ${LANG_ENGLISH} "0.99.1: Cloner, Matte FX, Glass, Carousel, Click and Zoom fixed for After Effects 2026. 0.99: Claude Test Bridge — Claude Code tests MOE inside After Effects. 0.98.2: no Undo group mismatch, nothing left behind, Test every tile in Diagnostics. 0.98.1: Cloner fix. New in 0.98: Click VFX, controller nulls, a rendered preview on every effect; Reveal Composer (0.97)."
-LangString WhatsNew ${LANG_ARABIC}  "0.99.1: إصلاح الكلونر و Matte FX و Glass و Carousel و Click و Zoom على افتر افكت 2026. 0.99: Claude بيختبر MOE جوه الافتر افكت بنفسه. 0.98.2: مفيش Undo group mismatch، ومفيش حاجة بتفضل بعد الفشل، واختبار كل التايلز من Diagnostics. الجديد في 0.98: Click VFX، و null للتحكم، و preview متعمله render لكل ايفكت، و Reveal Composer (0.97)"
 
 LangString WelcomeTitle ${LANG_ENGLISH} "MOE Motion AI ${VERSION}"
 LangString WelcomeTitle ${LANG_ARABIC}  "MOE Motion AI ${VERSION}"
@@ -329,7 +327,15 @@ Function LaunchAE
 FunctionEnd
 
 ; Welcome: the main button says what it will do (Install / Update)
+Function DarkFrame
+  SetCtlColors $HWNDPARENT "" ${MUI_BGCOLOR}
+  GetDlgItem $0 $HWNDPARENT 1256        ; the name in the corner, drawn twice by Windows (1256 text, 1028 its shade)
+  SetCtlColors $0 "8E8E99" ${MUI_BGCOLOR}
+  GetDlgItem $0 $HWNDPARENT 1028
+  SetCtlColors $0 "8E8E99" ${MUI_BGCOLOR}
+FunctionEnd
 Function WelcomeShow
+  ShowWindow $mui.Line.FullWindow ${SW_HIDE}
   GetDlgItem $0 $HWNDPARENT 1
   ${If} $R2 == ""
   ${OrIf} $R2 == "${VERSION}"
@@ -341,6 +347,7 @@ FunctionEnd
 
 ; Finish: the "Open After Effects" box only when After Effects was found
 Function FinishShow
+  ShowWindow $mui.Line.FullWindow ${SW_HIDE}
   ${If} $AEExe == ""
     ShowWindow $mui.FinishPage.Run ${SW_HIDE}
   ${EndIf}

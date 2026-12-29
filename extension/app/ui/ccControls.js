@@ -38,24 +38,32 @@ function curveOf(min, max, reset) {
   return max - min >= 100 ? 1.8 : 1;
 }
 
+/** That place as a CSS percentage. */
+const placeOf = (v, min, max, reset) => `${Math.round(Math.pow(Math.max(0, Math.min(1, (v - min) / (max - min))), 1 / curveOf(min, max, reset)) * 1000) / 10}%`;
+
 /**
  * The slider (the owner chose it: docs/features/KEYFRAME_SLIDER.md): the number is the big thing, under it a thin line, and
  * its handle is a keyframe. Every number of the panel's pages is this one control. o: { label, unit, value, min, max, step,
  * reset, note (a small word beside the name), title, disabled (why), disabledShort, commit }.
+ * v1.35 `fine: (v) => 'small words'` (Entry, the owner approved it there): the same line and key with a ruler that rises around
+ * the key, a dot at `reset` (the value made for this move), the value in small words (frames), and while you drag a ghost of the
+ * key where you started with how far you went.
  */
 function slider(key, o) {
-  const curve = curveOf(o.min, o.max, o.reset), two = o.min < 0 && o.max > 0, span = o.max - o.min;
-  const at = (v) => `${Math.round(Math.pow(Math.max(0, Math.min(1, (v - o.min) / span)), 1 / curve) * 1000) / 10}%`;
+  const curve = curveOf(o.min, o.max, o.reset), two = o.min < 0 && o.max > 0, at = (v) => placeOf(v, o.min, o.max, o.reset);
   const own = (v) => o.reset !== undefined && Math.abs(Number(v) - o.reset) > 1e-9; // not at its default: the number says so
   const input = number(key, o), note = o.disabled ? o.disabledShort : o.note, tip = [o.title || o.label];
   tip.push(`Drag left / right${o.reset !== undefined ? ` · double-click: ${o.reset}${o.unit ? ` ${o.unit}` : ''}` : ''} · Shift: bigger steps · Ctrl: fine · click the number to type`);
-  const box = h('div', { class: `ky ${two ? 'two' : ''} ${own(o.value) ? 'own' : ''} ${o.disabled ? 'off' : ''}`, 'data-key': `ccx-n-${key}`, style: { '--p': at(o.value), '--z': at(0) }, title: o.disabled || tip.join('\n') },
+  const fine = !!o.fine, dec = (String(o.step).split('.')[1] || '').length, mark = (cls) => h('i', { class: cls });
+  const box = h('div', { class: `ky ${fine ? 'fine' : ''} ${two ? 'two' : ''} ${own(o.value) ? 'own' : ''} ${o.disabled ? 'off' : ''}`, 'data-key': `ccx-n-${key}`, style: Object.assign({ '--p': at(o.value), '--z': at(0) }, fine ? { '--g': at(o.value), '--d': at(o.reset) } : {}), title: o.disabled || tip.join('\n') },
     h('span', { class: 'ky-n' }, o.label, note ? h('i', {}, ` ${note}`) : null),
     h('span', { class: 'ky-v' }, input, o.unit ? h('span', { class: 'ky-u', 'aria-hidden': 'true' }, o.unit) : null),
-    h('span', { class: 'ky-r', 'data-groove': '1', 'aria-hidden': 'true' }, h('i', { class: 'ky-t' }), h('i', { class: 'ky-f' }), h('i', { class: 'ky-k' })));
+    h('span', { class: 'ky-r', 'data-groove': '1', 'aria-hidden': 'true' }, fine ? [mark('ky-q'), mark('ky-w'), mark('ky-d'), mark('ky-g')] : null, mark('ky-t'), mark('ky-f'), mark('ky-k')),
+    fine ? h('span', { class: 'ky-e', 'aria-hidden': 'true' }, o.fine(o.value)) : null);
   const put = (v) => o.commit(Math.max(o.min, Math.min(o.max, v)));
   require('./scrub').attach(input, { axis: 'x', curve, surface: o.disabled ? null : box, reset: o.reset, min: o.min, max: o.max, step: o.step, fill: box, commit: (v) => o.commit(v),
-    live: (v) => { input.style.width = `${numWidth(v)}em`; const b = input.closest('.ky'); if (b) b.classList[own(v) ? 'add' : 'remove']('own'); } });
+    live: (v) => { input.style.width = `${numWidth(v)}em`; const b = input.closest('.ky'); if (!b) return; b.classList[own(v) ? 'add' : 'remove']('own');
+      const q = fine && b.querySelector('.ky-e'); if (q) { const d = v - o.value, moved = Math.abs(d) > 1e-9; b.classList[moved ? 'add' : 'remove']('moved'); q.textContent = moved ? `${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(dec)}` : o.fine(v); } } });
   input.addEventListener('change', (e) => { const v = Number(String(e.target.value).replace(',', '.')); if (Number.isFinite(v)) put(v); });
   return box;
 }
@@ -124,11 +132,11 @@ const samplePic = (txt, cls) => h('span', { class: `ccx-sample ${cls || ''}`, 'a
 /**
  * v1.8 (the owner: "buttons designed with deep study — size, shape, room, no big gaps"): a STRIP is one control made of
  * equal cells with hairline dividers (no gaps), each cell a picture + a word; the picked cell is tinted with an accent
- * underline. o.iconOnly: pictures only (the name is the cell's title and the module header says the picked one).
+ * underline. o.attrs(id, name): more attributes / handlers for a cell (Entry's try-on). o.iconOnly: pictures only (the name is the cell's title and the module header says the picked one).
  */
 function strip(key, items, cur, onPick, o = {}) {
   return h('div', { class: `ccx-strip ${o.iconOnly ? 'icons' : ''} ${o.cls || ''}`, role: 'radiogroup', 'aria-label': o.label || key, 'data-key': `ccx-strip-${key}`, style: { '--n': String(items.length) } },
-    items.map(([id, name, pic]) => h('button', { class: 'ccx-cell', role: 'radio', 'aria-checked': String(id === cur), 'aria-label': name, title: o.titleOf ? o.titleOf(id, name) : name, 'data-key': `ccx-${key}-${id}`, disabled: !!o.disabled, onclick: () => onPick(id) },
+    items.map(([id, name, pic]) => h('button', Object.assign({ class: 'ccx-cell', role: 'radio', 'aria-checked': String(id === cur), 'aria-label': name, title: o.titleOf ? o.titleOf(id, name) : name, 'data-key': `ccx-${key}-${id}`, disabled: !!o.disabled, onclick: () => onPick(id) }, o.attrs ? o.attrs(id, name) : null),
       pic || null, o.iconOnly ? null : h('span', { class: 'ccx-cell-t' }, name))));
 }
 /** v1.8: a module — one card: a header (its name, and on the right a value or a small control) and tight rows. */
@@ -138,4 +146,4 @@ function card(id, title, right, kids, cls) {
     h('div', { class: 'ccx-mod-b' }, kids));
 }
 
-module.exports = { strip, card, slider, curveOf, dpad, toggle, drawnChips, curvePic, orderPic, spreadPic, field, text, samplePic, PAD_BOXES };
+module.exports = { strip, card, slider, curveOf, placeOf, dpad, toggle, drawnChips, curvePic, orderPic, spreadPic, field, text, samplePic, PAD_BOXES };

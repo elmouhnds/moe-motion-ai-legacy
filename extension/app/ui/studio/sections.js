@@ -355,7 +355,9 @@ const SECTIONS = [
   { id: 'brand', label: 'Brand', icon: 'brand', kind: 'view' },
   { id: 'layout', label: 'Layout & Grid', icon: 'grid', kind: 'library', tiles: LAYOUT, filters: ['All', 'Grid', 'Radial', 'Path', '3D', 'Animated', 'Guides', 'Cells', 'Clone', 'Effectors'],
     modes: [['Arrange', 'Arrange', 'Lay the selected layers out (grid, ring, spiral, globe…)'], ['Clone', 'Clone', 'One layer → many live copies on a grid (v0.33 Cloner)'], ['Effectors', 'Effectors', 'Change a grid’s items near a moving null: grow, reveal, scatter, step, wave, cascade'], ['Guides', 'Guides', 'Guides and safe areas on the comp'], ['Cells', 'Cells', 'Fit layers into split-screen cells']], tools: (t) => /^grid\./.test(t.id) },
-  { id: 'zoom', label: 'Zoom & Focus', icon: 'zoom', kind: 'library', tiles: ZOOM, filters: ['All', 'Zoom', 'Focus', 'Cursor'], tools: (t) => /^(zoom|interact)\./.test(t.id) },
+  { id: 'zoom', label: 'Zoom & Focus', icon: 'zoom', kind: 'library', tiles: ZOOM, filters: ['All', 'Zoom', 'Focus', 'Cursor'],
+    // MOE Look has the click tools but not the Product UI page their tiles are on: there they show here (library.scoped)
+    adopts: { productui: (t) => t.id === 'ui-tap' || t.tags.includes('Click FX') }, tools: (t) => /^(zoom|interact)\./.test(t.id) },
   { id: 'deliver', label: 'Deliver', icon: 'resize', kind: 'view' },
   { id: 'scene', label: 'Scene Check', icon: 'eye', kind: 'view' }, // v0.80: read the comp once — what fits, motion timeline, quality check, storyboard
   // v0.67 (its own page since v1.24): what MOE did to the selected layers

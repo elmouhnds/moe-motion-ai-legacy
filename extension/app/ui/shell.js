@@ -250,7 +250,7 @@ function createApp(root, services, env = {}) {
     app.state.set((s) => {
       const patch = { view, open: Object.assign({}, s.open, { [tool.id]: true }) };
       if (sec && sec.kind === 'library') {
-        const tile = sec.tiles.find((t) => t.tool === tool.id);
+        const tile = library.scoped(app, sec).tiles.find((t) => t.tool === tool.id);
         const cur = Object.assign({ tab: 'library', filter: 'All', q: '' }, (s.studio || {})[sec.id]);
         // Keep settings filled by the caller (prefill): mark the tile as already filled.
         patch.studio = Object.assign({}, s.studio, { [sec.id]: tile ? Object.assign(cur, { tab: 'library', tile: tile.id, filled: tile.id, filter: 'All' }) : Object.assign(cur, { tab: 'all' }) });
@@ -419,6 +419,8 @@ function createApp(root, services, env = {}) {
         const sync = require('./workflow').syncProject(services.store, ctx, services.brands, lastProject);
         if (sync.switched) app.toast(`${sync.project} → client ${sync.switched.name}`, 3200, 'ok');
         lastProject = sync.project || lastProject;
+        // v1.35: Entry's bar says "Applied" only while After Effects agrees (one read, only when this selection has a record)
+        if (force || JSON.stringify(ctx) !== prev) require('./entryBar').confirm(app).catch((e) => services.logger.warn('ui', 'entry check failed', { message: e.message }));
       } catch (e) {
         if (e.code === 'AWAY') return; // v1.14.1: After Effects has the focus — the panel reads when you are back in it
         services.logger.warn('ui', 'context read failed', { code: e.code, message: e.message });

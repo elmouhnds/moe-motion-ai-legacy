@@ -1,5 +1,24 @@
 # Test Report
 
+## 1.35.1 - click effects in MOE Look, templates on a light theme, the installer's old text (2026-12-29)
+- Mock, browser preview and Wine only. New tests: MOE Look's Zoom page has the five tiles once and Search lands on them, the full panel is unchanged
+  (`tests/plugins.scope.test.js`); a template's picture shows its text on light and dark themes (`tests/templates.test.js`); a second click effect lands on the first one's place
+  (`tests/click.vfx.test.js`, fails on the old code). `npm run check`: 969 passed.
+- Chromium, MOE Look: the four effects run one after the other at the same point; Tap asks for layers, as it should. Audits cut, size, overlay, repeat: 0. Undo group
+  mismatches: 0. Stress: stable.
+- Click audit of Zoom, Templates and Product UI: 440 clicks, 0 errors, 0 unnamed controls (Cursor said it needs Position keys, as it should).
+- The real installer under Wine 9 (a stand-in for Windows): `tools/test-installer.sh` 1.24.11 to 1.35.1, 9 of 9. Seen in English; its Arabic page was not seen.
+- **Not in After Effects or on Windows yet**: the click effects run from MOE Look's Zoom page, and the installer's window.
+
+## 1.35.0 - Entry, finer (2026-12-29)
+- Mock and browser preview only. New: `tests/entry.finer.test.js` (8): your own ease in the keys, every ready value a valid run in whole frames, the bar's four states, Update in
+  place, an exit made later, In + Out as one record, undone in After Effects or from History, another selection, trying writes nothing. `npm run check`: 967 passed.
+- Tool Check: 25 on the mock, a fault caught in each (Entry: your influences, the given start, Remove).
+- Chromium, the real page: every gesture (rest, choose, leave, drag a layer, the curve's handle, a slider and Esc, Update, Reset, Remove) in one run, no error; 0 boxes moved
+  under the mouse; the bar is 56 px in every state from 240 to 440 px; Reduced motion: 0 animations; 0.1 % of a core at rest, 18.9 % while the stage plays.
+- Audits cut, size, overlay, repeat: 0. Click audit of Entry: 83, 0 errors (two changed nothing, as they should: Refresh with nothing new, and In while In is chosen). Undo group mismatches: 0. Stress: stable.
+- **Not in After Effects yet**: Entry with a feel of your own, Update, Remove, and the bar after a Ctrl+Z in After Effects (the Tool Check's Entry reads the first three).
+
 ## 1.34.0 - in Premiere, nothing to open but the wheel (2026-12-29)
 - **Not in a real Premiere Pro.** Adobe's sources do not agree on whether Premiere starts an unseen page by itself, nor on whether a hidden UXP plugin loads at the start; only a real Premiere shows it.
 - On the Windows stand-in (Wine, the real helper with Alt+Q): 12 presses, the wheel seen after 6.4 ms in the middle, 13.3 ms at most; `--alone` (nobody else holds the shortcut): 0 findings. After Effects' stand-in with its own shortcut: 12 presses, 0 findings.

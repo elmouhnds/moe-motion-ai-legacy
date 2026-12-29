@@ -340,7 +340,10 @@ const animate = {
     kind: { type: 'enum', label: 'Motion', tileFixed: true, default: 'moveRL', options: KINDS },
     dir: { type: 'enum', label: 'Direction', tileFixed: true, default: 'in', options: [{ value: 'in', label: 'In' }, { value: 'out', label: 'Out' }] },
     duration: { type: 'number', label: 'Duration', min: 0.05, max: 10, step: 0.05, default: 0.6, unit: 's' },
-    ease: { type: 'enum', label: 'Ease', default: 'snappy', options: EASE_OPTIONS },
+    ease: { type: 'enum', label: 'Ease', default: 'snappy', options: EASE_OPTIONS.concat([{ value: 'custom', label: 'Your own' }]) },
+    // v1.35 (ENTRY_COMPOSER.md, the owner): your own feel — the influences of the first and the last key, as the graph writes them
+    easeOut: { type: 'number', label: 'Ease out', min: 1, max: 100, step: 1, default: 33, unit: '%', advanced: true, description: 'Influence leaving the first key', showIf: (a) => a.ease === 'custom' },
+    easeIn: { type: 'number', label: 'Ease in', min: 1, max: 100, step: 1, default: 33, unit: '%', advanced: true, description: 'Influence arriving at the last key', showIf: (a) => a.ease === 'custom' },
     distance: { type: 'number', label: 'Distance', min: 0, max: 10000, step: 10, default: 0, unit: 'px', description: '0 = fully off-screen', showIf: (a) => /^move/.test(a.kind) },
     overshoot: { type: 'boolean', label: 'Overshoot', default: false, showIf: (a) => a.dir === 'in' && a.kind !== 'fade' },
     // v0.48 (COMBINED_MOVES.md): one move, several properties on the same timing
@@ -357,6 +360,8 @@ const animate = {
     // v1.3: the cascade's shape, a start offset, and the random order's seed (animatePlan.rankOf / startOffsets)
     spread: { type: 'enum', label: 'Cascade', default: 'even', advanced: true, options: [{ value: 'even', label: 'Even gaps' }, { value: 'speedUp', label: 'Speeds up' }, { value: 'slowDown', label: 'Slows down' }], description: 'The whole cascade lasts Stagger × (layers − 1); this shapes the gaps between the starts', showIf: (a) => a.stagger > 0 },
     delay: { type: 'number', label: 'Delay', min: 0, max: 30, step: 0.05, default: 0, unit: 's', advanced: true, description: 'Starts this long after the playhead (an exit after a hold)' },
+    // v1.35: Update replaces a move where it started, wherever the playhead is now (no default: the playhead)
+    at: { type: 'number', label: 'Starts at', min: 0, max: 100000, step: 0.001, unit: 's', hidden: true, description: 'Comp time the move starts at; empty = the playhead' },
     seed: { type: 'number', label: 'Shuffle', min: 1, max: 999, step: 1, default: 1, advanced: true, description: 'Which random order', showIf: (a) => a.stagger > 0 && a.order === 'random' }
   },
   requires: { comp: true, minLayers: 1 }, permissions: ['modify.keyframes', 'modify.effects'], recovery: 'undo+checkpoint',
@@ -372,15 +377,16 @@ const animate = {
   async execute({ args, ctx, prepared, host }) {
     const comp = ctx.comp;
     const W = comp.width, H = comp.height;
+    const at = args.at === undefined ? comp.time : args.at;
     const desc = await host.call('layers.describe', { compId: comp.id });
     const ids = prepared.layers.map((l) => l.id);
     const isMove = /^move/.test(args.kind);
     const byScreen = args.stagger > 0 && PLAN.BOXED.includes(args.order) && ids.length > 1;
-    const boxes = (isMove && !args.distance) || byScreen ? await host.call('layers.bounds', { compId: comp.id, layerIds: ids, times: [comp.time] }) : null;
+    const boxes = (isMove && !args.distance) || byScreen ? await host.call('layers.bounds', { compId: comp.id, layerIds: ids, times: [at] }) : null;
     // v0.60 / v1.3: the rank of each layer in the cascade and when it starts — animatePlan, the same maths as the preview
     const rank = PLAN.rankOf(ids.length, args.stagger > 0 ? args.order : 'selection', byScreen ? ids.map((id) => { const b = boxes.layers.find((x) => x.layerId === id); return b && b.boxes[0] ? b.boxes[0] : [0, 0, 0, 0]; }) : null, args.seed);
     const starts = PLAN.startOffsets(rank, { stagger: args.stagger, spread: args.spread, delay: args.delay });
-    const e = easePair(args.ease);
+    const e = easePair(args.ease, args);
     const items = [];
     const skipped = [];
     // v0.61 (ENGINE2.md): every value the run needs is read in ONE host call (each at its own layer's start time),
@@ -394,7 +400,7 @@ const animate = {
     for (let i = 0; i < prepared.layers.length; i++) {
       const L = prepared.layers[i];
       const D = desc.layers.find((x) => x.id === L.id);
-      const t0 = FG.snap(comp.time + starts[i], fd);
+      const t0 = FG.snap(at + starts[i], fd);
       const job = { L, D, t0 };
       if (isMove) {
         const up = above(D), deep = up.find((q) => q.threeD);
@@ -426,23 +432,23 @@ const animate = {
         const over = args.overshoot && args.dir === 'in' ? [p[0] - off[0] * 0.04, p[1] - off[1] * 0.04].concat(p.length > 2 ? [p[2]] : []) : undefined;
         const [a, b] = args.dir === 'in' ? [away, p] : [p, away];
         if (separated) {
-          items.push({ address: ADDR(L.id, 'ADBE Position_0'), keys: k(a[0], b[0], over && over[0]) });
-          items.push({ address: ADDR(L.id, 'ADBE Position_1'), keys: k(a[1], b[1], over && over[1]) });
-        } else items.push({ address: ADDR(L.id, 'ADBE Position'), keys: k(a, b, over), spatialLinear: true });
+          items.push({ address: ADDR(L.id, 'ADBE Position_0'), keys: k(a[0], b[0], over && over[0]), still: p[0] });
+          items.push({ address: ADDR(L.id, 'ADBE Position_1'), keys: k(a[1], b[1], over && over[1]), still: p[1] });
+        } else items.push({ address: ADDR(L.id, 'ADBE Position'), keys: k(a, b, over), spatialLinear: true, still: p });
       } else if (args.kind === 'fade') {
         const o = vals[op];
         const rest = args.dir === 'in' && o === 0 ? 100 : o;
-        items.push({ address: ADDR(L.id, 'ADBE Opacity'), keys: args.dir === 'in' ? k(0, rest) : k(rest, 0) });
+        items.push({ address: ADDR(L.id, 'ADBE Opacity'), keys: args.dir === 'in' ? k(0, rest) : k(rest, 0), still: o });
       } else if (mn) {
         // the plan's keys from the layer's own rest value, at the playhead (same keys as the tile preview)
         const v = vals[own];
         const pl = PLAN.animate(args, args.kind === 'scale' ? { scale: v } : { rotation: v });
-        items.push({ address: ADDR(L.id, mn), keys: pl.keys.map((x) => Object.assign({}, x, { t: x.t + t0 })) });
+        items.push({ address: ADDR(L.id, mn), keys: pl.keys.map((x) => Object.assign({}, x, { t: x.t + t0 })), still: v });
       }
       // v0.48: Also fade — Opacity on the same timing as the move
       if (args.fade && args.kind !== 'fade') {
         const f = PLAN.fade(args, { opacity: vals[op] });
-        items.push({ address: ADDR(L.id, 'ADBE Opacity'), keys: f.keys.map((x) => Object.assign({}, x, { t: x.t + t0 })) });
+        items.push({ address: ADDR(L.id, 'ADBE Opacity'), keys: f.keys.map((x) => Object.assign({}, x, { t: x.t + t0 })), still: vals[op] });
       }
     }
     if (!items.length) throw new Error(`Nothing to animate: ${skipped.join(', ')}`);
@@ -455,14 +461,14 @@ const animate = {
       const animated = [...new Set(items.map((it) => it.address.layerId))];
       fxRef = P.add('effects.ensure', { compId: ctx.comp.id, label: 'MOE: Blur', layers: animated.map((id) => ({ layer: { layerId: id }, items: [{ key: 'MOE Blur', matchName: 'ADBE Gaussian Blur 2', before: [], params: [{ id: 'Repeat Edge Pixels', value: 1, names: ['Repeat Edge Pixels'] }] }] })) });
       animated.forEach((id) => {
-        const i = prepared.layers.findIndex((l) => l.id === id), t0 = FG.snap(comp.time + starts[i], comp.frameDuration || 1 / 25);
+        const i = prepared.layers.findIndex((l) => l.id === id), t0 = FG.snap(at + starts[i], comp.frameDuration || 1 / 25);
         items.push({ address: { layerId: id, matchNames: ['ADBE Effect Parade', 'name:MOE Blur', 'name:Blurriness'] }, keys: bl.keys.map((x) => Object.assign({}, x, { t: x.t + t0 })) });
       });
     }
     const keysRef = P.add('keys.write', { compId: comp.id, label: 'MOE: Quick Animate', items });
     await P.commit();
     const keys = keysRef.value(), fx = fxRef ? fxRef.value() : null;
-    return { keys, skipped, fx, order: args.stagger > 0 && args.order && args.order !== 'selection' ? prepared.layers.map((l, i) => ({ name: l.name, rank: rank[i] })).sort((a, b) => a.rank - b.rank).map((x) => x.name) : null };
+    return { keys, skipped, fx, at, still: items.map((it) => it.still), order: args.stagger > 0 && args.order && args.order !== 'selection' ? prepared.layers.map((l, i) => ({ name: l.name, rank: rank[i] })).sort((a, b) => a.rank - b.rank).map((x) => x.name) : null };
   },
   verify({ result }) {
     const c = result.keys.items.map((it) => ({ ok: it.written.length >= 2, label: `${it.layerName} › ${it.name}`, detail: `${it.written.length} keys ${it.written[0].t.toFixed(2)}–${it.written[it.written.length - 1].t.toFixed(2)}s` }));
@@ -470,7 +476,7 @@ const animate = {
     if (result.order) c.push({ ok: true, label: 'Screen order', detail: result.order.join(' → ') });
     return { ok: c.every((x) => x.ok), checks: c };
   },
-  checkpoint({ result, ctx }) { return { compId: ctx.comp.id, items: keyRestore(result.keys.items), fx: result.fx ? S.effectsCheckpoint(result.fx, ctx) : null }; },
+  checkpoint({ result, ctx }) { return { compId: ctx.comp.id, items: keyRestore(result.keys.items).map((it, i) => (result.still && result.still[i] !== undefined ? Object.assign(it, { still: result.still[i] }) : it)), fx: result.fx ? S.effectsCheckpoint(result.fx, ctx) : null }; },
   async restore({ data, host }) {
     const P = PLAN1(host, 'MOE: Restore');
     const r = P.add('keys.remove', { compId: data.compId, items: data.items });

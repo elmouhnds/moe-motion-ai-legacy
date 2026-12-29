@@ -7,6 +7,7 @@
 4. **Future**: [x] one tool on UXP is built, with the Tool Check in it (docs/features/UXP_TEST.md, mock only) - [ ] its report from After Effects (Beta) 27.1 - [ ] the Mac decision
 No new tools before step 1 is finished.
 
+**Entry, finer** (v1.35, docs/features/ENTRY_COMPOSER.md): [x] the page the owner approved - [ ] a trial in After Effects, with the Tool Check's Entry - [x] a live preview of its touches on eight other pages (nothing built) - [ ] what the owner approves of it - [ ] publish, on the owner's word.
 **MOE Quick opens at once** (v1.32, docs/features/QUICK_FAST.md): [x] the waiting wheel in After Effects - [x] a helper that starts whatever its length - [ ] a trial in After Effects.
 
 **MOE Quick for Premiere Pro** (v1.30, docs/features/QUICK_PREMIERE.md): [x] the plugin, its link and its installer - [x] the wheel that waits (v1.31) - [ ] a trial in Premiere Pro - [x] its own trial channel (v1.33; the private address needs a deploy of server/trial) - [x] nothing to open but the wheel, Alt+Q (v1.34) - [ ] the first trial seen arriving - [ ] publish, on the owner's word.
