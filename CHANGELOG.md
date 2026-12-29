@@ -4,6 +4,14 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.32.0] - 2026-12-29
+For the owner to try; not published. MOE Quick only (docs/features/QUICK_FAST.md):
+- **Fixed: the shortcut's helper could not start on Windows since the 1.28.2 trial.** Its script had grown past the longest command line Windows takes, in After Effects and in Premiere. It now goes in through the helper's
+  own input, whatever its length. The released versions (1.24.11) are not affected.
+- **After Effects: the next wheel waits, already painted and invisible**, as in Premiere since 1.31. The shortcut only shows it.
+- A waiting wheel runs nothing in After Effects, and the first one is never opened by itself while After Effects may be in a text edit (Premiere follows the same rule).
+- After a press the selection is read again, and the wheel follows it.
+
 ## [1.31.0] - 2026-12-29
 For the owner to try; not published. Speed and fixes, mostly for MOE Quick for Premiere Pro:
 - **The next wheel waits, already painted and invisible.** The shortcut only moves it under the mouse and shows it; before, the window was closed and opened again each time. It follows the selection

@@ -48,7 +48,7 @@ A CEP panel that does any of these while After Effects has one of its own text f
 - **Pages that read after a render wait quietly.** On `AWAY`, the grid panel, the Motion Kit and the selection counts
   show no error, don't loop, and read again when the panel gets the focus (the focus also re-renders the page).
 - **Animation goes still while After Effects has the focus.** Every frame a CEP panel paints, After Effects composites.
-- **MOE Quick's window has no gate.** It exists only because the user pressed its shortcut.
+- **MOE Quick's window has no gate once its shortcut was pressed.** Since v1.32 it waits out of sight between presses, and while it waits it may call nothing (docs/features/QUICK_FAST.md).
 
 ## Coming back to the panel (v1.19.1)
 

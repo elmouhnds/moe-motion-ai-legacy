@@ -1,0 +1,6 @@
+MOE Quick بقى يفتح في لحظتها في After Effects كمان.
+MOE Quick opens the moment you press the shortcut, in After Effects too.
+
+• The shortcut works again: in some recent trial versions it could stay silent.
+• After Effects: the next wheel is ready before you press, so the shortcut only shows it at your mouse.
+• It never interrupts your typing in After Effects.

@@ -26,7 +26,9 @@ const KEY_STATE = 'quick-key';
  * that opens the window, so it writes what it knows first and the pie is right on its first frame.
  */
 const QUICK_CTX = 'quick-ctx';
-const STAY = !!require('../core/platform/hostWin').STAY; // the wheel's window waits, painted and out of sight (hotkeyWin STAY_CS)
+/* v1.32 in After Effects too, for MOE Quick's own plugin; the Quick inside the full panel stays as it was. The wheel's window waits, painted and out of sight (hotkeyWin STAY_CS). */
+const STAY = !!require('../core/platform/hostWin').STAY && QUICK_ID.indexOf('.motionai.') < 0;
+const BLOCKS = `${WINDOW}.blocks`; // Windows says a waiting window would take clicks: it is closed after each use, as before
 
 const send = (cs, type, data) => { try { const e = new CSEvent(type, 'APPLICATION'); e.data = data; cs.dispatchEvent(e); } catch (_) { /* preview */ } };
 
@@ -160,6 +162,15 @@ function attachOne(app, cs, deps = {}) {
   if (cs.addEventListener) cs.addEventListener(REQUEST, (e) => onRequest(e));
   if (cs.addEventListener) cs.addEventListener(WINDOW, (e) => { if (tell(e && e.data)) send(cs, HEARD, 'ok'); });
   if (cs.addEventListener) cs.addEventListener(RENEW, () => { if (!over) apply(); });
+  /* The first wheel is made ready out of sight. Opening its window takes the keyboard for a moment, so never while the person may be typing in After Effects
+     (docs/features/FOCUS_GATE.md): when this panel has the keyboard, or when the program has just started (the helper knows, hotkeyWin Young). Else the first
+     press opens it the old way, and it waits from then on. */
+  let up = false;
+  const mayWarm = () => STAY && up && !warmed && !over && ((services.settings.get().ui.pie || {}).globalTarget || 'window') === 'window';
+  const warm = () => { if (mayWarm()) tell(require('./ui/dom').ownsFocus() ? 'warm now' : 'warm'); };
+  const warmSoon = (mine, n) => { const t = setTimeout(() => { if (mine !== turn || !mayWarm()) return; warm(); if (n < 11) warmSoon(mine, n + 1); }, n ? 5000 : deps.warmAfter === undefined ? 1200 : deps.warmAfter); if (t.unref) t.unref(); };
+  const atPanel = () => { if (mayWarm()) setTimeout(warm, 400); };
+  if (typeof window !== 'undefined' && STAY) window.addEventListener('focus', atPanel);
   const apply = () => {
     /* v1.0.2: the default is Ctrl+Shift+Space (the owner, after his own test). Ctrl+Alt+Space was the default and
        RegisterHotKey refused it on his machine with FAIL 1409 - another program already holds it - which is a quiet
@@ -168,7 +179,7 @@ function attachOne(app, cs, deps = {}) {
     const bare = ((services.settings.get().ui.pie || {}).bare) !== false;
     // v1.28.2: the helper that is running changes its shortcut itself, at once (a new one takes seconds to compile)
     if (combo !== 'off' && hk.key && hk.bare === bare && hk.combo !== combo && hk.key(combo)) { hk.asked = combo; return; }
-    const mine = ++turn; hk.stop(); warmed = false; // a new helper knows of no waiting wheel
+    const mine = ++turn; hk.stop(); warmed = false; up = false; // a new helper knows of no waiting wheel
     hk = require('../core/platform/hotkeyWin').start({
       combo, spawn: deps.spawn || require('child_process').spawn, platform: deps.platform || process.platform,
       // v1.0.2: bare = no frame, no title bar, no background — only the wheel and its search float over After
@@ -178,14 +189,15 @@ function attachOne(app, cs, deps = {}) {
       alpha: QUICK_ID.indexOf('.motionai.') < 0 ? require('../core/platform/hotkeyWin').alphaFor(require('./ui/quickSettings').own(app).glass) : undefined,
       // v1.14.1: the shortcut is the user's own act — the panel may read for it for a moment (shell.js gate, intentAt)
       onSent: (why) => { if (app.quickSent) app.quickSent(why); }, // MOE Quick for Premiere: its own shortcut was pressed, or not
-      onKey: (lifted) => { app.intentAt = Date.now(); openFor(cs, app, lifted ? 'lifted' : ''); },
-      onWarm: () => openQuick(cs, app, 'warm'),
+      onKey: (lifted) => { app.intentAt = Date.now(); warmed = true; openFor(cs, app, lifted ? 'lifted' : ''); },
+      onWarm: () => { warmed = true; openQuick(cs, app, 'warm'); },
+      onBlocks: () => { services.logger.warn('quick', 'the waiting window takes clicks: closed instead'); send(cs, BLOCKS, 'close'); },
       onShown: (l) => services.logger.info('quick', l), // how long from the press to the picture
       // v1.0.2: the helper answers a second or two after the page drew Settings, so the line there ("Listening: …" /
       // "Not listening: …") kept the state it had at render time — it read "Not listening: stopped." while the
       // shortcut was working. The state belongs on screen the moment it changes.
       onState: (st) => { if (mine !== turn) return;
-        if (STAY && !warmed && bare && (st.on || /taken/.test(st.reason || ''))) { warmed = true; const w = setTimeout(() => { if (mine === turn && !over) tell('warm'); }, deps.warmAfter === undefined ? 1200 : deps.warmAfter); if (w.unref) w.unref(); }
+        if (STAY && bare && (st.on || /taken/.test(st.reason || ''))) { up = true; warmSoon(mine, 0); }
         const want = hk.asked; hk.asked = null;
         if (want && !st.refused) hk.combo = want;
         // refused: the shortcut that works is the one in the settings again
@@ -197,7 +209,7 @@ function attachOne(app, cs, deps = {}) {
   apply();
   app.applyQuickKey = apply; app.quickTell = tell;
   if (typeof window !== 'undefined') window.addEventListener('beforeunload', () => hk.stop());
-  return { stop: () => { over = true; turn++; hk.stop(); onRequest = () => {}; app.applyQuickKey = null; app.quickKey = null; } };
+  return { stop: () => { over = true; turn++; hk.stop(); if (typeof window !== 'undefined' && window.removeEventListener) window.removeEventListener('focus', atPanel); onRequest = () => {}; app.applyQuickKey = null; app.quickKey = null; } };
 }
 
 /** After a change of the shortcut: this panel's own helper, or the panel that holds it. */
@@ -205,4 +217,4 @@ function renew(app, cs) { if (app.applyQuickKey) app.applyQuickKey(); else if (c
 /** After any change in Quick's settings: its other page reads them again. */
 function changed(cs, who) { if (cs && cs.dispatchEvent) send(cs, CHANGED, who); }
 
-module.exports = { STAY, renew, changed, RENEW, CHANGED, KEY_STATE, windowOf, WINDOW, HEARD, quickInstalled, claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };
+module.exports = { STAY, BLOCKS, renew, changed, RENEW, CHANGED, KEY_STATE, windowOf, WINDOW, HEARD, quickInstalled, claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };

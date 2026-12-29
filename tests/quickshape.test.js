@@ -13,7 +13,7 @@ const shape = require('../extension/core/platform/shapeWin');
 
 const fakeSpawn = (seen, born = []) => () => {
   const child = {
-    stdin: { write: (s) => seen.push(String(s).trim()), end: () => seen.push('<end>') },
+    stdin: { write: (s) => { if (!/\/\/MOE-END/.test(s)) seen.push(String(s).trim()); }, end: () => seen.push('<end>') },
     stdout: { on: () => {} },
     stderr: { on: () => {} },
     on: (ev, f) => { if (ev === 'exit') child.die = f; },

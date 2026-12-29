@@ -18,16 +18,15 @@ const isOne = (v, list) => (list.length ? list.map((n) => `${v} == "${n}"`).join
 
 /* The veil's clock, in ms: how often it looks, how long the wheel gets to be painted, how long it waits for a page
    that never draws, and when it stops waiting for the page's "ready" once the shape is there. */
-const LOOK = 3, PAINT = 34, GIVE_UP = 5000, READY_BY = 260;
+const LOOK = 3, PAINT = 34, GIVE_UP = 5000, READY_BY = 260, YOUNG = 180;
 
 /** A whole number the window may wear, 153 to 255, or 0. */
 const alphaOf = (v) => { const n = /^\d{3}$/.test(String(v)) ? Number(v) : 0; return n >= 153 && n <= 255 ? n : 0; };
 /** See-through in percent (0 to 40) as that number. */
 const alphaFor = (glass) => Math.round(255 * (1 - Math.max(0, Math.min(40, Number(glass) || 0)) / 100));
 
-/* Premiere only (hostWin KEYS): "send <mods> <vk>" presses ONE shortcut of the program's own, and only when the program - never its
-   wheel, never another window - is in front and the person's own Ctrl / Shift / Alt / mouse are up. Said back: SENT, or UNSENT why. */
-const KEYS_CS = [
+/* What was in front before the wheel, and the way back to it (KEYS and STAY). */
+const BACK_CS = [
   '  static IntPtr front = IntPtr.Zero;',
   '  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);',
   '  [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);',
@@ -37,6 +36,10 @@ const KEYS_CS = [
   '  static void Front(string n) { IntPtr f = GetForegroundWindow(); if (n == "CEPHtmlEngine" || f == Quick()) { f = GetWindow(f, 4); } if (f != IntPtr.Zero) { front = f; } }',
   /* Windows lets only the program in front give the front away: for that moment this helper shares its input. */
   '  static void Back() { if (front == IntPtr.Zero || !IsWindow(front)) { return; } uint p; uint me = GetCurrentThreadId(), at = GetWindowThreadProcessId(GetForegroundWindow(), out p); bool on = at != 0 && at != me && AttachThreadInput(me, at, true); SetForegroundWindow(front); if (on) { AttachThreadInput(me, at, false); } }',
+];
+/* Premiere only (hostWin KEYS): "send <mods> <vk>" presses ONE shortcut of the program's own, and only when the program - never its
+   wheel, never another window - is in front and the person's own Ctrl / Shift / Alt / mouse are up. Said back: SENT, or UNSENT why. */
+const KEYS_CS = [
   '  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);',
   '  [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);',
   '  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);',
@@ -83,7 +86,22 @@ const STAY_CS = [
   '    uint p; GUITHREADINFO g = new GUITHREADINFO(); g.cbSize = Marshal.SizeOf(typeof(GUITHREADINFO));',
   '    if (GetGUIThreadInfo(GetWindowThreadProcessId(w, out p), ref g) && g.hwndFocus != IntPtr.Zero && IsChild(w, g.hwndFocus)) { inner = g.hwndFocus; }',
   '  }',
-  '  static void GiveBack(IntPtr w) { if (GetForegroundWindow() == w) { Keep(w); Back(); } }',
+  /* the wheel was opened by hand, or by a panel: nobody saw what was in front, so it is the window that owns it, or the program's main one */
+  '  static void GiveBack(IntPtr w) {',
+  '    if (GetForegroundWindow() != w) { return; }',
+  '    if (front == IntPtr.Zero || front == w || !IsWindow(front)) { front = GetWindow(w, 4); }',
+  `    if (front == IntPtr.Zero) { foreach (string n in new string[] { ${W.PROCESSES.filter((n) => n !== 'CEPHtmlEngine').map((n) => `"${n}"`).join(', ')} }) { foreach (Process p in Process.GetProcessesByName(n)) { if (front == IntPtr.Zero) { front = p.MainWindowHandle; } } } }`,
+  '    Keep(w); Back();',
+  '  }',
+  /* Every click must go through a waiting window. Asked of Windows itself: if a click would land on it, it may not wait there. */
+  '  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);',
+  '  static bool Blocks(IntPtr w) { RECT r; if (!GetWindowRect(w, out r)) { return false; } POINT p = new POINT(); p.X = (r.Left + r.Right) / 2; p.Y = (r.Top + r.Bottom) / 2; IntPtr u = WindowFromPoint(p); return u == w || IsChild(w, u); }',
+  '  static void Waits(IntPtr w) { if (Blocks(w)) { Thread.Sleep(55); if (parked && Blocks(w)) { parked = false; Say("BLOCKS"); return; } } if (parked) { Say("PARKED"); } }',
+  /* Opening the window takes the keyboard for a moment, and the person may be typing in the program. So by itself only when the program has just started. */
+  '  static bool Young() {',
+  '    uint id; GetWindowThreadProcessId(GetForegroundWindow(), out id);',
+  `    try { Process p = Process.GetProcessById((int)id); string n = p.ProcessName; return (${isOne('n', W.PROCESSES)}) && (DateTime.Now - p.StartTime).TotalSeconds < ${YOUNG}; } catch { return false; }`,
+  '  }',
   /* Coming to the front is not finished when SetForegroundWindow returns, and the frame then takes the keyboard from the page: looked at again until it stays. */
   '  static void Hold(IntPtr w, int id) {',
   '    for (int i = 0, good = 0; i < 40 && good < 4 && id == press && inner != IntPtr.Zero && IsChild(w, inner); i++) {',
@@ -117,11 +135,12 @@ const STAY_CS = [
   '    Apply(s);',
   `    Thread.Sleep(${PAINT});`,
   '    lock (gate) { if (id != press) { return; } if (shape != s) { Apply(shape); } parking = false; parked = true; }',
-  '    Say("PARKED");',
+  '    IntPtr w = Quick(); if (w != IntPtr.Zero) { Waits(w); }',
   '  }',
-  '  static void Warm() {',
+  '  static void Warm(bool asked) {',
+  '    if (!asked && !Young()) { return; }',
   '    IntPtr w = Quick(); if (w != IntPtr.Zero && IsWindowVisible(w)) { RECT b; bool cutAway = GetWindowRgnBox(w, out b) > 0 && b.Right - b.Left < 20; if (parked || (!hid && !cutAway && !Unseen(w))) { return; } }',
-  '    front = GetForegroundWindow(); POINT p; GetCursorPos(out p); Open(p, true);',
+  '    Front(""); POINT p; GetCursorPos(out p); Open(p, true);',
   '  }'
 ];
 const SEND_CS = '      else if (line.StartsWith("send ")) { string[] k = line.Split(new char[] { \' \' }); uint km; uint kv; if (k.Length == 3 && uint.TryParse(k[1], out km) && uint.TryParse(k[2], out kv) && km < 8 && kv > 7 && kv < 256) { Thread b = new Thread(delegate() { Send(km, kv); }); b.IsBackground = true; b.Start(); } }';
@@ -227,7 +246,7 @@ function script(mods, vk, bare, alpha = 220) {
     '              Alpha(w, BARE ? solid : (byte)255); veiled = false; hid = false;',
     ...(W.STAY ? ['              }'] : []),
     '            }',
-    ...(W.STAY ? ['            if (parked) { GiveBack(w); Say("PARKED"); return; }', '            if (hid) { GiveBack(w); return; }'] : []),
+    ...(W.STAY ? ['            if (parked) { GiveBack(w); Waits(w); return; }', '            if (hid) { GiveBack(w); return; }'] : []),
     '            Console.Out.WriteLine((painted ? "SHOWN " : "SHOWN LATE ") + (Now() - t0)); Console.Out.Flush(); return;',
     '          }',
     `        } else if (Now() - t0 > ${GIVE_UP}) { lock (gate) { veiled = false; } return; }`,
@@ -246,9 +265,9 @@ function script(mods, vk, bare, alpha = 220) {
      not. So the page says "hide" first: the window is invisible at once, and is cut after that. What the page draws next (the
      answer) is cut first and shown when it is painted. */
     '  static void Hide() {',
-    '    if (!BARE) { return; }',
+    '    bool bare = BARE; if (!bare) { return; }',
     `    lock (gate) { ++press; ${W.STAY ? 'parking = false; parked = false; ' : ''}veiled = true; hid = true; ready = false; shape = null; idle = null; IntPtr w = Quick(); if (w != IntPtr.Zero) { Alpha(w, 0); } }`,
-    ...(W.STAY ? ['    IntPtr g = Quick(); if (g != IntPtr.Zero) { GiveBack(g); }'] : []),
+    ...(W.STAY && W.KEYS ? ['    IntPtr g = Quick(); if (g != IntPtr.Zero) { GiveBack(g); }'] : []),
     '  }',
     '  static void Back(int id) {',
     '    string s; lock (gate) { if (id != press) { return; } s = shape; }',
@@ -274,8 +293,8 @@ function script(mods, vk, bare, alpha = 220) {
     '        string[] k = line.Split(new char[] { \' \' }); uint km; uint kv;',
     '        if (k.Length == 3 && uint.TryParse(k[1], out km) && uint.TryParse(k[2], out kv) && km < 16 && kv < 256) { PostThreadMessage(home, 0x8001, new UIntPtr(km), new IntPtr(kv)); }',
     '      }',
-    `      else if (line == "open") { POINT p; GetCursorPos(out p); Open(p${W.STAY ? ', false' : ''}); }`,
-    ...(W.STAY ? ['      else if (line == "warm") { Warm(); }', '      else if (line == "park") { Park(); }'] : []),
+    `      else if (line == "open") { ${W.STAY ? 'Front(""); ' : ''}POINT p; GetCursorPos(out p); Open(p${W.STAY ? ', false' : ''}); }`,
+    ...(W.STAY ? ['      else if (line == "warm") { Warm(false); }', '      else if (line == "warm now") { Warm(true); }', '      else if (line == "park") { Park(); }'] : []),
     '      else if (line.StartsWith("alpha ")) {',
     '        int a; if (int.TryParse(line.Substring(6), out a) && a >= 153 && a <= 255) {',
     // a veiled window stays at 0 until its wheel is painted, and takes this number then
@@ -318,6 +337,7 @@ function script(mods, vk, bare, alpha = 220) {
     string n = ""; try { n = Process.GetProcessById((int)pid).ProcessName; } catch { }
     seenPid = pid; seenRival = ${isOne('n', W.RIVALS)}; return seenRival;
   }`,
+    ...(W.KEYS || W.STAY ? BACK_CS : []),
     ...(W.KEYS ? KEYS_CS : []),
     ...(W.STAY ? STAY_CS : []),
     '  static void Say(string s) { Console.Out.WriteLine(s); Console.Out.Flush(); }',
@@ -342,7 +362,7 @@ function script(mods, vk, bare, alpha = 220) {
     '      else if (m.message == 0x0312) {',
     '        POINT cp; GetCursorPos(out cp); uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); string n = "";',
     '        try { n = Process.GetProcessById((int)pid).ProcessName; } catch { }',
-    `        if (${isOne('n', W.PROCESSES)}) { ${W.KEYS ? 'Front(n); ' : ''}${W.STAY ? 'if (!Lift(cp)) { Open(cp, false); }' : 'Open(cp);'} }`,
+    `        if (${isOne('n', W.PROCESSES)}) { ${W.KEYS || W.STAY ? 'Front(n); ' : ''}${W.STAY ? 'if (!Lift(cp)) { Open(cp, false); }' : 'Open(cp);'} }`,
     '        Console.Out.WriteLine("HOTKEY " + n); Console.Out.Flush();',
     '      }',
     '    }',
@@ -360,12 +380,11 @@ function script(mods, vk, bare, alpha = 220) {
 /** "send <mods> <vk>": Ctrl 2, Shift 4, Alt 1, and one key. */
 const sendable = (s) => { const m = /^send ([0-7]) (\d{1,3})$/.exec(s); return !!m && Number(m[2]) > 7 && Number(m[2]) < 256; };
 const OFF = { tell: () => false, key: () => false, stop() {} };
-function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, bare, alpha, platform = process.platform }) {
+function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, onBlocks, bare, alpha, platform = process.platform }) {
   let c = COMBOS[combo], next = null;
   if (!c || platform !== 'win32') { if (onState) onState({ on: false, reason: platform !== 'win32' ? 'Windows only' : 'off' }); return OFF; }
-  const encoded = Buffer.from(script(c.mods, c.vk, bare !== false, alpha), 'utf16le').toString('base64');
   let child;
-  try { child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }); } catch (e) { if (onState) onState({ on: false, reason: e.message }); return OFF; }
+  try { child = require('./psRun').start(spawn, script(c.mods, c.vk, bare !== false, alpha)); } catch (e) { if (onState) onState({ on: false, reason: e.message }); return OFF; }
   let buf = '';
   // v1.0.2: RegisterHotKey fails -> the script prints FAIL and RETURNS, so PowerShell exits a moment later. The exit
   // handler used to replace that reason with the useless "stopped", which is exactly what the owner's machine showed
@@ -387,6 +406,7 @@ function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, bare, al
       else if (/^FAIL/.test(line)) { said = true; if (onState) onState({ on: false, reason: `${c.label} is taken by another program (${line})` }); }
       else if (/^(SENT|UNSENT)/.test(line)) { if (onSent) onSent(line === 'SENT' ? '' : line.slice(7) || 'front'); }
       else if (line === 'LIFTED') lifted = true;
+      else if (line === 'BLOCKS') { if (onBlocks) onBlocks(); }
       else if (line === 'WARMING') { if (onWarm) onWarm(); }
       else if (/^SHOWN/.test(line)) { if (onShown) onShown(line); }
       else if (/^HOTKEY/.test(line)) { const who = line.slice(7).trim(), l = lifted; lifted = false; if (AE_PROCESS.test(who)) onKey(l); }
@@ -397,7 +417,7 @@ function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, bare, al
   return {
     child,
     tell(line) {
-      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide' || (W.STAY && (s === 'warm' || s === 'park')) || (W.KEYS && sendable(s));
+      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide' || (W.STAY && (s === 'warm' || s === 'warm now' || s === 'park')) || (W.KEYS && sendable(s));
       if (!up || !ok || !child.stdin) return false;
       try { child.stdin.write(`${m ? `shape ${ok}` : s}\r\n`); return true; } catch (_) { return false; }
     },

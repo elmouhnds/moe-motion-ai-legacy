@@ -30,7 +30,7 @@ The wheel's window is not closed. The next wheel is drawn as soon as one is done
 - When Quick Home starts, the helper watches for the window first (`warm` -> `WARMING`) and only then is it opened: it is never seen.
 - Waiting, it lets clicks through (WS_EX_TRANSPARENT), has given the keyboard back, and is drawn again when the selection or the settings change.
 - A press: the helper moves and shows it (`Lift`), then tells the page. Not ready yet, closed by hand, or a helper that is gone: the way of 1.30, by itself.
-- After Effects keeps its own way (`STAY: false`) until this is seen working in Premiere.
+- After Effects has it too since v1.32; the whole of it, and the helper that did not start in 1.30 and 1.31: docs/features/QUICK_FAST.md.
 
 ## Files
 `premiere/overlay` (pages, commands, link, keys, run) · `premiere/uxp` (the link) · `premiere/host/pr.jsx` · `tools/build-premiere.js` · `tests/mock/ppro-mock.js`.

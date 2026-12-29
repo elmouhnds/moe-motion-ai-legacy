@@ -1,14 +1,14 @@
 'use strict';
 /**
- * MOE Quick for Premiere, from the press to the picture, on real windows (docs/features/QUICK_PREMIERE.md "How fast").
- *   node tools/win-check/run.js [presses] [--closed]     --closed = the way before 1.31: the window is closed and opened again
+ * MOE Quick, from the press to the picture, on real windows (docs/features/QUICK_FAST.md).
+ *   node tools/win-check/run.js [presses] [--ae] [--closed]     --ae = MOE Quick for After Effects (else Premiere)     --closed = the way before 1.31: the window is closed and opened again
  * Real: the helper's own C# (from hotkeyWin.script, on .NET in Wine), windows, regions, focus and keys; the launcher; the page in Chromium.
  * Not real: Premiere and CEP (host.cs stands for them, and opens its window with no delay - CEP is slower, so --closed is flattered).
  * Needs wine, mcs, Xvfb, and .NET for Windows from NuGet in WIN_NET (default <tmp>/moe-win-net), fetched once.
  */
 const fs = require('fs'), os = require('os'), path = require('path'), { spawn, execFileSync } = require('child_process'), { chromium } = require('playwright');
-const N = Number(process.argv[2]) || 12, CLOSED = process.argv.includes('--closed'), V = '6.0.36', NET = process.env.WIN_NET || path.join(os.tmpdir(), 'moe-win-net'), RT = path.join(NET, 'rt');
-const { TMP, EXT } = require('../audit-premiere'), D = String(CLOSED ? 94 : 95), sh = (c) => execFileSync('bash', ['-c', c], { stdio: ['ignore', 'ignore', 'inherit'] });
+const N = Number(process.argv[2]) || 12, CLOSED = process.argv.includes('--closed'), AE = process.argv.includes('--ae'), NAME = AE ? 'After Effects' : 'Premiere', V = '6.0.36', NET = process.env.WIN_NET || path.join(os.tmpdir(), 'moe-win-net'), RT = path.join(NET, 'rt');
+const { TMP, EXT } = require(AE ? './page-ae' : '../audit-premiere'), D = String((CLOSED ? 94 : 95) - (AE ? 2 : 0)), sh = (c) => execFileSync('bash', ['-c', c], { stdio: ['ignore', 'ignore', 'inherit'] });
 if (!fs.existsSync(path.join(NET, 'ok'))) sh(`mkdir -p ${RT} && cd ${NET} && for p in runtime host; do curl -sfL -o $p.zip https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.$p.win-x64/${V}/microsoft.netcore.app.$p.win-x64.${V}.nupkg && unzip -qo $p.zip -d $p; done && cp runtime/runtimes/win-x64/lib/net6.0/*.dll runtime/runtimes/win-x64/native/* rt/ && cp host/runtimes/win-x64/native/apphost.exe . && touch ok`);
 const RUN = path.join(TMP, 'run'); fs.mkdirSync(RUN); for (const f of fs.readdirSync(RT)) fs.symlinkSync(path.join(RT, f), path.join(RUN, f));
 /** A C# file as a Windows program of that name. */
@@ -19,8 +19,10 @@ function program(cs, dll, exe) {
 }
 const HOST = require(path.join(EXT, 'core/platform/hostWin')); if (CLOSED) HOST.STAY = false;
 const HK = require(path.join(EXT, 'core/platform/hotkeyWin'));
-program(fs.readFileSync(path.join(__dirname, 'host.cs'), 'utf8'), 'PremiereHost', 'Adobe Premiere Pro');
-program(`${/@"\r?\n([\s\S]*?)\r?\n"@/.exec(HK.script(6, 32, true))[1]}\npublic static class P { public static void Main() { MoeHotkey.Run(6, 32); } }`, 'helper', 'helper');
+const EXE = AE ? 'AfterFX' : 'Adobe Premiere Pro';
+program(fs.readFileSync(path.join(__dirname, 'host.cs'), 'utf8').replace('"MOE Quick for Premiere"', JSON.stringify(HOST.TITLE)), 'StandIn', EXE);
+const SRC = require(path.join(EXT, 'core/platform/psRun')).parts(HK.script(6, 32, true)).source, MAIN = '\npublic static class P { public static void Main() { MoeHotkey.Run(6, 32); } }';
+program(SRC + MAIN, 'helper', 'helper'); if (!CLOSED) program(SRC.replace(/TotalSeconds < \d+/, 'TotalSeconds < 0') + MAIN, 'later', 'later'); // later: the program was started long ago
 const env = { HOME: TMP, PATH: '/usr/bin:/bin', USER: 'root', LANG: 'C.UTF-8', DISPLAY: `:${D}`, WINEDEBUG: '-all', WINEDLLOVERRIDES: 'mscoree=;mshtml=', WINEPREFIX: path.join(TMP, 'wp') };
 const wine = (exe) => spawn('wine', [path.join(RUN, `${exe}.exe`)], { env, stdio: ['pipe', 'pipe', 'ignore'] }), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const lines = (p, f) => { let b = ''; p.stdout.on('data', (d) => { b += d; let i; while ((i = b.indexOf('\n')) >= 0) { f(b.slice(0, i).trim()); b = b.slice(i + 1); } }); };
@@ -29,26 +31,26 @@ const until = async (f, ms = 6000) => { const t = Date.now(); while (!f()) { if 
 (async () => {
   const kids = [], bad = [], log = []; const X = spawn('Xvfb', [`:${D}`, '-screen', '0', '1600x900x24'], { stdio: 'ignore' }); kids.push(X); await wait(500);
   execFileSync('wine', ['wineboot', '-i'], { env, stdio: 'ignore', timeout: 60000 });
-  const host = wine('Adobe Premiere Pro'); kids.push(host); const say = (l) => host.stdin.write(`${l}\r\n`); let eye = null; const seen = [], keys = []; let who = '';
+  const host = wine(EXE); kids.push(host); const say = (l) => host.stdin.write(`${l}\r\n`); let eye = null; const seen = [], keys = []; let who = '';
   lines(host, (l) => { log.push(`host ${l}`); if (/^EYE/.test(l)) { const m = /^EYE (-?\d+) ([\d.]+) at (-?\d+),(-?\d+) cut (\S+)/.exec(l); eye = { a: +m[1], ms: +m[2], x: +m[3], y: +m[4], cut: m[5] }; seen.push(eye); } if (/^KEY/.test(l)) keys.push(l); if (/^WHO/.test(l)) who = l; });
   await until(() => log.some((l) => l === 'host HOST'), 15000);
   const b = await chromium.launch(), page = await b.newPage({ viewport: { width: 330, height: 344 } }); page.on('pageerror', (e) => bad.push(e.message));
   // the bus of events between the two pages, as CEP's
-  const on = {}, data = {}; let live = false, ctx = null;
+  const on = {}, data = {}, calls = []; let live = false, ctx = null;
   const toPage = (t, d) => { if (live) page.evaluate(([a, c, x]) => window.__in(a, c, x), [t, d, JSON.stringify({ schemaVersion: 1, data: data['quick-ctx'] || null })]).catch(() => {}); };
-  await page.exposeFunction('__bus', (t, d) => { if (t === 'close') { say('hide'); return; } (on[t] || []).forEach((f) => f({ type: t, data: d })); });
+  await page.exposeFunction('__bus', (t, d) => { if (t === 'host') { calls.push(d); return; } if (t === 'close') { say('hide'); return; } (on[t] || []).forEach((f) => f({ type: t, data: d })); });
   global.CSEvent = class { constructor(t) { this.type = t; } }; global.window = { addEventListener() {} };
   const cs = { addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); }, dispatchEvent: (e) => { (on[e.type] || []).forEach((f) => f(e)); toPage(e.type, String(e.data)); },
     requestOpenExtension: () => { say('open'); if (!live) { live = true; page.addInitScript((x) => { window.__ctx = x; }, JSON.stringify({ schemaVersion: 1, data: data['quick-ctx'] })).then(() => page.goto(`file://${TMP}/quick.html#v=1&a=1${CLOSED ? '&closed=1' : ''}`)); } }, getExtensions: null };
-  if (CLOSED) { const f = path.join(TMP, 'quick.html'); const t = fs.readFileSync(f, 'utf8'); if (!t.includes('KEYS: true, STAY: true')) throw Error('hostWin changed'); fs.writeFileSync(f, t.replace('KEYS: true, STAY: true', 'KEYS: true, STAY: false')); }
+  if (CLOSED) { const f = path.join(TMP, 'quick.html'); const t = fs.readFileSync(f, 'utf8'); if (!/(KEYS: \w+), STAY: true/.test(t)) throw Error('hostWin changed'); fs.writeFileSync(f, t.replace(/(KEYS: \w+), STAY: true/, '$1, STAY: false')); }
   const store = { get: (k) => data[k] || null, set: (k, v) => { data[k] = JSON.parse(JSON.stringify(v)); } }, ui = { pie: {}, quick: {} };
   const app = { services: { store, settings: { get: () => ({ ui }), update() {} }, logger: { info() {}, warn() {} } }, state: { get: () => ({ ctx }) }, scheduleRender() {} };
   ctx = { project: true, comp: { name: '' }, layers: [{ type: 'video' }], properties: [] };
   const QL = require(path.join(EXT, 'app/quickLauncher'));
-  app.env = { cs }; require(path.join(EXT, 'core/pr/keys')).hold(app);
+  app.env = { cs }; if (AE) ctx = null; else require(path.join(EXT, 'core/pr/keys')).hold(app);
   const h = QL.attach(app, cs, { platform: 'win32', warmAfter: 200, spawn: () => { const p = wine('helper'); p.hot = true; kids.push(p); lines(p, (l) => log.push(`helper ${l}`)); return p; } });
   await until(() => log.includes('helper READY'), 15000);
-  if (!CLOSED) { if (!await until(() => log.includes('helper PARKED'), 12000)) bad.push('the wheel was never made ready'); if (seen.some((e) => e.a > 0)) bad.push('something was seen while it was made ready'); }
+  if (!CLOSED) { if (!await until(() => log.includes('helper PARKED'), 12000)) bad.push('the wheel was never made ready'); if (seen.some((e) => e.a > 0)) bad.push('something was seen while it was made ready'); if (AE) { await wait(700); if (calls.length) bad.push(`${calls.length} scripts ran in After Effects before any press (${calls.join()})`); } }
   else await wait(700);
   const times = [];
   for (let i = 0; i < N; i++) {
@@ -62,7 +64,8 @@ const until = async (f, ms = 6000) => { const t = Date.now(); while (!f()) { if 
     if (!await page.evaluate(() => !!document.querySelector('.pie-ov:not(.gone) .pie-disc'))) bad.push(`press ${i + 1}: the page has no wheel`);
     const parked = log.filter((l) => l === 'helper PARKED').length; await page.keyboard.press('Escape'); if (!await until(() => eye.a <= 0, 3000)) bad.push(`press ${i + 1}: it stayed`);
     if (CLOSED) await wait(1100); else if (!await until(() => log.filter((l) => l === 'helper PARKED').length > parked, 3000)) bad.push(`press ${i + 1}: the next one was not made ready`);
-    keys.length = 0; who = ''; say('tap 66'); say(`who ${x} ${y}`); await until(() => who, 800); await until(() => keys.length, 500); if (!keys.includes('KEY main 66') || !/front=main click=main/.test(who)) bad.push(`after ${i + 1}: Premiere has not got its keys and clicks back (${keys.join()} ${who})`);
+    if (AE && !CLOSED) { const n = calls.length; await wait(120); if (calls.length > n) bad.push(`after ${i + 1}: a script ran while it waited (${calls.slice(n).join()})`); }
+    keys.length = 0; who = ''; say('tap 66'); say(`who ${x} ${y}`); await until(() => who, 800); await until(() => keys.length, 500); if (!keys.includes('KEY main 66') || !/front=main click=main/.test(who)) bad.push(`after ${i + 1}: the program has not got its keys and clicks back (${keys.join()} ${who})`);
   }
   /* what hands really do: pressed again at once, during the next one being made ready, twice in a row, after the panel that holds the window went away */
   const up = () => eye.a > 0, inPage = (f) => page.evaluate(f), wheel = () => inPage(() => !!document.querySelector('.pie-ov:not(.gone) .pie-disc') && !window.__app.quickParked), shut = async () => { await page.keyboard.press('Escape'); await until(() => !up(), 2000); };
@@ -73,14 +76,29 @@ const until = async (f, ms = 6000) => { const t = Date.now(); while (!f()) { if 
     say('press 5 5'); await until(up); if (eye.x < 0 || eye.y < 0) bad.push('off the screen in the corner'); await shut(); await wait(400);
     // the settings from the wheel, and back to Premiere
     say('press 700 420'); await until(up); await wait(200); await page.click('.pie-set'); await wait(500); if (!up() || !await inPage(() => !!document.querySelector('.qs'))) bad.push('the settings did not open'); await page.keyboard.press('Escape'); await wait(700); if (up()) { await shut(); await wait(400); } say('press 800 420'); await check('after the settings');
+    if (AE) {
+      // another selection is made in After Effects while the wheel waits: it comes at once with what it knew, reads, and is right
+      const names = () => inPage(() => [...document.querySelectorAll('.pie-ov:not(.gone) .pie-l')].map((e) => e.textContent).join()), pick = (n) => inPage(new Function(`const c = app.project.activeItem; for (let i = 1; i <= c.numLayers; i++) c.layer(i).selected = i <= ${n};`));
+      await shut(); await wait(300); await pick(0); say('press 700 420'); await until(up); await wait(500); const none = await names(); await shut(); await wait(300); await pick(1); await wait(300); const t2 = Date.now(); say('press 700 420'); await until(up); let now = none; while (now === none && Date.now() - t2 < 2000) { await wait(10); now = await names(); }
+      if (now === none) bad.push(`the wheel did not follow the selection (${none})`); else console.log(`another selection: the right eight ${Date.now() - t2} ms after the press`);
+      // a slice runs, the answer is read, and the next wheel is ready again
+      await wait(200); const n0 = calls.length; await page.keyboard.press('1'); if (!await until(() => calls.length > n0, 2500)) bad.push('the picked slice did not run'); if (!await until(() => up(), 1500) || !await inPage(() => !!document.querySelector('.qk-done'))) bad.push('no answer after a run'); await wait(5200); if (up()) bad.push('the answer stayed'); say('press 600 420'); await check('after a run'); await shut(); await wait(300);
+      // the person may be typing in After Effects, and the panel that holds the window starts again: nothing takes the keyboard; the first press opens it the old way, the second is lifted
+      h.stop(); kids.filter((k) => k.hot).forEach((k) => k.kill('SIGKILL')); say('hide'); await wait(700); const at = log.length;
+      const h3 = QL.attach(app, cs, { platform: 'win32', warmAfter: 200, spawn: () => { const p = wine('later'); p.hot = true; kids.push(p); lines(p, (l) => log.push(`later ${l}`)); return p; } });
+      await until(() => log.slice(at).includes('later READY'), 9000); await wait(1500); if (log.slice(at).some((l) => /WARMING|host FOCUS (wheel|frame)/.test(l))) bad.push('the keyboard was taken from After Effects with no press');
+      say('press 640 400'); await check('the first press after that'); await shut(); if (!await until(() => log.slice(at).includes('later PARKED'), 3000)) bad.push('the wheel did not wait after its first press'); await wait(200); say('press 500 500'); await check('and the second'); if (!log.slice(at).includes('later LIFTED')) bad.push('the second press was not lifted'); await shut(); await wait(300);
+      h3.stop(); kids.filter((k) => k.hot).forEach((k) => k.kill('SIGKILL')); await wait(500);
+    } else {
     // a slice that presses Premiere's own shortcut: it arrives in Premiere, the answer is read, and the next wheel is ready again
     say('press 700 420'); await until(up); await wait(250); keys.length = 0; const t1 = Date.now(); await page.keyboard.press('1'); const got = await until(() => keys.includes('KEY main 75'), 2500); console.log(`a picked shortcut reached the program in ${Date.now() - t1} ms`);
     if (!got || !keys.includes('KEY main 17')) bad.push(`Ctrl K did not arrive (${keys.join()})`); await until(up, 1500); if (!/pressed in Premiere/.test(await inPage(() => document.body.innerText))) bad.push('no answer after a pressed shortcut'); await wait(3500); if (up()) bad.push('the answer stayed'); say('press 600 420'); await check('after a pressed shortcut');
+    }
     h.stop(); kids.filter((k) => k.hot).forEach((k) => k.kill('SIGKILL')); await wait(600); const again = log.length; const h2 = QL.attach(app, cs, { platform: 'win32', warmAfter: 200, spawn: () => { const p = wine('helper'); p.hot = true; kids.push(p); lines(p, (l) => log.push(`helper ${l}`)); return p; } });
     if (!await until(() => log.slice(again).includes('helper PARKED'), 9000)) bad.push('a new holder did not take the waiting wheel over'); await wait(200); say('press 640 400'); await check('with a new holder'); h2.stop();
   }
   const s = times.slice().sort((p, q) => p - q);
-  console.log(`${CLOSED ? 'closed and opened again (before 1.31)' : 'waiting, painted (1.31)'}: ${times.length} presses · middle ${s[s.length >> 1]} ms · slowest ${s[s.length - 1]} ms · first ${times[0]} ms · ${bad.length} findings`);
+  console.log(`${CLOSED ? 'closed and opened again (the way before)' : 'waiting, painted'} · ${NAME} stand-in: ${times.length} presses · middle ${s[s.length >> 1]} ms · slowest ${s[s.length - 1]} ms · first ${times[0]} ms · ${bad.length} findings`);
   [...new Set(bad)].slice(0, 12).forEach((x) => console.log(` x ${x}`)); if (process.env.LOG) fs.writeFileSync(process.env.LOG, log.join('\n'));
   h.stop(); await b.close(); try { execFileSync('wineserver', ['-k'], { env }); } catch (_) { /* gone */ } kids.forEach((k) => { try { k.kill('SIGKILL'); } catch (_) { /* gone */ } }); fs.rmSync(TMP, { recursive: true, force: true }); process.exit(bad.length ? 1 : 0);
 })();

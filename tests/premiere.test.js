@@ -227,7 +227,7 @@ test('without the link the wheel reads the selection each time it opens, and fol
   const names = () => [...document.querySelectorAll('.pie-ov:not(.gone) .pie-l')].map((e) => e.textContent).join(); assert.match(names(), /Scale/); await until(() => /Audio Gain/.test(names())); P.close(); x.stop();
 });
 test('the helper is told a shortcut only in its own words, and its answer comes back', () => {
-  const EV = require('events'), out = [], said = [], child = Object.assign(new EV(), { stdout: new EV(), stderr: new EV(), stdin: { write: (l) => { out.push(l); }, on() {} }, kill() {} });
+  const EV = require('events'), out = [], said = [], child = Object.assign(new EV(), { stdout: new EV(), stderr: new EV(), stdin: { write: (l) => { if (/\/\/MOE-END/.test(l)) return; out.push(l); }, on() {} }, kill() {} });
   const hk = HK.start({ combo: 'ctrl+shift+space', spawn: () => child, platform: 'win32', onKey() {}, onState() {}, onSent: (w) => said.push(w) }); child.stdout.emit('data', 'READY\r\n');
   assert.equal(hk.tell('send 2 75'), true); for (const b of ['send 9 75', 'send 2 999', 'send 2 75; calc', 'run x']) assert.equal(hk.tell(b), false, b); assert.deepEqual(out, ['send 2 75\r\n']);
   child.stdout.emit('data', 'SENT\r\nUNSENT front\r\nUNSENT keys\r\n'); assert.deepEqual(said, ['', 'front', 'keys']); hk.stop();
@@ -261,7 +261,7 @@ test('everything the search can find, on every kind of selection: done in the st
   assert.ok(ran > 400 && kinds.done > 100 && kinds.sent > 50 && kinds.refused > 50, JSON.stringify([ran, kinds]));
 });
 test('1.31 the next wheel is ready before the shortcut: drawn out of sight, following the selection, and closed only when nobody holds it', async () => {
-  const QL = st('app/quickLauncher'), P = st('app/ui/pie'); assert.equal(QL.STAY, true); assert.equal(require('../extension/core/platform/hostWin').STAY, false, 'After Effects keeps its own way');
+  const QL = st('app/quickLauncher'), P = st('app/ui/pie'); assert.equal(QL.STAY, true); 
   const told = [], bus = { [QL.WINDOW]: [(e) => { told.push(e.data); const x = new CSEvent(QL.HEARD); (bus[QL.HEARD] || []).slice().forEach((f) => f(x)); }] };
   const cs = { addEventListener: (t, f) => { (bus[t] = bus[t] || []).push(f); }, dispatchEvent: (e) => { (bus[e.type] || []).slice().forEach((f) => f(e)); } };
   const w = QL.windowOf(cs, () => { throw new Error('no second helper'); }, 20); assert.equal(await w.park(), true); w.shape([{ x: 0, y: 0, w: 90, h: 90, r: 45 }]); w.painted(); await wait(60);
@@ -270,10 +270,10 @@ test('1.31 the next wheel is ready before the shortcut: drawn out of sight, foll
   const x = plugin({ mode: 'quick' }); let parked = 0; x.app.quickPark = () => { parked++; }; x.app.applyAppearance(); x.app.showQuick(); P.close(); await wait(30); assert.equal(parked, 1, 'after a cancel the next wheel is made at once'); x.stop();
 });
 test('1.31 the helper: brings the waiting wheel itself, then says the shortcut was pressed', () => {
-  const EV = require('events'), out = [], keys = [], shown = [], child = Object.assign(new EV(), { stdout: new EV(), stderr: new EV(), stdin: { write: (l) => { out.push(l.trim()); }, on() {} }, kill() {} }); let warm = 0;
+  const EV = require('events'), out = [], keys = [], shown = [], child = Object.assign(new EV(), { stdout: new EV(), stderr: new EV(), stdin: { write: (l) => { if (/\/\/MOE-END/.test(l)) return; out.push(l.trim()); }, on() {} }, kill() {} }); let warm = 0;
   const hk = HK.start({ combo: 'ctrl+shift+space', spawn: () => child, platform: 'win32', onKey: (l) => keys.push(l), onWarm: () => { warm++; }, onShown: (l) => shown.push(l), onState() {} }); child.stdout.emit('data', 'READY\r\n');
   assert.equal(hk.tell('warm'), true); assert.equal(hk.tell('park'), true); assert.equal(warm, 0, 'the window is opened when it is watched for, not before'); child.stdout.emit('data', 'WARMING\r\nPARKED\r\nSHOWN 6\r\nLIFTED\r\nHOTKEY Adobe Premiere Pro\r\nHOTKEY Adobe Premiere Pro\r\n');
-  assert.equal(warm, 1); assert.deepEqual(keys, [true, false]); assert.deepEqual(shown, ['SHOWN 6']); assert.deepEqual(out, ['warm', 'park']);
+  assert.equal(warm, 1); assert.deepEqual(keys, [true, false]); assert.deepEqual(shown, ['SHOWN 6']); assert.equal(hk.tell('warm now'), true); assert.deepEqual(out, ['warm', 'park', 'warm now']);
   const t = HK.script(6, 32, true), run = t.slice(t.indexOf('static void Run(')); assert.match(run, /if \(!Lift\(cp\)\) \{ Open\(cp, false\); \}[\s\S]*HOTKEY/); assert.ok(run.indexOf('Prime();') < run.indexOf('Take('));
-  const ae = require('../extension/core/platform/hotkeyWin').script(6, 32, true); assert.doesNotMatch(ae, /Lift|Park|"warm"/); assert.match(ae, /Prime\(\);/); hk.stop();
+  const ae = require('../extension/core/platform/hotkeyWin').script(6, 32, true); assert.match(ae, /if \(!Lift\(cp\)\)/); assert.doesNotMatch(ae, /keybd_event|"send /, 'After Effects is never sent a key'); assert.match(ae, /Prime\(\);/); hk.stop();
 });

@@ -1,5 +1,14 @@
 # Test Report
 
+## 1.32.0 - the same speed in After Effects, and a helper that starts (2026-12-29)
+- **Not in a real After Effects or Premiere Pro.** Real windows in Wine; the programs and CEP are stand-ins.
+- `npm run check`: lint clean, contrast 208 of 208, 1,008 tests. `audit-quick` 80 pictures, `audit-premiere` 62, `audit-pictures` 480: 0 findings. `npm run stress`: stable.
+- `node tools/win-check/run.js 12 --ae`: from the press to the picture 6.9 ms (middle), 8.3 slowest, 6.6 the first. The way before (`--closed`): 72 ms, 333 the first. 0 findings: no script while it waits, no keyboard taken
+  without a press, the right eight 89 ms after a press on another selection, a slice that runs, its answer, and the next press. Premiere: 6.8 ms, 10.4 slowest, 0 findings.
+- **Found: the helper's command line was over Windows' limit of 32,767 characters since 1.28.2** (After Effects 33,236 to 36,044; Premiere 42,800 to 55,624). What 1.28.2 to 1.31.0 say about the shortcut was measured on
+  the compiled C#, not started the way Windows starts it. Now 694 characters at most for the shortcut's helper.
+- The new loader ran in PowerShell 7.2 on Linux: the whole C# compiled, and lines sent before and after "READY" arrived. Windows PowerShell 5.1 itself was not here.
+
 ## 1.31.0 - the wheel that waits, and everything tried once (2026-12-29)
 - **Not in a real Premiere Pro or After Effects.** The windows below are real ones, in Wine; Premiere and CEP are a stand-in (`tools/win-check/host.cs`).
 - `node tools/win-check/run.js`: the shipped helper on .NET, the shipped launcher, the staged page in Chromium. From the press to the picture: about 6 to 8 ms (slowest seen 11). The way before (`--closed`): about 68 ms, 176 for the

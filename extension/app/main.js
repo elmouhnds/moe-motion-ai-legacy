@@ -99,29 +99,46 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
     /* v1.27.2: the window is invisible until the wheel is really painted (quickLauncher.windowOf): two frames after it was
        drawn - a page that is not shown yet gets no frames, so "ready" is never said for a picture nobody made. */
     let seen = null;
-    /* The wheel that waits (hostWin STAY, docs/features/QUICK_PREMIERE.md): when it is done the window is not closed. The next wheel is drawn at once, out of
+    /* The wheel that waits (hostWin STAY, docs/features/QUICK_FAST.md): when it is done the window is not closed. The next wheel is drawn at once, out of
        sight, and follows the selection; the shortcut only shows it. Nobody holds the window (Home is closed): it closes as before. */
     const shutWindow = () => { app.quickParked = false; try { if (cs.closeExtension) cs.closeExtension(); } catch (_) { /* preview */ } };
     const picture = () => { app.applyAppearance(); app.quickShape = cut; app.quickHide = shaper.hide; app.quickHeard = shaper.heard; app.quickAlpha = shaper.alpha; app.showQuick({ still: true }); cut(); };
+    const inPanel = () => (services.settings.get().ui.pie || {}).globalTarget === 'panel'; // the shortcut opens the wheel in Home: no window waits
     const park = () => {
-      if (!QL.STAY || !shaper || !isBare()) { shutWindow(); return Promise.resolve(); }
+      if (!QL.STAY || !shaper || !isBare() || inPanel()) { shutWindow(); return Promise.resolve(); }
       if (app.quickParked) return Promise.resolve();
       app.quickParked = true;
       return shaper.park().then((held) => { if (!app.quickParked) return; if (!held) { shutWindow(); return; } picture(); shaper.painted(); });
     };
+    const GATED = !!require('../core/platform/hostWin').GATED;
+    /* After a press, behind the wheel that is already on the screen: After Effects is connected (the first time) or read again, and the wheel is drawn again if
+       the selection is another one. First the keyboard: a script holds After Effects, and the keyboard would come after it. */
+    let joined = false;
+    const behind = async () => {
+      for (let i = 0; i < 12 && !document.hasFocus(); i++) await new Promise((ok) => setTimeout(ok, 20));
+      if (app.quickParked) return;
+      const was = JSON.stringify(app.state.get().ctx), one = !joined; joined = true;
+      try { await (one ? app.reconnect() : app.refreshContext(true)); } catch (_) { return; /* the pie says what is missing */ }
+      const p = require('./ui/pie');
+      if (!app.quickParked && p.isOpen() && !p.aiming() && (one || JSON.stringify(app.state.get().ctx) !== was)) app.showQuick({ still: true });
+    };
     if (QL.STAY) {
+      // a waiting wheel runs nothing in After Effects: the person may be in its text edit
+      if (GATED && services.host.setGate) services.host.setGate(() => (app.quickParked && !services.executor.running && !app._connecting ? 'MOE Quick is waiting for its shortcut' : null));
+      if (cs.addEventListener) cs.addEventListener(QL.BLOCKS, () => { const p = app.quickParked; app.quickPark = null; app.quickParked = false; if (p) { require('./ui/pie').close(); shutWindow(); } });
       app.quickPark = park;
       app.quickRedraw = () => { if (app.quickParked) picture(); };
-      if (cs.addEventListener) cs.addEventListener(QL.CHANGED, () => setTimeout(app.quickRedraw, 0));
+      if (cs.addEventListener) cs.addEventListener(QL.CHANGED, () => setTimeout(() => { if (app.quickParked && inPanel()) { app.quickParked = false; shaper.hide().then(shutWindow); return; } app.quickRedraw(); }, 0));
       let was = null; app.state.sub((s) => { if (s.ctx === was) return; was = s.ctx; if (app.quickParked) setTimeout(app.quickRedraw, 0); });
       // the window got the keyboard and nobody pressed the shortcut: it was asked for in the Window menu
-      window.addEventListener('focus', () => { if (app.quickParked) setTimeout(() => { if (app.quickParked && document.hasFocus()) show(); }, 250); });
+      window.addEventListener('focus', () => { if (app.quickParked) setTimeout(() => { if (app.quickParked && document.hasFocus()) { const shown = show(); if (GATED) shown.then(behind); } }, 250); });
     }
     // id: the press that asked. What the file says may be one press behind, and then the same press brought the wheel back after it was closed (v1.31)
     const show = (id) => {
       const c = handed(); seen = id || c.id || seen;
-      if (c.ctx) app.state.set({ ctx: c.ctx });
       const b = shaper && isBare(), waited = !!app.quickParked, lifted = waited && /^l/.test(seen || '');
+      // a wheel that waited is on the screen with what it knows, and reads again; what the other panel hands over may be older (it reads only while it has the keyboard)
+      if (c.ctx && !(lifted && GATED && app.state.get().ctx)) app.state.set({ ctx: c.ctx });
       app.quickParked = false;
       if (shaper && !lifted) shaper.again();
       app.quickShape = b ? cut : null;
@@ -134,7 +151,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       if (shaper && !b) shaper.clear(); // an ordinary window: its rectangle, and no shape of an earlier, bare, run
       return new Promise((ok) => { setTimeout(ok, 600); requestAnimationFrame(() => requestAnimationFrame(() => { if (shaper) shaper.ready(); ok(); })); });
     };
-    const first = QL.STAY && /^w/.test(String(handed().id || '')) ? (seen = handed().id, park()) : show();
+    const first = QL.STAY && /^w/.test(String(handed().id || '')) ? (seen = handed().id, handed().ctx && app.state.set({ ctx: handed().ctx }), park()) : show();
     services.logger.info('app', `MOE Quick ${services.version}`, plat.info);
     if (cs.addEventListener) cs.addEventListener(QUICK_EVENT, (e) => {
       const id = (e && e.data) || null; // one press is asked for several times and answered once
@@ -147,10 +164,11 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       const v = services.updater.installedVersion();
       if (v && require('../core/updater').compare(v, services.version) > 0 && app.live.reload(v)) return;
       if (/^w/.test(String(id))) { app.quickParked = false; park(); return; } // a new holder is told the whole of it again
-      show(id);
+      const shown = show(id); if (GATED) shown.then(behind);
     });
     // the host, behind the pie — and if it brings a different selection before the user has touched anything, redraw
     // (v1.27.2 not before the wheel is on the screen: loading the host's scripts holds After Effects, and the window with it)
+    if (GATED) { if (!app.quickParked) first.then(() => new Promise((ok) => setTimeout(ok, 90))).then(behind); return app; }
     first.then(() => new Promise((ok) => setTimeout(ok, 90))).then(() => app.reconnect()).then(() => { const p = require('./ui/pie'); if (p.isOpen() && !p.aiming()) app.showQuick({ still: true }); }).catch(() => { /* the pie says what is missing */ });
     return app;
   }

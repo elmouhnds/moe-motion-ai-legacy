@@ -104,7 +104,7 @@ test('global shortcut (Windows): fixed script, RegisterHotKey with the chosen ke
   await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
   assert.equal(calls[0].cmd, 'powershell.exe');
   const code = Buffer.from(calls[0].args[calls[0].args.indexOf('-EncodedCommand') + 1], 'base64').toString('utf16le');
-  assert.match(code, /RegisterHotKey/);
+  assert.match(HK.script(3, 32, true), /RegisterHotKey/);
   assert.match(code, /\[MoeHotkey\]::Run\(3, 32\)/, 'Ctrl (2) + Alt (1), VK_SPACE (0x20)');
   assert.equal(keys, 2, 'After Effects and its panels only');
   assert.equal(states[0].on, true);

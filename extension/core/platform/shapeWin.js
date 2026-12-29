@@ -122,7 +122,7 @@ function start({ spawn, platform = process.platform, onState } = {}) {
      clipped to a pixel with nobody left to undo that. It comes back (twice) and puts the last shape on again. */
   const launch = () => {
     try {
-      child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-EncodedCommand', Buffer.from(script(), 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+      child = require('./psRun').start(spawn, script());
     } catch (e) { child = null; if (onState) onState({ on: false, reason: e.message }); return; }
     if (child.stdout && child.stdout.on) {
       let buf = '';

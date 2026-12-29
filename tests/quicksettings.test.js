@@ -98,7 +98,7 @@ test('the panel that holds the shortcut takes the new one when it is asked, writ
   const { EventEmitter } = require('events');
   const kids = [], on = {}, t = await createTestServices(require('../dev/preview-fixture'));
   const cs = { requestOpenExtension() {}, addEventListener: (k, f) => { (on[k] = on[k] || []).push(f); }, dispatchEvent() {} };
-  const spawn = (c, a) => { const k = new EventEmitter(); k.stdout = new EventEmitter(); k.wrote = []; k.stdin = { on() {}, write(l) { k.wrote.push(l.trim()); } }; k.kill = () => { k.dead = true; }; k.src = Buffer.from(a[a.length - 1], 'base64').toString('utf16le'); kids.push(k); return k; };
+  const spawn = (c, a) => { const k = new EventEmitter(); k.stdout = new EventEmitter(); k.wrote = []; k.stdin = { on() {}, write(l) { if (/\/\/MOE-END/.test(l)) { k.src = l; return; } k.wrote.push(l.trim()); } }; k.kill = () => { k.dead = true; }; k.run = Buffer.from(a[a.length - 1], 'base64').toString('utf16le'); kids.push(k); return k; };
   const app = { services: t.services, scheduleRender() {} }, h = QL.attach(app, cs, { spawn, platform: 'win32' });
   const pick = (id) => { t.services.settings.update({ ui: { pie: { globalKey: id } } }); on[QL.RENEW].forEach((f) => f({ data: 'key' })); }, state = () => t.services.store.get(QL.KEY_STATE), says = (l) => kids[kids.length - 1].stdout.emit('data', `${l}\r\n`);
   says('READY'); assert.equal(state().combo, 'ctrl+shift+space');
@@ -111,7 +111,7 @@ test('the panel that holds the shortcut takes the new one when it is asked, writ
   assert.equal(S.keyState(app).on, true); assert.match(S.keyState(app).say, /^Ctrl Alt Space is used by another program\. This one still works\.$/);
   pick('ctrl+shift+space'); says('READY'); assert.equal(state().combo, 'ctrl+shift+space'); assert.equal(state().refused, ''); assert.equal(S.keyState(app).say, null);
   // a helper that has died cannot: a new one
-  kids[0].emit('exit'); pick('ctrl+alt+q'); assert.equal(kids.length, 2); assert.ok(kids[1].src.includes('Run(3, 81)'));
+  kids[0].emit('exit'); pick('ctrl+alt+q'); assert.equal(kids.length, 2); assert.ok(kids[1].run.includes('Run(3, 81)'));
   h.stop(); on[QL.RENEW].forEach((f) => f({ data: 'key' }));
   assert.equal(kids.length, 2); assert.ok(kids[1].dead);
 });

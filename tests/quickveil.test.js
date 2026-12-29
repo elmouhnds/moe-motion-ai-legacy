@@ -26,7 +26,7 @@ function bus() {
 }
 function helper() {
   const wrote = [], child = new EventEmitter();
-  child.stdout = new EventEmitter(); child.stdin = { write: (s) => { wrote.push(s.trim()); }, on() {}, end() {} }; child.kill = () => {};
+  child.stdout = new EventEmitter(); child.stdin = { write: (s) => { if (!/\/\/MOE-END/.test(s)) wrote.push(s.trim()); }, on() {}, end() {} }; child.kill = () => {};
   return { wrote, child, spawn: () => child, says: (l) => child.stdout.emit('data', `${l}\r\n`) };
 }
 

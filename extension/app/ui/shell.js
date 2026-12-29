@@ -849,7 +849,7 @@ function createApp(root, services, env = {}) {
      Self-Test, a preview render, the Test Bridge — each holds the door open), right after the user pressed in the
      panel or the global shortcut, or while the panel connects. Otherwise it is refused with AWAY and nothing runs on
      After Effects' main thread — so nothing can interrupt After Effects' own text edit, whatever field it is in.
-     MOE Quick's window (env.mode 'quick') opens only because the user pressed its shortcut, so it has no gate. */
+     MOE Quick's window (env.mode 'quick') has its own: nothing while it waits for its shortcut (main.js, hostWin GATED). */
   if (env.mode !== 'quick' && services.host.setGate) {
     services.host.setGate(() => {
       if (ownsFocus() || services.executor.running || app._connecting) return null;
