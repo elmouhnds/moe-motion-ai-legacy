@@ -462,6 +462,8 @@ function createApp(root, services, env = {}) {
         const sync = require('./workflow').syncProject(services.store, ctx, services.brands, lastProject);
         if (sync.switched) app.toast(`${sync.project} → client ${sync.switched.name}`, 3200, 'ok');
         lastProject = sync.project || lastProject;
+        // v1.35: Entry's bar says "Applied" only while After Effects agrees (one read, only when this selection has a record)
+        if (force || JSON.stringify(ctx) !== prev) require('./entryBar').confirm(app).catch((e) => services.logger.warn('ui', 'entry check failed', { message: e.message }));
       } catch (e) {
         if (e.code === 'AWAY') return; // v1.14.1: After Effects has the focus — the panel reads when you are back in it
         services.logger.warn('ui', 'context read failed', { code: e.code, message: e.message });

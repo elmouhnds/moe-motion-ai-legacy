@@ -37,4 +37,7 @@ test('a trial of MOE Quick keeps the trial MOE Motion and MOE Animate have, and 
   assert.deepEqual(carried(tree, ['quick']).map((x) => x[2]), ['MOE-Animate-Setup-1.27.2.exe', 'MOE-Animate-latest.json', 'MOE-Motion-AI-Setup-1.27.2.exe', 'latest.json']);
   assert.deepEqual(carried(tree, ['quick'])[0], ['100644', 'a1', 'MOE-Animate-Setup-1.27.2.exe']);
   assert.deepEqual(carried(tree, ['full', 'animate', 'quick']), []);
+  // v1.35: MOE Quick for Premiere is made in Quick's own chat; a trial of Entry must not take it off the owner's computer
+  const more = `${tree}\n100644 blob ab1\tMOE-Quick-Premiere-Setup-1.34.0.exe\n100644 blob ab2\tMOE-Quick-Premiere-latest.json`;
+  assert.deepEqual(carried(more, ['full', 'animate', 'quick']).map((x) => x[2]), ['MOE-Quick-Premiere-Setup-1.34.0.exe', 'MOE-Quick-Premiere-latest.json']);
 });

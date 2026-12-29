@@ -1,7 +1,7 @@
 'use strict';
 /**
  * MOE UXP Test (docs/features/UXP_TEST.md): the last step of the plan the owner approved, "one tool on UXP". Smart Null
- * runs through MOE's own executor; the Tool Check then tells how many of the 24 tools After Effects' UXP can carry.
+ * runs through MOE's own executor; the Tool Check then tells how many of the 25 tools After Effects' UXP can carry.
  * A test, separate from the plugin: it saves nothing, sends nothing and has no update.
  */
 const { createServices } = require('../../extension/core/services');

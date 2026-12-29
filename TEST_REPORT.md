@@ -1,5 +1,14 @@
 # Test Report
 
+## 1.35.0 - Entry, finer (2026-12-29)
+- Mock and browser preview only. New: `tests/entry.finer.test.js` (8): your own ease in the keys, every ready value a valid run in whole frames, the bar's four states, Update in
+  place, an exit made later, In + Out as one record, undone in After Effects or from History, another selection, trying writes nothing. `npm run check`: 967 passed.
+- Tool Check: 25 on the mock, a fault caught in each (Entry: your influences, the given start, Remove).
+- Chromium, the real page: every gesture (rest, choose, leave, drag a layer, the curve's handle, a slider and Esc, Update, Reset, Remove) in one run, no error; 0 boxes moved
+  under the mouse; the bar is 56 px in every state from 240 to 440 px; Reduced motion: 0 animations; 0.1 % of a core at rest, 18.9 % while the stage plays.
+- Audits cut, size, overlay, repeat: 0. Click audit of Entry: 83, 0 errors (two changed nothing, as they should: Refresh with nothing new, and In while In is chosen). Undo group mismatches: 0. Stress: stable.
+- **Not in After Effects yet**: Entry with a feel of your own, Update, Remove, and the bar after a Ctrl+Z in After Effects (the Tool Check's Entry reads the first three).
+
 ## 1.28.1 - trials from trial.moemotion.com (2026-12-27)
 - Real server, real token: three feeds and three installers downloaded, size and SHA-256 equal to the feeds; MoGraph, Design and Look have no trial (404); wrong key 404.
 - Not seen yet: the owner's own panel arriving at the new address, and a private repository.

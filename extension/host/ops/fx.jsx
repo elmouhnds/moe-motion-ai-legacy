@@ -346,7 +346,9 @@
         }
     };
 
-    /* args: { compId, items: [{ address, times: [t], restore: [{ t, v }] }] } */
+    /* args: { compId, items: [{ address, times: [t], restore: [{ t, v }], still }] }
+       v1.35 still: the value the property held before it had any key - put back when no key is left, so a removed
+       exit never leaves the layer where its last key was (off the frame, or at 0 %). */
     ops['keys.remove'] = {
         mutates: true,
         run: function (args) {
@@ -361,6 +363,7 @@
                         if (k) { r.prop.removeKey(k); removed++; }
                     }
                     for (j = 0; it.restore && j < it.restore.length; j++) { r.prop.setValueAtTime(num(it.restore[j].t), it.restore[j].v); }
+                    if (it.still !== undefined && it.still !== null && r.prop.numKeys === 0) { r.prop.setValue(it.still); }
                 }
                 return { removed: removed };
             });

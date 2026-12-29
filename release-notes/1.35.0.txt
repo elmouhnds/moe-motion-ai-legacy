@@ -1,0 +1,7 @@
+Entry is easier to see and to change.
+
+• Rest the mouse on a move, an order or a feel, and the stage shows it. Click to choose it.
+• Drag a layer on the stage from where it should come in.
+• Three ready values for every move, made for your comp.
+• One clear curve for the feel. Pull its handles to make your own.
+• The bar knows what is on your layers: Update changes it in place, Remove takes it off.

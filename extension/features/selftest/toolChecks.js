@@ -1,7 +1,7 @@
 'use strict';
 /**
  * v1.24 Tool Check (docs/features/TOOL_CHECK.md — the owner approved it on 2026-12-22): the 21 tools made since v1.14, and
- * since v1.27 the three that take a number in MOE Quick (docs/features/QUICK_NUMBERS.md): 24,
+ * since v1.27 the three that take a number in MOE Quick (docs/features/QUICK_NUMBERS.md), and since v1.35 Entry: 25,
  * proven INSIDE After Effects. The Self-Test and the Tile Test do not cover them; until this report comes back from a
  * real After Effects, nothing may say they work there.
  *
@@ -40,6 +40,8 @@ function helper(services, compId, via) {
   const host = services.host;
   const T = {
     host, compId,
+    /** What the panel's Remove / Restore does with the run just made. */
+    restore: (id) => services.executor.restore(id),
     async text(text, o = {}) {
       const r = await host.call('selftest.addText', Object.assign({ compId, text, name: 'ST Text', fontSize: 120, justification: 'center', color: [1, 1, 1], position: [CX, CY] }, o));
       return r.layerId;
@@ -81,7 +83,7 @@ const cardKeys = async (T, times) => {
 /** The keys kept their values (only their times may change). */
 const sameValues = (a, b) => (a.length !== b.length ? `${b.length} keys instead of ${a.length}` : a.some((k, i) => k.v.some((v, d) => !near(v, b[i].v[d], 0.01))) ? 'a key changed its value' : '');
 
-/* ---------- the 24 ---------- */
+/* ---------- the 25 ---------- */
 const CHECKS = [
   {
     tool: 'text.title', pixels: true, label: 'Text Title', what: 'The title comes in, holds and leaves on the right frames',
@@ -354,6 +356,23 @@ const CHECKS = [
       k.forEach((x, i) => [['ei', i > 0], ['eo', i < k.length - 1]].forEach(([side, inside]) => { if (inside) { off.push(Math.abs(x[side][0].influence - a.influence)); speed.push(Math.abs(x[side][0].speed)); } }));
       return judge([sameValues(s.before, k), !(off.length === 4) && `${k.length} keys instead of 3`, Math.max(...off) > 0.1 && `an influence is ${r1(Math.max(...off))} away from ${a.influence}`, Math.max(...speed) > 0.1 && `a key moves at ${r1(Math.max(...speed))} px/s instead of 0`], `influence ${a.influence} % on the 4 sides, speed 0`, { off, speed });
     }
+  },
+  {
+    // v1.35 Entry: a feel of the user's own, an entrance that starts where it was told, and Remove (Restore) leaves nothing
+    tool: 'quick.animate', since: '1.35.0', label: 'Entry with your own feel', what: 'The keys have your influence, start where they were, and Remove leaves the layer as it was',
+    args: { kind: 'moveBT', dir: 'in', distance: 200, duration: 0.6, ease: 'custom', easeOut: 70, easeIn: 20, at: 0.4, fade: false },
+    async setup(T) { const id = await T.card('ST Card 1', [CX, CY]), select = () => T.select([id]); await select(); return { id, select, rest: (await T.at(TF(id, POS), [T0]))[0] }; },
+    async check(T, s, run, a) {
+      const k = await T.snapshot(s.id, POS), f = k[0], l = k[k.length - 1];
+      const out = f ? f.eo[0].influence : 0, inn = l ? l.ei[0].influence : 0, d = f && l ? f.v[1] - l.v[1] : 0;
+      const first = judge([k.length !== 2 && `${k.length} keys instead of 2`, k.length === 2 && !near(f.t, a.at, FD / 2) && `it starts at ${r1(f.t)} s instead of ${a.at}`,
+        k.length === 2 && !near(l.t - f.t, a.duration, FD / 2) && `it takes ${r1(l.t - f.t)} s instead of ${a.duration}`, !near(d, a.distance, 0.1) && `it comes from ${r1(d)} px below instead of ${a.distance}`,
+        !near(out, a.easeOut, 0.1) && `ease out is ${r1(out)} % instead of ${a.easeOut}`, !near(inn, a.easeIn, 0.1) && `ease in is ${r1(inn)} % instead of ${a.easeIn}`], '', { out, inn });
+      if (!first.ok) return first;
+      const r = await T.restore(run.checkpointId), left = (await T.snapshot(s.id, POS)).length, now = (await T.at(TF(s.id, POS), [T0]))[0];
+      return judge([!r.ok && `Remove failed: ${(r.errors || []).join(' ')}`, left && `Remove left ${left} keys`, !(near(now[0], s.rest[0], 0.01) && near(now[1], s.rest[1], 0.01)) && `after Remove it stands at ${r1(now[0])}, ${r1(now[1])} instead of ${r1(s.rest[0])}, ${r1(s.rest[1])}`],
+        `out ${r1(out)} %, in ${r1(inn)} %, from ${a.at} s, ${r1(d)} px; Remove put it back exactly`, { out, inn, now });
+    }
   }
 ];
 
@@ -467,7 +486,7 @@ async function checkOne(services, c, opts) {
   return row;
 }
 
-/** The checks of a plugin (`has(toolId)` says what it holds) — all 24 in the full panel. */
+/** The checks of a plugin (`has(toolId)` says what it holds) — all 25 in the full panel. */
 const checksFor = (has) => CHECKS.filter((c) => !has || has(c.tool));
 
 /**

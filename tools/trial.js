@@ -30,10 +30,10 @@ function checkNewer(version, ids, feedOf) {
   }
 }
 
-/** The files of the plugins this trial does not name, as the branch has them now: [[mode, blob, file]]. */
+/** Every file that is not of a plugin this trial names stays as the branch has it (a product this branch does not know too, as MOE Quick for Premiere): [[mode, blob, file]]. */
 function carried(tree, ids) {
-  const others = PRODUCTS.filter((p) => !ids.includes(p.id));
-  return tree.split('\n').map((l) => /^(\d+) blob ([0-9a-f]+)\t(.+)$/.exec(l)).filter((m) => m && others.some((p) => m[3] === p.feed || m[3].startsWith(`${p.file}-Setup-`))).map((m) => m.slice(1, 4));
+  const mine = PRODUCTS.filter((p) => ids.includes(p.id));
+  return tree.split('\n').map((l) => /^(\d+) blob ([0-9a-f]+)\t(.+)$/.exec(l)).filter((m) => m && !mine.some((p) => m[3] === p.feed || m[3].startsWith(`${p.file}-Setup-`))).map((m) => m.slice(1, 4));
 }
 
 function main() {

@@ -5,6 +5,19 @@ All notable changes. Versioning: semver, independent of other MOE products.
 ## [Unreleased]
 - **Preparing a release** asks GitHub again when it answers 503 or 429 now and then (two test builds stopped on one such answer), instead of stopping. What a customer has was never touched.
 
+## [1.35.0] - 2026-12-29
+A trial for the owner; not published. The full panel and Animate (1.28.2 to 1.34.0 are MOE Quick's own). **Entry, finer**, as the owner approved it on live previews
+(docs/features/ENTRY_COMPOSER.md): the same page and style.
+- **Rest the mouse on a choice** and the stage plays it; choose it and it goes on. Drag a layer on the stage from where it should come.
+- **Ready values** for every move, made for the comp and the number of layers.
+- **One clear curve** for the feel, with two handles for your own (*Mine*).
+- **The bar knows what is on the layers**: Apply, Applied, Update with what changed, Reset, Remove. Update replaces the move where it started.
+- **Finer sliders** on Entry: a ruler, where you started, how far you went, frames.
+- `quick.animate`: your own two influences, a start time. Restore puts a property without keys back to the value it had.
+- Fixed: Order's pictures were cut at the bottom; In / Out could not be read in the light theme.
+- Tool Check: Entry too (25).
+- A trial of one plugin keeps every other trial on the branch, MOE Quick for Premiere too.
+
 ## [1.28.1] - 2026-12-27
 A trial for the owner; not published. The full panel and Animate, from the code of 1.27.2 (1.28.0 is MOE Quick's own). Getting ready to make the source repository private
 before anything is sold: nothing a customer sees changes (docs/features/UPDATES.md, "Making the repository private").

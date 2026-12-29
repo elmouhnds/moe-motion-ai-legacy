@@ -43,6 +43,32 @@ Each control lives on what it changes and takes no room of its own when it can r
 - Wide panels (≥ 600 px): the stage, the moves and the cascade on the left, the dials and the feel on the right.
 - The bar names the choice in a few words ("Slide from right · In + Out"); the runs' full names are Apply's tooltip.
 
+## Finer (v1.35, the owner approved each part from live previews: "enhancements and attractive touches, not another style")
+The page, its order and its style stay. Files: `entryModel.js` (settings, ready values, the runs; pure), `entryStage.js` (the stage and the curve),
+`entryPics.js` (the pictures), `entryBar.js` (the bar), `entryComposer.js` (the page).
+- **Trying**: rest the mouse on a choice (120 ms) and the stage plays it with a quiet *Preview <name>*; leave and yours is back; choose it and the same
+  loop goes on. Faint ghosts keep every layer's place, so the eye does not jump. Trying writes nothing and never calls After Effects.
+- **By hand**: drag a layer on the stage from where it should come; its direction and distance become a Slide.
+- **Ready values**: three per move, made for the comp's size and frame rate and the number of layers; double-click applies one.
+- **The feel** is one large curve of the tool's own keys: a dot per frame, words for it, two handles. A pulled handle makes *Mine* (`ease: 'custom'`,
+  `easeOut` / `easeIn` = the influences After Effects shows); within 3 % of a named feel it becomes that one.
+- **The slider** has a ruler near the key, where you started, how far you went, and seconds in frames too (KEYFRAME_SLIDER.md).
+- **The bar knows what is on the layers** (`entryBar.js`):
+
+| It says | Means | Buttons |
+|---|---|---|
+| 9 layers, starts at 1.00 s | nothing of this page is on them | Apply |
+| On 9 layers | this very move is on them | Remove, Applied |
+| 3 changes, Duration 0.6 → 0.92 s | the settings changed since | Reset, Update |
+
+  Update takes the old one off through its own checkpoints and runs again **where it started** (`at`), so there is never a second copy. An exit at another
+  time than the entrance is a new move with a record of its own; Alt+click always adds one. *Applied* is said only while After Effects agrees: when the
+  panel reads After Effects again and the selection has a record, one read-only call checks that the keys are still there (never without the focus).
+  A record lasts for the session. A hand-made change of a key's ease or value is not noticed, only its time; Update writes over it.
+- **Ctrl+Z**: Apply is one step. Update is more than one (off, then on), as in TUNE_AFTER.md; Remove is one per run.
+- **Restore puts the still value back** (`keys.remove`, `still`): a property that had no key returns to the value it had, not to its last key's.
+- Reduced motion turns every touch off; nothing moves or resizes under the mouse; colours come from `--accent-rgb`, so every accent and theme follows.
+
 ## Designed as modules (v1.8 — the owner: "no layer bars in the preview; buttons designed with deep study — place, size,
 shape, room; no big gaps")
 - The stage shows only the layers moving — the stagger reads in them (no layer bars under it).
