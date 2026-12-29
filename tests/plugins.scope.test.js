@@ -115,6 +115,21 @@ test('Library pages inside a plugin: no other plugin’s tiles, modes or links',
   for (const id of ['quick.applyEffect', 'quick.applyPreset']) assert.ok(!comp.tools({ id, category: 'compositing' }), `${id} is MOE Quick’s`);
   const ui = lib.scoped(await appFor('design'), studio.byId('productui'));
   assert.ok(!ui.tiles.some((t) => /^interact\./.test(t.tool)), 'the Click lives in Look › Zoom');
+  // v1.35.1: the click effects and Tap are MOE Look's tools; Product UI is Design's page, so Zoom shows them there
+  const zoom = lib.scoped(look, studio.byId('zoom'));
+  assert.deepEqual(zoom.tiles.filter((t) => t.tool === 'interact.clickFx').map((t) => t.id), ['cfx-ripple', 'cfx-neon', 'cfx-burst', 'cfx-pixel']);
+  assert.ok(zoom.tiles.some((t) => t.id === 'ui-tap') && zoom.filters.includes('Click FX') && !zoom.tiles.some((t) => t.id === 'ui-click'), 'no second Cursor · Clicks');
+  assert.equal(new Set(zoom.tiles.map((t) => t.id)).size, zoom.tiles.length);
+  const main = await appFor(null); main.env = { mode: 'main' };
+  assert.ok(!lib.scoped(main, studio.byId('zoom')).tiles.some((t) => /^cfx/.test(t.id)), 'the full panel has them once, in Product UI');
+  // a preset found by search opens a page this plugin has, on that preset or on its tool
+  const P = require('../extension/app/ui/palette');
+  for (const [p, q, page, tile] of [['look', 'neon', 'zoom', 'cfx-neon'], ['look', 'click on layer', 'zoom', 'clickLayers']]) {
+    const app = await appFor(p); let went = null; app.go = (v) => { went = v; };
+    const x = P.results(app, q).find((r) => r.kind === 'preset' && /^productui:/.test(r.id));
+    assert.ok(x, `${p}: ${q}`); x.open();
+    assert.deepEqual([went, app.state.get().studio[page].tile], [page, tile]);
+  }
   // the full panel keeps everything
   const full = await appFor(null); full.env = { mode: 'main' };
   assert.equal(lib.scoped(full, studio.byId('animate')), studio.byId('animate'));

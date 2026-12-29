@@ -24,8 +24,9 @@ function presetItemsAll(app) {
   for (const sec of studio.SECTIONS.filter((x) => x.kind === 'library')) {
     for (const t of sec.tiles) {
       const open = () => {
-        app.state.set((st) => ({ studio: Object.assign({}, st.studio, { [sec.id]: Object.assign({}, (st.studio || {})[sec.id], { tab: 'library', filter: 'All', q: '', tile: t.id, filled: null }) }) }));
-        app.go(sec.id);
+        const [page, tile] = require('./studio/library').homeOf(app, sec, t); // a plugin may show it on another page
+        app.state.set((st) => ({ studio: Object.assign({}, st.studio, { [page]: Object.assign({}, (st.studio || {})[page], { tab: 'library', filter: 'All', q: '', tile, filled: null }) }) }));
+        app.go(page);
       };
       out.push({ kind: 'preset', id: `${sec.id}:${t.id}`, tool: t.tool, name: t.label, desc: `${sec.label} preset${t.tags.length ? ` · ${t.tags.join(', ')}` : ''}`, icon: sec.icon, ws: sec.label, open, run: () => { open(); return require('./studio/library').applyNow(app, t, sec); } });
     }

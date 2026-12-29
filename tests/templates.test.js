@@ -374,3 +374,16 @@ test('v0.99.7: the tile preview is drawn on the comp the user has open, and agre
   TH.setFrame({ width: 0, height: 0 });
   assert.deepEqual(pos(TH.templatePlan(c, th)), pos(wide));
 });
+
+test('v1.35.1: a template\'s picture shows its text on every theme (white text was white on a light theme)', () => {
+  const TH = require('../extension/app/ui/studio/thumbs');
+  const c = { measureText: (s) => ({ width: String(s).length * 60 }) };
+  const ground = (id, args, fg) => TH.templateGround(TH.templatePlan(c, { id, args }).plan, fg);
+  const light = '#3b3b44', dark = '#c8c8cf'; // the themes' own --text-2
+  ['lowerThird', 'titleCard', 'callout', 'quote', 'endCard', 'chapter'].forEach((id) => {
+    assert.equal(ground(id, {}, light), '#17171c', `${id} on a light theme`);
+    assert.equal(ground(id, {}, dark), null, `${id} on a dark theme keeps the theme's ground`);
+    assert.equal(ground(id, { textColor: '#111111' }, dark), '#e9e9ee', `${id} with dark text on a dark theme`);
+  });
+  ['tag', 'handle'].forEach((id) => assert.equal(ground(id, {}, light), null, `${id} has its own shape behind the text`));
+});

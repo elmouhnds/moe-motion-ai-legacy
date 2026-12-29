@@ -49,7 +49,8 @@ The full panel (scope null) keeps everything as before.
 Moves (approved by the owner):
 - **Proximity and Bake** → MoGraph › More.
 - **Guides and safe zones** → Design › Deliver only.
-- **The Click** → Look › Zoom only.
+- **The Click** → Look › Zoom only. Since v1.35.1 its effects and Tap are tiles there too: a section says in `adopts` which tiles of a page the plugin does not have
+  it takes in (`library.scoped`), and Search opens a tile through `library.homeOf`. The full panel keeps them on Product UI, once.
 - **Typewriter** → Animate › Text only (`layoutControl.modulesFor(kind, { noType })`).
 - **Style Kits** stay in the full panel.
 - **Apply Effect / Preset** belong to MOE Quick's search.

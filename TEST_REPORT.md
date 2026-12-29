@@ -1,5 +1,14 @@
 # Test Report
 
+## 1.35.1 - click effects in MOE Look, templates on a light theme, the installer's old text (2026-12-29)
+- Mock, browser preview and Wine only. New tests: MOE Look's Zoom page has the five tiles once and Search lands on them, the full panel is unchanged
+  (`tests/plugins.scope.test.js`); a template's picture shows its text on light and dark themes (`tests/templates.test.js`); a second click effect lands on the first one's place
+  (`tests/click.vfx.test.js`, fails on the old code). `npm run check`: 969 passed.
+- Chromium, MOE Look: the four effects run one after the other at the same point; Tap asks for layers, as it should. Audits cut, size, overlay, repeat: 0. Undo group
+  mismatches: 0. Stress: stable.
+- The real installer under Wine 9 (a stand-in for Windows): `tools/test-installer.sh` 1.24.11 to 1.35.1, 9 of 9. Seen in English; its Arabic page was not seen.
+- **Not in After Effects or on Windows yet**: the click effects run from MOE Look's Zoom page, and the installer's window.
+
 ## 1.35.0 - Entry, finer (2026-12-29)
 - Mock and browser preview only. New: `tests/entry.finer.test.js` (8): your own ease in the keys, every ready value a valid run in whole frames, the bar's four states, Update in
   place, an exit made later, In + Out as one record, undone in After Effects or from History, another selection, trying writes nothing. `npm run check`: 967 passed.

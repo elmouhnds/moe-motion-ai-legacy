@@ -2,7 +2,13 @@
 
 All notable changes. Versioning: semver, independent of other MOE products.
 
-## [Unreleased]
+## [1.35.1] - 2026-12-29
+A trial for the owner; not published. Four faults fixed; no page looks different on a dark theme.
+- **MOE Look has its click effects as tiles** (Liquid Ripple, Neon Ring, Particle Burst, Pixel Ring, Tap): on Zoom, under *Click FX*. They were MOE Look's own tools, but
+  their tiles sat on Product UI, a page only MOE Design and the full panel open. A search result now opens on a page the plugin has.
+- **Templates on a light theme** show their text. It was white on white, in the tiles and in the big preview; the text you get in After Effects was always right.
+- **A second click effect** right after the first goes to the same place. It went to the comp's corner, because the first run leaves its own controller selected.
+- **The installer** no longer shows an old version's news, and its foot is dark like the rest of the window.
 - **Preparing a release** asks GitHub again when it answers 503 or 429 now and then (two test builds stopped on one such answer), instead of stopping. What a customer has was never touched.
 
 ## [1.35.0] - 2026-12-29

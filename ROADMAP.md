@@ -7,7 +7,7 @@
 4. **Future**: [x] one tool on UXP is built, with the Tool Check in it (docs/features/UXP_TEST.md, mock only) - [ ] its report from After Effects (Beta) 27.1 - [ ] the Mac decision
 No new tools before step 1 is finished.
 
-**Entry, finer** (v1.35, docs/features/ENTRY_COMPOSER.md): [x] the page the owner approved - [ ] a trial in After Effects, with the Tool Check's Entry - [ ] the same touches on other pages, each after its own preview - [ ] publish, on the owner's word.
+**Entry, finer** (v1.35, docs/features/ENTRY_COMPOSER.md): [x] the page the owner approved - [ ] a trial in After Effects, with the Tool Check's Entry - [x] a live preview of its touches on eight other pages (nothing built) - [ ] what the owner approves of it - [ ] publish, on the owner's word.
 
 **MOE Quick by number** (v1.27, docs/features/QUICK_NUMBERS.md): [x] a name with its number, a slice pulled for it - [ ] the Tool Check's three new tools in After Effects - [ ] publish, on the owner's word.
 
