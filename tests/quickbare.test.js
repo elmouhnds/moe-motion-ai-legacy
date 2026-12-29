@@ -30,7 +30,7 @@ test('the wheel is one solid circle inside the window, and nothing on it can fad
   assert.match(css, /body\.quick \.pie-ring \{ left: -157px; top: -157px; width: 314px; height: 314px; \}/);
   // the cut is made from the circle, not from the slices' boxes (an opened slice of the fan is wider than the disc)
   const main = read('app/main.js');
-  assert.match(main, /const SHAPED = '\.pie-ring \.pie-disc, \.pie-centre, \.pie-x, \.pie-set, \.pie-res, \.qk-done, \.qs'/);
+  assert.match(main, /const SHAPED = '\.pie-ring \.pie-disc, \.pie-centre, \.pie-x, \.pie-set, \.pie-res, \.qk-done, \.qs, \.pro-pick'/);
 });
 
 test('every slice keeps its icon and name on the disc, clear of the middle, in every look', () => {

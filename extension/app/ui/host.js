@@ -15,5 +15,6 @@ module.exports = {
   eight: 'These eight are for one layer. Keyframes, text and shapes get their own.',
   FIRST: ['Gaussian Blur', 'Glow', 'Drop Shadow', 'Pre-compose', 'New Null', 'Easy Ease'],
   listens: 'Open Window › Extensions › MOE Quick Home: it listens for the shortcut.',
+  pro: null, // v1.40 a second wheel of ready-made commands: Premiere Pro's only, so far
   picture: () => null
 };

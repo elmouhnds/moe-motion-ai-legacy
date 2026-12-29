@@ -11,7 +11,8 @@
  */
 const http = require('http'), crypto = require('crypto');
 const PORT = 47653, HOST = '127.0.0.1', MAX = 2 * 1024 * 1024, GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
-const OPS = ['read', 'lists', 'value', 'effect', 'transition', 'enable', 'remove', 'marker'];
+const OPS = ['read', 'lists', 'value', 'effect', 'transition', 'enable', 'remove', 'marker', 'pro'];
+const LONG = 60000; // a Pro command reads the whole timeline
 const oops = (code, message) => Object.assign(new Error(message), { code });
 
 /* ---------- the smallest WebSocket (RFC 6455): text, ping, close ---------- */
@@ -66,7 +67,7 @@ function createLink({ token, port = PORT, onChange = () => {}, onSel = () => {},
   const tellPages = (o) => pages.forEach((p) => p.send(o));
   /** Ask over `w` and wait for the answer with the same number. */
   const ask = (w, op, args) => new Promise((ok, no) => {
-    const n = ++id, t = setTimeout(() => { open.delete(n); no(oops('SLOW', 'Premiere Pro did not answer. It may be busy, or a window of its own is open')); }, wait);
+    const n = ++id, t = setTimeout(() => { open.delete(n); no(oops('SLOW', 'Premiere Pro did not answer. It may be busy, or a window of its own is open')); }, op === 'pro' ? Math.max(wait, LONG) : wait);
     open.set(n, { ok, no, t }); w.send({ id: n, op, args });
   });
   const answered = (m) => { const w = open.get(m.id); if (!w) return; open.delete(m.id); clearTimeout(w.t); if (m.ok) w.ok(m.data); else w.no(oops(String(m.code || 'FAILED').slice(0, 40), String(m.error || 'Premiere Pro refused').slice(0, 300))); };

@@ -7,6 +7,15 @@ All notable changes. Versioning: semver, independent of other MOE products.
   Arabic in the system's font, because the sign fonts sat inside the same family (since 1.21).
 - **The riyal and dirham signs** come from MOE Sign at every weight. At 300, 600 and 800 they fell to whatever font the computer had.
 
+## [1.40.0] - 2026-12-29
+A trial for the owner; not published. **MOE Quick for Premiere Pro: the Pro wheel** (docs/features/QUICK_PRO.md), as the owner approved it on a live preview.
+- **Sixteen commands**, each made of several things and reading the timeline first: Punch In, Slow Push, Zoom Cut, J-Cut, Duck Music, Fade In & Out, Vertical Fill, Beat Hit, Cut to Beat, Close Gaps, Clean Joins,
+  Whip Cut, Split Screen, PiP Corner, Impact Shake, Final Check.
+- **Pro** on the wheel, or Tab, turns to them; the gear there chooses eight of the sixteen; the search finds all.
+- Your own keyframes are never touched, what is written is read back, and the answer says how many Ctrl+Z it takes.
+- MOE Quick Link has a new version, so Adobe's installer is asked once more.
+- MOE Quick for After Effects is as it was.
+
 ## [1.39.0] - 2026-12-29
 A trial for the owner; not published. MOE Quick, from the owner's first trial in Premiere Pro: **Cut Here worked once and not again** (docs/features/QUICK_PREMIERE.md).
 - The helper remembers which panel of Premiere had the keyboard when the wheel was called, and gives it back before it presses a shortcut and after a cancel. It only brought the program to

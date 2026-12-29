@@ -1,5 +1,7 @@
 # Architecture
 
+**MOE Quick for Premiere, Pro commands** (v1.40): `premiere/uxp/plan.js` (pure maths) -> `premiere/uxp/pro.js` (reads, writes, reads back; the link's one op `pro`) <- `core/pr/run.js` <- `app/ui/pro.js` (pictures, readiness, choosing eight). The shared wheel turns through `host.js pro`.
+
 ## 1. Decision summary
 
 | Question | Decision | Why |

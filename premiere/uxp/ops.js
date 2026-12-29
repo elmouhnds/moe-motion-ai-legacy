@@ -132,8 +132,11 @@ function createOps(ppro) {
       commit(project, 'Marker', () => [M.createAddMarkerAction('', ppro.Marker.MARKER_TYPE_COMMENT, at, ppro.TickTime.TIME_ZERO, '')]); // Markers
       if ((await ppro.Markers.getMarkers(seq)).getMarkers().length !== n + 1) throw oops('NOT_READ_BACK', 'Premiere Pro did not add the marker');
       return { done: 1, skipped: 0, undo: 1 };
-    }
+    },
+    /** v1.40 the sixteen Pro commands (pro.js) */
+    pro: ({ id }) => pro.run(id)
   };
+  const pro = require('./pro.js').createPro(ppro, { scene, commit, componentsOf, paramsOf, oops, num, low });
   return { run: (op, args) => (Object.prototype.hasOwnProperty.call(OPS, op) ? OPS[op](args || {}) : Promise.reject(oops('UNKNOWN_OP', String(op)))), names: Object.keys(OPS) };
 }
 module.exports = { createOps, edges, toLevel };

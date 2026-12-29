@@ -1,5 +1,11 @@
 # Test Report
 
+## 1.40.0 - MOE Quick for Premiere Pro: the Pro wheel (2026-12-29)
+- On a strict stand-in for Premiere's API, never Premiere: `tests/premiere.pro.test.js` (11 tests: the maths, what each of the sixteen writes, the undo steps, what is left alone, two ways a Premiere may treat keyframes) and all sixteen on
+  six kinds of selection in `tests/premiere.test.js`. `npm run check`: 1075 passed.
+- In Chromium: the Pro side, Tab, eight pictures, a run, choosing eight (73 pictures, 0 findings). MOE Quick's settings 80 and its pictures 784: 0. On the Windows stand-in: Premiere 0, After Effects 0, opened alone 0.
+- **Not in Premiere yet: every one of the sixteen.** The guesses to look at first are listed in docs/features/QUICK_PRO.md.
+
 ## 1.39.0 - MOE Quick: a shortcut that arrives every time (2026-12-29)
 - **The owner tried 1.36.1 in Premiere Pro**: it opens fast; Cut Here worked the first time and not again until the look was changed. The first real report from Premiere.
 - **The cause is found on a Windows stand-in, not in Premiere**: there, a program back in front keeps the keyboard on its frame, and 1.36.1's helper pressed Ctrl K into the frame (0 of 7 cuts, and it still

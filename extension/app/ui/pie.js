@@ -78,12 +78,13 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   const plugin = SC.pluginOf(app);
   // v1.12: My pie belongs to MOE Quick (and the full panel); a plugin's pie is always its own smart set
   const pieSet = plugin && plugin !== 'quick' ? { mode: 'smart' } : (app.services.settings.get().ui.pie || {});
-  const refs = plugin === 'quick' ? require('./quickPie').slotsFor(app, s.ctx, pieSet) : actions.slotsFor(s.ctx, pieSet, plugin);
+  const PRO = standalone && W.pro ? W.pro() : null, pro = !!(PRO && app.pro); // v1.40 the other side of the wheel (host.js pro)
+  const refs = pro ? PRO.slots(app) : plugin === 'quick' ? require('./quickPie').slotsFor(app, s.ctx, pieSet) : actions.slotsFor(s.ctx, pieSet, plugin);
   const slots = refs.map((r) => actions.resolve(r));
   // v1.25: a slice may hold a tool of a MOE plugin that is not on this computer - it says where it is
   const ready = slots.map((a) => { if (!a) return { ok: false, hint: 'Empty slot' }; const m = SC.missing(app, a); return m ? { ok: false, hint: `in ${m}` } : a.ready(app); });
   const qm = plugin === 'quick' ? require('./quickPie').modeHere(app, pieSet) : pieSet.mode;
-  const ctxName = qm === 'mine' ? 'My pie' : `${qm === 'ae' ? `${W.app} · ` : ''}${actions.CONTEXT_LABEL[actions.profile(s.ctx)]}`;
+  const ctxName = pro ? 'Pro' : qm === 'mine' ? 'My pie' : `${qm === 'ae' ? `${W.app} · ` : ''}${actions.CONTEXT_LABEL[actions.profile(s.ctx)]}`;
   const last = s.last;
   if (standalone) app.quickPicked = null; // what the answer after a run is about (shell.js doneCard)
   const L = standalone ? K.create(K.idOf(pieSet)) : null; // the look of MOE Quick's window
@@ -105,7 +106,9 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   const centre = h('div', { class: 'pie-centre' }, h('span', { class: 'pie-q-i' }, icon('search', 'xs')), input, centreCtx, rep, say);
   const cancel = h('button', { class: 'pie-x', title: 'Cancel — nothing runs (Esc)', 'aria-label': 'Cancel', onclick: () => close() }, icon('x', 'sm'));
   // v1.28 the settings, across from the cancel (docs/features/QUICK_SETTINGS.md): in the plugin's own window only
-  const gear = standalone && require('./scope').quickAlone(app) ? h('button', { class: 'pie-set', title: 'Settings', 'aria-label': 'Settings', onclick: () => { app.quickSheet = true; close(); require('./quickSettings').open(app); } }, icon('gear', 'sm')) : null;
+  const gear = standalone && require('./scope').quickAlone(app) ? h('button', { class: 'pie-set', title: pro ? 'Choose your eight' : 'Settings', 'aria-label': pro ? 'Choose your eight' : 'Settings', onclick: () => { if (pro) { PRO.pick(app); return; } app.quickSheet = true; close(); require('./quickSettings').open(app); } }, icon('gear', 'sm')) : null;
+  const flip = () => { app.pro = !pro; app.showQuick({ still: true }); };
+  const other = PRO ? h('button', { class: 'pie-set pie-pro', title: pro ? 'Back to the everyday wheel (Tab)' : 'Pro commands (Tab)', 'aria-pressed': String(pro), onclick: flip }, 'Pro') : null;
   const list = h('div', { class: 'pie-res-list', role: 'listbox' });
   const foot = h('div', { class: 'pie-res-foot' });
   const res = h('div', { class: 'pie-res' }, list, foot);
@@ -152,7 +155,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   if (L && L.onPlace) L.onPlace((i, x, y) => {
     if (grips[i]) grips[i].setAttribute('transform', `rotate(${(Math.atan2(x, -y) * 180 / Math.PI).toFixed(2)})`); buttons[i].style.left = `${x.toFixed(1)}px`; buttons[i].style.top = `${y.toFixed(1)}px`; });
 
-  const pie = h('div', { class: `pie${standalone ? ` standalone${still ? ' still' : ''} qk-wheel look-${K.idOf(pieSet)}` : ''}`, role: 'menu', 'aria-label': `Pie menu · ${ctxName}` }, svg, buttons, centre, cancel, gear, res);
+  const pie = h('div', { class: `pie${standalone ? ` standalone${still ? ' still' : ''} qk-wheel look-${K.idOf(pieSet)}` : ''}`, role: 'menu', 'aria-label': `Pie menu · ${ctxName}` }, svg, buttons, centre, cancel, gear, other, res);
   const overlay = h('div', { class: 'overlay pie-ov', 'data-fresh': '' }, pie);
   document.body.appendChild(overlay);
   // Coordinates relative to the overlay (it is the panel window in AE; a frame in the web preview).
@@ -205,7 +208,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   highlight(-1);
 
   /** What a result is, by its small picture: an effect, a preset, a menu command or a MOE tool. */
-  const KIND = { 'ae-value': ['val', 'sliders'], 'ae-effect': ['fx', 'wand'], 'ae-preset': ['preset', 'presets'], 'ae-command': ['cmd', 'menu'] };
+  const KIND = { 'ae-value': ['val', 'sliders'], 'ae-effect': ['fx', 'wand'], 'ae-preset': ['preset', 'presets'], 'ae-command': ['cmd', 'menu'], 'ae-pro': ['cmd', 'star'] };
   const kindIcon = (it) => { const [k, ic] = KIND[it.kind] || ['moe', it.icon || 'tools']; return h('span', { class: `pie-kind k-${k}` }, icon(ic, 'xs')); };
   let at = {}; // where the pointer rests
   const options = () => [...list.querySelectorAll('[role=option]')];
@@ -362,8 +365,10 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   const onUp = (e) => { if (hold === 'mouse' && e.button === 2) { e.preventDefault(); hold = null; release(); } };
   const onCtx = (e) => e.preventDefault();
   const onKeyDown = (e) => {
+    if (app.quickPick) return; // the page over the wheel has the keys
     if (pull && pull.on) { if (e.key !== 'Escape') e.preventDefault(); return; } // Esc puts the slice back (scrub.track), not the wheel away
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (PRO && e.key === 'Tab' && !searching()) { e.preventDefault(); flip(); return; }
     if (hold === 'key' && e.key.toLowerCase() === 'q') { e.preventDefault(); return; } // the held Q repeats: never typed
     if (searching()) {
       if (e.key === 'ArrowDown') { e.preventDefault(); mark(Math.min(found.length - 1, sel + 1)); const c = options()[sel]; if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' }); }

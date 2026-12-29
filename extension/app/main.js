@@ -84,7 +84,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
          at this moment is the window; when nothing is, the window is one pixel, because a shape that outlives its
          drawing is a row of empty black silhouettes sitting over After Effects (the owner saw exactly that). */
       const { partOf } = require('../core/platform/shapeWin');
-      const SHAPED = '.pie-ring .pie-disc, .pie-centre, .pie-x, .pie-set, .pie-res, .qk-done, .qs'; // v1.26: the slices are on the disc
+      const SHAPED = '.pie-ring .pie-disc, .pie-centre, .pie-x, .pie-set, .pie-res, .qk-done, .qs, .pro-pick'; // v1.26: the slices are on the disc
       const NOTHING = [{ x: 0, y: 0, w: 1, h: 1, r: 0 }];
       const drawn = () => {
         const d = window.devicePixelRatio || 1;

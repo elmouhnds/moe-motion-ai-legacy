@@ -38,6 +38,7 @@ function aeItems(app) {
   const fx = d.effects.length ? d.effects.map((e) => [e.m, e.n]) : C.EFFECTS.map(([n]) => ['', n]);
   const tr = d.transitions.length ? d.transitions.map((m) => [m, pretty(m)]) : C.TRANSITIONS.map((n) => ['', n]);
   const items = [].concat(
+    require('./pro').items(),
     C.COMMANDS.map((c) => ({ ref: `ae:${c[0]}`, name: C.base(c[0]), kind: 'ae-command', icon: c[3], tag: C.keyFor(c[0], own).split('+').join(' ') || 'No shortcut', desc: `${c[1]} ${c[7]}`, command: c[0], soon: !c[6] })),
     Object.keys(C.VALUES).map((k) => ({ ref: `val:${k}`, name: C.VALUES[k].name, kind: 'ae-value', icon: C.VALUES[k].icon, tag: 'Clip value', desc: '' })),
     fx.map(([m, n]) => ({ ref: `fx:${m}|${n}`, name: n, kind: 'ae-effect', icon: 'wand', tag: C.CATEGORY.get(n) || 'Effect', desc: '' })),
@@ -56,7 +57,11 @@ function noteUse(app, id, name) {
   } catch (_) { /* the order only */ }
 }
 const runnable = (app, x) => Object.assign({}, x, { run: () => { noteUse(app, x.id, x.name); return R.run(app, x.ref, x.name); } });
-const results = (app, q) => RK.rank(aeItems(app), C.words(q), { used: usedOf(app) }).map((x) => runnable(app, x));
+/** v1.40 "cut" stays the cut everybody means: a Pro command comes first only when its own name is being typed. */
+function results(app, q) {
+  const w = low(q), l = RK.rank(aeItems(app), C.words(q), { used: usedOf(app) }), late = (x) => x.kind === 'ae-pro' && !(w.length > 3 && low(x.name).indexOf(w) === 0);
+  return l.filter((x) => !late(x)).concat(l.filter(late)).map((x) => runnable(app, x));
+}
 
 /** "blur 40": what those words name, each with that number. */
 function numbers(app, q) {

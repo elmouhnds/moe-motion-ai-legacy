@@ -57,6 +57,9 @@ The wheel's window is not closed. The next wheel is drawn as soon as one is done
 - A press: the helper moves and shows it (`Lift`), then tells the page. Not ready yet, closed by hand, or a helper that is gone: the way of 1.30, by itself.
 - After Effects has it too since v1.32; the whole of it, and the helper that did not start in 1.30 and 1.31: docs/features/QUICK_FAST.md.
 
+## The Pro wheel (v1.40)
+docs/features/QUICK_PRO.md.
+
 ## Files
 `premiere/overlay` (pages, commands, link, keys, run) · `premiere/uxp` (the link) · `premiere/host/pr.jsx` · `tools/build-premiere.js` · `tests/mock/ppro-mock.js`.
 The helper is the shared `core/platform/hotkeyWin.js`; its key pressing exists only when `hostWin.KEYS` is true, which After Effects' is not.

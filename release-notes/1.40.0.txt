@@ -1,0 +1,10 @@
+MOE Quick: عجلة Pro في Premiere: 16 أمر ذكي، واختار الـ8 بتوعك.
+MOE Quick: a Pro wheel in Premiere: 16 smart commands, choose your eight.
+
+• Press Pro on the wheel, or Tab. Each command does several things in one press.
+• Cuts: Punch In, Slow Push, Zoom Cut, Whip Cut, J-Cut, Cut to Beat, Close Gaps.
+• Sound: Duck Music, Fade In & Out, Clean Joins.
+• Picture: Vertical Fill, Split Screen, PiP Corner, Beat Hit, Impact Shake.
+• Final Check marks black gaps, very short clips and clips that are off.
+• The small wheel beside the close button chooses your eight of the sixteen.
+• Keyframes you made yourself are never touched.

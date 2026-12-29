@@ -231,7 +231,7 @@ test('the search: English, Arabic, one slip of the finger, and numbers in any or
   assert.equal(first('gaussian'), 'Gaussian Blur'); assert.equal(first('قص'), 'Add Edit'); assert.equal(first('سرعة'), 'Speed/Duration'); assert.equal(first('انتقال'), 'Cross Dissolve'); assert.equal(first('ماركر'), 'Add Marker'); assert.equal(first('lumetir'), 'Lumetri Color'); assert.equal(first('الوان'), 'Lumetri Color');
   const n = (q) => { const r = QS.numbers(x.app, q)[0]; return r && [r.ref, r.amount]; };
   assert.deepEqual(n('opacity 50'), ['val:opacity', 50]); assert.deepEqual(n('شفافية ٥٠'), ['val:opacity', 50]); assert.deepEqual(n('حجم 120'), ['val:scale', 120]); assert.deepEqual(n('volume -6'), ['val:volume', -6]); assert.deepEqual(n('opacity 900'), ['val:opacity', 100]); assert.equal(n('blur 40')[0], 'fx:|Gaussian Blur');
-  const l = QS.aeItems(x.app); assert.equal(new Set(l.map((i) => i.id)).size, l.length); l.forEach((i) => assert.ok(A.resolve(i.ref), i.ref)); assert.equal(QS.lately(x.app).length, 5); x.stop();
+  const l = QS.aeItems(x.app); assert.equal(new Set(l.map((i) => i.id)).size, l.length); l.forEach((i) => assert.ok(A.resolve(i.ref), i.ref)); assert.equal(QS.lately(x.app).length, 5); assert.equal(first('zoom'), 'Zoom Cut'); assert.equal(first('beat'), 'Beat Hit'); assert.equal(first('موسيقى'), 'Duck Music'); assert.equal(first('هزة'), 'Impact Shake'); assert.equal(first('final'), 'Final Check'); x.stop();
 });
 test('1.34 one thing to open: no panel in Premiere’s menu, and the page that holds the shortcut starts itself, unseen', () => {
   const m = fs.readFileSync(path.join(ROOT, 'CSXS/manifest.xml'), 'utf8'), W = st('core/platform/hostWin'), QL = st('app/quickLauncher'); assert.deepEqual([...m.matchAll(/<Menu>([^<]*)</g)].map((x) => x[1]), ['MOE Quick for Premiere']);
@@ -288,9 +288,10 @@ test('everything the search can find, on every kind of selection: done in the st
     for (const i of items) for (const v of AM.of(i) ? [undefined, AM.of(i).min, AM.of(i).max] : [undefined]) {
       M = createPpro(Object.assign({ effects: fx }, scenes[k])); link.api = M.api; x.app.quickPicked = null; const n = sent.length;
       const r = await R.run(x.app, i.ref, i.name, v), what = `${k}: ${i.ref} ${v === undefined ? '' : v}`; ran++;
-      if (r.error) { assert.ok(HUMAN(r.error), `${what}: ${r.error}`); assert.equal(M.undo.length, 0, `${what}: refused, and yet something was written`); assert.ok(!['clip', 'clips'].includes(k) || /shortcut|audio|volume|sound/i.test(r.error), `${what}: ${r.error}`); kinds.refused = (kinds.refused || 0) + 1; }
+      if (r.error) { assert.ok(HUMAN(r.error), `${what}: ${r.error}`); assert.equal(M.undo.length, 0, `${what}: refused, and yet something was written`); assert.ok(i.kind === 'ae-pro' || !['clip', 'clips'].includes(k) || /shortcut|audio|volume|sound/i.test(r.error), `${what}: ${r.error}`); kinds.refused = (kinds.refused || 0) + 1; }
       else if (sent.length > n) { await wait(3); assert.match(sent[n], /^send [0-7] \d+$/); assert.equal(M.undo.length, 0); kinds.sent = (kinds.sent || 0) + 1; }
-      else { assert.ok(M.undo.length >= 1 && M.undo.length <= 2, `${what}: ${M.undo.length} steps`); assert.equal(!!r.undo, M.undo.length === 1, `${what}: says ${r.undo}, made ${M.undo.length}`); assert.ok(HUMAN(x.app.state.get().toast), what); kinds.done = (kinds.done || 0) + 1; }
+      else if (i.ref === 'pro:check' && !M.undo.length) assert.match(x.app.quickPicked.on, /nothing found/);
+      else { assert.ok(M.undo.length >= 1 && M.undo.length <= (i.kind === 'ae-pro' ? 3 : 2), `${what}: ${M.undo.length} steps`); assert.equal(!!r.undo, M.undo.length === 1, `${what}: says ${r.undo}, made ${M.undo.length}`); assert.ok(HUMAN(x.app.state.get().toast), what); kinds.done = (kinds.done || 0) + 1; }
       assert.equal(x.services.executor.running, false, what);
     }
     x.stop(); home.stop();

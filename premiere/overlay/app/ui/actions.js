@@ -15,6 +15,7 @@ function readyOn(needs, ctx) {
   return { ok: true };
 }
 function resolve(r) {
+  if (/^pro:/.test(r)) return require('./pro').resolve(r);
   const s = String(r || ''), k = s.slice(0, s.indexOf(':'));
   const make = (o, needs) => Object.assign({ id: s, ref: s, where: W.app, kbd: null, hint: W.app, ready: (app) => readyOn(needs, app.state.get().ctx), run: (app) => R.run(app, s, o.label) }, o);
   if (k === 'ae') {

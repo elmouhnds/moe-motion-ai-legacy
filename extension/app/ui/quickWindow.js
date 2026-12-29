@@ -37,7 +37,7 @@ function attach(app, env, root) {
   // window (quickLauncher's QUICK_CTX), and main.js redraws the pie if the host later disagrees — reading the comp
   // here first is what kept the window grey.
   /** The window goes - or, where it waits for the next press (hostWin STAY), the next wheel is drawn out of sight (main.js). */
-  app.closeQuick = () => { if (app.quickPark) { app.quickPark(); return; } try { if (env.cs && env.cs.closeExtension) env.cs.closeExtension(); } catch (_) { /* preview */ } };
+  app.closeQuick = () => { app.pro = false; if (app.quickPick) app.quickPick(true); if (app.quickPark) { app.quickPark(); return; } try { if (env.cs && env.cs.closeExtension) env.cs.closeExtension(); } catch (_) { /* preview */ } };
   app.showQuick = (o) => {
     // the window closes when what was picked has FINISHED (closing it would stop its run) — at once after a cancel
     const pie = require('./pie');

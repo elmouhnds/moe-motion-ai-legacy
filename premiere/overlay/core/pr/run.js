@@ -85,6 +85,12 @@ async function transition(app, ref) {
   const r = await L.call('transition', { matchName: m, name: n });
   return { on: on(r), undo: true, unsure: r.confirmed === false };
 }
+/** v1.40 the Pro commands: several things in one press (premiere/uxp/pro.js). The link says what was done and in how many steps. */
+async function pro(app, id) {
+  const L = app.services.link; if (!L.linked) throw oops('NO_LINK', NEED.replace('Effects', 'Pro commands'));
+  const r = await L.call('pro', { id }), steps = Number(r.undo) || 0;
+  return { on: `${String(r.note || on(r)).slice(0, 160)}${steps > 1 ? ` · Ctrl Z ${steps} times undoes it` : ''}`, undo: steps === 1 };
+}
 /** "fx:<match name>|<name>" -> [match name, name] */
 const splitRef = (ref) => { const b = ref.slice(3), i = b.lastIndexOf('|'); return i < 0 ? ['', b] : [b.slice(0, i), b.slice(i + 1)]; };
 
@@ -97,7 +103,7 @@ async function run(app, ref, name, v) {
   const p = app.quickPicked;
   try {
     const k = ref.slice(0, ref.indexOf(':'));
-    const r = k === 'ae' ? await command(app, ref.slice(3)) : k === 'val' ? await value(app, ref.slice(4), v === undefined ? C.VALUES[ref.slice(4)].from : v) : k === 'fx' ? await effect(app, ref, v) : await transition(app, ref);
+    const r = k === 'ae' ? await command(app, ref.slice(3)) : k === 'val' ? await value(app, ref.slice(4), v === undefined ? C.VALUES[ref.slice(4)].from : v) : k === 'pro' ? await pro(app, ref.slice(4)) : k === 'fx' ? await effect(app, ref, v) : await transition(app, ref);
     p.on = r.unsure ? `Asked Premiere Pro. Check the timeline` : r.on; p.undo = !!r.undo && !r.unsure;
     if (r.window) app.quickPicked = null; else app.toast(`${name}: ${p.on || 'Done'}`, 2600, 'ok'); // its own window opened: no answer over it
     return r;

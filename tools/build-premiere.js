@@ -15,7 +15,7 @@ const P = { id: 'quickpr', name: 'MOE Quick for Premiere', bundle: 'tv.madtomato
  * MOE Quick Link has a version of its own (1.33): Adobe's installer is asked again only when the link changed, because an update arrives
  * while Premiere is open and must not close the link. Change anything in premiere/uxp: raise version and put the new sum (a test says it).
  */
-const LINK = { version: '1.34.0', sum: '140f0910d9cb363d' };
+const LINK = { version: '1.40.0', sum: '21ae93181d6eaeb1' };
 const UPIA = '$COMMONFILES64\\Adobe\\Adobe Desktop Common\\RemoteComponents\\UPI\\UnifiedPluginInstallerAgent\\UnifiedPluginInstallerAgent.exe';
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
