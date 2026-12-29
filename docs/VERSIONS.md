@@ -1,6 +1,6 @@
 # Every version of MOE
 
-Written by `npm run versions` - do not edit. 187 versions; each number opens its code on GitHub.
+Written by `npm run versions` - do not edit. 188 versions; each number opens its code on GitHub.
 
 ## Going back to one
 - **An installer of an old version:** `npm run versions -- --build 1.24.11 --for animate` (or `full`, `mograph`, `design`, `look`, `quick`). It builds from the version's own commit, beside
@@ -28,6 +28,7 @@ Written by `npm run versions` - do not edit. 187 versions; each number opens its
 ## The versions
 | Version | Date | What it brought |
 |---|---|---|
+| [1.35.1](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/bf798971c24933a87807399b5bd028f9dd9dfc22) | 2026-12-29 | MOE Look has its click effects as tiles |
 | [1.35.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/65f2b7baa502a9a2ad80f749b4c1cd8b3d899baa) | 2026-12-29 | Rest the mouse on a choice |
 | [1.34.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/72a671176270c3f462cf1445b72e523d2b8219ea) | 2026-12-29 |  |
 | [1.33.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/b21d6daa6f707c40839919f0e3e0e649444d756e) | 2026-12-29 |  |
