@@ -1,5 +1,12 @@
 # Test Report
 
+## Unreleased - headings in Alexandria at every weight (2026-12-29)
+- Browser preview only (Chromium), by the font that really draws, at 300, 400, 500, 600, 700, 800 and 900: Latin and Arabic letters in Alexandria; the riyal and the dirham in
+  MOE Sign at the nearest weight. Before: letters fell to Sora or the system's font at 400, 500, 700 and 900, the signs at 300, 600 and 800.
+- `tests/counter.test.js` keeps it so (MOE Display is Alexandria alone; MOE Sign after it). `npm run check`: 969 passed. Audits cut, size, overlay, repeat: 0.
+- After it was brought into `editions/panels` (with 1.37 and 1.38): 999 tests passed, the four audits 0 again.
+- **Not in After Effects yet**: the panel's own window (CEP 12, Chromium 99).
+
 ## 1.38.0 - The Tool Check covers Applied, Update and Remove (2026-12-29)
 - **Mock only; its report from After Effects is what it is for.** `tests/toolcheck.test.js`: 34 of 34 pass, each with one Ctrl+Z. Four faults are caught: a Remove that leaves something and a
   bar that finds nothing (9 of 9 rows each), a bar that still finds what Ctrl+Z took away (9 of 9), an Update that follows the playhead (the 4 tools with a beginning).

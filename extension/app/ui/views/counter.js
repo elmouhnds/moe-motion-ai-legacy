@@ -18,7 +18,7 @@ const TOOL = 'quick.counter';
 const DEFAULTS = { from: 0, to: 50000, duration: 2, decimals: 0, prefix: '', suffix: '', ease: 'smooth', settle: false,
   style: 'number', group: 'comma', mark: 'dot', sign: 'minus', pad: 0, digits: 'latin', currency: 'none', currencyAt: 'auto', signFont: 'moe', signWeight: 'bold' };
 const FEELS = [['linear', 'Linear'], ['smooth', 'Smooth'], ['gentle', 'Gentle'], ['snappy', 'Snappy'], ['expo', 'Expo']];
-/** v1.8: the riyal and dirham signs are drawn by the bundled sign fonts (css/tokens.css, MOE Display) — no stand-in. */
+/** v1.8: the riyal and dirham signs are drawn by the bundled sign fonts (css/tokens.css, MOE Sign) — no stand-in. */
 const shown = (txt) => txt;
 
 function argsOf(app) {
