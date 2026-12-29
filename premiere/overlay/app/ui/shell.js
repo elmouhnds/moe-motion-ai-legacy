@@ -61,7 +61,7 @@ function createApp(root, services, env) {
   const show = app.showQuick;
   app.showQuick = (o) => {
     const r = show(o);
-    if (!app.quickParked && (!o || o.waited)) setTimeout(() => { RUN.read(app).then((ctx) => { if (JSON.stringify(ctx) === JSON.stringify(state.get().ctx)) return; state.set({ ctx }); if (pie.isOpen() && !pie.aiming()) show({ still: true }); }).catch(() => { /* what is known stays */ }); }, 120);
+    if (!app.quickParked && (!o || o.waited)) setTimeout(() => { RUN.count(app); RUN.read(app).then((ctx) => { if (JSON.stringify(ctx) === JSON.stringify(state.get().ctx)) return; state.set({ ctx }); if (pie.isOpen() && !pie.aiming()) show({ still: true }); }).catch(() => { /* what is known stays */ }); }, 120);
     return r;
   };
   app.render = () => { const s = state.get(); if (env.mode === 'quick') quick(s); };

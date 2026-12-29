@@ -7,6 +7,16 @@ All notable changes. Versioning: semver, independent of other MOE products.
   Arabic in the system's font, because the sign fonts sat inside the same family (since 1.21).
 - **The riyal and dirham signs** come from MOE Sign at every weight. At 300, 600 and 800 they fell to whatever font the computer had.
 
+## [1.39.0] - 2026-12-29
+A trial for the owner; not published. MOE Quick, from the owner's first trial in Premiere Pro: **Cut Here worked once and not again** (docs/features/QUICK_PREMIERE.md).
+- The helper remembers which panel of Premiere had the keyboard when the wheel was called, and gives it back before it presses a shortcut and after a cancel. It only brought the program to
+  the front before, which can leave the keyboard on the program's frame. Every command that presses a shortcut goes this way.
+- **Cut Here is checked**: the clips are counted before and after. It says it cut, presses once more if Premiere missed it, or says why nothing was cut.
+- A pressed shortcut no longer waits for the wheel's window to answer that it is hidden, and settles for 8 ms instead of 30.
+- A slice that was refused when the wheel was drawn is asked again when it is picked (both programs).
+- The answer card is lower (both programs).
+- `tools/win-check`: the stand-in for Premiere takes its shortcuts only in its timeline panel, and Cut Here is picked seven times in a row.
+
 ## [1.38.0] - 2026-12-29
 A trial for the owner; not published. **The Tool Check covers the bar that knows** (docs/features/TOOL_CHECK.md): what 1.37.0 gave people is proven inside After Effects before anything is built on it.
 - Nine new rows, one for each tool with a bar (Text Title, Text preset, Typewriter, Number Counter, Background, Template, Style, Thick glass, Glass): the bar finds what it put there,

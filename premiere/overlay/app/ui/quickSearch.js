@@ -38,7 +38,7 @@ function aeItems(app) {
   const fx = d.effects.length ? d.effects.map((e) => [e.m, e.n]) : C.EFFECTS.map(([n]) => ['', n]);
   const tr = d.transitions.length ? d.transitions.map((m) => [m, pretty(m)]) : C.TRANSITIONS.map((n) => ['', n]);
   const items = [].concat(
-    C.COMMANDS.map((c) => ({ ref: `ae:${c[0]}`, name: C.base(c[0]), kind: 'ae-command', icon: c[3], tag: C.keyFor(c[0], own).split('+').join(' ') || 'No shortcut', desc: `${c[1]} ${c[7]}`, command: c[0] })),
+    C.COMMANDS.map((c) => ({ ref: `ae:${c[0]}`, name: C.base(c[0]), kind: 'ae-command', icon: c[3], tag: C.keyFor(c[0], own).split('+').join(' ') || 'No shortcut', desc: `${c[1]} ${c[7]}`, command: c[0], soon: !c[6] })),
     Object.keys(C.VALUES).map((k) => ({ ref: `val:${k}`, name: C.VALUES[k].name, kind: 'ae-value', icon: C.VALUES[k].icon, tag: 'Clip value', desc: '' })),
     fx.map(([m, n]) => ({ ref: `fx:${m}|${n}`, name: n, kind: 'ae-effect', icon: 'wand', tag: C.CATEGORY.get(n) || 'Effect', desc: '' })),
     tr.filter(([, n]) => n !== 'Cross Dissolve').map(([m, n]) => ({ ref: `tr:${m}|${n}`, name: n, kind: 'ae-preset', icon: 'grade', tag: 'Transition', desc: 'video transition' }))

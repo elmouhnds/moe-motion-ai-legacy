@@ -27,6 +27,29 @@ const alphaOf = (v) => { const n = /^\d{3}$/.test(String(v)) ? Number(v) : 0; re
 /** See-through in percent (0 to 40) as that number. */
 const alphaFor = (glass) => Math.round(255 * (1 - Math.max(0, Math.min(40, Number(glass) || 0)) / 100));
 
+/* v1.39 (the owner, in Premiere Pro: "Cut Here works the first time, then not again"): a shortcut of the timeline is for the PANEL that has the keyboard, not only for the
+   program in front, and a program whose main window comes back to the front may leave the keyboard on its frame. So the very window that had it when the
+   wheel was called is remembered (Seen), and gets it back (Seat) before a key is pressed, and after a cancel. Never taken from another panel. */
+const SEATED = W.KEYS && W.STAY;
+const SEAT_CS = [
+  '  static IntPtr seat = IntPtr.Zero;',
+  '  static IntPtr FocusOf(IntPtr w) { uint p; GUITHREADINFO g = new GUITHREADINFO(); g.cbSize = Marshal.SizeOf(typeof(GUITHREADINFO)); return GetGUIThreadInfo(GetWindowThreadProcessId(w, out p), ref g) ? g.hwndFocus : IntPtr.Zero; }',
+  /* only its frame has the keyboard: the panel of the time before is the better answer */
+  '  static void Seen() { IntPtr k = FocusOf(front); if (k != IntPtr.Zero && IsChild(front, k)) { seat = k; } else if (seat != IntPtr.Zero && !(IsWindow(seat) && IsChild(front, seat))) { seat = IntPtr.Zero; } }',
+  '  static bool Seat(int looks) {',
+  '    for (int i = 0, good = 0; i < looks; i++) {',
+  '      if (seat == IntPtr.Zero || !IsWindow(seat) || !IsWindowVisible(seat)) { return false; }',
+  '      if (GetForegroundWindow() == front) {',
+  '        IntPtr k = FocusOf(front);',
+  '        if (k != IntPtr.Zero && k != front && IsChild(front, k)) { if (++good > 1) { return true; } }',
+  '        else { good = 0; uint q; uint at = GetWindowThreadProcessId(seat, out q), me = GetCurrentThreadId(); if (AttachThreadInput(me, at, true)) { SetFocus(seat); AttachThreadInput(me, at, false); } }',
+  '      }',
+  '      Thread.Sleep(4);',
+  '    }',
+  '    return false;',
+  '  }'
+];
+
 /* What was in front before the wheel, and the way back to it (KEYS and STAY). */
 const BACK_CS = [
   '  static IntPtr front = IntPtr.Zero;',
@@ -35,7 +58,7 @@ const BACK_CS = [
   '  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint what);',
   '  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);',
   /* The program's own window to go back to: a floating panel's, and the wheel's own, is the window that owns it. */
-  '  static void Front(string n) { IntPtr f = GetForegroundWindow(); if (n == "CEPHtmlEngine" || f == Quick()) { f = GetWindow(f, 4); } if (f != IntPtr.Zero) { front = f; } }',
+  `  static void Front(string n) { IntPtr f = GetForegroundWindow(); if (n == "CEPHtmlEngine" || f == Quick()) { f = GetWindow(f, 4); } if (f != IntPtr.Zero) { front = f; ${SEATED ? 'Seen(); ' : ''}} }`,
   /* Windows lets only the program in front give the front away: for that moment this helper shares its input. */
   '  static void Back() { if (front == IntPtr.Zero || !IsWindow(front)) { return; } uint p; uint me = GetCurrentThreadId(), at = GetWindowThreadProcessId(GetForegroundWindow(), out p); bool on = at != 0 && at != me && AttachThreadInput(me, at, true); SetForegroundWindow(front); if (on) { AttachThreadInput(me, at, false); } }',
 ];
@@ -62,7 +85,8 @@ const KEYS_CS = [
   '      if (Now() - t0 > 1500) { Say("UNSENT " + (held ? "keys" : "front")); return; }',
   '      Thread.Sleep(5);',
   '    }',
-  '    Thread.Sleep(30); if (!Home()) { Say("UNSENT front"); return; }',
+  ...(SEATED ? ['    Seat(30); Thread.Sleep(8);'] : ['    Thread.Sleep(30);']),
+  '    if (!Home()) { Say("UNSENT front"); return; }',
   '    uint[] vk = { 0x11, 0x10, 0x12 }; uint[] bit = { 2, 4, 1 };',
   '    for (int i = 0; i < 3; i++) { if ((mods & bit[i]) != 0) { Key(vk[i], false); } }',
   '    Key(k, false); Key(k, true);',
@@ -94,6 +118,7 @@ const STAY_CS = [
   '    if (front == IntPtr.Zero || front == w || !IsWindow(front)) { front = GetWindow(w, 4); }',
   `    if (front == IntPtr.Zero) { foreach (string n in new string[] { ${W.PROCESSES.filter((n) => n !== 'CEPHtmlEngine').map((n) => `"${n}"`).join(', ')} }) { foreach (Process p in Process.GetProcessesByName(n)) { if (front == IntPtr.Zero) { front = p.MainWindowHandle; } } } }`,
   '    Keep(w); Back();',
+  ...(SEATED ? ['    Thread t = new Thread(delegate() { Seat(40); }); t.IsBackground = true; t.Start();'] : []),
   '  }',
   /* Every click must go through a waiting window. Asked of Windows itself: if a click would land on it, it may not wait there. */
   '  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);',
@@ -347,6 +372,7 @@ function script(mods, vk, bare, alpha = 220) {
     ...(W.KEYS || W.STAY ? BACK_CS : []),
     ...(W.KEYS ? KEYS_CS : []),
     ...(W.STAY ? STAY_CS : []),
+    ...(SEATED ? SEAT_CS : []),
     '  static void Say(string s) { Console.Out.WriteLine(s); Console.Out.Flush(); }',
     /* v1.31 .NET makes a method ready the first time it runs, about 15 ms: the first press of the day saw the window's own black for that long. Made ready here. */
     '  static void Prime() {',

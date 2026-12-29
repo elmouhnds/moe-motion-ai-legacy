@@ -33,6 +33,23 @@ async function read(app) {
   return s;
 }
 
+/* v1.39 Add Edit is the one everybody presses again and again, and Adobe gives plugins no command for it. Premiere's shortcut is pressed, and then the clips are counted. */
+const CUTS = ['Add Edit', 'Add Edit to All Tracks'], LOOKS = [30, 50, 80, 140, 250];
+/** How many clips there are, asked behind the wheel that has just come: known before the press, so counting costs a cut no time. */
+function count(app) { app.prClips = null; const mine = app.prCount = {}; return es(app, 'clips').then((r) => { if (app.prCount === mine) app.prClips = Number(r.clips); }).catch(() => { /* then the answer says only what was pressed */ }); }
+async function cut(app, name) {
+  const was = app.prClips; app.prClips = null; app.prCount = null;
+  const more = async () => { for (const ms of LOOKS) { await new Promise((ok) => setTimeout(ok, ms)); if (Number((await es(app, 'clips')).clips) > was) return true; } return false; };
+  const r = await press(app, name); if (!Number.isFinite(was)) return r;
+  const good = { on: 'at the playhead', undo: true };
+  let u; try { if (await more()) return good; u = await es(app, 'under'); } catch (_) { return r; }
+  if (!u.under) throw oops('NOTHING', 'the playhead is not inside a clip');
+  if (u.selected && !u.mine && name === CUTS[0]) throw oops('NOTHING', 'the playhead is not inside the selected clip');
+  await press(app, name); // a second cut in the same place does nothing, so it is safe to press again
+  try { if (await more()) return good; } catch (_) { return r; }
+  throw oops('NOT_CUT', 'Premiere Pro did not cut. Click the timeline, see that the track is not locked, and try again');
+}
+
 async function press(app, name) {
   const t = C.keyFor(name, keysOf(app)), k = C.parseKey(t);
   if (!k) throw oops('NO_KEY', `${C.base(name)} has no shortcut in Premiere Pro. Give it one there (Edit › Keyboard Shortcuts), then write it in the wheel’s settings › About › Premiere’s shortcuts`);
@@ -46,6 +63,7 @@ const API = { remove: ['remove', { ripple: true }], clear: ['remove', { ripple: 
 async function command(app, name) {
   const c = C.commandOf(name), L = app.services.link;
   if (!c) throw oops('UNKNOWN', name);
+  if (CUTS.includes(c[0])) return cut(app, c[0]);
   if (!c[6] || !L.linked) return press(app, c[0]);
   let r;
   if (c[6] === 'dissolve') r = await L.call('transition', { name: 'Cross Dissolve' }); else r = await L.call(API[c[6]][0], API[c[6]][1]);
@@ -89,4 +107,4 @@ async function run(app, ref, name, v) {
     return { error: e.message, code: e.code };
   } finally { S.executor.running = false; }
 }
-module.exports = { run, read, es, on, splitRef, keysOf, NEED };
+module.exports = { run, read, count, es, on, splitRef, keysOf, NEED };

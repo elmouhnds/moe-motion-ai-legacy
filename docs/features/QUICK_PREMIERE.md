@@ -25,6 +25,14 @@ say what the program is.
 - A clip with keyframes on the number is left alone, and said.
 - Objects read before a change are fetched again before the read-back: the old ones may keep the old value.
 
+## A shortcut that arrives every time (v1.39, after the owner's first trial)
+- A shortcut like Ctrl K belongs to the panel that has the keyboard. The helper remembers that panel when the wheel is called (`Seen`) and gives it the keyboard back before the key, and after a cancel (`Seat`).
+  If only the program's frame has it, the panel of the time before is used. If the wheel was opened before the helper started, no panel is known until the timeline is clicked once. Another panel that has the keyboard is never robbed of it. MOE Quick for After Effects presses no key, so its helper is unchanged.
+- **Cut Here and Cut All Tracks are checked** (`run.js cut`): `Track.clips.numItems` on every track, asked behind the open wheel and again after the key, for half a second at most. More clips: it says it cut. The same
+  number: `getPlayerPosition` says whether the playhead is inside a clip (and inside the selected one); if it is, the key is pressed once more, because a second cut in the same place does nothing. Then it says so.
+- Adobe gives plugins no cut: no such method in `SequenceEditor` (UXP reference) or in the ExtendScript guide, both read 2026-12-29.
+- A command that uses the link still waits until the wheel is hidden: the window is on Premiere's own thread.
+
 ## Nothing to open but the wheel (v1.34, the owner, 2026-12-29)
 - `background.html` is an invisible CEP extension (Type Custom, AutoVisible false, StartOn): it holds the shortcut, listens for the link and installs the updates. It draws nothing and runs no script in Premiere.
 - **Adobe's sources do not agree that it starts by itself.** Its sample says Premiere sends `com.adobe.csxs.events.ApplicationActivate` at the start; an old forum answer says only when Premiere is activated again; the cookbook's table does not list

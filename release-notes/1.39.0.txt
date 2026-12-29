@@ -1,0 +1,8 @@
+MOE Quick: القص بيشتغل كل مرة في Premiere، والرسالة نزلت لتحت.
+MOE Quick: cuts work every time in Premiere, and the answer sits lower.
+
+• In Premiere Pro, a command that uses Premiere's own shortcut reaches the timeline each time, not only the first.
+• Cut Here checks the timeline: it tells you it cut, or why nothing was cut.
+• Commands start sooner after you pick them.
+• A slice looks at what is selected now, at the moment you pick it.
+• The answer card is lower, so you see what changed.

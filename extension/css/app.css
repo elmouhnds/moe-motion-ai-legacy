@@ -869,8 +869,8 @@ body.quick .pie-res-foot { flex: none; flex-wrap: nowrap; gap: 14px; align-items
 .pie-res-head { display: flex; flex-direction: column; gap: 6px; padding: 8px 9px 5px; font-size: 11px; color: var(--text-3); }
 .pie-tip { display: flex; justify-content: space-between; gap: 10px; } .pie-tip i { font-style: normal; font-weight: 600; color: var(--text-2); }
 .pie-res-head b { font-size: 12.5px; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
-/* the answer, where the wheel was */
-.qk-done { position: fixed; left: 50%; top: 50%; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: max-content; max-width: 306px; min-height: 64px; padding: 9px 24px 9px 9px; transform: translate(-50%, -50%); border: 1px solid var(--line-strong); border-radius: 32px; background: var(--bg-raised); color: var(--text); }
+/* the answer, under where the wheel was, so what was just changed is seen (the owner, 1.39) */
+.qk-done { position: fixed; left: 50%; top: calc(50% + 104px); display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: max-content; max-width: 306px; min-height: 64px; padding: 9px 24px 9px 9px; transform: translate(-50%, -50%); border: 1px solid var(--line-strong); border-radius: 32px; background: var(--bg-raised); color: var(--text); }
 .qk-ic { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--ok); color: var(--bg); }
 .qk-ic .svg-i { width: 22px; height: 22px; stroke-width: 2.75; }
 .qk-done.bad .qk-ic { background: var(--warn); }

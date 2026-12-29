@@ -264,14 +264,15 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   }
   if (standalone) centre.addEventListener('click', () => { if (!searching()) showRecent(); });
   // v1.28.2 what was picked can hold After Effects: the window is out of sight before it starts, or its last picture stays there, black
-  const go = (f) => { if (standalone && app.quickHide) app.quickHide().then(f); else f(); };
+  // soon (Premiere's own shortcut): Premiere does nothing before the key, and the helper hears "hide" first, so there is nothing to wait for
+  const go = (f, soon) => { if (standalone && app.quickHide) { const p = app.quickHide(); if (soon) f(); else p.then(f); } else f(); };
   function runFound(i, e) {
     const it = found[i];
     if (!it || it.pending) return;
     const mods = { adjustment: !!(e && (e.ctrlKey || e.metaKey)) };
     if (standalone) app.quickPicked = require('./quickPie').picked(app, it, mods);
     close();
-    go(() => it.run(mods));
+    go(() => it.run(mods), it.soon);
   }
   input.addEventListener('input', search);
   // the catalogue of After Effects is read once per session; when it arrives, refresh what is on screen
@@ -279,6 +280,8 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
 
   function choose(i) {
     const a = slots[i];
+    // the selection may have changed since these eight were drawn: refused only on what is known now
+    if (standalone && a && !ready[i].ok && !SC.missing(app, a)) ready[i] = a.ready(app);
     if (standalone && a && !ready[i].ok && !a.nav) { // v1.26 refused: the wheel stays open, and the centre says what it needs
       hold = null; highlight(i); pie.classList.add('refused');
       const need = ready[i].hint || 'cannot run here';
@@ -289,7 +292,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     close();
     if (!a) { app.toast('Empty slot — fill it in MOE Quick Home › My pie', 3000, 'info'); return; }
     if (!ready[i].ok && !a.nav) { app.toast(`${a.label}: ${ready[i].hint}`, 4500, 'warn'); return; }
-    go(() => a.run(app));
+    go(() => a.run(app), a.soon);
   }
 
   /* v1.27 the pull. Every drag goes through scrub.track: it hears a release outside the window, and Esc. The number starts

@@ -20,7 +20,7 @@ function resolve(r) {
   if (k === 'ae') {
     const c = C.commandOf(s.slice(3)); if (!c) return null;
     const kbd = C.keyFor(c[0], R.keysOf()) || null;
-    return make({ label: c[1], icon: c[3], fam: c[5], kbd, hint: kbd ? `${W.app}: ${kbd}` : W.app }, c[4]);
+    return make({ label: c[1], icon: c[3], fam: c[5], soon: !c[6], kbd, hint: kbd ? `${W.app}: ${kbd}` : W.app }, c[4]);
   }
   if (k === 'val') { const v = Object.prototype.hasOwnProperty.call(C.VALUES, s.slice(4)) && C.VALUES[s.slice(4)]; return v ? make({ label: v.name, icon: v.icon, fam: 'key', hint: `Sets it to ${v.from}${v.unit}` }, s === 'val:volume' ? 'audio' : 'video') : null; }
   if (k !== 'fx' && k !== 'tr') return null;

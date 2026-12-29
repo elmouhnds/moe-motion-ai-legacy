@@ -17,13 +17,13 @@ public static class Host {
   static bool altq = false;
   [DllImport("user32.dll")] static extern void keybd_event(byte k, byte s, uint f, UIntPtr e); [DllImport("user32.dll")] static extern int GetWindowRgnBox(IntPtr h, out RECT r);
   [StructLayout(LayoutKind.Sequential)] struct PT { public int X; public int Y; } [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(PT p); [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
-  static IntPtr main, wheel, child; static WndProc keep; static object g = new object();
+  static IntPtr main, wheel, child, line; static WndProc keep; static object g = new object();
   static double Ms() { return Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency; }
   static void Say(string s) { lock (g) { Console.Out.WriteLine(s); Console.Out.Flush(); } }
   static IntPtr Proc(IntPtr h, uint m, IntPtr w, IntPtr l) {
-    if (m == 0x100 || m == 0x104) { Say("KEY " + (h == main ? "main" : h == child ? "wheel" : "other") + " " + w.ToInt64()); }
-    if (m == 0x07) { Say("FOCUS " + (h == main ? "main" : h == child ? "wheel" : "frame")); if (h == wheel && child != IntPtr.Zero && Frame) { SetFocus(child); } return IntPtr.Zero; }
-    if (m == 0x8011) { SetForegroundWindow(main); SetFocus(main); return IntPtr.Zero; }
+    if (m == 0x100 || m == 0x104) { Say("KEY " + (h == line || (h == main && !altq) ? "main" : h == main ? "frame" : h == child ? "wheel" : "other") + " " + w.ToInt64()); }
+    if (m == 0x07) { Say("FOCUS " + (h == main || h == line ? "main" : h == child ? "wheel" : "frame")); if (h == wheel && child != IntPtr.Zero && Frame) { SetFocus(child); } return IntPtr.Zero; }
+    if (m == 0x8011) { SetForegroundWindow(main); SetFocus(altq ? line : main); return IntPtr.Zero; }
     if (m == 0x8010) { ShowWindow(wheel, w.ToInt32()); if (w.ToInt32() == 5) { SetForegroundWindow(wheel); SetFocus(child); } return IntPtr.Zero; }
     return DefWindowProcW(h, m, w, l);
   }
@@ -39,7 +39,9 @@ public static class Host {
     main = CreateWindowExW(0, "FakeHost", "Premiere stand-in", 0x10CF0000, 0, 0, 1600, 900, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
     wheel = CreateWindowExW(0x100, "FakeHost", "MOE Quick for Premiere", 0x80CC0000, 200, 200, 346, 383, main, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
     child = CreateWindowExW(0, "FakeHost", "", 0x50000000, 0, 0, 330, 344, wheel, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-    SetForegroundWindow(main); SetFocus(main);
+    // Premiere: its shortcuts are the timeline's, a panel inside the main window, and coming back to the front leaves the keyboard on the frame
+    line = CreateWindowExW(0, "FakeHost", "", 0x50000000, 0, 0, 1600, 860, main, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+    SetForegroundWindow(main); SetFocus(altq ? line : main);
     new Thread(Watch) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
     new Thread(delegate () { string l; while ((l = Console.In.ReadLine()) != null) { l = l.Trim(); string[] f = l.Split(' ');
       if (l == "open") { PostMessageW(main, 0x8010, new IntPtr(5), IntPtr.Zero); } else if (l == "hide") { PostMessageW(main, 0x8010, new IntPtr(0), IntPtr.Zero); }

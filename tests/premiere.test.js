@@ -164,8 +164,8 @@ test('Premiere that does not answer is said, and the next request still goes', a
 function extendScript(o = {}) {
   const vm = require('vm'), log = []; const coll = (l) => Object.assign(l.slice(), { numItems: l.length });
   const param = (n, v, keyed) => ({ displayName: n, v, isTimeVarying: () => !!keyed, getValue() { return this.v; }, setValue(x, ui) { log.push([n, x, ui]); this.v = x; } });
-  const sel = (o.sel || []).map((k) => ({ mediaType: k, components: coll(k === 'Video' ? [{ matchName: 'AE.ADBE Opacity', displayName: 'Opacity', properties: coll([param('Opacity', 100)]) }, { matchName: 'AE.ADBE Motion', displayName: 'Motion', properties: coll([param('Scale', 100, o.keyed)]) }] : [{ matchName: '', displayName: 'Volume', properties: coll([param('Level', 0.1778)]) }]) }));
-  const bound = [], events = [], ctx = vm.createContext(Object.assign({ app: Object.assign({ project: { activeSequence: o.none ? null : { getSelection: () => sel } } }, o.bind ? { bind: (n, f) => bound.push([n, f]) } : {}) }, o.bind ? { ExternalObject: function (n) { if (n !== 'lib:PlugPlugExternalObject') throw new Error(n); }, CSXSEvent: function () { this.dispatch = () => events.push(this); } } : {})); ctx.$ = { global: {}, evalFile: (f) => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx) };
+  const at = (s) => ({ seconds: s }), sel = (o.sel || []).map((k) => ({ mediaType: k, start: at((o.span || [0, 4])[0]), end: at((o.span || [0, 4])[1]), components: coll(k === 'Video' ? [{ matchName: 'AE.ADBE Opacity', displayName: 'Opacity', properties: coll([param('Opacity', 100)]) }, { matchName: 'AE.ADBE Motion', displayName: 'Motion', properties: coll([param('Scale', 100, o.keyed)]) }] : [{ matchName: '', displayName: 'Volume', properties: coll([param('Level', 0.1778)]) }]) }));
+  const bound = [], events = [], ctx = vm.createContext(Object.assign({ app: Object.assign({ project: { activeSequence: o.none ? null : { getSelection: () => sel, getPlayerPosition: () => at(o.at === undefined ? 1 : o.at), videoTracks: Object.assign([{ get clips() { return coll(o.clips || []); } }], { numTracks: 1 }), audioTracks: Object.assign([], { numTracks: 0 }) } } }, o.bind ? { bind: (n, f) => bound.push([n, f]) } : {}) }, o.bind ? { ExternalObject: function (n) { if (n !== 'lib:PlugPlugExternalObject') throw new Error(n); }, CSXSEvent: function () { this.dispatch = () => events.push(this); } } : {})); ctx.$ = { global: {}, evalFile: (f) => vm.runInContext(fs.readFileSync(f, 'utf8'), ctx) };
   return { log, sel, bound, events, evalScript: (s, cb) => setTimeout(() => { let r; try { r = vm.runInContext(s, ctx); } catch (e) { r = 'EvalScript error.'; } cb(String(r)); }, 1) };
 }
 global.CSEvent = function CSEvent(type) { this.type = type; };
@@ -197,6 +197,25 @@ test('a command with no API presses Premiere’s own shortcut through the page t
   r = await R.run(wheel.app, 'ae:Nest...', 'Nest'); assert.equal(r.code, 'NO_KEY'); assert.equal(sent.length, 2);
   wheel.services.store.set('pr-keys', { 'Nest...': 'Ctrl+Shift+N' }); await wait(20); answer = ''; await R.run(wheel.app, 'ae:Nest...', 'Nest'); assert.equal(sent[2], 'send 6 78'); assert.equal(wheel.app.quickPicked, null); // its own window opened: no card over it
   assert.equal((await R.run(home.app, 'ae:Snap', 'Snap')).code, 'FROM_WHEEL'); home.stop(); wheel.stop();
+});
+test('1.39 Cut Here: the clips are counted, so it says it cut only when it did, presses once more when Premiere missed it, and says why when nothing can be cut', async () => {
+  const at = (s) => ({ seconds: s }), clip = (a, b) => ({ start: at(a), end: at(b) }), QL = st('app/quickLauncher');
+  const go = async (es, miss) => {
+    R.es.ready = false; const bus = {}, p = nextPort(), home = plugin({ bus, p }), o = Object.assign({ clips: [clip(0, 4)], sel: ['Video'] }, es), wheel = plugin({ mode: 'quick', bus, p, es: o }), sent = [];
+    (bus[QL.WINDOW] = bus[QL.WINDOW] || []).push((e) => { sent.push(e.data); if (sent.length > miss) o.clips = o.clips.concat(clip(9, 10)); setTimeout(() => home.app.quickSent(''), 2); });
+    await R.count(wheel.app); const first = wheel.app.prClips, r = await R.run(wheel.app, 'ae:Add Edit', 'Cut Here'); await R.count(wheel.app); const next = await R.run(wheel.app, 'ae:Add Edit', 'Cut Here');
+    home.stop(); wheel.stop(); return { first, r, next, sent, card: wheel.app.quickPicked };
+  };
+  let x = await go({}, 0); assert.equal(x.first, 1); assert.deepEqual([x.r.on, x.r.undo, x.next.on, x.sent.length], ['at the playhead', true, 'at the playhead', 2], 'the second cut is a cut too');
+  x = await go({}, 1); assert.equal(x.r.on, 'at the playhead'); assert.deepEqual(x.sent.slice(0, 2), ['send 2 75', 'send 2 75'], 'Premiere missed the first');
+  x = await go({}, 99); assert.equal(x.r.code, 'NOT_CUT'); assert.match(x.r.error, /did not cut\. Click the timeline/);
+  x = await go({ at: 7 }, 99); assert.match(x.r.error, /playhead is not inside a clip/); assert.equal(x.sent.length, 2, 'not pressed again for nothing');
+  x = await go({ clips: [clip(0, 4), clip(4, 9)], at: 7 }, 99); assert.match(x.r.error, /not inside the selected clip/);
+});
+test('1.39 a slice refused on an old selection is asked again when it is picked', async () => {
+  const x = plugin({ mode: 'quick' }), P = st('app/ui/pie'); let ran = 0; x.app.applyAppearance(); x.app.state.set({ ctx: LINK.cleanSel({ sequence: false }) }); x.app.showQuick(); assert.ok(document.querySelector('.pie-ov:not(.gone) .pie-slot').classList.contains('blocked'));
+  const key = (k) => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: k, bubbles: true })); key('1'); assert.ok(P.isOpen(), 'still nothing open: refused, and the wheel stays');
+  x.app.quickHide = () => { ran++; return new Promise(() => {}); }; x.app.state.get().ctx = LINK.cleanSel({ sequence: true, video: 1 }); key('1'); assert.equal(P.isOpen(), false); assert.equal(ran > 0, true); P.close(); x.stop();
 });
 test('with the link: the wheel’s run is one Ctrl+Z in Premiere, and its list is Premiere’s own', async () => {
   const p = nextPort(), M = createPpro({ video: [{ start: 0, end: 4 }, { start: 4, end: 8 }] }), x = plugin({ p, es: {} }); await x.app.reconnect(); const c = companion(M, p); await until(() => x.services.link.linked && (x.app.state.get().ctx || { layers: [] }).layers.length === 2);

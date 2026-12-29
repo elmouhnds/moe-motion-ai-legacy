@@ -1,6 +1,8 @@
 # Features (v0.26.0)
 
 **Every page, finer** (v1.37): rest on a choice and the page plays it, a word by every number, and a bar that knows what it put in the comp, on Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks and Styles (docs/features/PAGE_TOUCHES.md).
+**MOE Quick: a cut that is checked** (v1.39): in Premiere, Cut Here counts the clips and says it cut, or why not; the answer card is lower in both programs (docs/features/QUICK_PREMIERE.md). Not seen in Premiere yet.
+
 **MOE Quick's Light** (v1.36): one style for every moving picture, a quiet wheel, one shape for presets from outside and one for tools from outside, 126 more effects and 30 more commands (docs/features/QUICK_PICTURES.md). Not tried in After Effects or Premiere yet.
 
 **Entry, finer** (v1.35): try a choice by resting on it, pull a layer by hand, ready values, one curve you can shape, and a bar that knows what is on the layers: Apply, Update, Reset, Remove (docs/features/ENTRY_COMPOSER.md).

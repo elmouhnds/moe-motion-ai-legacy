@@ -1,10 +1,11 @@
 /*
- * MOE Quick for Premiere Pro, ExtendScript (ES3, ASCII): used only where MOE Quick Link is not open. Three fixed functions, no eval:
+ * MOE Quick for Premiere Pro, ExtendScript (ES3, ASCII): used only where MOE Quick Link is not open. Five fixed functions, no eval:
  *   MOE_pr("read")                 what is selected
  *   MOE_pr("follow")               Premiere says when the selection changes (Application.bind), sent to the wheel as a CSXSEvent
+ *   MOE_pr("clips") / ("under")    was a cut really made, and if not, why
  *   MOE_pr("value", prop, number)  a clip's Scale, Rotation, Opacity or Volume
  * Documented calls only (ppro-scripting.docsforadobe.dev): Sequence.getSelection, TrackItem.components, Component.matchName / displayName,
- * ComponentParam.displayName / isTimeVarying / getValue / setValue. Premiere keeps one undo step per clip here; the panel says so.
+ * Track.clips.numItems, Sequence.getPlayerPosition, TrackItem.start / end, ComponentParam.displayName / isTimeVarying / getValue / setValue. Premiere keeps one undo step per clip here; the panel says so.
  */
 var MOE_prOps = {
   read: function () {
@@ -20,6 +21,25 @@ var MOE_prOps = {
       app.bind('onActiveSequenceSelectionChanged', MOE_prSaid); $.global.MOE_prOn = true;
     }
     return '{"on":true}';
+  },
+  /* How many clips the sequence has on all its tracks (Track.clips.numItems): one more, and a cut was really made */
+  clips: function () {
+    var seq = app.project ? app.project.activeSequence : null, n = 0, i;
+    if (!seq) { throw new Error('Open a sequence first'); }
+    for (i = 0; i < seq.videoTracks.numTracks; i++) { n += seq.videoTracks[i].clips.numItems; }
+    for (i = 0; i < seq.audioTracks.numTracks; i++) { n += seq.audioTracks[i].clips.numItems; }
+    return '{"clips":' + n + '}';
+  },
+  /* Why nothing was cut: is the playhead inside a clip, and inside a selected one? */
+  under: function () {
+    var seq = app.project ? app.project.activeSequence : null, at, sel, all = 0, mine = 0, i, j, k, T, c;
+    if (!seq) { throw new Error('Open a sequence first'); }
+    at = seq.getPlayerPosition().seconds; sel = seq.getSelection() || []; T = [seq.videoTracks, seq.audioTracks];
+    for (i = 0; i < sel.length; i++) { if (sel[i].start.seconds < at - 0.0001 && at + 0.0001 < sel[i].end.seconds) { mine++; } }
+    for (k = 0; k < 2 && !all; k++) { for (i = 0; i < T[k].numTracks && !all; i++) { for (j = 0; j < T[k][i].clips.numItems; j++) {
+      c = T[k][i].clips[j]; if (c.start.seconds < at - 0.0001 && at + 0.0001 < c.end.seconds) { all++; break; }
+    } } }
+    return '{"under":' + all + ',"selected":' + sel.length + ',"mine":' + mine + '}';
   },
   value: function (prop, num) {
     var W = { scale: ['Video', 'AE.ADBE Motion', 'Motion', 'Scale'], rotation: ['Video', 'AE.ADBE Motion', 'Motion', 'Rotation'], opacity: ['Video', 'AE.ADBE Opacity', 'Opacity', 'Opacity'], volume: ['Audio', '', 'Volume', 'Level'] }[prop];

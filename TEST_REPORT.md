@@ -1,5 +1,12 @@
 # Test Report
 
+## 1.39.0 - MOE Quick: a shortcut that arrives every time (2026-12-29)
+- **The owner tried 1.36.1 in Premiere Pro**: it opens fast; Cut Here worked the first time and not again until the look was changed. The first real report from Premiere.
+- **The cause is found on a Windows stand-in, not in Premiere**: there, a program back in front keeps the keyboard on its frame, and 1.36.1's helper pressed Ctrl K into the frame (0 of 7 cuts, and it still
+  said "pressed"). With 1.39.0: 7 of 7, about 60 ms from the click to the key.
+- `tests/premiere.test.js`: two new tests (the count, the second press, the three reasons; a slice asked again).
+- **Not in Premiere yet**: this fix, the count of clips, and the lower card.
+
 ## Unreleased - headings in Alexandria at every weight (2026-12-29)
 - Browser preview only (Chromium), by the font that really draws, at 300, 400, 500, 600, 700, 800 and 900: Latin and Arabic letters in Alexandria; the riyal and the dirham in
   MOE Sign at the nearest weight. Before: letters fell to Sora or the system's font at 400, 500, 700 and 900, the signs at 300, 600 and 800.
