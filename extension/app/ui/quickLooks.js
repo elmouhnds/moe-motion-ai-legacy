@@ -72,7 +72,7 @@ function lampColours(t) {
 }
 function tokens() {
   const s = window.getComputedStyle(document.documentElement), v = (n, d) => (rgb(s.getPropertyValue(n)) ? s.getPropertyValue(n).trim() : d);
-  return { accent: v('--accent', '#8052ff'), ink: v('--accent-ink', '#ffffff'), text: v('--text', '#ffffff'), face: v('--bg-elev', '#242424'), icons: ['key', 'time', 'make', 'place'].map((k) => v(`--k-${k}`, '#ffffff')) };
+  return { accent: v('--accent', '#8052ff'), ink: v('--accent-ink', '#ffffff'), text: v('--text', '#ffffff'), ground: v('--bg', '#0b0b0b'), face: v('--bg-elev', '#242424'), icons: ['key', 'time', 'make', 'place'].map((k) => v(`--k-${k}`, '#ffffff')) };
 }
 
 /** v1.27: what a pulled slice fills with - the accent, as strong as the name and the icons on it stay readable. */
@@ -176,11 +176,23 @@ const demoOf = (a) => {
   const n = id.slice(3).replace(/…$/, '...'); if (id.indexOf('ae:') === 0 && Object.prototype.hasOwnProperty.call(DEMO, n)) return DEMO[n];
   const p = PICS.of(id); return p && p.play;
 };
+/* v1.46 (docs/features/QUICK_LOOKS.md - the owner chose the quiet one of three): the light of the pictures (quickLight.js) on the wheel itself, violet from the
+   lower left to peach at the upper right. A thin line of it round the edge and the middle, thin lines between the slices, a touch of it on the icons
+   (--lt-*, app.css), and the slice you are on lit by it. Everything is drawn once; a slice only fades in and out. */
+const NIGHT = ['#8f6bff', '#f08cc4', '#ffb58f'], DAY = ['#5a35d6', '#b02d78', '#b8501c'];
+let screens = 0;
 function screenLook(hold) {
-  const seg = EIGHT.map((i) => S('path', { d: wedge(i * 45, 45), class: 'pie-seg' })), pl = player(hold);
-  return { r: 105, nodes: () => [disc()].concat(seg), stop: pl.stop,
+  const n = ++screens, url = (k) => `url(#moe-s${k}-${n})`, t = tokens(), day = lum(t.ground) > 0.35, L3 = day ? DAY : NIGHT, defs = S('defs');
+  const lin = (k, r, f) => { const q = (r * Math.SQRT1_2).toFixed(1), g = S('linearGradient', { id: `moe-s${k}-${n}`, gradientUnits: 'userSpaceOnUse', x1: -q, y1: q, x2: q, y2: -q }); L3.forEach((c, i) => g.append(S('stop', { offset: i / 2, 'stop-color': f(c) }))); defs.append(g); };
+  lin('edge', 155, (c) => mix(t.ground, c, 0.6)); lin('ring', 54, (c) => mix(t.ground, c, 0.42)); lin('line', 150, (c) => mix(t.ground, c, 0.16)); lin('full', 150, (c) => c); lin('lit', 150, (c) => mix(day ? '#ffffff' : t.ground, c, 0.3));
+  const p = (i, r) => polar(i * 45 + 22.5, r).map((v) => v.toFixed(1)).join(' '), line = (a) => S('path', Object.assign({ fill: 'none', 'stroke-linecap': 'round' }, a));
+  const seg = EIGHT.map((i) => { const e = S('path', { d: wedge(i * 45, 45), class: 'pie-seg' }); e.style.fill = e.style.stroke = url('lit'); return e; });
+  const rims = EIGHT.map((i) => line({ d: rim(i * 45, 40.5, 150.5), class: 'pie-rim', stroke: url('full'), 'stroke-width': 3 })), pl = player(hold);
+  return { r: 105, stop: pl.stop,
+    nodes: () => [defs, disc(), line({ d: EIGHT.map((i) => `M ${p(i, 66)} L ${p(i, 140)}`).join(' '), stroke: url('line'), 'stroke-width': 1 }), ...seg, ...rims,
+      S('circle', { r: DISC - 0.75, fill: 'none', stroke: url('edge'), 'stroke-width': 1.2 }), S('circle', { r: 54.5, fill: 'none', stroke: url('ring'), 'stroke-width': 1.2 })],
     // the screen takes the place of the name in the middle; a slice it has no picture for keeps its name there
-    aim: (i, no, a, say) => { keysOn(seg, i, no); const demo = no ? null : demoOf(a); if (!demo || !say) { pl.stop(); return; } say.insertBefore(pl.el, say.firstChild); say.classList.add('plays'); pl.play(demo); } };
+    aim: (i, no, a, say) => { keysOn(seg, i, no); keysOn(rims, i, no); const demo = no ? null : demoOf(a); if (!demo || !say) { pl.stop(); return; } say.insertBefore(pl.el, say.firstChild); say.classList.add('plays'); pl.play(demo); } };
 }
 
 const MAKE = { screen: screenLook, fan: fanLook, light: lightLook, playhead: timeLook, halo: haloLook };

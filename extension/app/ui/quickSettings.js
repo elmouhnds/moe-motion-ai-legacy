@@ -151,7 +151,7 @@ const BODY = { look, open: opens, slices, about };
 function card(app, page) {
   return h('div', { class: `qs ${page ? 'page' : ''}`, role: page ? null : 'dialog', 'aria-label': 'MOE Quick settings', 'data-key': 'qs', oncontextmenu: (e) => { if (!page) e.preventDefault(); } },
     h('div', { class: 'qs-h' },
-      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { drop(app); app.showQuick({ still: true }); solid(app); } }, icon('chevronLeft', 'sm')),
+      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { drop(app); app.showQuick({ still: true, soft: true }); solid(app); } }, icon('chevronLeft', 'sm')),
       h('div', { class: 'qs-tabs', role: 'tablist' }, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { tab = id; app.render(); } }, t))),
       page ? null : h('button', { class: 'qs-ib', title: 'Close (Esc)', 'aria-label': 'Close', 'data-key': 'qs-x', onclick: () => shut(app) }, icon('x', 'sm'))),
     h('div', { class: 'qs-b', 'data-key': `qs-body-${tab}` }, BODY[tab](app)));
@@ -180,7 +180,7 @@ function open(app, t) {
   if (!app.quickShape) return;
   const old = document.querySelector('.pie-ov.gone'); if (old) old.classList.add('over');
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    const off = () => { if (old) old.remove(); };
+    const off = () => { if (!old) return; old.classList.add('fade'); setTimeout(() => old.remove(), 120); }; // v1.46 it fades into the card
     if (!host || host.el !== el || !app.quickShape) { off(); return; }
     const p = app.quickHeard ? app.quickHeard(300) : Promise.resolve(); app.quickShape(); p.then(() => setTimeout(off, 40));
   }));

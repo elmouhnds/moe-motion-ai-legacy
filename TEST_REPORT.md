@@ -1,5 +1,22 @@
 # Test Report
 
+## 1.47.0 - The light on Premiere's wheel (2026-12-30)
+- **Stand-ins only, nothing here was seen in Premiere Pro.** `audit-smooth 4 --pr`: the black spot in 8 of 36 steps in 1.45.0, 0 now. Opening the settings has one slow frame, 67 to 117 ms with the processor slowed four times (1.45.0: 50 to 83); 2 of 5 runs were over the limit of 100 for it, once each.
+- `npm run check`: 1126 passed. `audit-premiere`: 130 pictures, 0 findings. win-check (Premiere stand-in): the wheel in 5.8 ms, slowest 6.9, 0 findings. audit-quick 95 pictures, audit-pictures 784, audit-overlay, `npm run stress`: 0 findings.
+- **Not in Premiere yet**: the look, the fades and the cut of the window on the owner's screen.
+
+## 1.46.1 - The eight, once (2026-12-30)
+- 660 presses in random order, 0 to 60 ms apart, on the settings, Pro, the eight, the tabs and the search (browser, mock): one thing on the screen at the end, nothing left behind. Before the fix the eight lay on itself up to 7 times.
+- The installer, 1.46.0 to 1.46.1, in Wine (a stand-in for Windows): 9 of 9, with After Effects' stand-in open, a held file, and an older version offered.
+- `npm run check`: 1113 passed; audit-smooth, audit-quick, win-check `3 --ae`: 0 findings.
+- **Not run in After Effects**: the owner asked to publish without waiting for a trial.
+
+## 1.46.0 - The light on the wheel, and one screen into the next (2026-12-30)
+- `tools/audit-smooth.js` (browser, After Effects mock, four times slower): 8 findings before (black ground for 4 to 7 frames in the search and after the eight), 0 after; the slowest frame 67 ms, opening the settings.
+- `node tools/win-check/run.js 6 --ae` (real Windows windows in Wine, a stand-in for After Effects): the wheel 5.9 ms after the press, slowest 6.5; Comp Check's first script 10 ms; 0 findings. Premiere stand-in: 5.6 ms, 0 findings.
+- `npm run check`: 1112 passed. audit-quick 95 pictures, audit-pictures 784, audit-premiere 73, audit-overlay: 0 findings.
+- **Not seen in After Effects**: the look, the fades and the cut on the owner's screen.
+
 ## 1.45.0 - MOE Quick for Premiere Pro: the wheel by what is there (2026-12-30)
 - **Stand-ins only, nothing here was seen in Premiere Pro.** `tests/premiere.smart.test.js`: which wheel for what is there; a transition on one cut; L-Cut in step; the eight keyframe commands (places, values, ease, one step, refused before writing); the nine
   sounds at six lengths each (exact length, the song itself until the join, no click, silence at the end); the ending in the timeline at the clip's volume; what is refused. The song is a made-up one. `npm run check`: 1121 passed. `audit-premiere`: 130 pictures, 0 findings.
@@ -18,6 +35,8 @@
 - `audit-quick` 95 pictures, 0 findings (the Pro wheel, the page of the eight and the list, five themes); `audit-pictures` 0; `audit-premiere` 0; `audit-undo` 0 writes without a group; win-check 0 for both programs (stand-ins).
 - After the trial went out, the installed page in real windows with the helper (`win-check --ae`, now with the Pro side; After Effects is a stand-in): 12 presses, middle 5.2 ms, slowest 5.6, the first after an update 149.5; the Pro wheel, the page
   of the eight and Comp Check's list are cut to their drawing and never blink; the first script 7 ms after the press. Premiere's: 5 ms, a shortcut in 38 to 57 ms. 0 findings. How long After Effects itself takes for a command is not known.
+- Before its first release for people, the installer in Wine: clean, over 1.36.1 and beside the published full panel 1.37.0 end in the same 319 files, and the full panel's files do not change. Beside 1.37.0 the menu has two lines
+  called MOE Quick until the full panel is at 1.42 or newer.
 - **Not in After Effects yet: any of the sixteen.** To look at first: Scene Split (Scene Edit Detection from a script), Parallax 2.5D (the camera's zoom), Render Ready (the names of the output templates), Speed Ramp on real footage.
 
 ## 1.42.0 - One MOE Quick in the Extensions menu (2026-12-29)

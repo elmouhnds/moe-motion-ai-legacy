@@ -9,7 +9,8 @@ Premiere's plugin is made of MOE Quick's own files plus `premiere/overlay`; `too
   After Effects chat is told. `npm run check`, `audit-quick` and `win-check --ae` must stay at 0 as well.
 
 ## State
-- **1.45.0** is the newest trial: the wheel by what is there, keyframe commands, music endings (docs/features/QUICK_SMART.md). Not seen in Premiere.
+- **1.47.0** is the newest trial: the quiet light and the smooth steps of 1.46 (docs/features/QUICK_SMOOTH.md). Not seen in Premiere.
+- **1.45.0**: the wheel by what is there, keyframe commands, music endings (docs/features/QUICK_SMART.md). Not seen in Premiere.
 - 1.44.0: a transition is pulled for its length in frames (docs/features/QUICK_PREMIERE.md). Not seen in Premiere yet.
 - 1.40.0: the Pro wheel, sixteen commands, the person picks eight (docs/features/QUICK_PRO.md). The owner has not reported on it yet.
 - The owner on the version before 1.39.0, in Premiere: it opens fast; Cut Here worked once and then not again; the answer should be lower. 1.39.0 has the fixes (a shortcut goes to the panel that had the keyboard). **Not confirmed in Premiere yet.**

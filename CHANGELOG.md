@@ -4,6 +4,25 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.47.0] - 2026-12-30
+A trial for the owner; not published. **MOE Quick for Premiere Pro only: the quiet light on its wheel** (docs/features/QUICK_SMOOTH.md), as the owner approved it on a live preview. The shared files of 1.46.0 and 1.46.1, now in Premiere's plugin.
+- **The light**: a thin line of violet, rose and peach round the wheel and its middle, thin lines between the slices, and the slice you are on lit by it, on every wheel (a cut, a keyframe, music, picture alone) and every theme.
+- **Moving between things** fades in 0.11 s; the shortcut's wheel is still there at once.
+- **Fixed**: a black spot where the drawing became smaller (the search, and back from the eight); and the page of the eight opening on top of itself.
+- `node tools/audit-smooth.js 4 --pr` watches Premiere's own page.
+
+## [1.46.1] - 2026-12-30
+The version the owner asked to publish for customers (MOE Quick for After Effects). All of 1.46.0, and:
+- **Fixed**: Enter pressed again on the gear of the Pro side opened the page of the eight on top of itself.
+
+## [1.46.0] - 2026-12-30
+A trial for the owner; not published (1.44.0 and 1.45.0 are MOE Quick's for Premiere). **The light on the wheel, and one screen into the next** (docs/features/QUICK_LOOKS.md, QUICK_SMOOTH.md).
+- **The quiet light**, the first of three the owner saw on a live preview: a thin line of violet, rose and peach round the wheel and its middle, thin lines between the slices, a touch of it on the icons, and the slice you are on lit by it. On every theme, in the window, the settings and Home.
+- **Moving between things**: the slice, the settings and their tabs, Pro, the eight and the search fade over what is still painted, in 0.11 s. Animation off in the settings turns it off.
+- **Fixed**: the window's black ground was seen for 4 to 7 frames when the drawing became smaller - typing in the search, emptying it, and coming back from the eight.
+- **Fixed**: the words under a moving picture stay inside the middle.
+- New: `node tools/audit-smooth.js` watches every step frame by frame.
+
 ## [1.45.0] - 2026-12-30
 A trial for the owner; not published. **MOE Quick for Premiere Pro only: the wheel by what is there** (docs/features/QUICK_SMART.md), five parts as the owner approved them on a live preview.
 - **The wheel changes** with sound alone, picture alone, a cut under the playhead or a keyframe under it. A clip with its sound has the usual wheel.

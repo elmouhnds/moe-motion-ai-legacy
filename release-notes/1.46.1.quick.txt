@@ -1,0 +1,14 @@
+أول نسخة من MOE Quick للناس: كل After Effects من عجلة تحت إيدك، ومعاها 16 أمر ذكي.
+The first MOE Quick for everyone: After Effects from one wheel, right under your mouse, with 16 smart commands.
+
+• Press Ctrl+Shift+Space in After Effects: eight commands that fit what you selected. Point and click.
+• A small moving picture shows what each command does before you choose it.
+• Press Pro on the wheel, or Tab, for the smart commands. Each does several things in one press: Silky Keys, Speed Ramp, Smart Sequence, Parallax 2.5D, Tight Pre-comp and more. Choose your eight of the sixteen.
+• Comp Check lists what would go wrong in your comp and takes you to each one. Render Ready puts the comp in the Render Queue; you start it.
+• Click the middle and type any effect, animation preset or menu command. Arabic words work too.
+• Add a number: blur 40, opacity 50, easy ease 80, fill #ff5a3c.
+• A slice with three dots takes a number: press it, pull outward, let go. Esc cancels.
+• My pie: fill the eight slices with the effects, presets and commands you use most.
+• A quiet light round the wheel, and every screen fades softly into the next.
+• Five looks for the wheel, your own shortcut and all settings behind the small gear beside the close button.
+• New versions arrive inside MOE Quick. You press Update.

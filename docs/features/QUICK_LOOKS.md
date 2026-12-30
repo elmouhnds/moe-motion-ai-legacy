@@ -49,3 +49,10 @@ fourteen, and six changes around them. The other nine are not built.
 Mock and browser preview only: `tests/quicklooks.test.js`, `quickbare`, `plugins.scope`; every look x theme x kind of selection x slice in Chromium; the cut
 compared pixel by pixel with what is drawn at 100 % and 300 %. **Not in After Effects yet**: how the round window looks over the timeline, and how smooth
 the moving looks are there.
+
+## The light on Live screen (v1.46)
+The owner, 2026-12-30: "why has the main wheel become so plain, with no touch of beauty". They saw three strengths on a live preview and chose the quiet one.
+- `quickLooks.js screenLook`: one gradient from the lower left (violet) to the upper right (peach), the light of `quickLight.js`. It is mixed into the theme's ground, so every line is solid: the edge 60 %, the ring of the middle 42 %, the lines between slices 16 %, the lit slice 30 %, its rim whole.
+- The icons take `--lt-1` ... `--lt-5` (app.css) by where they stand; a dark and a light set.
+- Drawn once when the wheel is drawn; nothing in it runs by itself. A slice fades by opacity alone.
+- The colour chosen in the settings is still the search's, the number's and Pro's. The other four looks are as they were.

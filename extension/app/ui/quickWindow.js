@@ -63,7 +63,7 @@ function attach(app, env, root) {
       };
       tick();
     };
-    pie.open(app, 0, 0, { standalone: true, onClose: close, onShape: app.quickShape || null, still: !!(o && o.still) });
+    pie.open(app, 0, 0, { standalone: true, onClose: close, onShape: app.quickShape || null, still: !!(o && o.still), soft: !!(o && o.soft) });
   };
   return renderQuickPanel;
 }

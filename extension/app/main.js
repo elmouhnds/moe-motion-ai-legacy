@@ -90,7 +90,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
         const d = window.devicePixelRatio || 1;
         const parts = [];
         document.querySelectorAll(SHAPED).forEach((el) => {
-          if (el.closest('.gone')) return; // still painted for a moment, no longer part of the window
+          if (el.closest('.gone, .hold .pie-ring')) return; // still painted for a moment, no longer part of the window
           const cs = window.getComputedStyle(el);
           if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return;
           const b = el.getBoundingClientRect();
