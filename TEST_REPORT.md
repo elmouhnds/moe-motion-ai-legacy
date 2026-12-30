@@ -2,6 +2,8 @@
 
 ## 1.46.1 - The eight, once (2026-12-30)
 - 660 presses in random order, 0 to 60 ms apart, on the settings, Pro, the eight, the tabs and the search (browser, mock): one thing on the screen at the end, nothing left behind. Before the fix the eight lay on itself up to 7 times.
+- The installer, 1.46.0 to 1.46.1, in Wine (a stand-in for Windows): 9 of 9, with After Effects' stand-in open, a held file, and an older version offered.
+- `npm run check`: 1113 passed; audit-smooth, audit-quick, win-check `3 --ae`: 0 findings.
 - **Not run in After Effects**: the owner asked to publish without waiting for a trial.
 
 ## 1.46.0 - The light on the wheel, and one screen into the next (2026-12-30)
