@@ -1,5 +1,9 @@
 # Test Report
 
+## 1.46.1 - The eight, once (2026-12-30)
+- 660 presses in random order, 0 to 60 ms apart, on the settings, Pro, the eight, the tabs and the search (browser, mock): one thing on the screen at the end, nothing left behind. Before the fix the eight lay on itself up to 7 times.
+- **Not run in After Effects**: the owner asked to publish without waiting for a trial.
+
 ## 1.46.0 - The light on the wheel, and one screen into the next (2026-12-30)
 - `tools/audit-smooth.js` (browser, After Effects mock, four times slower): 8 findings before (black ground for 4 to 7 frames in the search and after the eight), 0 after; the slowest frame 67 ms, opening the settings.
 - `node tools/win-check/run.js 6 --ae` (real Windows windows in Wine, a stand-in for After Effects): the wheel 5.9 ms after the press, slowest 6.5; Comp Check's first script 10 ms; 0 findings. Premiere stand-in: 5.6 ms, 0 findings.

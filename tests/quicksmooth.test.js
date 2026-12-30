@@ -26,3 +26,8 @@ test('Live screen: the light\'s three colours are those of the pictures\' family
   assert.doesNotMatch(at, /rgba|stop-opacity|filter/);
   assert.doesNotMatch(at, /motor\(|requestAnimationFrame/, 'nothing in it runs by itself');
 });
+test('the page of the eight opens once: Enter again on the gear behind it does nothing', () => {
+  const P = require('../extension/app/ui/proPick'); let drew = false;
+  P.pick({ quickPick() {} }, { list: [], about: {}, slots: () => { drew = true; return []; } });
+  assert.equal(drew, false);
+});

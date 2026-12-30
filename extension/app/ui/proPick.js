@@ -17,6 +17,7 @@ function wheel(list) {
 
 /** Choose eight of the sixteen: over the wheel, one solid surface (main.js SHAPED). Nothing is kept until Done. */
 function pick(app, { list, about, slots }) {
+  if (app.quickPick) return; // it is open: Enter again on the gear behind it
   let mine = slots(app).slice(), say = '';
   const box = h('div', { class: 'pro-pick', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Choose eight Pro commands' });
   const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(); } };

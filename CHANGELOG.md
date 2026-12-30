@@ -4,6 +4,10 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.46.1] - 2026-12-30
+The version the owner asked to publish for customers (MOE Quick for After Effects). All of 1.46.0, and:
+- **Fixed**: Enter pressed again on the gear of the Pro side opened the page of the eight on top of itself.
+
 ## [1.46.0] - 2026-12-30
 A trial for the owner; not published (1.44.0 and 1.45.0 are MOE Quick's for Premiere). **The light on the wheel, and one screen into the next** (docs/features/QUICK_LOOKS.md, QUICK_SMOOTH.md).
 - **The quiet light**, the first of three the owner saw on a live preview: a thin line of violet, rose and peach round the wheel and its middle, thin lines between the slices, a touch of it on the icons, and the slice you are on lit by it. On every theme, in the window, the settings and Home.
