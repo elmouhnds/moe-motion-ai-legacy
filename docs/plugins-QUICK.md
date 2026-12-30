@@ -1,4 +1,6 @@
-# MOE Quick: where it stands (2026-12-27)
+# MOE Quick for After Effects: where it stands (2026-12-27)
+
+**Since 2026-12-30 MOE Quick for Premiere Pro has its own chat and branch, `plugin/quick-premiere`: docs/plugins-QUICK-PREMIERE.md.** What is said of Premiere below is how it was until then.
 
 This branch, `plugin/quick`, is where MOE Quick is made. The rest of MOE is on `editions/panels`. One source builds both, so a version starts by bringing `editions/panels` in, and a
 finished version is merged back there.
@@ -35,7 +37,7 @@ CLAUDE.md (Plugin scope + MOE Quick, Quick Apply, MOE Quick on its own / looks /
 | The shortcut and the window | `core/platform/hotkeyWin.js`, `shapeWin.js`, `app/quickLauncher.js` |
 
 ## How a version goes out from here
-1. `git fetch origin editions/panels && git merge origin/editions/panels`; take the next number above both branches' docs/VERSIONS.md; release notes `release-notes/<version>.quick.txt`.
+1. `git fetch origin editions/panels && git merge origin/editions/panels`; take the next number above the three branches' docs/VERSIONS.md; release notes `release-notes/<version>.quick.txt`.
 2. `npm run check` and the audits, commit, push `plugin/quick`, `npm run versions`, commit the list.
-3. The owner's computer: `npm run trial -- --for quick --push` (the other plugins' trials stay as they are). Premiere: `--for quickpr`; both: `--for quick,quickpr`.
+3. The owner's computer: `npm run trial -- --for quick --push` (the other plugins' trials stay as they are). Premiere's trials are made in its own chat.
 4. Customers: only the main chat prepares the update, and only the owner publishes it.

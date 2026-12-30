@@ -21,7 +21,8 @@ Written by `npm run versions` - do not edit. 197 versions; each number opens its
 | Branch | What it is |
 |---|---|
 | `editions/panels` | the full panel and all plugins: the main work |
-| `plugin/quick` | MOE Quick's own chat works here |
+| `plugin/quick` | MOE Quick for After Effects: its own chat works here |
+| `plugin/quick-premiere` | MOE Quick for Premiere Pro: its own chat works here |
 | `update-live` · `update-files` | what customers get now · what is prepared for them |
 | `trial` | the owner's own computer |
 

@@ -13,7 +13,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const ROOT = path.resolve(__dirname, '..'), DOC = path.join(ROOT, 'docs/VERSIONS.md'), CODE = 'https://github.com/elmouhnds/moe-motion-ai-legacy/tree/', BRANCHES = ['editions/panels', 'plugin/quick'];
+const ROOT = path.resolve(__dirname, '..'), DOC = path.join(ROOT, 'docs/VERSIONS.md'), CODE = 'https://github.com/elmouhnds/moe-motion-ai-legacy/tree/', BRANCHES = ['editions/panels', 'plugin/quick', 'plugin/quick-premiere'];
 const git = (args, o) => execFileSync('git', args, Object.assign({ cwd: ROOT, maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] }, o)).toString('utf8').trim();
 const PLUGINS = ['full', 'animate', 'mograph', 'design', 'look', 'quick'];
 
@@ -85,7 +85,8 @@ Written by \`npm run versions\` - do not edit. ${list.length} versions; each num
 | Branch | What it is |
 |---|---|
 | \`editions/panels\` | the full panel and all plugins: the main work |
-| \`plugin/quick\` | MOE Quick's own chat works here |
+| \`plugin/quick\` | MOE Quick for After Effects: its own chat works here |
+| \`plugin/quick-premiere\` | MOE Quick for Premiere Pro: its own chat works here |
 | \`update-live\` · \`update-files\` | what customers get now · what is prepared for them |
 | \`trial\` | the owner's own computer |
 
