@@ -1,6 +1,6 @@
 # Every version of MOE
 
-Written by `npm run versions` - do not edit. 197 versions; each number opens its code on GitHub.
+Written by `npm run versions` - do not edit. 198 versions; each number opens its code on GitHub.
 
 ## Going back to one
 - **An installer of an old version:** `npm run versions -- --build 1.24.11 --for animate` (or `full`, `mograph`, `design`, `look`, `quick`). It builds from the version's own commit, beside
@@ -29,6 +29,7 @@ Written by `npm run versions` - do not edit. 197 versions; each number opens its
 ## The versions
 | Version | Date | What it brought |
 |---|---|---|
+| [1.44.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/3cb53200c2ca33a202ae0b4f0ba730854835e41a) | 2026-12-30 | Cross Dissolve has the three dots |
 | [1.43.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/50d012171958472c038e8873e8a22d731e68edf4) | 2026-12-30 | Sixteen commands |
 | [1.42.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/3114ec362b4e13a161b371845a56550252bb263d) | 2026-12-29 | The full panel's installer leaves out the menu line of its own Quick while MOE Quick is installed as its own plugin |
 | [1.41.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/a3c07061ec8acba87ef989f5c4e3ce3cf0a50197) | 2026-12-29 | Limits you pull on the layer itself |
