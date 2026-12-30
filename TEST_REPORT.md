@@ -10,6 +10,7 @@
 - `npm run check` in parts: ES3 lint, contrast, 1,024 tests passed; stress stable.
 - Audits: cut, size, overlay (with the window), repeat 0; undo group mismatches 0; a write with no undo group 0.
 - Found while building: After Effects' own templates often have a TIFF sequence and no JPEG or PNG one, and the panel cannot open TIFF. It is decoded in the panel now, tested pixel by pixel against files written by another program (plain, PackBits, LZW, 16 bits).
+- Click audit of the Motion page, Entry, Text and Settings (the first 25 new controls each click opens): 1,237 presses, 0 JavaScript errors, 0 unnamed; the refusals are tools the sample selection does not fit.
 - **Not in After Effects yet**: the pictures (which image template that computer has, how long eight pictures take), the edits, one Ctrl+Z. **Not with a real key yet**: the cost, about 0.20$, is an estimate.
 
 ## 1.41.0 - Wiggle, by hand (2026-12-29)
