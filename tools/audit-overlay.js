@@ -49,6 +49,8 @@ const THEMES = ['dark', 'light'];
     await p.evaluate(() => { const c = require('/extension/app/ui/liveUpdate.js').cover('9.0.0'); c.id = 'live-t'; document.body.appendChild(c); }); await check('live update', ['.live-cover']); await p.evaluate(() => document.getElementById('live-t').remove());
     await check('assistant button', ['.as-core']);
     await p.keyboard.press('`'); await p.waitForTimeout(500); await check('assistant', ['.as-sheet']); await p.keyboard.press('`');
+    // v1.47 the Director's window covers the panel (its comp is read from the mock)
+    await p.evaluate(() => window.__app.openDirector()); await p.waitForTimeout(900); await check('director', ['.ey']); await close(); await p.evaluate(() => window.__app.closeCopilot());
     await p.close();
   }));
   await b.close();

@@ -7,6 +7,8 @@
 4. **Future**: [x] one tool on UXP is built, with the Tool Check in it (docs/features/UXP_TEST.md, mock only) - [ ] its report from After Effects (Beta) 27.1 - [ ] the Mac decision
 No new tools before step 1 is finished.
 
+**The Director** (v1.47, docs/features/DIRECTOR.md), the first of the five AI tools the owner asked for: [x] the preview, approved - [x] built - [ ] in After Effects: the Tool Check's two rows (pictures; edits in one Ctrl+Z) and a real advert - [ ] next: client notes, ideas to test, all versions, captions, each with a preview first
+
 **Wiggle, by hand** (v1.41, docs/features/WIGGLE_FIELD.md): [x] the four parts the owner approved - [ ] a trial in After Effects, with the Tool Check's Wiggle row
 
 **Entry, finer** (v1.35, docs/features/ENTRY_COMPOSER.md): [x] the page the owner approved - [ ] a trial in After Effects, with the Tool Check's Entry - [x] a live preview of its touches on eight other pages - [x] all nine, approved and built (v1.37, docs/features/PAGE_TOUCHES.md) - [x] published in 1.37.0, on the owner's word - [x] the Tool Check covers their bar (v1.38, a trial) - [ ] its report from After Effects

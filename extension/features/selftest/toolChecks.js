@@ -1,7 +1,7 @@
 'use strict';
 /**
  * v1.24 Tool Check (docs/features/TOOL_CHECK.md — the owner approved it on 2026-12-22): the 21 tools made since v1.14, and
- * since v1.27 the three that take a number in MOE Quick (docs/features/QUICK_NUMBERS.md), and since v1.35 Entry: 25,
+ * since v1.27 the three that take a number in MOE Quick (docs/features/QUICK_NUMBERS.md), since v1.35 Entry, v1.41 Wiggle and since v1.47 the Director's two: 28,
  * proven INSIDE After Effects. The Self-Test and the Tile Test do not cover them; until this report comes back from a
  * real After Effects, nothing may say they work there.
  *
@@ -44,6 +44,8 @@ function helper(services, compId, via) {
     host, compId,
     /** What the panel's Remove / Restore does with the run just made. */
     restore: (id) => services.executor.restore(id),
+    /** How large a file After Effects wrote is (0 when it is not there). */
+    bytes: (f) => { try { return services.platform.fs.readBytes(f).length; } catch (e) { return 0; } },
     async text(text, o = {}) {
       const r = await host.call('selftest.addText', Object.assign({ compId, text, name: 'ST Text', fontSize: 120, justification: 'center', color: [1, 1, 1], position: [CX, CY] }, o));
       return r.layerId;
@@ -85,7 +87,7 @@ const cardKeys = async (T, times) => {
 /** The keys kept their values (only their times may change). */
 const sameValues = (a, b) => (a.length !== b.length ? `${b.length} keys instead of ${a.length}` : a.some((k, i) => k.v.some((v, d) => !near(v, b[i].v[d], 0.01))) ? 'a key changed its value' : '');
 
-/* ---------- the 26 ---------- */
+/* ---------- the 28 ---------- */
 const CHECKS = [
   {
     tool: 'text.title', pixels: true, label: 'Text Title', what: 'The title comes in, holds and leaves on the right frames',
@@ -391,6 +393,37 @@ const CHECKS = [
         !(wide >= a.wide * 0.15) && `it hardly moves: ${r1(wide)} px of ${a.wide}`, !(rest <= 0.05) && `it is ${r1(rest)} px away from its place outside From and To`],
         `up to ${r1(wide)} of ${a.wide} px and ${r1(tall)} of ${a.tall} px, still before ${a.from} s and after ${a.to} s`, { wide, tall, rest });
     }
+  },
+  {
+    // v1.47 the Director looks: pictures through After Effects' own Render Queue, of the comp with an edit on a copy; the comp stays as it was
+    tool: 'director.look', since: '1.47.0', reads: true, label: 'Director: pictures', what: 'Eight real pictures of the comp with an edit on a copy; your comp and the project stay as they were',
+    args: { mode: 'try', fixes: JSON.stringify([{ el: 'e1', x: 30, y: 40, scale: 0.5 }]) },
+    async setup(T) { const id = await T.card('ST Card 1', [CX, CY]), select = () => T.select([id]); await select(); return { id, select }; },
+    async check(T, s, run) {
+      const R = run.result, files = R.pictures.files, sizes = files.map((f) => T.bytes(f)), b = R.boxes[s.id], half = R.base.els[0].w * 0.5, w = b ? b[2] - b[0] : 0, x = b ? (b[0] + b[2]) / 2 : 0, y = b ? (b[1] + b[3]) / 2 : 0;
+      return judge([files.length !== R.times.length && `${files.length} pictures instead of ${R.times.length}`, sizes.some((n) => !n) && 'a picture is empty', !b && 'the edit was not measured on the copy',
+        !(near(x, SCENE.width * 0.3, 1) && near(y, SCENE.height * 0.4, 1)) && `on the copy it stands at ${r1(x)}, ${r1(y)} instead of ${SCENE.width * 0.3}, ${SCENE.height * 0.4}`, !near(w, half, 1) && `on the copy it is ${r1(w)} px wide instead of ${r1(half)}`],
+        `${files.length} pictures (${R.pictures.w} × ${R.pictures.h}, ${R.pictures.format}), about ${Math.round(sizes.reduce((q, n) => q + n, 0) / sizes.length / 1024)} KB each; the edit is on the copy only`, { files: files.length, w, x, y });
+    }
+  },
+  {
+    // v1.47 the Director's edits: place, size, how and when it comes in, words, a shade behind: all of it one Ctrl+Z, and Restore is exact
+    tool: 'director.apply', since: '1.47.0', label: 'Director: edits', what: 'A place, a size, an entrance, a line break and a shade in one Ctrl+Z; Restore puts everything back',
+    args: { fixes: JSON.stringify([{ el: 'e1', x: 30, y: 40, scale: 0.5, at: 0.4, dur: 0.6, from: 'up', ease: 'smooth' }, { el: 'e2', lines: 2 }, { el: 'bg', shade: 'left' }]) },
+    async setup(T) {
+const back = await T.host.call('layers.createSolid', { compId: T.compId, name: 'ST Back', color: [0.2, 0.3, 0.5] });
+      const text = await T.text('HHHH HHHH'), id = await T.card('ST Card 1', [CX, CY]), select = () => T.select([id]); await select(); return { id, text, back: back.layerId, select, rest: (await T.at(TF(id, POS), [T0]))[0] };
+    },
+    async check(T, s, run) {
+      const L = await T.layers(), k = await T.snapshot(s.id, POS), t = 2, v = await T.values([{ address: TF(s.id, POS), time: t }, { address: TF(s.id, 'ADBE Scale'), time: t }]), words = String(L.find((l) => l.id === s.text).text).split(/\r\n|\r|\n/), shade = L.findIndex((l) => l.name === 'MOE Director Shade'), first = judge([
+        !(near(v[0][0], SCENE.width * 0.3, 1) && near(v[0][1], SCENE.height * 0.4, 1)) && `it stands at ${r1(v[0][0])}, ${r1(v[0][1])} instead of ${SCENE.width * 0.3}, ${SCENE.height * 0.4}`, !near(v[1][0], 50, 0.1) && `its scale is ${r1(v[1][0])} instead of 50`,
+        k.length !== 2 && `${k.length} Position keys instead of 2`, k.length === 2 && !near(k[0].t, 0.4, FD / 2) && `it starts at ${r1(k[0].t)} s instead of 0.4`, k.length === 2 && !(k[0].v[1] > k[1].v[1] + 5) && 'it does not come from below',
+        words.length !== 2 && `the text has ${words.length} line(s) instead of 2`, shade < 0 && 'there is no shade', shade >= 0 && shade !== L.findIndex((l) => l.id === s.back) - 1 && 'the shade is not right above the background'], '', { v, keys: k.length });
+      if (!first.ok) return first;
+      const r = await T.restore(run.checkpointId), M = await T.layers(), now = (await T.at(TF(s.id, POS), [t]))[0], left = (await T.snapshot(s.id, POS)).length;
+      return judge([!r.ok && `Restore failed: ${(r.errors || []).join(' ')}`, M.length !== 3 && `${M.length} layers after Restore instead of 3`, left && `Restore left ${left} keys`, !(near(now[0], s.rest[0], 0.01) && near(now[1], s.rest[1], 0.01)) && `after Restore it stands at ${r1(now[0])}, ${r1(now[1])}`, String(M.find((l) => l.id === s.text).text) !== 'HHHH HHHH' && 'Restore did not bring the words back'],
+        `at ${r1(v[0][0])}, ${r1(v[0][1])} with scale ${r1(v[1][0])}, comes from below at 0.4 s, two lines, one shade; Restore put it all back`, first.numbers);
+    }
   }
 ];
 
@@ -562,6 +595,10 @@ async function checkOne(services, c, opts) {
     }
     const first = await run();
     if (first.status !== 'success') { row.detail = `it did not run: ${why(first)}`; return row; }
+    if (c.reads) { // v1.47: a tool that only looks. There is nothing to undo, and the comp must be exactly as it was
+      const v = same(base, await host.call('selftest.fingerprint', { compId: begin.compId })) ? await c.check(T, state, first, args) : bad('the comp was changed by a tool that only looks');
+      return Object.assign(row, { detail: v.detail, numbers: v.numbers }, v.ok ? { status: 'pass' } : {});
+    }
     if (same(base, await host.call('selftest.fingerprint', { compId: begin.compId }))) { row.detail = 'it reported success but nothing changed'; return row; }
     const undo = row.undo = await pressUndo(host, begin.compId, base);
     if (undo.back) await state.select(); else { await close(); await open(); }
@@ -580,7 +617,7 @@ async function checkOne(services, c, opts) {
   return row;
 }
 
-/** The checks of a plugin (`has(toolId)` says what it holds) — all 35 in the full panel. */
+/** The checks of a plugin (`has(toolId)` says what it holds) — all 37 in the full panel. */
 const checksFor = (has) => CHECKS.filter((c) => !has || has(c.tool));
 
 /**

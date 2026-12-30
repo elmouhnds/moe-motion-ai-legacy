@@ -1038,6 +1038,7 @@ class CompItem {
     this.workAreaStart = 0;
     this.workAreaDuration = this.duration;
     this.displayStartTime = 0;
+    this.bgColor = spec.bgColor || [0, 0, 0];
     this._fxOpts = spec.effectsOptions || {};
     this._layers = (spec.layers || []).map((l) => (l.camera ? new MockCameraLayer(l, this) : l.text !== undefined ? new MockTextLayer(l, this) : l.shapes ? new MockShapeLayer(l, this) : new MockLayer(l, this)));
     const comp = this;
@@ -1158,7 +1159,7 @@ function markSelected(comp, fixture) {
  * Install AE globals onto `target` (a vm context sandbox or window).
  * `readFile(path)` returns file text; `evalCode(text)` evaluates it in the target global scope.
  */
-function installAE(target, fixture, { readFile, evalCode }) {
+function installAE(target, fixture, { readFile, evalCode, writeFile }) {
   // v0.94: entries = what Edit › Undo would list — one per top-level group (After Effects closes a group when its script ends; see harness)
   // menu: a test opts in to Edit > Undo by name (env.undo.menu = true). It is OFF by default because this undo is
   // PARTIAL: it restores the layer and project-item lists the group started with - what the Tile Test's census
@@ -1271,7 +1272,7 @@ function installAE(target, fixture, { readFile, evalCode }) {
       for (const it of this._items.filter((x) => x.render && x.status === RQItemStatus.QUEUED)) {
         const n = Math.round(it.timeSpanDuration * it.comp.frameRate), f = it._om.file.fsName;
         this.renders.push({ comp: it.comp.name, format: it._om.settings.Format, frames: n, file: f });
-        for (let k = 0; k < n; k++) mockFiles.add(f.replace('[#####]', String(k).padStart(5, '0')));
+        for (let k = 0; k < n; k++) { const one = f.replace('[#####]', String(k).padStart(5, '0')); mockFiles.add(one); if (writeFile) writeFile(one, `mock picture ${k} of ${it.comp.name}`); }
         it.status = RQItemStatus.DONE;
       }
     } };

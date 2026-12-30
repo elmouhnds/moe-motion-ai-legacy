@@ -226,6 +226,12 @@ Permanent rules for anyone (human or AI) working in this repository.
   keeps its pass. Change the adapter only against Polar's own source or sandbox, and the stand-in in `tests/licence-polar.test.js` with it.
 - One gate: `executor.run`. Never refuse Restore, or a tool in `licence.FREE`; never add a second check anywhere else.
 
+## The Director (v1.47, docs/features/DIRECTOR.md - the owner approved the preview)
+- Pictures of a comp come only through After Effects' Render Queue on a temporary comp named `MOE Director ...` (never `saveFrameToPng`: it is not in the Scripting Guide). Whatever happens, those comps go (a plan, so Stop never skips it).
+- What he says is untrusted: `model.cleanFix` keeps only what this layer can take (`can`), on the way in and again inside `director.apply`. A new edit goes into `cleanFix`, `edit`, `plan.steps`, `plan.undo` and the prompt together.
+- Seen = done: `director.look` (a copy) and `director.apply` (the comp) run the same `plan.queue`. Apply is one plan, only after the person's press, refused when the comp changed since he looked (`sig`). Nothing calls After Effects after Apply: a measurement would put a step before their Ctrl+Z.
+- An answer that arrives while the person is in After Effects waits for them (`away` / `back`). At most three problems; the measuring is free and needs no key; the cost shown is what the API said was used.
+
 ## MOE Sign (v1.21, docs/features/SIGN_FONT.md — the owner)
 - The Counter's riyal / dirham sign is written in MOE Sign (`assets/fonts/moe-sign`, built ONLY by `tools/build-sign-fonts.py` — never hand-edit the TTFs; the panel's CSS uses the same files) by the expression's per-character `setFont(f, k, 1)` (After Effects 25.0), the weight from the `MOE Sign` menu; the digits keep the layer's font. Read `fonts.check` first and refuse before writing when After Effects < 25 or the font is missing — never an empty space where the sign should be. The installer installs the fonts per-user and keeps them on uninstall.
 

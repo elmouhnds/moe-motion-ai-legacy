@@ -23,7 +23,9 @@ const TOOLS = {
     'quick.parentToNull', 'quick.releaseNull', 'quick.followPosition',
     'motion.stagger', 'quick.reverseKeys', 'quick.mirrorKeys', 'quick.selectSame', 'motion.retime', 'motion.copyMotion', 'motion.pasteMotion', 'motion.keysToPlayhead', 'motion.spaceKeys', 'motion.offsetKeys', 'motion.randomTiming',
     'markers.beats', 'kit.stare', 'kit.delay', 'quick.trimPaths', 'quick.depth', 'quick.wipe', 'quick.shake', 'reveal.matte', 'reveal.fx',
-    'expressions.quick', 'expressions.apply', 'expressions.validate', 'expressions.inspect', 'expressions.remove', 'expressions.assist'
+    'expressions.quick', 'expressions.apply', 'expressions.validate', 'expressions.inspect', 'expressions.remove', 'expressions.assist',
+    // v1.47 the Director: how the advert is laid out and how it comes in; opened from the Assistant's window
+    'director.look', 'director.apply'
   ],
   mograph: [
     'grid.build', 'grid.update', 'grid.items', 'grid.remove', 'grid.effector', 'grid.effectorControls', 'grid.effectorRemove',
@@ -57,7 +59,7 @@ const VIEWS = {
 const EVERYWHERE = ['settings', 'history', 'diagnostics'];
 
 /* Claude features, by tool: Settings shows the key in a plugin only when one of these is on its pages. */
-const AI = { animate: ['expressions.assist'], mograph: [], design: ['brand.fromSource', 'adapt.suggestLayout'], look: ['compositing.lookAssist', 'generate.greenPrompt'], quick: [] };
+const AI = { animate: ['expressions.assist', 'director.look'], mograph: [], design: ['brand.fromSource', 'adapt.suggestLayout'], look: ['compositing.lookAssist', 'generate.greenPrompt'], quick: [] };
 
 const NAMES = { animate: 'MOE Animate', mograph: 'MOE MoGraph', design: 'MOE Design', look: 'MOE Look', quick: 'MOE Quick' };
 

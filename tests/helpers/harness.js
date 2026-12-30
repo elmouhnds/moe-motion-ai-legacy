@@ -20,7 +20,7 @@ function createHostEnv(fixture, memFiles) {
   const evalCode = (code) => vm.runInContext(code, context);
   // Host-side File checks see both real files (host .jsx) and the in-memory data folder.
   const readFile = (p) => (memFiles && memFiles.has(p) ? memFiles.get(p) : fs.readFileSync(p, 'utf8'));
-  const env = installAE(sandbox, fixture, { readFile, evalCode });
+  const env = installAE(sandbox, fixture, { readFile, evalCode, writeFile: memFiles ? (p, t) => { memFiles.set(p, new Uint8Array(Buffer.from(t))); } : null });
   const evalScript = (script, cb) => {
     setImmediate(() => {
       let res;

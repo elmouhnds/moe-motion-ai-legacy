@@ -1,5 +1,17 @@
 # Test Report
 
+## 1.47.0 - The Director (2026-12-30)
+- **Mock and browser only.** `tests/director.test.js` (16) on the real host .jsx: eight pictures and nothing left in the comp or the project; the same edits on the copy and on the comp land within 1 px; the last undo entry is `MOE: Director`;
+  Restore is exact (places, keys, words, order, matte, shade); locked layers, a changed comp, a lone pre-comp, a failing render, Stop, no key, and an answer that arrives while the person is in After Effects.
+- Tool Check 37 of 37 on the mock, a fault for each of the 28 tools is caught.
+- **Claude, really asked** (two adverts of the approved preview, their pictures, the plugin's own request; through agents, not through the API client): 6 problems, all visible in the pictures; 17 of 17 edits valid; on the mock both adverts were
+  written and measured where they were asked to be, and nothing was left for the measuring to complain about. Text widths in the mock are fixed boxes, so line breaks were not judged.
+- Chromium, the real window at 330, 420 and 560 px, dark and light: the whole way from opening to undo, with stand-in pictures; 0 errors.
+- `npm run check` in parts: ES3 lint, contrast, 1,024 tests passed; stress stable.
+- Audits: cut, size, overlay (with the window), repeat 0; undo group mismatches 0; a write with no undo group 0.
+- Found while building: After Effects' own templates often have a TIFF sequence and no JPEG or PNG one, and the panel cannot open TIFF. It is decoded in the panel now, tested pixel by pixel against files written by another program (plain, PackBits, LZW, 16 bits).
+- **Not in After Effects yet**: the pictures (which image template that computer has, how long eight pictures take), the edits, one Ctrl+Z. **Not with a real key yet**: the cost, about 0.20$, is an estimate.
+
 ## 1.41.0 - Wiggle, by hand (2026-12-29)
 - **Mock and browser only.** `tests/wiggle.field.test.js`: the layer stays inside Wide and Tall in their own angle and does move; outside From and To it stands still, inside it is the same
   movement times the pure envelope (Position, One way, Rotation, Scale, Blinker, and on top of a user's expression); old numbers and mixes convert; Restore leaves no slider.

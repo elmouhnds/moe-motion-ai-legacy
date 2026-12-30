@@ -386,6 +386,9 @@
         }
     }
 
+    /* v1.47: the Director writes the same keys the same way (director.pose) */
+    MOE.keyTools = { write: writeKeys, clear: function (p) { removeAll(p, null); } };
+
     /* args: { compId, items: [{ address, keys: [index] | null }] } - reverse in time within the selected span. */
     ops['keys.reverse'] = {
         mutates: true,

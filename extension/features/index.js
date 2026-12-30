@@ -52,6 +52,7 @@ const { delay } = require('./kit/delay');
 const scene = require('./scene/tools'); // v0.80 Scene Check: read the comp, measure scenes
 const retune = require('./retune/tools'); // v0.79 Tune After: retime, copy / paste motion
 const keyTiming = require('./motion/keyTools'); // v1.20 Keys to Playhead, Space Evenly, Offset, Random Timing
+const director = require('./director/tools'); // v1.47 the Director
 const quickApply = require('./quickapply/tools'); // v1.0 Quick Apply: the pie's centre searches After Effects
 
 const TOOLS = [
@@ -75,7 +76,7 @@ const TOOLS = [
   kit.interp, kit.trimToKeys, kit.parent, kit.stare, kit.vignette, kit.trash, reader.removeRig, markers.beatMarkers, delay,
   retune.retime, retune.copyMotion, retune.pasteMotion,
   keyTiming.keysToPlayhead, keyTiming.spaceKeys, keyTiming.offsetKeys, keyTiming.randomTiming,
-  scene.read, scene.measure,
+  scene.read, scene.measure, director.look, director.apply,
   quickApply.applyEffect, quickApply.applyPreset, quickApply.runCommand, quickApply.setValue, quickApply.easeKeys
 ];
 
