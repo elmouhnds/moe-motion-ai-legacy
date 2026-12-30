@@ -5,7 +5,7 @@ All notable changes. Versioning: semver, independent of other MOE products.
 ## [Unreleased]
 
 ## [1.46.1] - 2026-12-30
-The version the owner asked to publish for customers (MOE Quick for After Effects). All of 1.46.0, and:
+**Published on 2026-12-30** on the owner's word: the first MOE Quick for After Effects that customers can get. Not run in a real After Effects before. All of 1.46.0, and:
 - **Fixed**: Enter pressed again on the gear of the Pro side opened the page of the eight on top of itself.
 
 ## [1.46.0] - 2026-12-30

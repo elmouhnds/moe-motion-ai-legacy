@@ -13,7 +13,7 @@ No new tools before step 1 is finished.
 **Entry, finer** (v1.35, docs/features/ENTRY_COMPOSER.md): [x] the page the owner approved - [ ] a trial in After Effects, with the Tool Check's Entry - [x] a live preview of its touches on eight other pages (nothing built) - [ ] what the owner approves of it - [ ] publish, on the owner's word.
 **One MOE Quick in the menu** (v1.42, docs/features/PLUGIN_SCOPE.md): [x] the installers - [ ] seen in After Effects, with the full panel's shortcut
 
-**MOE Quick, the light on the wheel and smooth steps** (v1.46, docs/features/QUICK_SMOOTH.md): [x] the quiet light, as chosen - [x] no black between two drawings - [ ] the owner's trial in After Effects
+**MOE Quick, the light on the wheel and smooth steps** (v1.46, docs/features/QUICK_SMOOTH.md): [x] the quiet light, as chosen - [x] no black between two drawings - [x] published as 1.46.1 (2026-12-30) - [ ] the owner's trial in After Effects
 
 **MOE Quick, the Pro wheel** (v1.40, docs/features/QUICK_PRO.md): [x] Premiere's sixteen, choosing eight - [ ] the owner's trial in Premiere - [x] After Effects' sixteen (v1.43) - [ ] the owner's trial in After Effects
 
