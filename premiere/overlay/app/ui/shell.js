@@ -36,9 +36,9 @@ function createApp(root, services, env) {
   require('./appUpdates').attach(app, env, { lastInput: () => lastInput, pressing: () => pressing });
 
   /* ---------- Premiere ---------- */
-  services.onLink = (l) => { state.set({ linked: l.linked }); if (l.linked) setTimeout(() => require('./quickSearch').catalogOf(app).get().then(() => app.scheduleRender()).catch(() => {}), 600); };
+  services.onLink = (l) => { state.set({ linked: l.linked }); if (l.linked && env.mode === 'quick' && !app.quickParked && pie.isOpen()) look(); if (l.linked) setTimeout(() => require('./quickSearch').catalogOf(app).get().then(() => app.scheduleRender()).catch(() => {}), 600); };
   /* the link says it when the selection changes; nothing is asked for in the background */
-  services.onSel = (ctx) => { if (ctx) state.set({ ctx }); };
+  services.onSel = (ctx) => { if (ctx) state.set({ ctx: (state.get().ctx || {}).set ? Object.assign({}, ctx, { set: 'ends' }) : ctx }); };
   /* 1.34 Premiere says it itself (app.bind, ppro-scripting.docsforadobe.dev), so the waiting wheel has the right eight without the link too */
   if (env.mode === 'quick' && env.cs.addEventListener) env.cs.addEventListener('tv.madtomato.moe.quickpr.sel', (e) => {
     if (services.link.linked) return;
@@ -50,6 +50,7 @@ function createApp(root, services, env) {
     state.set({ linked: services.link.linked });
     if (env.mode !== 'quick') return; // Premiere may be starting
     RUN.es(app, 'follow').catch((e) => services.logger.info('quick', `the selection is read when the wheel opens: ${e.message}`));
+    if (services.link.linked && !app.quickParked && pie.isOpen()) { await look(); return; }
     try { state.set({ ctx: services.link.linked && services.link.sel ? services.link.sel : await RUN.read(app) }); } catch (e) { services.logger.info('quick', `the selection was not read: ${e.message}`); }
   };
   app.refreshContext = async () => { try { state.set({ ctx: await RUN.read(app) }); } catch (_) { /* what is known stays */ } };
@@ -58,10 +59,18 @@ function createApp(root, services, env) {
 
   const quick = require('./quickWindow').attach(app, env, root);
   /* Premiere keeps the page of a closed window alive. What is selected is read behind the wheel each time it opens: without the link nobody says it, and a missed event must not leave the wrong eight. */
-  const show = app.showQuick;
+  /* never under a hand that points at a slice: it turns when the hand is back in the middle */
+  let drawn = '', mine = null; const wheel = () => document.querySelector('.pie-ov:not(.gone)'), now = () => JSON.stringify(state.get().ctx); // what the wheel shows, not what is known: something else may have said it first
+  const turn = (n) => { if (app.quickParked || !pie.isOpen() || !mine || wheel() !== mine || drawn === now()) return; if (!pie.aiming()) { drawn = now(); show({ still: true }); mine = wheel(); } else if (n) setTimeout(() => turn(n - 1), 60); };
+  const show = app.showQuick, look = () => RUN.read(app).then((ctx) => { if (!ctx || (state.get().ctx || {}).set) return; if (JSON.stringify(ctx) !== now()) state.set({ ctx }); turn(30); }).catch(() => { /* what is known stays */ });
+  /* v1.45 the playhead moves and Premiere tells nobody: the wheel that waits is the usual one, and where the person stands is read as it opens */
+  const forget = () => { const c = state.get().ctx; if (c && (c.cut || c.keys || c.set)) { const n = Object.assign({}, c); delete n.cut; delete n.keys; delete n.set; state.set({ ctx: n }); } }, shut = app.closeQuick;
+  app.closeQuick = () => { forget(); shut(); };
+  /** The second wheel: the eight endings of the selected music. */
+  app.openEnds = () => { app.quickPicked = null; app.pro = false; state.set({ ctx: Object.assign({ layers: [], properties: [] }, state.get().ctx, { smart: true, set: 'ends' }) }); setTimeout(() => app.showQuick({ still: true }), 0); return null; };
   app.showQuick = (o) => {
-    const r = show(o);
-    if (!app.quickParked && (!o || o.waited)) setTimeout(() => { RUN.count(app); RUN.read(app).then((ctx) => { if (JSON.stringify(ctx) === JSON.stringify(state.get().ctx)) return; state.set({ ctx }); if (pie.isOpen() && !pie.aiming()) show({ still: true }); }).catch(() => { /* what is known stays */ }); }, 120);
+    drawn = now(); const r = show(o); mine = wheel();
+    if (!app.quickParked && (!o || o.waited)) { setTimeout(() => RUN.count(app), 120); setTimeout(look, services.link.linked ? 0 : 120); }
     return r;
   };
   app.render = () => { const s = state.get(); if (env.mode === 'quick') quick(s); };

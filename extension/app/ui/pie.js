@@ -95,7 +95,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   let found = [], sel = 0, head = null, recent = false; // recent: the search shows what was used last
   // v1.25 MOE Quick's window: how much is selected, in the centre; shortcuts as plain words ("Ctrl Shift F9")
   const c0 = s.ctx || {}, nk = (c0.properties || []).reduce((n, p) => n + ((p.selectedKeys || []).length), 0), nl = (c0.layers || []).length;
-  const ctxLine = nk ? `${nk} key${nk > 1 ? 's' : ''}` : nl ? `${nl} ${nl > 1 ? W.MANY : W.ONE}` : 'No selection';
+  const ctxLine = (W.line && W.line(s.ctx)) || (nk ? `${nk} key${nk > 1 ? 's' : ''}` : nl ? `${nl} ${nl > 1 ? W.MANY : W.ONE}` : 'No selection');
   const keysOf = (k) => (standalone ? String(k).split('+').join(' ') : k);
 
   const input = h('input', { class: 'pie-q', type: 'text', placeholder: 'Search…', spellcheck: 'false', 'aria-label': W.search, 'data-fresh': '' });

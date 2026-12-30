@@ -1,5 +1,5 @@
 'use strict';
-/** MOE Quick Link: speaks to MOE Quick on this computer only, and runs its nine fixed ops (ops.js). It keeps nothing and sends no names of the project. */
+/** MOE Quick Link: speaks to MOE Quick on this computer only, and runs its fixed ops (ops.js). It keeps nothing. A file's path is said only when an ending is asked for that song. */
 const ppro = require('premierepro');
 const { createOps } = require('./ops.js');
 const URL = 'ws://127.0.0.1:47653/moe-quick', VERSION = '0.0.0';

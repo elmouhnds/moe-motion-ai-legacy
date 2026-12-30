@@ -53,10 +53,10 @@ test('the installer waits for Premiere, checks Premiere’s page, and gives the 
 /* ---------- pure ---------- */
 test('every command has a sound shortcut or says it has none; no slice of any wheel is empty or refuses its own selection', () => {
   for (const c of C.COMMANDS) { if (c[2]) assert.equal(C.parseKey(c[2]).text, c[2], c[0]); assert.ok(['time', 'place', 'make'].includes(c[5])); assert.ok(['', 'dissolve', 'remove', 'clear', 'enable', 'marker'].includes(c[6])); }
-  const ctx = { clip: [1, 1], clips: [3, 2], audio: [0, 1], none: [0, 0] };
+  const ctx = { clip: [1, 1], clips: [3, 2], audio: [0, 1], none: [0, 0], picture: [1, 0], sound: [0, 1], cut: [0, 0], keys: [1, 1], ends: [0, 1] }, more = ['picture', 'sound', 'cut', 'keys', 'ends'];
   for (const k of Object.keys(C.SETS)) { assert.equal(new Set(C.SETS[k]).size, 8);
-    const c = LINK.cleanSel({ project: true, sequence: true, video: ctx[k][0], audio: ctx[k][1] }); assert.equal(C.kindOf(c), k);
-    for (const r of C.SETS[k]) { const a = A.resolve(r); assert.ok(a, r); assert.equal(a.ready({ state: { get: () => ({ ctx: c }) } }).ok, true, `${k} ${r}`); assert.ok(a.label.length <= 18, a.label); } }
+    const c = LINK.cleanSel({ project: true, sequence: true, video: ctx[k][0], audio: ctx[k][1], link: more.includes(k), cut: k === 'cut', keys: k === 'keys' }); if (k === 'ends') c.set = k; assert.equal(C.kindOf(c), k);
+    for (const r of C.SETS[k]) { const a = A.resolve(r); assert.ok(a, r); assert.equal(a.ready({ state: { get: () => ({ ctx: c }) }, services: { link: { linked: true } } }).ok, true, `${k} ${r}`); assert.ok(a.label.length <= 18, a.label); } }
   
 });
 test('shortcuts: what a person writes is read, and Undo, Alt+F4 and nonsense are refused', () => {
@@ -154,7 +154,7 @@ test('the link: Quick Home listens, the wheel speaks through it, the selection a
   await assert.rejects(wheel.call('read'), { code: 'NO_LINK' });
   const c = companion(M, p); await until(() => wheel.linked && home.sel);
   assert.equal(home.version, '26.0.0'); assert.equal(C.kindOf(home.sel), 'clips');
-  M.select([1]); M.api.EventManager.on.sel(); await until(() => C.kindOf(wheel.sel) === 'clip');
+  M.select([1]); M.api.EventManager.on.sel(); await until(() => C.kindOf(wheel.sel) === 'picture');
   // many at once: Premiere is asked one at a time
   const all = await Promise.all([wheel.call('value', { prop: 'scale', value: 120 }), home.call('value', { prop: 'opacity', value: 50 }), wheel.call('effect', { name: 'Crop' }), wheel.call('read')]);
   assert.equal(all[3].video, 1); assert.equal(M.undo.length, 3);
@@ -276,6 +276,12 @@ test('1.34 the settings are on the wheel, with Premiere’s shortcuts in About',
   const x = plugin({ mode: 'quick' }), S = st('app/ui/quickSettings'), $ = (s) => document.querySelector(`.qs ${s}`); x.app.applyAppearance(); S.open(x.app, 'about'); for (const t of ['open', 'look', 'slices', 'about']) { document.querySelector(`[data-key="qs-tab-${t}"]`).click(); x.app.render(); S.draw(x.app); assert.ok($('.qs-b').textContent.length > 10, t); if (t === 'open') assert.match($('.qs-b').textContent, /AltQ/); }
   $('[data-key="qs-i-keys"]').click(); S.draw(x.app); const put = (v) => { const i = $('[data-fk="prk-Nest..."]'); i.value = v; i.dispatchEvent(new dom.window.Event('change')); S.draw(x.app); };
   put('ctrl+shift+n'); assert.deepEqual(x.services.store.get('pr-keys'), { 'Nest...': 'Ctrl+Shift+N' }); assert.ok(Q.slotsHere(x.app, 'clip', {}).includes('ae:Nest...')); put('ctrl+z'); assert.deepEqual(x.services.store.get('pr-keys'), { 'Nest...': 'Ctrl+Shift+N' }); S.drop(x.app); x.stop();
+});
+test('1.45 a press that gives up never takes the answer of the next one, and a link that closes before it answers is not waited for', async () => {
+  const K = st('core/pr/keys'), app = { env: { cs: {} }, quickTell: () => true }; K.hold(app); const a = K.press(app, { mods: 2, vk: 75 }, 40); await wait(10); const b = K.press(app, { mods: 2, vk: 67 }, 2000); assert.match(await a, /could not press it/); app.quickSent('');
+  assert.equal(await Promise.race([b, wait(500).then(() => 'nothing')]), '');
+  const p = nextPort(), s = require('http').createServer(); s.on('upgrade', (q, sock) => { sock.end('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n'); }); await new Promise((ok) => s.listen(p, '127.0.0.1', ok));
+  const L = LINK.createLink({ token: 't', port: p }); await assert.rejects(Promise.race([L.join(), wait(1000).then(() => 'nothing')]), { code: 'LINK_LOST' }); L.stop(); s.close();
 });
 test('without the link the wheel reads the selection each time it opens, and follows it', async () => {
   const x = plugin({ mode: 'quick', es: { sel: ['Audio'] } }), P = st('app/ui/pie'); R.es.ready = false; x.app.applyAppearance(); x.app.state.set({ ctx: LINK.cleanSel({ sequence: true, video: 1 }) }); x.app.showQuick();

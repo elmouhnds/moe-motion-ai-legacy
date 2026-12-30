@@ -78,11 +78,20 @@ const SETS = {
   clip: ['ae:Add Edit', 'ae:Cross Dissolve', 'ae:Speed/Duration...', 'val:opacity', 'ae:Ripple Delete', 'ae:Enable', 'ae:Nest...', 'val:scale'],
   clips: ['ae:Cross Dissolve', 'ae:Nest...', 'ae:Speed/Duration...', 'val:opacity', 'ae:Ripple Delete', 'ae:Enable', 'ae:Group', 'val:scale'],
   audio: ['ae:Add Edit', 'ae:Constant Power', 'ae:Audio Gain...', 'val:volume', 'ae:Ripple Delete', 'ae:Enable', 'ae:Unlink', 'ae:Speed/Duration...'],
+  /* v1.45 by what is there (docs/features/QUICK_SMART.md): with the link only */
+  picture: ['ae:Add Edit', 'pro:push', 'ae:Speed/Duration...', 'val:opacity', 'ae:Ripple Delete', 'pro:fill', 'pro:punch', 'val:scale'],
+  cut: ['ae:Cross Dissolve', 'pro:zoom', 'pro:whip', 'tr:|Dip to White', 'tr:|Dip to Black', 'pro:lcut', 'pro:jcut', 'ae:Constant Power'],
+  keys: ['pro:kease', 'pro:kover', 'pro:kfill', 'pro:kloop', 'pro:kdel', 'pro:kback', 'pro:khold', 'pro:klin'],
+  sound: ['ae:Add Edit', 'pro:ends', 'pro:fit', 'val:volume', 'ae:Ripple Delete', 'pro:fade', 'pro:duck', 'ae:Audio Gain...'],
+  ends: ['pro:e-real', 'pro:e-ring', 'pro:e-echo', 'pro:e-tape', 'pro:e-beat', 'pro:e-under', 'pro:e-hold', 'pro:e-soft'],
   none: ['ae:Add Edit', 'ae:Add Marker', 'ae:Export Media...', 'ae:Export Frame...', 'ae:Render In to Out', 'ae:Mark Clip', 'ae:Match Frame', 'ae:Import...']
 };
-/** What is selected: a clip and its linked sound are one clip. */
+/** What is selected, and where the playhead stands: a clip and its linked sound are one clip. */
 function kindOf(ctx) {
   const l = (ctx && ctx.layers) || [], v = l.filter((x) => x.type !== 'audio').length;
+  if (ctx && ctx.smart) { // sound alone, then the cut, then the keyframe, then picture alone
+    if (ctx.set === 'ends') return 'ends'; if (l.length && !v) return 'sound'; if (ctx.cut) return 'cut'; if (v && ctx.keys) return 'keys'; if (v === 1 && l.length === 1) return 'picture';
+  }
   return !l.length ? 'none' : !v ? 'audio' : v > 1 ? 'clips' : 'clip';
 }
 

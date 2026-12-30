@@ -108,4 +108,29 @@ function check(l, frame) {
   l.filter((c) => c.off).forEach((c) => { if (!out.some((o) => o.at === c.start && o.what === 'Clip is off')) out.push({ at: c.start, what: 'Clip is off' }); });
   return out.sort((a, b) => a.at - b.at);
 }
-module.exports = { clamp, punch, push, zoom, whip, shake, beat, duck, fade, join, gaps, closes, onBeat, nearest, cells, fit, pip, cover, check, tidy };
+/* ---------- v1.45 a clip's own keyframes: [{ t, v, m }], t in ticks of the source, m how it goes on. first, last: of the whole clip's animation. ---------- */
+const mix = (a, b, k) => (Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * k) : typeof a === 'number' ? a + (b - a) * k : k < 1 ? a : b);
+const put = (k, t) => ({ t, v: k.v, m: k.m });
+const keysBack = (l, first, last) => (last > first ? l.map((k) => put(k, first + last - k.t)).sort((a, b) => a.t - b.t) : null);
+/** The first stays, the last goes to `end`, the rest between them on whole frames; null when two would meet. */
+function keysFill(l, first, last, end, f) {
+  if (!(last > first) || !(end > first)) return null; const o = l.map((k) => put(k, k.t === last ? end : first + Math.round((k.t - first) * (end - first) / (last - first) / f) * f));
+  return o.some((k, i) => i && k.t <= o[i - 1].t) ? null : o;
+}
+/** The same again until the end; closed: it ends as it starts, so a round needs no frame of its own. The last round stops where the clip does. */
+function keysLoop(l, first, last, end, f, closed) {
+  const step = last - first + (closed ? 0 : f); if (!(last > first) || last + f > end) return null;
+  const o = l.map((k) => put(k, k.t)); for (let r = 1; first + r * step < end && o.length < 1500; r++) for (const k of l) { const t = k.t + r * step, z = o[o.length - 1]; if (t <= z.t + f / 2) continue; if (t > end + f / 2) { if (z.t < end - f / 2) o.push({ t: end, v: mix(z.v, k.v, (end - z.t) / (t - z.t)), m: k.m }); break; } o.push(put(k, t)); }
+  return o.length > l.length ? o : null;
+}
+/** After every move that comes to rest: an eighth too far, a little back, and there. Only where it has the time to settle. */
+function keysOver(l, end, f, fps, soft) {
+  const flat = (a, b) => (Array.isArray(a) ? a.every((v, i) => Math.abs(v - b[i]) < 1e-6) : a === b), o = []; let hits = 0;
+  l.forEach((k, i) => {
+    const was = l[i - 1], next = l[i + 1], room = Math.floor(((next ? next.t : end) - k.t) / f) - (next ? 1 : 0), w = Math.min(Math.max(2, Math.round(fps * 0.14)), Math.floor(room / 2));
+    if (!was || typeof k.v === 'boolean' || flat(was.v, k.v) || (next && !flat(next.v, k.v)) || w < 2) { o.push(put(k, k.t)); return; }
+    hits++; o.push({ t: k.t, v: mix(was.v, k.v, 1.12), m: soft }, { t: k.t + w * f, v: mix(was.v, k.v, 0.965), m: soft }, { t: k.t + 2 * w * f, v: k.v, m: k.m });
+  });
+  return hits ? o : null;
+}
+module.exports = { keysBack, keysFill, keysLoop, keysOver, clamp, punch, push, zoom, whip, shake, beat, duck, fade, join, gaps, closes, onBeat, nearest, cells, fit, pip, cover, check, tidy };

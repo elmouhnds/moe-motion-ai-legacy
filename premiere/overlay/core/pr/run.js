@@ -18,7 +18,7 @@ function es(app, fn, args = []) {
   const cs = app.env.cs, root = app.services.rootPath, q = (v) => (typeof v === 'number' ? String(v) : JSON.stringify(String(v)).replace(/[\u007f-\uffff]/g, (c) => `\\u${(`000${c.charCodeAt(0).toString(16)}`).slice(-4)}`));
   const ask = (s) => new Promise((ok, no) => { const t = setTimeout(() => no(oops('SLOW', 'Premiere Pro did not answer')), 9000); cs.evalScript(s, (r) => { clearTimeout(t); ok(String(r)); }); });
   return (async () => {
-    if (!es.ready) { const r = await ask(`$.evalFile(${q(`${root}/host/pr.jsx`)}); typeof MOE_pr`); if (r !== 'function') throw oops('NO_HOST', 'Premiere Pro did not load MOE Quick’s script'); es.ready = true; }
+    if (es.ready !== cs) { /* loaded for this page, not for another one */ const r = await ask(`$.evalFile(${q(`${root}/host/pr.jsx`)}); typeof MOE_pr`); if (r !== 'function') throw oops('NO_HOST', 'Premiere Pro did not load MOE Quick’s script'); es.ready = cs; }
     let j; const text = await ask(`MOE_pr(${[fn].concat(args).map(q).join(',')})`);
     try { j = JSON.parse(text); } catch (_) { es.ready = false; throw oops('NO_HOST', 'Premiere Pro did not answer as expected'); }
     if (!j.ok) throw oops(j.code || 'FAILED', j.error || 'Premiere Pro refused');
@@ -26,10 +26,10 @@ function es(app, fn, args = []) {
   })();
 }
 
-/** What is selected now, in the shape the wheel reads. */
+/** What is selected now and where the playhead stands, in the shape the wheel reads. */
 async function read(app) {
   const { cleanSel } = require('./link'), L = app.services.link;
-  const s = cleanSel(L.linked ? await L.call('read') : await es(app, 'read'));
+  const s = cleanSel(L.linked ? await L.call('read', { here: true }) : await es(app, 'read'));
   return s;
 }
 
@@ -83,13 +83,14 @@ async function effect(app, ref, v) {
 async function transition(app, ref, v) {
   const L = app.services.link, [m, n] = splitRef(ref);
   if (!L.linked) throw oops('NO_LINK', NEED.replace('Effects', 'Transitions'));
-  const r = await L.call('transition', Object.assign({ matchName: m, name: n }, v === undefined ? {} : { frames: v })), made = Array.isArray(r.made) ? r.made.map(Number).filter(Number.isFinite) : [];
-  return { on: `${on(r)}${made.length ? ` · Premiere Pro made it ${made.length > 1 ? `${made[0]} to ${made[made.length - 1]}` : made[0]} frames` : ''}`, undo: true, unsure: r.confirmed === false };
+  const cut = C.kindOf(app.state.get().ctx) === 'cut'; // v1.45 there it goes on that cut
+  const r = await L.call('transition', Object.assign({ matchName: m, name: n }, v === undefined ? {} : { frames: v }, cut ? { cut } : {})), made = Array.isArray(r.made) ? r.made.map(Number).filter(Number.isFinite) : [];
+  return { on: `${cut && r.done === 1 ? 'at this cut' : on(r)}${made.length ? ` · Premiere Pro made it ${made.length > 1 ? `${made[0]} to ${made[made.length - 1]}` : made[0]} frames` : ''}`, undo: true, unsure: r.confirmed === false };
 }
 /** v1.40 the Pro commands: several things in one press (premiere/uxp/pro.js). The link says what was done and in how many steps. */
 async function pro(app, id) {
   const L = app.services.link; if (!L.linked) throw oops('NO_LINK', NEED.replace('Effects', 'Pro commands'));
-  const r = await L.call('pro', { id }), steps = Number(r.undo) || 0;
+  const M = require('./music'), r = M.NAMES[id] ? await M.finish(app, id) : await L.call('pro', { id }), steps = Number(r.undo) || 0;
   return { on: `${String(r.note || on(r)).slice(0, 160)}${steps > 1 ? ` · Ctrl Z ${steps} times undoes it` : ''}`, undo: steps === 1 };
 }
 /** "fx:<match name>|<name>" -> [match name, name] */

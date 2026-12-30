@@ -1,7 +1,7 @@
 'use strict';
 /** What a slice of the wheel is in Premiere Pro: `ae:<command>` (the shared pages' word for "the program's own command"), `val:<number>`, `fx:<match name>|<name>`, `tr:<match name>|<name>`. */
 const C = require('../../core/pr/commands'), R = require('../../core/pr/run'), PICS = require('./quickPictures'), W = require('./host');
-const CONTEXT_LABEL = { clip: 'One clip', clips: 'Several clips', audio: 'Audio', none: 'Nothing selected' };
+const CONTEXT_LABEL = { picture: 'Picture only', cut: 'On a cut', keys: 'On a keyframe', sound: 'Music', ends: 'Endings', clip: 'One clip', clips: 'Several clips', audio: 'Audio', none: 'Nothing selected' };
 
 /** Pure: is it possible on this selection? A selection that was not read yet refuses nothing. */
 function readyOn(needs, ctx) {
@@ -9,6 +9,7 @@ function readyOn(needs, ctx) {
   if (ctx.project === false) return { ok: false, hint: 'open a project' };
   if (!ctx.comp) return { ok: false, hint: 'open a sequence' };
   const l = ctx.layers || [];
+  if (ctx.cut && !l.length && needs !== 'clip') return { ok: true }; // a transition needs only the cut (v1.45)
   if (needs === 'clip' && !l.length) return { ok: false, hint: 'select a clip' };
   if (needs === 'video' && !l.some((x) => x.type !== 'audio')) return { ok: false, hint: 'select a video clip' };
   if (needs === 'audio' && !l.some((x) => x.type === 'audio')) return { ok: false, hint: 'select an audio clip' };

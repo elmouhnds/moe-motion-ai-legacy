@@ -2,7 +2,8 @@
 /**
  * What MOE Quick Link does in Premiere Pro. Only Adobe's documented UXP API (developer.adobe.com/premiere-pro/uxp/ppro_reference): the class is
  * named beside each use. Every write is one transaction (one Ctrl+Z), made from objects read just before it, and read back after it.
- * No op takes a script, a path or a name of anything in the project.
+ * No op takes a script or a name of anything in the project. `music` gives the path of the selected song and takes back the path of the ending
+ * MOE Quick made of it (a .wav in a folder called MOE Music, nothing else).
  */
 const MAX = 200;
 const oops = (code, message) => Object.assign(new Error(message), { code });
@@ -61,7 +62,8 @@ function createOps(ppro) {
   }
 
   const OPS = {
-    async read() { const { project, seq } = await scene(false); if (!seq) return { project: !!project, sequence: false, video: 0, audio: 0 }; const p = await picked(seq); return { project: true, sequence: true, video: p.video.length, audio: p.audio.length }; },
+    /** here: also on a cut, on a keyframe - asked as the wheel opens. A Premiere that cannot say it has the usual wheel. */
+    async read({ here } = {}) { const { project, seq } = await scene(false); if (!seq) return { project: !!project, sequence: false, video: 0, audio: 0 }; const p = await picked(seq); let h = {}; if (here) try { h = await pro.here(seq, p); } catch (e) { /* the usual wheel */ } return Object.assign({ project: true, sequence: true, video: p.video.length, audio: p.audio.length, link: true }, h); },
     /** VideoFilterFactory gives both lists in one order; TransitionFactory gives match names only. */
     async lists() {
       const F = ppro.VideoFilterFactory, m = Array.from(await F.getMatchNames()), n = Array.from(await F.getDisplayNames());
@@ -100,14 +102,14 @@ function createOps(ppro) {
         for (const p of paramsOf(c)) if (params.includes(p.displayName)) { const v = num(await p.getStartValue()); if (!close(v, value)) throw oops('NOT_READ_BACK', `The effect is on, but its number reads ${v} instead of ${value}`); } }
       return { done: list.length, skipped: 0, undo: 2 };
     },
-    /** frames (v1.44): how long, or Premiere's own default length when it is not given. */
-    async transition({ matchName, name, frames }) {
+    /** frames (v1.44): how long, or Premiere's own default length when it is not given. cut (v1.45): only on the cut where the playhead stands. */
+    async transition({ matchName, name, frames, cut }) {
       const long = frames !== undefined && frames !== null; if (long && !(Number.isInteger(frames) && frames >= 1 && frames <= 1000)) throw oops('BAD_ARGS', 'Not a length in frames');
       const F = ppro.TransitionFactory, all = Array.from(await F.getVideoTransitionMatchNames()).map(String), bare = (x) => low(x).replace(/^(ae|pr)\./, '').replace(/^adbe\s+/, '').replace(/\s+new$/, '').trim();
       const mn = all.includes(matchName) ? matchName : all.find((x) => bare(x) === low(name)); if (!mn) throw oops('NO_TRANSITION', `This Premiere Pro has no transition called ${name || matchName}`);
-      const { project, seq } = await scene(), { list } = await some(seq, 'video'), at = [];
+      const { project, seq } = await scene(), P1 = cut ? (await picked(seq)).video : null, list = P1 && P1.length < 2 ? [] : (await some(seq, 'video')).list, at = [];
       for (const it of list) at.push({ it, track: await it.getTrackIndex(), start: (await it.getStartTime()).seconds, end: (await it.getEndTime()).seconds });
-      const go = edges(at, (await seq.getPlayerPosition()).seconds), tick = long ? Number(await seq.getTimebase()) : 0; if (long && !(tick > 0)) throw oops('UNREAD', 'The frame rate of this sequence was not read, so nothing was changed');
+      const go = list.length ? edges(at, (await seq.getPlayerPosition()).seconds) : [await standing(seq, P1)], tick = long ? Number(await seq.getTimebase()) : 0; if (long && !(tick > 0)) throw oops('UNREAD', 'The frame rate of this sequence was not read, so nothing was changed');
       for (const e of go) { e.t = await F.createVideoTransition(mn); e.o = ppro.AddTransitionOptions(); e.o.setApplyToStart(e.atStart); if (long) e.o.setDuration(ppro.TickTime.createWithTicks(String(Math.round(frames * tick)))); } // AddTransitionOptions, TickTime
       commit(project, name || mn, () => go.map((e) => e.it.createAddVideoTransitionAction(e.t, e.o))); // VideoClipTrackItem
       let seen = 0, asked = true; const made = new Set();
@@ -137,8 +139,15 @@ function createOps(ppro) {
       return { done: 1, skipped: 0, undo: 1 };
     },
     /** v1.40 the sixteen Pro commands (pro.js) */
-    pro: ({ id }) => pro.run(id)
+    pro: ({ id }) => pro.run(id),
+    /** v1.45 a song's file and place, and its ending put after it (smart.js) */
+    music: (a) => pro.music(a)
   };
+  /** The cut under the playhead, as the start of its second clip. */
+  async function standing(seq, sel) {
+    const w = await Promise.all(sel.map(async (x) => pro.wrap(x, 'video', await x.getTrackIndex()))), p = await seq.getPlayerPosition(), c = await pro.cutHere(seq, typeof p.ticksNumber === 'number' ? p.ticksNumber : Number(p.ticks), Number(await seq.getTimebase()), w);
+    if (!c) throw oops('NOTHING', 'The playhead is not on a cut any more'); return { it: c.b.it, track: c.b.track, start: (await c.b.it.getStartTime()).seconds, end: (await c.b.it.getEndTime()).seconds, atStart: true };
+  }
   const pro = require('./pro.js').createPro(ppro, { scene, commit, componentsOf, paramsOf, oops, num, low });
   return { run: (op, args) => (Object.prototype.hasOwnProperty.call(OPS, op) ? OPS[op](args || {}) : Promise.reject(oops('UNKNOWN_OP', String(op)))), names: Object.keys(OPS) };
 }

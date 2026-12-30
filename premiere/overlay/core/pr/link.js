@@ -7,12 +7,12 @@
  *   createLink({ token, onChange, onSel }) -> { join(), call(op, args), linked, version, sel, stop() }
  *
  * Web pages are refused (their Origin is http/https). A page of ours shows the token that lives in MOE's data folder. The link's
- * answers are data: only counts, names and numbers are read from them. One request at a time: Premiere refuses overlapping ones.
+ * answers are data: only counts, names, numbers and the path of a selected song are read from them. One request at a time: Premiere refuses overlapping ones.
  */
 const http = require('http'), crypto = require('crypto');
 const PORT = 47653, HOST = '127.0.0.1', MAX = 2 * 1024 * 1024, GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
-const OPS = ['read', 'lists', 'value', 'effect', 'transition', 'enable', 'remove', 'marker', 'pro'];
-const LONG = 60000; // a Pro command reads the whole timeline
+const OPS = ['read', 'lists', 'value', 'effect', 'transition', 'enable', 'remove', 'marker', 'pro', 'music'];
+const LONG = { pro: 60000, music: 60000 }; // they read the whole timeline
 const oops = (code, message) => Object.assign(new Error(message), { code });
 
 /* ---------- the smallest WebSocket (RFC 6455): text, ping, close ---------- */
@@ -54,7 +54,9 @@ function wire(sock, { masked, first, onText, onEnd }) {
 function cleanSel(s) {
   if (!s || typeof s !== 'object') return null;
   const n = (v) => Math.max(0, Math.min(999, Math.floor(Number(v)) || 0)), of = (k, t) => Array.from({ length: n(s[k]) }, () => ({ type: t }));
-  return { project: s.project !== false, comp: s.sequence ? { name: '' } : null, layers: s.sequence ? of('video', 'video').concat(of('audio', 'audio')) : [], properties: [] };
+  const o = { project: s.project !== false, comp: s.sequence ? { name: '' } : null, layers: s.sequence ? of('video', 'video').concat(of('audio', 'audio')) : [], properties: [] };
+  if (s.link === true && s.sequence) { o.smart = true; if (s.cut === true) o.cut = true; else if (s.keys === true) o.keys = true; } // v1.45 what only the link can say
+  return o;
 }
 
 function createLink({ token, port = PORT, onChange = () => {}, onSel = () => {}, wait = 9000 }) {
@@ -67,7 +69,7 @@ function createLink({ token, port = PORT, onChange = () => {}, onSel = () => {},
   const tellPages = (o) => pages.forEach((p) => p.send(o));
   /** Ask over `w` and wait for the answer with the same number. */
   const ask = (w, op, args) => new Promise((ok, no) => {
-    const n = ++id, t = setTimeout(() => { open.delete(n); no(oops('SLOW', 'Premiere Pro did not answer. It may be busy, or a window of its own is open')); }, op === 'pro' ? Math.max(wait, LONG) : wait);
+    const n = ++id, t = setTimeout(() => { open.delete(n); no(oops('SLOW', 'Premiere Pro did not answer. It may be busy, or a window of its own is open')); }, Math.max(wait, LONG[op] || 0));
     open.set(n, { ok, no, t }); w.send({ id: n, op, args });
   });
   const answered = (m) => { const w = open.get(m.id); if (!w) return; open.delete(m.id); clearTimeout(w.t); if (m.ok) w.ok(m.data); else w.no(oops(String(m.code || 'FAILED').slice(0, 40), String(m.error || 'Premiere Pro refused').slice(0, 300))); };
@@ -106,7 +108,7 @@ function createLink({ token, port = PORT, onChange = () => {}, onSel = () => {},
       q.on('response', (r) => { r.resume(); no(oops('BUSY_PORT', `Another program uses port ${port}`)); });
       q.on('error', no);
       q.on('upgrade', (r, sock, first) => {
-        const w = wire(sock, { masked: true, first, onEnd: () => { if (hub !== w) return; hub = null; info = null; failAll('MOE Quick started again. Try once more'); say(); if (!over) setTimeout(() => L.join().catch(() => {}), 50); },
+        const w = wire(sock, { masked: true, first, onEnd: () => { no(oops('LINK_LOST', 'The link closed before it answered')); if (hub !== w) return; hub = null; info = null; failAll('MOE Quick started again. Try once more'); say(); if (!over) setTimeout(() => L.join().catch(() => {}), 50); },
           onText: (m) => { if (m.type === 'state') { info = m.linked ? { version: String(m.version || '') } : null; if (m.sel !== undefined) setSel(m.sel); say(); ok(); } else if (m.id) answered(m); } });
         hub = w;
       });

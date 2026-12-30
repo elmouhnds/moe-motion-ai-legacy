@@ -4,6 +4,16 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.45.0] - 2026-12-30
+A trial for the owner; not published. **MOE Quick for Premiere Pro only: the wheel by what is there** (docs/features/QUICK_SMART.md), five parts as the owner approved them on a live preview.
+- **The wheel changes** with sound alone, picture alone, a cut under the playhead or a keyframe under it. A clip with its sound has the usual wheel.
+- **On a cut**: eight transitions of picture and sound, with nothing selected. **L-Cut** is new.
+- **On a keyframe**: Smooth, Overshoot, Stretch, Loop, Remove, Reverse, Hold, Linear; for every keyframe of the clip's picture.
+- **Endings**: a second wheel with eight ways to finish a song, made of the song itself, on its beat.
+- **Fit to Picture**: the song shorter or longer, to the end of the picture.
+- Without MOE Quick Link the wheel is as it was.
+- Fixed: a pressed shortcut that gave up could take the answer of the next one; a link that closed before its first word was waited for without end.
+
 ## [1.44.0] - 2026-12-30
 A trial for the owner; not published. **MOE Quick for Premiere Pro only: a transition is pulled for its length** (docs/features/QUICK_PREMIERE.md), as the owner approved it on a live preview.
 - **Cross Dissolve has the three dots**: press it, pull outward, and the middle says how many frames. A plain click keeps Premiere's own default length.

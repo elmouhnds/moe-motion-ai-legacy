@@ -5,6 +5,8 @@
 **Every page, finer** (v1.37): rest on a choice and the page plays it, a word by every number, and a bar that knows what it put in the comp, on Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks and Styles (docs/features/PAGE_TOUCHES.md).
 **One MOE Quick in the menu** (v1.42): with the full panel and MOE Quick both installed, Window > Extensions names it once (docs/features/PLUGIN_SCOPE.md). Not seen in After Effects yet.
 
+**MOE Quick for Premiere Pro: the wheel by what is there** (v1.45): on a cut, on a keyframe, picture alone, music; eight endings for a song, and Fit to Picture (docs/features/QUICK_SMART.md). Not seen in Premiere yet.
+
 **MOE Quick for Premiere Pro: a transition pulled for its length** (v1.44): Cross Dissolve, or any transition in My pie, in frames (docs/features/QUICK_PREMIERE.md). Not seen in Premiere yet.
 
 **MOE Quick: the Pro wheel** (v1.40 Premiere, v1.43 After Effects): sixteen commands for each program that read the timeline and do several things in one press; eight of them on the wheel, chosen by the person (docs/features/QUICK_PRO.md). Not seen in either program yet.

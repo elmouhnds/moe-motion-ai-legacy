@@ -1,5 +1,12 @@
 # Test Report
 
+## 1.45.0 - MOE Quick for Premiere Pro: the wheel by what is there (2026-12-30)
+- **Stand-ins only, nothing here was seen in Premiere Pro.** `tests/premiere.smart.test.js`: which wheel for what is there; a transition on one cut; L-Cut in step; the eight keyframe commands (places, values, ease, one step, refused before writing); the nine
+  sounds at six lengths each (exact length, the song itself until the join, no click, silence at the end); the ending in the timeline at the clip's volume; what is refused. The song is a made-up one. `npm run check`: 1121 passed. `audit-premiere`: 130 pictures, 0 findings.
+  win-check (stand-in windows): 0 findings, the wheel in 6.1 ms. The real installer in Wine, 1.44.0 to 1.45.0: 11 of 11, the new MOE Quick Link installed once.
+- Found on the way and fixed: a pressed shortcut that gave up could take the answer of the next one, and a link that closed before its first word was waited for without end.
+- **Not in Premiere yet**: how fast it says a cut or a keyframe, reading a real MP3 and joining it, importing the new file and what Ctrl+Z does after it, the ease of a rewritten keyframe, a clip with Audio Gain.
+
 ## 1.44.0 - MOE Quick for Premiere Pro: the length of a transition (2026-12-30)
 - **Stand-ins only.** `tests/premiere.test.js`: the length at 25 and 23.976 frames a second, one undo step, a shorter one said, odd numbers refused before writing, the pull, the search in both languages, no link. `npm run check`: 1110 passed. `audit-premiere`: 79 pictures, 0 findings, the pull among them. win-check (stand-in windows): 0 findings, the wheel in 7.6 ms. The real installer in Wine, 1.40.0 to 1.44.0: 11 of 11, the new MOE Quick Link asked for once.
 - **Not in Premiere yet**: whether it takes the length as asked at a cut, and what it does where the clips have no frames beyond the cut.

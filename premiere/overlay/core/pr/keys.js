@@ -14,11 +14,12 @@ function wire(cs) { if (wired === cs || !cs.addEventListener) return; wired = cs
 function press(app, key, ms = app.quickAlone ? 9000 : 2600) {
   const cs = app.env.cs, l = `send ${key.mods} ${key.vk}`; wire(cs);
   return new Promise((ok) => {
-    const done = (w) => { if (!on) return; on = null; clearTimeout(t); ok(w); };
+    const done = (w) => { clearTimeout(t); if (on === me) on = null; ok(w); }; // each press has its own answer: an old one that gives up never takes a newer one's
     const t = setTimeout(() => { const k = app.quickKey, why = k && !k.on && k.reason && !/taken/.test(k.reason) ? k.reason : ''; done(why ? `The Windows helper that presses keys did not start: ${why}` : 'MOE Quick could not press it. Close Premiere Pro, open it again and try once more'); }, ms);
-    on = (d) => done(d === 'sent' ? '' : WHY[d] || WHY.front);
+    const me = (d) => done(d === 'sent' ? '' : WHY[d] || WHY.front);
     // this page holds the helper - and when the wheel has just been opened, it may still be starting: asked again until it takes the line, so it is pressed once
-    const go = () => { if (!on || (app.quickTell && app.quickTell(l))) return; if (app.quickAlone) setTimeout(go, 100); else say(cs, QL.WINDOW, l); }; go();
+    on = me;
+    const go = () => { if (on !== me || (app.quickTell && app.quickTell(l))) return; if (app.quickAlone) setTimeout(go, 100); else say(cs, QL.WINDOW, l); }; go();
   });
 }
 /** In the page that holds the helper. */
