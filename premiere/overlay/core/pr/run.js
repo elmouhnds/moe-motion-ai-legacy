@@ -60,13 +60,13 @@ async function press(app, name) {
 }
 
 const API = { remove: ['remove', { ripple: true }], clear: ['remove', { ripple: false }], enable: ['enable', {}], marker: ['marker', {}] };
-async function command(app, name) {
+async function command(app, name, v) {
   const c = C.commandOf(name), L = app.services.link;
   if (!c) throw oops('UNKNOWN', name);
   if (CUTS.includes(c[0])) return cut(app, c[0]);
+  if (c[6] === 'dissolve' && (L.linked || v !== undefined)) return transition(app, `tr:|${c[0]}`, v); // Premiere's shortcut has one length only
   if (!c[6] || !L.linked) return press(app, c[0]);
-  let r;
-  if (c[6] === 'dissolve') r = await L.call('transition', { name: 'Cross Dissolve' }); else r = await L.call(API[c[6]][0], API[c[6]][1]);
+  const r = await L.call(API[c[6]][0], API[c[6]][1]);
   return { on: [c[6] === 'enable' ? (r.enabled ? 'enabled' : 'disabled') : '', c[6] === 'marker' ? 'at the playhead' : on(r)].filter(Boolean).join(' '), undo: true, unsure: r.confirmed === false };
 }
 async function value(app, prop, v) {
@@ -79,11 +79,12 @@ async function effect(app, ref, v) {
   const r = await L.call('effect', { matchName: m, name: n, params: a ? a[0] : [], value: a ? v : null });
   return { on: `${on(r)}${r.missing ? ' · its number was not found' : r.undo > 1 ? ` · ${r.undo} undo steps` : ''}`, undo: !(r.undo > 1) };
 }
-async function transition(app, ref) {
+/** v: its length in frames (v1.44). Where Premiere made another length, the answer says which. */
+async function transition(app, ref, v) {
   const L = app.services.link, [m, n] = splitRef(ref);
   if (!L.linked) throw oops('NO_LINK', NEED.replace('Effects', 'Transitions'));
-  const r = await L.call('transition', { matchName: m, name: n });
-  return { on: on(r), undo: true, unsure: r.confirmed === false };
+  const r = await L.call('transition', Object.assign({ matchName: m, name: n }, v === undefined ? {} : { frames: v })), made = Array.isArray(r.made) ? r.made.map(Number).filter(Number.isFinite) : [];
+  return { on: `${on(r)}${made.length ? ` · Premiere Pro made it ${made.length > 1 ? `${made[0]} to ${made[made.length - 1]}` : made[0]} frames` : ''}`, undo: true, unsure: r.confirmed === false };
 }
 /** v1.40 the Pro commands: several things in one press (premiere/uxp/pro.js). The link says what was done and in how many steps. */
 async function pro(app, id) {
@@ -103,7 +104,7 @@ async function run(app, ref, name, v) {
   const p = app.quickPicked;
   try {
     const k = ref.slice(0, ref.indexOf(':'));
-    const r = k === 'ae' ? await command(app, ref.slice(3)) : k === 'val' ? await value(app, ref.slice(4), v === undefined ? C.VALUES[ref.slice(4)].from : v) : k === 'pro' ? await pro(app, ref.slice(4)) : k === 'fx' ? await effect(app, ref, v) : await transition(app, ref);
+    const r = k === 'ae' ? await command(app, ref.slice(3), v) : k === 'val' ? await value(app, ref.slice(4), v === undefined ? C.VALUES[ref.slice(4)].from : v) : k === 'pro' ? await pro(app, ref.slice(4)) : k === 'fx' ? await effect(app, ref, v) : await transition(app, ref, v);
     p.on = r.unsure ? `Asked Premiere Pro. Check the timeline` : r.on; p.undo = !!r.undo && !r.unsure;
     if (r.window) app.quickPicked = null; else app.toast(`${name}: ${p.on || 'Done'}`, 2600, 'ok'); // its own window opened: no answer over it
     return r;

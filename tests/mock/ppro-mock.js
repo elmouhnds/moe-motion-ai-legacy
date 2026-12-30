@@ -43,7 +43,7 @@ function createPpro({ video = [], audio = [], markers = [], selected = null, pla
     createSetDisabledAction(v) { fresh(this.__e); return action(() => { this.__c.disabled = v; }); }
     async getComponentChain() { fresh(this.__e); const c = this.__c, e = M.epoch; return { getComponentCount: () => c.comps.length, getComponentAtIndex: (i) => C(c.comps[i], e), createAppendComponentAction: (x) => { fresh(e); if (!x.__new) throw new Error('Not a component'); return action(() => { if (!M.quirks.noAppend) c.comps.push(x.__new); }); } }; }
   }
-  class VideoClipTrackItem extends Item { createAddVideoTransitionAction(t, o) { fresh(this.__e); if (!t.__t || !o || typeof o.start !== 'boolean') throw new Error('Transition options'); return action(() => { this.__c.trans.push([t.__t, o.start]); }); } }
+  class VideoClipTrackItem extends Item { createAddVideoTransitionAction(t, o) { fresh(this.__e); if (!t.__t || !o || typeof o.start !== 'boolean') throw new Error('Transition options'); return action(() => { this.__c.trans = this.__c.trans.filter((x) => x[1] !== o.start); this.__c.trans.push([t.__t, o.start].concat(o.secs === undefined ? [] : [M.quirks.shortTransition || o.secs])); }); } }
   class AudioClipTrackItem extends Item {}
   const item = (c) => (c.kind === 'video' ? new VideoClipTrackItem(c) : new AudioClipTrackItem(c));
   const seq = {
@@ -53,7 +53,7 @@ function createPpro({ video = [], audio = [], markers = [], selected = null, pla
     getVideoTrack: async (i) => track('video', i), getAudioTrack: async (i) => track('audio', i)
   };
   const track = (kind, i) => ({ isMuted: async () => kind === 'audio' && (M.muted || []).includes(i), getTrackItems(type, empty) { if (typeof empty !== 'boolean') throw new Error('includeEmptyTrackItems'); const l = S.clips.filter((c) => c.kind === kind && c.track === i); if (type === 1) return l.map(item);
-    return l.flatMap((c) => c.trans.map(([, st]) => ({ getStartTime: async () => tt((st ? c.start : c.end) - 0.5), getEndTime: async () => tt((st ? c.start : c.end) + 0.5) }))); } });
+    return l.flatMap((c) => c.trans.map(([, st, s = 1]) => ({ getStartTime: async () => tt((st ? c.start : c.end) - s / 2), getEndTime: async () => tt((st ? c.start : c.end) + s / 2) }))); } });
   /** After a transaction no clip may lie over another on its track, and none may have a negative length: Premiere would have cut something away. */
   M.edits = []; const whole = () => { S.clips.forEach((c) => { if (!(c.end > c.start) || c.in < -1e-6) throw new Error('A clip with no length or no source'); S.clips.forEach((d) => { if (d !== c && d.kind === c.kind && d.track === c.track && !M.quirks.over && M.edits.length && d.start < c.end - 1e-6 && d.end > c.start + 1e-6) throw new Error('Clips lie over each other'); }); }); };
   const proj = {
@@ -67,7 +67,7 @@ function createPpro({ video = [], audio = [], markers = [], selected = null, pla
     Project: { getActiveProject: () => later(project ? proj : null) },
     VideoFilterFactory: { getMatchNames: () => later(FX.map((f) => f[0])), getDisplayNames: () => later(FX.map((f) => f[1])), createComponent: async (mn) => { const f = FX.find((x) => x[0] === mn); if (!f) throw new Error('No such filter'); const c = comp(f[0], f[1], f[2]); return Object.assign(C(c, M.epoch), { __new: c }); } },
     TransitionFactory: { getVideoTransitionMatchNames: () => later(TR), createVideoTransition: async (mn) => { if (!TR.includes(mn)) throw new Error('No such transition'); return { __t: mn }; } },
-    AddTransitionOptions: () => ({ setApplyToStart(v) { this.start = v; return this; } }),
+    AddTransitionOptions: () => ({ setApplyToStart(v) { this.start = v; return this; }, setDuration(t) { this.secs = sec(t); return this; } }),
     SequenceEditor: { getEditor: () => ({ createCloneTrackItemAction(it, off, v, a, align, insert) { fresh(it.__e); sec(off); if (![v, a].every(Number.isInteger) || typeof align !== 'boolean' || typeof insert !== 'boolean') throw new Error('createCloneTrackItemAction'); const c = it.__c; return action(() => { M.edits.push('clone'); S.clips.push(Object.assign(JSON.parse(JSON.stringify(c)), { id: ++id, track: c.track + v })); }); }, createRemoveItemsAction(s, ripple, mt, shift) { if (!s || !s.__s || typeof ripple !== 'boolean' || mt !== 'any' || typeof shift !== 'boolean') throw new Error('createRemoveItemsAction'); return action(() => { S.clips = S.clips.filter((c) => !s.__s.includes(c)); S.ripple = ripple; }); } }) },
     Markers: { getMarkers: async () => ({ getMarkers: () => S.markers.map((x) => ({ __m: x, getStart: () => x.at, getName: () => x.n })), createRemoveMarkerAction: (m) => action(() => { S.markers = S.markers.filter((x) => x !== m.__m); }), createMoveMarkerAction: (m, t) => { sec(t); return action(() => { m.__m.at = t; }); }, createAddMarkerAction: (n, type, at, dur, com) => sec(at) >= 0 && sec(dur) === 0 && action(() => { S.markers.push({ n, type, at, dur, com }); }) }) },
     Marker: { MARKER_TYPE_COMMENT: 'Comment' }, PointF, TickTime: { TIME_ZERO: tt(0), createWithTicks: (s) => { if (typeof s !== 'string' || !/^-?\d+$/.test(s)) throw new Error('ticks'); return { seconds: Number(s) / TPS, ticksNumber: Number(s), ticks: s, __t: true }; } },

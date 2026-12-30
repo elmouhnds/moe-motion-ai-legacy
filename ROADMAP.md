@@ -13,6 +13,8 @@ No new tools before step 1 is finished.
 **Entry, finer** (v1.35, docs/features/ENTRY_COMPOSER.md): [x] the page the owner approved - [ ] a trial in After Effects, with the Tool Check's Entry - [x] a live preview of its touches on eight other pages (nothing built) - [ ] what the owner approves of it - [ ] publish, on the owner's word.
 **One MOE Quick in the menu** (v1.42, docs/features/PLUGIN_SCOPE.md): [x] the installers - [ ] seen in After Effects, with the full panel's shortcut
 
+**MOE Quick for Premiere Pro, the length of a transition** (v1.44): [x] pulled, typed, read back - [ ] the owner's trial in Premiere
+
 **MOE Quick, the Pro wheel** (v1.40, docs/features/QUICK_PRO.md): [x] Premiere's sixteen, choosing eight - [ ] the owner's trial in Premiere - [x] After Effects' sixteen (v1.43) - [ ] the owner's trial in After Effects
 
 **MOE Quick in Premiere, after the first trial** (v1.39, docs/features/QUICK_PREMIERE.md): [x] Cut Here every time, checked - [x] quicker shortcuts - [x] the answer lower - [ ] the owner's second trial - [ ] new features, by live preview first

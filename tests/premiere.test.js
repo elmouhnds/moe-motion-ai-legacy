@@ -111,6 +111,24 @@ test('transitions, enable, delete, ripple and marker: each one undo step, read b
   assert.equal((await O.run('remove', { ripple: true })).confirmed, true); assert.equal(M.state.clips.length, 0); assert.equal(M.state.ripple, true);
   assert.equal(M.undo.length, 6);
 });
+test('1.44 a transition with its length in frames: at the rate of the sequence, in one step, and a shorter one Premiere made is said', async () => {
+  const two = [{ start: 0, end: 5 }, { start: 5, end: 9 }];
+  for (const [fps, want] of [[25, 0.48], [24000 / 1001, 0.5005]]) { const [M, O] = ops({ video: two, fps }); assert.deepEqual(await O.run('transition', { name: 'Cross Dissolve', frames: 12 }), { done: 1, skipped: 0, undo: 1, confirmed: true }); assert.ok(Math.abs(M.state.clips[1].trans[0][2] - want) < 1e-6); }
+  let [M, O] = ops({ video: two }); M.quirks.shortTransition = 0.2; assert.deepEqual((await O.run('transition', { name: 'Cross Dissolve', frames: 60 })).made, [5]);
+  for (const frames of [0, -4, 2.5, NaN, '12', 1e6]) { [M, O] = ops({ video: two }); await assert.rejects(O.run('transition', { name: 'Cross Dissolve', frames }), { code: 'BAD_ARGS' }); assert.equal(M.undo.length, 0); }
+});
+test('1.44 the slice of a transition is pulled for its length, any transition by its own name; a click keeps Premiere’s own length', async (t) => {
+  const p = nextPort(), M = createPpro({ video: [{ start: 0, end: 4 }, { start: 4, end: 8 }] }), x = plugin({ p, es: {} }); let c = null; t.after(() => { if (c) c.stop(); x.stop(); }); const s = AM.of(A.resolve('ae:Cross Dissolve')), last = () => { const l = M.state.clips[1].trans; return l[l.length - 1]; };
+  assert.equal(AM.of({ ref: 'ae:Constant Power' }), null, 'Adobe gives no length for sound'); assert.equal(AM.pulled(s, -50), 2); assert.equal(AM.show(s, 12), '12 frames'); assert.equal(AM.of(A.resolve('ae:Cross Dissolve')), s);
+  R.es.ready = false; assert.equal((await QS.runAmount(x.app, s, 'Cross Dissolve', 12)).code, 'NO_LINK', 'never the shortcut: it would make another length');
+  await x.app.reconnect(); c = companion(M, p); await until(() => x.services.link.linked); await QS.catalogOf(x.app).get();
+  let r = await QS.runAmount(x.app, s, 'Cross Dissolve', 12); assert.deepEqual([r.on, r.undo, last()], ['on 1 clip', true, ['AE.ADBE Cross Dissolve New', true, 0.48]]); assert.match(x.app.state.get().toast, /^Cross Dissolve 12 frames: on 1 clip/);
+  await QS.runAmount(x.app, AM.of(A.resolve('tr:ADBE Wipe|Wipe')), 'Wipe', 25); assert.deepEqual(last(), ['ADBE Wipe', true, 1]);
+  await R.run(x.app, 'ae:Cross Dissolve', 'Cross Dissolve'); assert.equal(last().length, 2);
+  for (const q of ['dissolve 30', 'انتقال ٣٠']) { const n = QS.numbers(x.app, q)[0]; assert.deepEqual([n.ref, n.amount, n.tag], ['ae:Cross Dissolve', 30, 'Length'], q); }
+  assert.equal(QS.numbers(x.app, 'dissolve 0')[0].amount, 2); assert.equal(QS.numbers(x.app, 'blur 40')[0].name, 'Gaussian Blur');
+  M.quirks.shortTransition = 0.4; r = await QS.runAmount(x.app, s, 'Cross Dissolve', 60); assert.equal(r.on, 'on 1 clip · Premiere Pro made it 10 frames');
+});
 test('nothing to work on is said in words, and an op that does not exist is refused', async () => {
   await assert.rejects(ops({ project: false })[1].run('marker'), { code: 'NO_PROJECT' }); await assert.rejects(ops({ sequence: false })[1].run('enable'), { code: 'NO_SEQUENCE' });
   await assert.rejects(ops({ video: [] })[1].run('effect', { name: 'Crop' }), { code: 'NOTHING' }); await assert.rejects(ops({ video: [{}] })[1].run('value', { prop: 'volume', value: 1 }), { code: 'NOTHING' });

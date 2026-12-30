@@ -4,6 +4,12 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.44.0] - 2026-12-30
+A trial for the owner; not published. **MOE Quick for Premiere Pro only: a transition is pulled for its length** (docs/features/QUICK_PREMIERE.md), as the owner approved it on a live preview.
+- **Cross Dissolve has the three dots**: press it, pull outward, and the middle says how many frames. A plain click keeps Premiere's own default length.
+- Every other transition put in My pie does the same, and the search takes the number: `dissolve 12`.
+- Where Premiere makes another length (a clip with no more frames), the answer says which.
+
 ## [1.43.0] - 2026-12-30
 A trial for the owner; not published. **MOE Quick for After Effects: the Pro wheel** (docs/features/QUICK_PRO.md), all sixteen as the owner approved them on a live preview.
 - **Sixteen commands**, each made of several things and reading the comp first: Silky Keys, Slow Zoom, Speed Ramp, Tight Pre-comp, True Duplicate, Auto Matte, Smart Sequence, Comp Check, Freeze Hold, Seamless Loop,

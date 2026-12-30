@@ -100,18 +100,21 @@ function createOps(ppro) {
         for (const p of paramsOf(c)) if (params.includes(p.displayName)) { const v = num(await p.getStartValue()); if (!close(v, value)) throw oops('NOT_READ_BACK', `The effect is on, but its number reads ${v} instead of ${value}`); } }
       return { done: list.length, skipped: 0, undo: 2 };
     },
-    async transition({ matchName, name }) {
+    /** frames (v1.44): how long, or Premiere's own default length when it is not given. */
+    async transition({ matchName, name, frames }) {
+      const long = frames !== undefined && frames !== null; if (long && !(Number.isInteger(frames) && frames >= 1 && frames <= 1000)) throw oops('BAD_ARGS', 'Not a length in frames');
       const F = ppro.TransitionFactory, all = Array.from(await F.getVideoTransitionMatchNames()).map(String), bare = (x) => low(x).replace(/^(ae|pr)\./, '').replace(/^adbe\s+/, '').replace(/\s+new$/, '').trim();
       const mn = all.includes(matchName) ? matchName : all.find((x) => bare(x) === low(name)); if (!mn) throw oops('NO_TRANSITION', `This Premiere Pro has no transition called ${name || matchName}`);
       const { project, seq } = await scene(), { list } = await some(seq, 'video'), at = [];
       for (const it of list) at.push({ it, track: await it.getTrackIndex(), start: (await it.getStartTime()).seconds, end: (await it.getEndTime()).seconds });
-      const go = edges(at, (await seq.getPlayerPosition()).seconds);
-      for (const e of go) { e.t = await F.createVideoTransition(mn); e.o = ppro.AddTransitionOptions(); e.o.setApplyToStart(e.atStart); }
+      const go = edges(at, (await seq.getPlayerPosition()).seconds), tick = long ? Number(await seq.getTimebase()) : 0; if (long && !(tick > 0)) throw oops('UNREAD', 'The frame rate of this sequence was not read, so nothing was changed');
+      for (const e of go) { e.t = await F.createVideoTransition(mn); e.o = ppro.AddTransitionOptions(); e.o.setApplyToStart(e.atStart); if (long) e.o.setDuration(ppro.TickTime.createWithTicks(String(Math.round(frames * tick)))); } // AddTransitionOptions, TickTime
       commit(project, name || mn, () => go.map((e) => e.it.createAddVideoTransitionAction(e.t, e.o))); // VideoClipTrackItem
-      let seen = 0, asked = true;
+      let seen = 0, asked = true; const made = new Set();
       try { const now = (await scene()).seq; for (const e of go) { const tr = await now.getVideoTrack(e.track), l = tr.getTrackItems(T().TrackItemType.TRANSITION, false), x = e.atStart ? e.start : e.end;
-        for (const i of l) { const a = (await i.getStartTime()).seconds, b = (await i.getEndTime()).seconds; if (a - 0.05 <= x && x <= b + 0.05) { seen++; break; } } } } catch (e) { asked = false; }
-      return { done: go.length, skipped: 0, undo: 1, confirmed: asked && seen === go.length };
+        for (const i of l) { const s = await i.getStartTime(), n = await i.getEndTime(); if (s.seconds - 0.05 <= x && x <= n.seconds + 0.05) { seen++; if (long) made.add(Math.round((n.ticksNumber - s.ticksNumber) / tick)); break; } } } } catch (e) { asked = false; }
+      const other = Array.from(made).filter((n) => n !== frames).sort((a, b) => a - b); // Premiere makes it shorter where the clip has no more frames
+      return Object.assign({ done: go.length, skipped: 0, undo: 1, confirmed: asked && seen === go.length }, other.length ? { made: other } : {});
     },
     /** Like Premiere's own Enable: any clip that is on, all go off; all off, all go on. */
     async enable() {

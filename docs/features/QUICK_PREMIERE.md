@@ -33,6 +33,13 @@ say what the program is.
 - Adobe gives plugins no cut: no such method in `SequenceEditor` (UXP reference) or in the ExtendScript guide, both read 2026-12-29.
 - A command that uses the link still waits until the wheel is hidden: the window is on Premiere's own thread.
 
+## The length of a transition (v1.44, the owner approved the pull on 2026-12-30)
+- Cross Dissolve has the three dots: pulled outward it is a length in frames (2 to 250, from 25). Every `tr:` slice of My pie too, and `dissolve 12` in the search. A click keeps Premiere's default length.
+- `AddTransitionOptions.setDuration(TickTime)` (UXP reference, 25.6, read 2026-12-30), with the ticks of a frame from `Sequence.getTimebase()`. One Ctrl+Z.
+- Read back from the transition on the track: another length is said (`made`), never hidden. Not documented there: how it lies on the cut (`transitionAlignment`, `forceSingleSided`), so neither is set.
+- Without the link it is refused: Premiere's shortcut has one length only. Audio Crossfade is not pulled: the link has no audio transition.
+- The same preview had two more ideas, and the owner said no to both: working on the clip under the playhead when nothing is selected, and an answer that shows a picture of what happened. Do not propose them again.
+
 ## Nothing to open but the wheel (v1.34, the owner, 2026-12-29)
 - `background.html` is an invisible CEP extension (Type Custom, AutoVisible false, StartOn): it holds the shortcut, listens for the link and installs the updates. It draws nothing and runs no script in Premiere.
 - **Adobe's sources do not agree that it starts by itself.** Its sample says Premiere sends `com.adobe.csxs.events.ApplicationActivate` at the start; an old forum answer says only when Premiere is activated again; the cookbook's table does not list

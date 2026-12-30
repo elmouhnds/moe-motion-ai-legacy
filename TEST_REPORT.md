@@ -1,5 +1,9 @@
 # Test Report
 
+## 1.44.0 - MOE Quick for Premiere Pro: the length of a transition (2026-12-30)
+- **Stand-ins only.** `tests/premiere.test.js`: the length at 25 and 23.976 frames a second, one undo step, a shorter one said, odd numbers refused before writing, the pull, the search in both languages, no link. `npm run check`: 1110 passed. `audit-premiere`: 79 pictures, 0 findings, the pull among them. win-check (stand-in windows): 0 findings, the wheel in 7.6 ms.
+- **Not in Premiere yet**: whether it takes the length as asked at a cut, and what it does where the clips have no frames beyond the cut.
+
 ## 1.43.0 - MOE Quick's Pro wheel in After Effects (2026-12-30)
 - **Mock and browser only.** `tests/pro.ae.test.js`: the sixteen commands on the mock, with the eases After Effects plays: what is written, what is left out, one Ctrl+Z, nothing moved on screen. `tests/pro.wheel.test.js`: the
   eight, choosing them, the search in both languages, Shift, the second press of Fit Time, the list of Comp Check. `npm run check`: 1108 passed.

@@ -58,6 +58,8 @@ const AMOUNTS = {
   'Gaussian Blur': [['Blurriness'], '', 20, 100, 3000], 'Directional Blur': [['Blur Length'], '', 30, 100, 1000], Mosaic: [['Horizontal Blocks', 'Vertical Blocks'], '', 10, 100, 4000],
   'Drop Shadow': [['Distance'], '', 10, 100, 4000], Sharpen: [['Sharpen Amount'], '', 30, 100, 4000], Noise: [['Amount of Noise'], '%', 10, 100, 100], Tint: [['Amount to Tint'], '%', 100, 100, 100]
 };
+/* v1.44 how long a transition is: a whole number of frames. A pull starts at 25 and the slice is full at 60. */
+const LENGTH = { label: 'Length', unit: ' frames', whole: true, min: 2, max: 250, from: 25, top: 60 };
 const EFFECTS = [['Lumetri Color', 'Color Correction'], ['Gaussian Blur', 'Blur & Sharpen'], ['Warp Stabilizer', 'Distort'], ['Transform', 'Distort'], ['Crop', 'Transform'], ['Ultra Key', 'Keying'],
   ['Directional Blur', 'Blur & Sharpen'], ['Camera Blur', 'Blur & Sharpen'], ['Sharpen', 'Blur & Sharpen'], ['Unsharp Mask', 'Blur & Sharpen'], ['Brightness & Contrast', 'Color Correction'], ['Tint', 'Color Correction'],
   ['Black & White', 'Image Control'], ['Leave Color', 'Color Correction'], ['Turbulent Displace', 'Distort'], ['Corner Pin', 'Distort'], ['Mirror', 'Distort'], ['Wave Warp', 'Distort'], ['Magnify', 'Distort'],
@@ -107,4 +109,4 @@ function keyFor(name, own) {
   return mine ? mine.text : c ? c[2] : '';
 }
 
-module.exports = { COMMANDS, VALUES, AMOUNTS, EFFECTS, CATEGORY, TRANSITIONS, SETS, commandOf, base, words, kindOf, parseKey, keyFor };
+module.exports = { COMMANDS, VALUES, AMOUNTS, LENGTH, EFFECTS, CATEGORY, TRANSITIONS, SETS, commandOf, base, words, kindOf, parseKey, keyFor };
