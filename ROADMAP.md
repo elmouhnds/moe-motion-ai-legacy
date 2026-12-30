@@ -13,7 +13,7 @@ No new tools before step 1 is finished.
 **Entry, finer** (v1.35, docs/features/ENTRY_COMPOSER.md): [x] the page the owner approved - [ ] a trial in After Effects, with the Tool Check's Entry - [x] a live preview of its touches on eight other pages (nothing built) - [ ] what the owner approves of it - [ ] publish, on the owner's word.
 **One MOE Quick in the menu** (v1.42, docs/features/PLUGIN_SCOPE.md): [x] the installers - [ ] seen in After Effects, with the full panel's shortcut
 
-**MOE Quick, the Pro wheel** (v1.40, docs/features/QUICK_PRO.md): [x] Premiere's sixteen, choosing eight - [ ] the owner's trial in Premiere - [ ] After Effects' sixteen, changed as the owner says, by live preview first
+**MOE Quick, the Pro wheel** (v1.40, docs/features/QUICK_PRO.md): [x] Premiere's sixteen, choosing eight - [ ] the owner's trial in Premiere - [x] After Effects' sixteen (v1.43) - [ ] the owner's trial in After Effects
 
 **MOE Quick in Premiere, after the first trial** (v1.39, docs/features/QUICK_PREMIERE.md): [x] Cut Here every time, checked - [x] quicker shortcuts - [x] the answer lower - [ ] the owner's second trial - [ ] new features, by live preview first
 **MOE Quick's Light** (v1.36, docs/features/QUICK_PICTURES.md): [x] one style, the quiet wheel, the outside shapes, 126 effects and 30 commands more - [ ] a trial in After Effects and Premiere - [ ] the new commands' names read in After Effects - [x] match names for the new effects (1.36.1) - [ ] publish, on the owner's word.

@@ -1,5 +1,12 @@
 # Test Report
 
+## 1.43.0 - MOE Quick's Pro wheel in After Effects (2026-12-30)
+- **Mock and browser only.** `tests/pro.ae.test.js`: the sixteen commands on the mock, with the eases After Effects plays: what is written, what is left out, one Ctrl+Z, nothing moved on screen. `tests/pro.wheel.test.js`: the
+  eight, choosing them, the search in both languages, Shift, the second press of Fit Time, the list of Comp Check. `npm run check`: 1108 passed.
+- Tool Check 48 of 48 on the mock; a fault put into each of the thirteen new rows is caught. The mock learned retiming, mattes, scene cuts, a camera, the Work Area's limits and an Undo of all of them.
+- `audit-quick` 95 pictures, 0 findings (the Pro wheel, the page of the eight and the list, five themes); `audit-pictures` 0; `audit-premiere` 0; `audit-undo` 0 writes without a group; win-check 0 for both programs (stand-ins).
+- **Not in After Effects yet: any of the sixteen.** To look at first: Scene Split (Scene Edit Detection from a script), Parallax 2.5D (the camera's zoom), Render Ready (the names of the output templates), Speed Ramp on real footage.
+
 ## 1.42.0 - One MOE Quick in the Extensions menu (2026-12-29)
 - `tools/test-menu.sh`, the real installers in Wine (never Windows, never After Effects): 12 of 12 - either plugin first, both installed again, live updates of both, MOE Quick removed, each alone.
 - `tests/quickmenu.test.js`; `npm run check`: 1085 passed. The installer test from 1.39.0 to 1.42.0 for MOE Quick: 9 of 9.

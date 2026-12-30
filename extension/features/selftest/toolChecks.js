@@ -394,6 +394,90 @@ const CHECKS = [
   }
 ];
 
+/* ---------- v1.43 the Pro commands of MOE Quick (docs/features/QUICK_PRO.md) ----------
+ * Thirteen of the sixteen. Not here: Scene Split (it needs a real video), Comp Check (it changes nothing) and Render Ready (it would
+ * put an item in the person's own Render Queue). `pro.read` is After Effects' own answer about the layers. */
+const SC = 'ADBE Scale', facts = async (T) => T.host.call('pro.read', { compId: T.compId });
+const pre = async (T, name, w, h, pos) => (await T.host.call('selftest.addPre', { compId: T.compId, name, width: w, height: h, position: pos || [CX, CY] })).layerId;
+const cover = (b) => b[0] <= 0.1 && b[1] <= 0.1 && b[2] >= SCENE.width - 0.1 && b[3] >= SCENE.height - 0.1;
+const boxOf = async (T, id, t) => (await T.box(id, t))[0]; // [left, top, right, bottom] in the comp
+const moved = (a, b) => Math.max(...a.map((x, i) => Math.abs(x - b[i])));
+const span = async (T, id, a, b) => { await T.host.call('pro.set', { compId: T.compId, label: 'MOE: Tool Check Span', layers: [{ layerId: id, 'in': a, out: b }] }); };
+const proCheck = (id, label, what, setup, check, args) => ({ tool: `pro.${id}`, since: '1.43.0', label, what, args: args || {}, setup, check });
+CHECKS.push(
+  proCheck('silky', 'Silky Keys', 'Soft at both ends, no stop at the key between, and no key changes its place', (T) => cardKeys(T, [0.4, 1.2, 2]), async (T, s) => {
+    const k = await T.snapshot(s.id, POS), sp = [k[0].eo, k[1].ei, k[1].eo, k[2].ei].map((e) => e[0].speed);
+    return judge([sameValues(s.before, k), Math.max(Math.abs(sp[0]), Math.abs(sp[3])) > 0.1 && `an end moves at ${r1(Math.max(sp[0], sp[3]))} px/s instead of 0`, !near(k[0].eo[0].influence, 60, 0.1) && `it leaves with ${r1(k[0].eo[0].influence)} % instead of 60`,
+      !(near(sp[1], 250, 1) && near(sp[2], 250, 1)) && `the key between passes at ${r1(sp[1])} and ${r1(sp[2])} px/s instead of 250`], `ends at 0, the middle key passes at ${r1(sp[1])} px/s`, { sp });
+  }),
+  proCheck('push', 'Slow Zoom', 'The first frame does not change, then everything comes closer to the middle', async (T) => {
+    const id = await T.card('ST Card', [600, 400]), select = () => T.select([id]); await select(); return { id, select, was: await boxOf(T, id, 0) };
+  }, async (T, s) => {
+    const a = await boxOf(T, s.id, 0), b = await boxOf(T, s.id, SCENE.duration - FD), W = (x) => x[2] - x[0], by = W(b) / W(a), rows = (await facts(T)).layers;
+    return judge([!rows.find((l) => l.name === 'MOE Slow Zoom') && 'there is no "MOE Slow Zoom"', moved(s.was, a) > 0.1 && `the first frame moved ${r1(moved(s.was, a))} px`, !(by > 1.02 && by < 1.5) && `it grows to ${r1(by * 100)} %`], `the first frame is as it was, ${r1(by * 100)} % at the end`, { by });
+  }),
+  proCheck('ramp', 'Speed Ramp', 'The start, the end and the playhead keep their frame, and it is slow at the playhead', one((T) => pre(T, 'ST Pre', 1920, 1080)), async (T, s) => {
+    const A = { layerId: s.id, matchNames: ['ADBE Time Remapping'] }, v = (await T.at(A, [0, T0 - FD, T0, T0 + FD])).map((x) => (Array.isArray(x) ? x[0] : x)), slow = (v[3] - v[1]) / FD / 2, even = Math.abs(v[3] - 2 * v[2] + v[1]) / FD;
+    return judge([!near(v[0], 0, 0.01) && `it starts at ${v[0].toFixed(2)} s of the picture`, !near(v[2], T0, 0.01) && `the playhead shows ${v[2].toFixed(2)} s instead of ${T0}`, !(slow > 0.1 && slow < 0.65) && `it runs at ${r1(slow * 100)} % at the playhead`, even > 0.05 && 'it is not the same speed on both sides of the playhead'], `${r1(slow * 100)} % at the playhead, the same frame there`, { v, slow });
+  }),
+  proCheck('tight', 'Tight Pre-comp', 'One pre-comp as small as its content, exactly where the content was', async (T) => {
+    const a = await T.card('ST Card 1', [500, 400]), b = await T.card('ST Card 2', [900, 400]), select = () => T.select([a, b]); await select(); return { a, b, select, was: (await T.host.call('layers.bounds', { compId: T.compId, layerIds: [a, b], times: [T0] })).layers.map((l) => l.boxes[0]) };
+  }, async (T, s) => {
+    const rows = (await facts(T)).layers, H = rows.find((l) => l.kind === 'comp'), w = [Math.min(s.was[0][0], s.was[1][0]), s.was[0][1], Math.max(s.was[0][2], s.was[1][2]), s.was[0][3]];
+    if (rows.length !== 1 || !H) return bad(`${rows.length} layers instead of the one pre-comp`);
+    const b = await boxOf(T, H.id), room = [w[0] - b[0], w[1] - b[1], b[2] - w[2], b[3] - w[3]];
+    return judge([!room.every((x) => x >= 0 && x <= 12) && `the room around the content is ${room.map(r1).join(', ')} px instead of about 8 on each side`], `${H.w} × ${H.h}, ${room.map(r1).join(', ')} px around the content`, { room, w: H.w, h: H.h });
+  }),
+  proCheck('dup', 'True Duplicate', 'The copy has a pre-comp of its own', one((T) => pre(T, 'ST Pre', 400, 300)), async (T) => {
+    const rows = (await facts(T)).layers.filter((l) => l.kind === 'comp');
+    return judge([rows.length !== 2 && `${rows.length} layers instead of 2`, rows.length === 2 && rows[0].sourceId === rows[1].sourceId && 'both use the same comp'], 'two layers, two comps', {});
+  }),
+  proCheck('matte', 'Auto Matte', 'The top layer is the Alpha matte of the other one', async (T) => {
+    const b = await pre(T, 'ST Pre', 1920, 1080), a = await T.card('ST Card', [CX, CY]), select = () => T.select([a, b]); await select(); return { a, b, select };
+  }, async (T, s) => {
+    const rows = (await facts(T)).layers, b = rows.find((l) => l.id === s.b), a = rows.find((l) => l.id === s.a);
+    return judge([b.matte !== s.a && 'the lower layer has no matte', a.enabled && 'the matte itself is still seen'], 'the card is the matte and is not seen itself', {});
+  }),
+  proCheck('seq', 'Smart Sequence', 'One after the other, each over the next one while it fades', async (T) => {
+    const c = await T.card('ST Card 3', [CX, CY]), b = await T.card('ST Card 2', [CX, CY]), a = await T.card('ST Card 1', [CX, CY]), select = () => T.select([a, b, c]);
+    for (const [id, n] of [[a, 2], [b, 1], [c, 3]]) await span(T, id, 0, n);
+    await select(); return { ids: [a, b, c], select };
+  }, async (T, s) => {
+    const rows = (await facts(T)).layers, L = s.ids.map((id) => rows.find((l) => l.id === id)), over = [L[0].out - L[1].in, L[1].out - L[2].in], d = L.map((l) => l.out - l.in), k = await T.snapshot(s.ids[0], OP), z = k.length ? [].concat(k[k.length - 1].v)[0] : 100;
+    return judge([!(near(d[0], 2, FD / 2) && near(d[1], 1, FD / 2) && near(d[2], 3, FD / 2)) && `the lengths are ${d.map(r1).join(', ')} s instead of 2, 1, 3`, !(over[0] > 0 && near(over[0], over[1], FD / 2)) && `the overlaps are ${over.map((x) => x.toFixed(2)).join(' and ')} s`, z !== 0 && 'the first one does not fade out'], `${over[0].toFixed(2)} s over each other, the same lengths`, { over, d });
+  }),
+  proCheck('freeze', 'Freeze Hold', 'It stops for a second at the playhead, then goes on with the same move', (T) => cardKeys(T, [0.4, 2]), async (T, s, run, a) => {
+    const v = await T.at(TF(s.id, POS), [T0, T0 + a.hold / 2, T0 + a.hold, 2 + a.hold]), end = s.before[1].v, still = Math.max(Math.abs(v[1][0] - v[0][0]), Math.abs(v[2][0] - v[0][0]));
+    return judge([still > 0.1 && `it moves ${r1(still)} px while it should hold`, !near(v[3][0], end[0], 0.1) && `it ends at ${r1(v[3][0])} instead of ${end[0]}`, near(v[0][0], end[0], 1) && 'it had already arrived'], `still for ${a.hold} s, then on to its end`, { v });
+  }),
+  proCheck('loop', 'Seamless Loop', 'It comes back to where it began, and every turn is the same', (T) => cardKeys(T, [0, 0.8, 1.6]), async (T, s) => {
+    const k = await T.snapshot(s.id, POS), len = k[k.length - 1].t - k[0].t, v = await T.at(TF(s.id, POS), [0.4, 0.4 + len, 0.4 + 2 * len, 1.2, 1.2 + len]), off = Math.max(Math.abs(v[0][0] - v[1][0]), Math.abs(v[0][0] - v[2][0]), Math.abs(v[3][0] - v[4][0]));
+    return judge([!near(k[k.length - 1].v[0], k[0].v[0], 0.01) && `the last key is ${r1(k[k.length - 1].v[0] - k[0].v[0])} px from the first`, off > 0.1 && `the next turn is ${r1(off)} px away`], `one turn is ${len.toFixed(2)} s, the next ones are the same`, { len, off });
+  }),
+  proCheck('depth', 'Parallax 2.5D', 'The first frame does not change, and near layers move more than far ones', async (T) => {
+    const bg = await pre(T, 'ST Pre', 1920, 1080), a = await T.card('ST Card', [700, 400]), select = () => T.select([a, bg]); await select(); return { a, bg, select, was: [await boxOf(T, a, 0), await boxOf(T, bg, 0)] };
+  }, async (T, s) => {
+    const e = SCENE.duration - FD, b = [await boxOf(T, s.a, 0), await boxOf(T, s.bg, 0), await boxOf(T, s.a, e), await boxOf(T, s.bg, e)], off = Math.max(moved(s.was[0], b[0]), moved(s.was[1], b[1])), mid = (x) => (x[0] + x[2]) / 2, go = [mid(b[2]) - mid(b[0]), mid(b[3]) - mid(b[1])];
+    const flatNow = (await facts(T)).layers.filter((l) => (l.id === s.a || l.id === s.bg) && !l.threeD);
+    return judge([flatNow.length && `${flatNow[0].name} is still 2D`, off > 0.5 && `the first frame moved ${r1(off)} px`, !cover(b[3]) && 'the background shows its edge at the end', !(Math.abs(go[0] - go[1]) > 1) && 'both layers move the same'], `the first frame is as it was, then ${r1(go[0])} px against ${r1(go[1])} px`, { off, go });
+  }),
+  proCheck('cover', 'Fill Frame', 'The picture fills the frame and keeps its shape', one((T) => pre(T, 'ST Pre', 960, 540, [300, 300])), async (T, s) => {
+    const b = await boxOf(T, s.id), v = (await T.at(TF(s.id, SC), [T0]))[0];
+    return judge([!cover(b) && `it covers ${b.map(r1).join(', ')}`, !near(v[0], v[1], 0.01) && 'it is stretched', !near(v[0], 200, 0.5) && `it is at ${r1(v[0])} % instead of 200`], `${r1(v[0])} %, edge to edge`, { b, v });
+  }),
+  proCheck('colour', 'Colour Link', 'The fills take their colour from the Null, and look the same as before', async (T) => {
+    const a = await T.card('ST Card 1', [600, CY]), b = await T.card('ST Card 2', [1300, CY]), select = () => T.select([a, b]); await select(); return { a, b, select };
+  }, async (T, s) => {
+    const r = await T.host.call('pro.read', { compId: T.compId, layerIds: [s.a, s.b], props: 'keys' }), tied = r.layers.map((l) => l.props.filter((p) => /MOE Colour Link/.test(p.expr)));
+    if (!tied.every((x) => x.length === 1)) return bad(`${tied.filter((x) => x.length === 1).length} of the 2 fills are linked`);
+    const v = await T.values(tied.map((x) => ({ address: x[0].address, time: T0 }))), off = Math.max(...v.map((c) => dist(c, [1, 0.416, 0.239]))), err = tied.find((x) => x[0].error);
+    return judge([err && `the expression has an error: ${err[0].error}`, off > 0.01 && 'a fill changed its colour'], 'both fills read the Null, and the colour is the same', { v });
+  }),
+  proCheck('time', 'Fit Time', 'The comp ends with the last thing you see', async (T) => {
+    const id = await T.card('ST Card', [CX, CY]), select = () => T.select([id]); await span(T, id, 0, 3); await select(); return { id, select };
+  }, async (T) => { const c = (await facts(T)).comp; return judge([!near(c.duration, 3, FD / 2) && `it is ${c.duration.toFixed(2)} s instead of 3`], `it is ${c.duration.toFixed(2)} s now`, { d: c.duration }); })
+);
+
 /* ---------- v1.38 the bar that knows (docs/features/PAGE_TOUCHES.md): what a page put there can be updated and taken off ----------
  * The tool is put at AT, before the playhead, as an Update is. Then, as the bar does it:
  *   Applied   everything the run left is found (`rigs.present`), and after one Ctrl+Z nothing of it is

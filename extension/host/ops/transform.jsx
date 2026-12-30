@@ -113,6 +113,7 @@
         var parts = posParts(tr), i;
         for (i = 0; i < parts.length; i++) { shiftProp(parts[i].prop, parts[i].dim, d); }
     }
+    U.shiftPos = shiftPos; /* v1.43 pro.jsx */
     function restoreSnap(p, s) {
         var k;
         if (s.keys) {

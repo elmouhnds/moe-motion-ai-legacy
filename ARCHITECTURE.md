@@ -1,5 +1,7 @@
 # Architecture
 
+**MOE Quick, Pro commands in After Effects** (v1.43): `features/pro/plan.js` (pure maths) -> `features/pro/tools.js` (sixteen hidden tools + `pro.goTo`, each one plan) -> `host/ops/pro.jsx`; the wheel's side is `app/ui/pro.js` on `app/ui/proPick.js`, which Premiere's `pro.js` uses too.
+
 **MOE Quick for Premiere, Pro commands** (v1.40): `premiere/uxp/plan.js` (pure maths) -> `premiere/uxp/pro.js` (reads, writes, reads back; the link's one op `pro`) <- `core/pr/run.js` <- `app/ui/pro.js` (pictures, readiness, choosing eight). The shared wheel turns through `host.js pro`.
 
 ## 1. Decision summary

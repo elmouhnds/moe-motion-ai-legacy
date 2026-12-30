@@ -110,6 +110,12 @@ function fromParent(layer, pt, t) {
 function toCompPt(layer, pt, t) {
   let q = arr(pt).slice();
   for (let L = layer; L; L = L.parent) q = toParent(L, q, t);
+  const C = layer.threeDLayer && (layer._comp._layers || []).find((x) => x.enabled && x._spec.zoom && x.inPoint <= t + 1e-6 && x.outPoint > t);
+  if (C) { // v1.43 through the comp's camera: only one that looks straight ahead is modelled
+    const p = tf(C, 'ADBE Position', t), i = tf(C, 'ADBE Anchor Point', t), z = C.property('ADBE Camera Options Group').property('ADBE Camera Zoom').valueAtTime(t, false), k = z / ((q[2] || 0) - p[2]);
+    if (Math.hypot(p[0] - i[0], p[1] - i[1]) > 1e-6) throw new Error('mock: a turned camera is not modelled');
+    return [C._comp.width / 2 + (q[0] - p[0]) * k, C._comp.height / 2 + (q[1] - p[1]) * k, 0];
+  }
   return q;
 }
 function fromCompPt(layer, pt, t) {
@@ -216,6 +222,8 @@ function evaluate(prop, t, extra = {}) {
   };
   const scope = Object.assign({}, vec, {
     wiggle,
+    // loopOut(type, numKeyframes = 0) - Expression Reference: after the last key the move starts again; only "cycle" of all keys is modelled
+    loopOut: (type = 'cycle') => { if (type !== 'cycle') throw new Error('mock: loopOut ' + type); const n = prop.numKeys; if (n < 2) return prop.valueAtTime(t, true); const a = prop.keyTime(1), b = prop.keyTime(n); return prop.valueAtTime(t <= b ? t : a + ((t - a) % (b - a)), true); },
     comp: compByName, thisComp, thisLayer, time: t, value: /^ADBE Text (Position|Scale) 3D$/.test(prop.matchName || '') && Array.isArray(prop.valueAtTime(t, true)) ? prop.valueAtTime(t, true).slice(0, 2) : prop.valueAtTime(t, true), index: layer.index,
     // AE: a property's own valueAtTime() inside its expression returns the pre-expression value.
     thisProperty: { numKeys: prop.numKeys, value: prop.valueAtTime(t, true), valueAtTime: (tt) => prop.valueAtTime(tt, true), key: (i) => ({ index: i, time: prop.keyTime(i), value: prop.keyValue(i) }) },

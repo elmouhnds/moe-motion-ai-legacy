@@ -100,6 +100,7 @@ function brandAction(ref, rest) {
 function resolve(ref) {
   if (!ref) return null;
   const [kind, rest] = [ref.slice(0, ref.indexOf(':')), ref.slice(ref.indexOf(':') + 1)];
+  if (kind === 'pro') return require('./pro').resolve(ref); // v1.43 docs/features/QUICK_PRO.md
   if (kind === 'tile') {
     const mq = require('../../features/quick/bar').migrate(ref);
     if (mq !== ref) return resolve(mq.indexOf('tile:') === 0 ? mq : `quick:${mq}`); // v0.29: a removed copy → the one that stayed

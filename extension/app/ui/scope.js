@@ -119,7 +119,9 @@ const PAID = ['animate', 'mograph', 'design', 'look'];
 const FULL = 'tv.madtomato.moe.motionai', QUICK = 'tv.madtomato.moe.quick';
 const bundleOf = (p) => `tv.madtomato.moe.${p}`;
 /** What Quick itself runs, and what only takes MOE's own work away or repairs it. */
-const QUICKS = ['quick.applyEffect', 'quick.applyPreset', 'quick.runCommand', 'quick.setValue', 'quick.easeKeys', 'kit.trash', 'kit.removeRig'].concat(SHARED);
+/* v1.43 the Pro side of the wheel (docs/features/QUICK_PRO.md): MOE Quick's own, so they run in Quick alone. */
+const PRO = ['silky', 'push', 'ramp', 'tight', 'dup', 'matte', 'seq', 'check', 'freeze', 'loop', 'depth', 'cover', 'scenes', 'colour', 'time', 'render', 'goTo'].map((x) => `pro.${x}`);
+const QUICKS = ['quick.applyEffect', 'quick.applyPreset', 'quick.runCommand', 'quick.setValue', 'quick.easeKeys', 'kit.trash', 'kit.removeRig'].concat(PRO, SHARED);
 const seen = new WeakMap();
 
 /** The bundle ids of the MOE products here: After Effects' own list of extensions + the folders beside this one. */

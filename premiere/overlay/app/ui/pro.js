@@ -3,11 +3,8 @@
  * The Pro wheel of MOE Quick for Premiere Pro (v1.40, docs/features/QUICK_PRO.md - the owner approved the sixteen and choosing eight of them).
  * A slice is `pro:<id>`; what it does is premiere/uxp/pro.js, over the link. Here: the pictures, when it is possible, the eight, and the page that picks them.
  */
-const { h, icon } = require('./dom');
 const R = require('../../core/pr/run'), W = require('./host');
-const L = (a, b, k) => a + (b - a) * k;
-const E = (t) => t * t * (3 - 2 * t), G = (t, a, b) => E(Math.max(0, Math.min(1, (t - a) / (b - a))));
-const K = (d, x, y) => d.dia(x, y, d.T, 6);
+const P = require('./proPick'), { L, G, K } = P.pens;
 /** [id, name, icon, picture on the Light's pen] */
 const PR = [
   ['punch', 'Punch In', 'scissors', (d, t) => { const k = G(t, 0.35, 0.55); d.box(8, 38, 36, 14, 4, d.G); d.box(48, 38 - 5 * k, 36, 14 + 6 * k, 4, k ? d.A : d.G); d.star(66, 18, 8 + 6 * k, 0, d.A); d.star(26, 18, 8, 0, d.G); d.line([[46, 8 + 10 * G(t, 0.1, 0.35)], [46, 54]], d.T, 2); }],
@@ -46,11 +43,7 @@ const ABOUT = {
   shake: ['video', 'A hit at the playhead that dies away', 'camera impact هزه رجه'],
   check: ['seq', 'Marks black gaps, very short clips and clips that are off', 'export review مراجعه فحص']
 };
-const BY = new Map(PR.map((x) => [`pro:${x[0]}`, x])), all = [...BY.keys()];
-const picksOf = (app) => (((app.services.settings.get().ui.pie || {}).pro) || []).filter((x, i, l) => BY.has(x) && l.indexOf(x) === i);
-/** The eight on the wheel: the person's own, or the first eight. */
-const slots = (app) => { const p = picksOf(app); return p.length === 8 ? p : all.slice(0, 8); };
-const picture = (id) => (BY.get(id) || [])[3] || null;
+const { BY, all, slots, picture } = P.wheel(PR);
 
 function ready(app, need) {
   const ctx = app.state.get().ctx, l = (ctx && ctx.layers) || [], v = l.filter((x) => x.type !== 'audio').length;
@@ -70,21 +63,5 @@ function resolve(r) {
 }
 const items = () => PR.map((x) => ({ ref: `pro:${x[0]}`, name: x[1], kind: 'ae-pro', icon: x[2], tag: 'Pro', desc: `${ABOUT[x[0]][1]} ${ABOUT[x[0]][2]} pro` }));
 
-/** Choose eight of the sixteen: over the wheel, one solid surface (main.js SHAPED). Nothing is kept until Done. */
-function pick(app) {
-  let mine = slots(app).slice(), say = '';
-  const box = h('div', { class: 'pro-pick', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Choose eight Pro commands' });
-  const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(); } };
-  const end = (quiet) => { document.removeEventListener('keydown', key, true); box.remove(); app.quickPick = null; if (quiet !== true) { app.pro = true; app.showQuick({ still: true }); } };
-  const keep = () => { const ui = app.services.settings.get().ui; app.services.settings.update({ ui: { pie: Object.assign({}, ui.pie || {}, { pro: mine.slice() }) } }); end(); };
-  const tap = (id, at) => { say = ''; const free = mine.indexOf(null); if (at >= 0) mine[at] = null; else if (free < 0) say = 'Take one out first'; else mine[free] = id; draw(id); };
-  const draw = (at) => {
-    const n = mine.filter(Boolean).length;
-    box.replaceChildren(h('div', { class: 'pro-h' }, h('b', {}, 'Your eight'), h('span', { role: 'status' }, say || `${n} of 8`),
-      h('button', { class: 'pro-no', title: 'Leave it as it was (Esc)', onclick: () => end() }, 'Cancel'), h('button', { class: 'pro-ok', disabled: n < 8, onclick: keep }, 'Done')),
-    h('div', { class: 'pro-g' }, ...PR.map((x) => { const id = `pro:${x[0]}`, i = mine.indexOf(id); return h('button', { class: i >= 0 ? 'on' : '', 'data-id': id, 'aria-pressed': String(i >= 0), title: ABOUT[x[0]][1], onclick: () => tap(id, i) }, i >= 0 ? h('i', {}, String(i + 1)) : null, icon(x[2], 'sm'), h('span', {}, x[1])); })));
-    if (at) { const b = box.querySelector(`[data-id="${at}"]`); if (b) b.focus({ preventScroll: true }); }
-  };
-  app.quickPick = end; draw(); document.body.appendChild(box); document.addEventListener('keydown', key, true); if (app.quickShape) requestAnimationFrame(app.quickShape);
-}
+const pick = (app) => P.pick(app, { list: PR, about: ABOUT, slots });
 module.exports = { slots, pick, all, picture, resolve, items, ABOUT };

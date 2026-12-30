@@ -78,7 +78,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   const plugin = SC.pluginOf(app);
   // v1.12: My pie belongs to MOE Quick (and the full panel); a plugin's pie is always its own smart set
   const pieSet = plugin && plugin !== 'quick' ? { mode: 'smart' } : (app.services.settings.get().ui.pie || {});
-  const PRO = standalone && W.pro ? W.pro() : null, pro = !!(PRO && app.pro); // v1.40 the other side of the wheel (host.js pro)
+  const PRO = standalone && W.pro && require('./scope').quickAlone(app) ? W.pro() : null, pro = !!(PRO && app.pro); // v1.40 the other side of the wheel (host.js pro)
   const refs = pro ? PRO.slots(app) : plugin === 'quick' ? require('./quickPie').slotsFor(app, s.ctx, pieSet) : actions.slotsFor(s.ctx, pieSet, plugin);
   const slots = refs.map((r) => actions.resolve(r));
   // v1.25: a slice may hold a tool of a MOE plugin that is not on this computer - it says where it is
@@ -134,7 +134,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
       title: a ? `${i + 1} · ${a.label}${a.kbd ? ` · ${W.app}: ${a.kbd}` : ''}${ready[i].ok ? '' : ` — ${ready[i].hint}`}` : 'Empty slot (MOE Quick Home › My pie)',
       'aria-label': a ? `${a.label}${ready[i].ok ? '' : `, ${ready[i].hint}`}` : 'Empty slot',
       style: { left: `${(RS * Math.cos(ang)).toFixed(1)}px`, top: `${(RS * Math.sin(ang)).toFixed(1)}px` },
-      onclick: () => { if (!pulled) choose(i); }
+      onclick: (e) => { if (!pulled) choose(i, e); }
     }, a ? icon(a.icon || 'bolt') : icon('plus'), h('span', { class: 'pie-l' }, a ? a.label : '—'), h('span', { class: 'pie-n' }, String(i + 1)),
       // v1.12 MOE Quick: an After Effects command shows its own shortcut — the pie is also the cheat sheet
       a && a.kbd ? h('span', { class: 'pie-kbd' }, keysOf(a.kbd)) : null);
@@ -281,7 +281,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   // the catalogue of After Effects is read once per session; when it arrives, refresh what is on screen
   QS.catalogOf(app).get().then(() => { if (current && current.pie === pie && searching()) { if (recent) showRecent(); else search(); } }).catch(() => {});
 
-  function choose(i) {
+  function choose(i, e) {
     const a = slots[i];
     // the selection may have changed since these eight were drawn: refused only on what is known now
     if (standalone && a && !ready[i].ok && !SC.missing(app, a)) ready[i] = a.ready(app);
@@ -295,7 +295,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     close();
     if (!a) { app.toast('Empty slot — fill it in MOE Quick Home › My pie', 3000, 'info'); return; }
     if (!ready[i].ok && !a.nav) { app.toast(`${a.label}: ${ready[i].hint}`, 4500, 'warn'); return; }
-    go(() => a.run(app), a.soon);
+    go(() => a.run(app, e), a.soon);
   }
 
   /* v1.27 the pull. Every drag goes through scrub.track: it hears a release outside the window, and Esc. The number starts
@@ -354,7 +354,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   if (L) overlay.addEventListener('click', (e) => {
     const c = centreAbs();
     if (pulled) return;
-    if (!searching() && hi >= 0 && !e.target.closest('.pie-slot, .pie-set, .pie-centre, .pie-x, .pie-res') && Math.hypot(e.clientX - c.x, e.clientY - c.y) <= K.BOX) choose(hi);
+    if (!searching() && hi >= 0 && !e.target.closest('.pie-slot, .pie-set, .pie-centre, .pie-x, .pie-res') && Math.hypot(e.clientX - c.x, e.clientY - c.y) <= K.BOX) choose(hi, e);
   });
   const release = () => {
     // Marking-menu release: a slice under the pointer runs; anywhere else the pie STAYS open to type in (never forced)

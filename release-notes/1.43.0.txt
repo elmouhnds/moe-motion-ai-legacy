@@ -1,0 +1,8 @@
+MOE Quick: عجلة Pro في After Effects: 16 أمر ذكي، واختار الـ8 بتوعك.
+MOE Quick: a Pro wheel in After Effects: 16 smart commands, choose your eight.
+
+• Press Pro on the wheel, or Tab. Each command does several things in one press.
+• Motion: Silky Keys, Slow Zoom, Speed Ramp, Freeze Hold, Seamless Loop, Parallax 2.5D.
+• Layers: Tight Pre-comp, True Duplicate, Auto Matte, Smart Sequence, Fill Frame, Scene Split, Colour Link.
+• Delivery: Comp Check lists what would go wrong and takes you to each one. Fit Time ends the comp with the last thing you see. Render Ready puts it in the queue with the next version number; you start it.
+• The small wheel beside the close button chooses your eight of the sixteen. Search finds all of them.

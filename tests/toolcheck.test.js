@@ -1,8 +1,8 @@
 'use strict';
 /**
- * v1.24 Tool Check (docs/features/TOOL_CHECK.md): the check of the 26 tools (21 made since v1.14, 3 in v1.27, Entry in v1.35, Wiggle in v1.41), and since v1.38 the nine rows of the pages' bar. Here "After Effects" is
+ * v1.24 Tool Check (docs/features/TOOL_CHECK.md): the check of the 39 tools (21 made since v1.14, 3 in v1.27, Entry in v1.35, Wiggle in v1.41, 13 Pro commands in v1.43), and since v1.38 the nine rows of the pages' bar. Here "After Effects" is
  * tests/mock, so this proves the CHECK: every tool passes when it does its job, and EVERY check fails when its tool
- * does something else (a fault for each of the 26, three for the bar). Mock results, not After Effects.
+ * does something else (a fault for each of the 39, three for the bar). Mock results, not After Effects.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -12,19 +12,19 @@ const { TA } = require('./fixtures/layout');
 const TC = require('../extension/features/selftest/toolChecks');
 const SC = require('../extension/app/ui/scope');
 
-const TOOLS26 = TC.CHECKS.filter((c) => !c.bar), BARS = TC.CHECKS.filter((c) => c.bar), ALL = TC.CHECKS.length;
+const TOOLS39 = TC.CHECKS.filter((c) => !c.bar), BARS = TC.CHECKS.filter((c) => c.bar), ALL = TC.CHECKS.length;
 async function setup(o = {}) {
   const s = await createTestServices(studioComp([{ name: 'My Logo', transform: TA({ pos: [400, 300] }) }], { comp: { name: 'My Comp' } }));
   Object.assign(s.env.undo, { menu: true, deep: true }, o);
   return s;
 }
 
-test('all 26 tools and the 9 bars pass, each with one Ctrl+Z, in comps that are removed; the user\'s comp is open again', async () => {
+test('all 39 tools and the 9 bars pass, each with one Ctrl+Z, in comps that are removed; the user\'s comp is open again', async () => {
   const { services, env } = await setup();
   const mine = env.project.activeItem, seen = [];
   const r = await TC.runToolChecks(services, { onProgress: (i, n, c) => seen.push(`${i}/${n} ${c.tool}`) });
   assert.deepEqual(r.rows.filter((x) => x.status !== 'pass').map((x) => `${x.id}: ${x.detail}`), []);
-  assert.equal(ALL, 35); assert.equal(r.rows.length, ALL);
+  assert.equal(ALL, 48); assert.equal(r.rows.length, ALL);
   assert.deepEqual(r.totals, { pass: ALL, fail: 0, unread: 0, undoUnmeasured: 0 });
   assert.ok(r.rows.every((x) => x.undo.presses === 1 && x.undo.back && x.what && x.detail));
   assert.equal(seen.length, ALL); assert.equal(new Set(r.rows.map((x) => x.id)).size, ALL, 'a row of its own for each');
@@ -35,17 +35,21 @@ test('all 26 tools and the 9 bars pass, each with one Ctrl+Z, in comps that are 
 });
 
 /* A fault per tool: other settings than the check asked for, another tool, or a layer nudged after the run. */
+const BIG = { prop: 'scale', value: 150 };
 const FAULTS = {
   'text.title': { exit: 1.4 }, 'text.splitLayers': { by: 'letters' }, 'text.kashida': { amount: 1 }, 'text.onPath': { kind: 'line', bend: 90 },
   'text.highlight': { word: 1 }, 'text.rotator': { hold: 2 }, 'text.captionBox': { pad: 40 }, 'text.karaoke': { mode: 'one' },
   'text.gradient': { from: '#FF5A3C', to: '#8052FF' }, 'text.outlineDraw': { duration: 2.6 }, 'text.fitFrame': { width: 70 }, 'text.echo': { delay: 0.4 },
   'text.lineBars': { pad: 30 }, 'text.caseClean': { mode: 'title' }, 'text.lens': { scale: 100, lift: 0 }, 'quick.releaseNull': 'nudge', 'quick.followPosition': { amount: 50 },
   'motion.keysToPlayhead': ['motion.offsetKeys', { frames: 3 }], 'motion.spaceKeys': ['motion.offsetKeys', { frames: 3 }], 'motion.offsetKeys': { frames: 4 }, 'motion.randomTiming': { range: 60 },
-  'quick.applyEffect': { amount: 60 }, 'quick.setValue': { value: 140 }, 'quick.easeKeys': { influence: 60 }, 'quick.animate': { easeOut: 40 }, 'expressions.quick': { angle: -60 }
+  'quick.applyEffect': { amount: 60 }, 'quick.setValue': { value: 140 }, 'quick.easeKeys': { influence: 60 }, 'quick.animate': { easeOut: 40 }, 'expressions.quick': { angle: -60 },
+  // v1.43 the Pro commands
+  'pro.silky': ['quick.easeKeys', { sides: 'both', influence: 60 }], 'pro.push': ['quick.setValue', BIG], 'pro.ramp': ['pro.freeze', {}], 'pro.tight': ['pro.dup', {}], 'pro.dup': ['pro.tight', {}], 'pro.matte': ['pro.seq', {}], 'pro.seq': ['pro.matte', {}],
+  'pro.freeze': ['pro.silky', {}], 'pro.loop': ['pro.silky', {}], 'pro.depth': ['pro.push', {}], 'pro.cover': ['quick.setValue', BIG], 'pro.colour': ['quick.setValue', BIG], 'pro.time': ['quick.setValue', BIG]
 };
 
 test('every check fails when its tool does something else, and says what is wrong', async () => {
-  assert.deepEqual(Object.keys(FAULTS).sort(), TOOLS26.map((c) => c.tool).sort(), 'a fault for each of the 26');
+  assert.deepEqual(Object.keys(FAULTS).sort(), TOOLS39.map((c) => c.tool).sort(), 'a fault for each of the 39');
   const { services, env } = await setup();
   const real = services.executor.run;
   services.executor.run = async (id, args, o) => {
@@ -58,7 +62,7 @@ test('every check fails when its tool does something else, and says what is wron
     return r;
   };
   let r;
-  try { r = await TC.runToolChecks(services, { checks: TOOLS26 }); } finally { services.executor.run = real; }
+  try { r = await TC.runToolChecks(services, { checks: TOOLS39 }); } finally { services.executor.run = real; }
   assert.deepEqual(r.rows.filter((x) => x.status !== 'fail').map((x) => x.id), [], 'every fault is caught');
   assert.ok(r.rows.every((x) => x.detail && !/^the check stopped/.test(x.detail)), r.rows.map((x) => `${x.id}: ${x.detail}`).join('\n'));
   assert.deepEqual(env.project._items.map((i) => i.name), ['My Comp']);
@@ -150,7 +154,7 @@ test('a tool that fails says so, the others still run; Stop works between tools'
   assert.deepEqual(env.project._items.map((i) => i.name), ['My Comp']);
 });
 
-const V27 = ['quick.applyEffect', 'quick.setValue', 'quick.easeKeys', 'quick.animate', 'expressions.quick'].concat(BARS.map(TC.idOf)); // v1.27 MOE Quick's own, v1.35 Entry, v1.38 the bar
+const V27 = ['quick.applyEffect', 'quick.setValue', 'quick.easeKeys', 'quick.animate', 'expressions.quick'].concat(TC.CHECKS.filter((c) => /^pro\./.test(c.tool)).map(TC.idOf), BARS.map(TC.idOf)); // v1.27 MOE Quick's own, v1.35 Entry, v1.43 Pro, v1.38 the bar
 test('only what has not passed is run again; a pass is kept across updates until its tool changes', async () => {
   const { services, env } = await setup(), real = services.executor.run;
   services.executor.run = async (id, ...a) => (id === 'text.onPath' ? { status: 'failed', errors: ['simulated'] } : real(id, ...a));
@@ -176,7 +180,7 @@ test('only what has not passed is run again; a pass is kept across updates until
   const in25 = { moe: '1.24.10', rows: TC.CHECKS.map((c) => ({ id: TC.idOf(c), status: 'pass', moe: '1.24.10', ae: '25.6.6x4' })) };
   assert.deepEqual(TC.leftOf(TC.CHECKS, in25, '26.5.4x3').map(TC.idOf), ['text.splitLayers', 'text.onPath', 'text.lineBars'].concat(V27));
   assert.deepEqual(TC.leftOf(TC.CHECKS, in25, '25.6.6x4').map(TC.idOf), V27, 'the owner runs only the new ones');
-  assert.deepEqual(TC.leftOf(TC.CHECKS, { rows: in25.rows.map((r) => Object.assign({}, r, { ae: '26.5.4x3', moe: '1.41.0' })) }, '26.5.4x3'), []);
+  assert.deepEqual(TC.leftOf(TC.CHECKS, { rows: in25.rows.map((r) => Object.assign({}, r, { ae: '26.5.4x3', moe: '1.43.0' })) }, '26.5.4x3'), []);
   assert.equal(TC.leftOf(TC.CHECKS, null).length, ALL, 'a new computer has everything left');
   // the email says which MOE a kept pass is from
   const R = require('../extension/core/report');
@@ -192,7 +196,7 @@ test('the card\'s first button runs only the failed tool, and each row runs its 
   const C = require('../extension/app/ui/views/toolCheckCard'), real = TC.runToolChecks, asked = [];
   TC.runToolChecks = async (s, o) => { asked.push(o.checks.map((c) => c.tool)); return { moe: '1.24.4', ae: {}, startedAt: '2026-12-24T10:00:00Z', totals: {}, rows: o.checks.map((c) => ({ id: TC.idOf(c), status: 'pass', moe: '1.24.4' })) }; };
   try {
-    let kept = { moe: '1.41.0', ae: { appVersion: '26.5' }, startedAt: '2026-12-23T10:00:00Z', totals: { pass: 23, fail: 1 }, rows: TC.CHECKS.map((c) => ({ id: TC.idOf(c), status: c.tool === 'text.onPath' ? 'fail' : 'pass', detail: 'x' })) };
+    let kept = { moe: '1.43.0', ae: { appVersion: '26.5' }, startedAt: '2026-12-23T10:00:00Z', totals: { pass: 23, fail: 1 }, rows: TC.CHECKS.map((c) => ({ id: TC.idOf(c), status: c.tool === 'text.onPath' ? 'fail' : 'pass', detail: 'x' })) };
     const app = { env: { mode: 'panel', panel: 'animate' }, state: { get: () => ({ hostInfo: {} }) }, copy() {}, scheduleRender() {}, refreshContext: async () => {}, services: { store: { get: () => kept, set: (k, v) => { kept = v; } }, host: {} } };
     Object.assign(C.st, { step: 'idle', report: null, rows: [] });
     const btn = (key) => C.toolCheckCard(app).querySelector(`[data-key="${key}"]`), tick = () => new Promise((r) => setTimeout(r, 5));

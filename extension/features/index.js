@@ -54,6 +54,8 @@ const retune = require('./retune/tools'); // v0.79 Tune After: retime, copy / pa
 const keyTiming = require('./motion/keyTools'); // v1.20 Keys to Playhead, Space Evenly, Offset, Random Timing
 const quickApply = require('./quickapply/tools'); // v1.0 Quick Apply: the pie's centre searches After Effects
 
+const pro = require('./pro/tools'); // v1.43 the Pro wheel of MOE Quick (docs/features/QUICK_PRO.md)
+
 const TOOLS = [
   smartEase, stagger, proximity.apply, proximity.centerAnchor, proximity.remove,
   zoom.focus, zoom.follow, zoom.cursor, interact.click, links.relink,
@@ -76,7 +78,8 @@ const TOOLS = [
   retune.retime, retune.copyMotion, retune.pasteMotion,
   keyTiming.keysToPlayhead, keyTiming.spaceKeys, keyTiming.offsetKeys, keyTiming.randomTiming,
   scene.read, scene.measure,
-  quickApply.applyEffect, quickApply.applyPreset, quickApply.runCommand, quickApply.setValue, quickApply.easeKeys
+  quickApply.applyEffect, quickApply.applyPreset, quickApply.runCommand, quickApply.setValue, quickApply.easeKeys,
+  ...Object.values(pro)
 ];
 
 function registerAll(registry) {

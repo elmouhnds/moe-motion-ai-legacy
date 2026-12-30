@@ -39,7 +39,9 @@ function catalogOf(app) {
 const BUILT = new WeakMap(); // catalogue → its items: built once, not on every key
 function aeItems(app) {
   const cat = catalogOf(app).data;
-  if (!cat) return [];
+  // v1.43 the Pro commands are MOE Quick's own: docs/features/QUICK_PRO.md
+  const pro = SC.quickAlone(app) ? require('./pro').items() : [];
+  if (!cat) return pro;
   if (!BUILT.has(cat)) {
     const keys = new Map(require('./quickPie').COMMANDS.map((c) => [c[0].replace(/(\.\.\.|…)$/, ''), c[2]]));
     BUILT.set(cat, CAT.items(cat).map((it) => Object.assign(it, {
@@ -48,10 +50,11 @@ function aeItems(app) {
       tag: it.kind === 'ae-effect' ? it.desc.replace('Effect · ', '') : it.kind === 'ae-preset' ? 'Preset' : (keys.get(it.name) || '').split('+').join(' ') || 'Menu'
     })));
   }
-  return BUILT.get(cat);
+  return pro.concat(BUILT.get(cat));
 }
 
 async function runAe(app, it, mods) {
+  if (it.kind === 'ae-pro') return require('./pro').resolve(it.ref).run(app);
   let r;
   if (it.kind === 'ae-effect') r = await app.runTool('quick.applyEffect', { matchName: it.matchName, effectName: it.name, target: mods.adjustment ? 'adjustment' : 'layers' }, { label: it.name });
   else if (it.kind === 'ae-preset') r = await app.runTool('quick.applyPreset', { path: it.path, presetName: it.name }, { label: it.name });
@@ -114,6 +117,9 @@ function results(app, q) {
   const moe = moeItems(app, q), once = new Set();
   const list = RK.rank(aeItems(app).concat(moe), q, { used: usedOf(app), moe: SC.pluginOf(app) !== 'quick' })
     .filter((x) => { const k = `${x.name}|${x.tag}`; return !once.has(k) && !!once.add(k); });
+  // a Pro command found by its words comes after what is really called that
+  const w = String(q).trim().toLowerCase(), late = (x) => x.kind === 'ae-pro' && !(w.length > 3 && x.name.toLowerCase().indexOf(w) === 0);
+  if (list.some(late)) return list.filter((x) => !late(x)).concat(list.filter(late)).map((x) => runnable(app, x));
   // Arabic: palette.results already matched by meaning; keep its list when the word rank finds nothing
   return (list.length ? list : moe.slice(0, 40)).map((x) => runnable(app, x));
 }
@@ -134,4 +140,4 @@ function lately(app, n = 5) {
   return out.map((x) => runnable(app, x));
 }
 
-module.exports = { rank: RK.rank, results, lately, catalogOf, aeItems, runAe, noteUse, usedOf, USED, KEEP, numbers, runAmount };
+module.exports = { rank: RK.rank, results, lately, catalogOf, aeItems, runAe, noteUse, usedOf, USED, KEEP, numbers, runAmount, said };

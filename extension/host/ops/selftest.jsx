@@ -33,10 +33,31 @@
             var name = String(args.name || PREFIX);
             if (name.substring(0, PREFIX.length) !== PREFIX) { U.fail('BAD_ARGS', 'The test comp name must start with "' + PREFIX + '".'); }
             return U.withUndo('MOE: Self-Test', function () {
+                var before = {}, q;
+                for (q = 1; q <= app.project.numItems; q++) { before[app.project.item(q).id] = true; }
+                MOE.stBefore = before; /* v1.43: what the person's project held, so the end removes only comps the test made */
                 var c = app.project.items.addComp(name, Math.round(num(args.width) || 1920), Math.round(num(args.height) || 1080), 1, num(args.duration) || 10, num(args.frameRate) || 25);
                 c.openInViewer();
                 if (args.time) { c.time = num(args.time); }
                 return { compId: c.id, previousId: prevId, name: c.name };
+            });
+        }
+    };
+
+    /* v1.43 a small pre-comp as footage: its own comp "MOE Self-Test Part" with one rectangle that fills it, placed on the test
+       comp. args: { compId, name, width, height, position } -> { layerId, sourceId } */
+    ops['selftest.addPre'] = {
+        mutates: true,
+        run: function (args) {
+            var comp = testComp(args.compId);
+            return U.withUndo('MOE: Self-Test Part', function () {
+                var w = Math.round(num(args.width) || 400), h = Math.round(num(args.height) || 300), p = app.project.items.addComp(PREFIX + ' Part', w, h, 1, comp.duration, comp.frameRate), S = p.layers.addShape(), g, v, L;
+                S.name = 'ST Fill'; g = S.property('ADBE Root Vectors Group').addProperty('ADBE Vector Group'); v = g.property('ADBE Vectors Group');
+                v.addProperty('ADBE Vector Shape - Rect').property('ADBE Vector Rect Size').setValue([w, h]);
+                S.property('ADBE Root Vectors Group').property(1).property('ADBE Vectors Group').addProperty('ADBE Vector Graphic - Fill').property('ADBE Vector Fill Color').setValue([0.5, 0.32, 1, 1]);
+                L = comp.layers.add(p); L.name = String(args.name || 'ST Pre');
+                if (args.position) { L.property('ADBE Transform Group').property('ADBE Position').setValue([num(args.position[0]), num(args.position[1])]); }
+                return { layerId: L.id, sourceId: p.id };
             });
         }
     };
@@ -108,6 +129,7 @@
         mutates: false,
         run: function (args) {
             var c = testComp(args.compId), out = [], i, k, m, L, tg, p, row, tx, sp, T = ['ADBE Anchor Point', 'ADBE Position', 'ADBE Scale', 'ADBE Rotate Z', 'ADBE Opacity'];
+            out.push(['the comp', r4(c.duration), r4(c.workAreaStart), r4(c.workAreaDuration)].join(' ; ')); /* v1.43 a tool may change the comp itself */
             for (i = 1; i <= c.numLayers; i++) {
                 L = c.layer(i);
                 row = [L.name, L.parent ? L.parent.name : '-', r4(L.startTime), r4(L.inPoint), r4(L.outPoint), L.enabled ? 1 : 0, 'fx:' + namesOf(L.property('ADBE Effect Parade')), 'mask:' + namesOf(L.property('ADBE Mask Parade'))];
@@ -116,6 +138,10 @@
                     sp = tx.property('ADBE Text Document');
                     row.push('text:' + String(sp.valueAtTime(c.time, true).text) + '|' + num(sp.valueAtTime(c.time, true).justification) + '|' + String(sp.expression || '').length, 'anim:' + namesOf(tx.property('ADBE Text Animators')));
                 }
+                /* v1.43: a retimed layer, and which layer is its matte */
+                p = L.timeRemapEnabled ? L.property('ADBE Time Remapping') : null;
+                for (m = 1; p && m <= p.numKeys; m++) { row.push('time@' + r4(p.keyTime(m)) + '=' + flat(p.keyValue(m))); }
+                if (L.hasTrackMatte) { row.push('matte:' + (L.trackMatteLayer ? L.trackMatteLayer.name : '-')); }
                 tg = L.property('ADBE Transform Group');
                 for (k = 0; tg && k < T.length; k++) {
                     p = tg.property(T[k]);
@@ -364,20 +390,32 @@
         }
     };
 
+    /* the solids and comps a comp uses, inside its pre-comps too (outer before inner) */
+    function collect(c, depth, solids, comps, seen) {
+        var i, s;
+        for (i = 1; i <= c.numLayers && depth < 8; i++) {
+            try { s = c.layer(i).source; } catch (eS) { s = null; }
+            if (!s || seen[s.id]) { continue; }
+            if (s instanceof CompItem) { seen[s.id] = true; comps.push(s); collect(s, depth + 1, solids, comps, seen); }
+            else if (s.mainSource && s.mainSource instanceof SolidSource) { seen[s.id] = true; solids.push(s); }
+        }
+    }
+
     /* args: { compId, previousId } -> { removed, solidsRemoved, reopened } */
     ops['selftest.end'] = {
         mutates: true,
         run: function (args) {
-            var c = itemById(args.compId), solids = [], seen = {}, i, L, s, removed = null, gone = 0, reopened = false, prev;
+            var c = itemById(args.compId), solids = [], comps = [], seen = {}, i, k, s, removed = null, gone = 0, reopened = false, prev;
             return U.withUndo('MOE: Self-Test Cleanup', function () {
                 if (c && c instanceof CompItem && String(c.name).substring(0, PREFIX.length) === PREFIX) {
-                    for (i = 1; i <= c.numLayers; i++) {
-                        L = c.layer(i);
-                        try { s = L.source; } catch (eS) { s = null; }
-                        if (s && s.mainSource && s.mainSource instanceof SolidSource && !seen[s.id]) { seen[s.id] = true; solids.push(s); }
-                    }
+                    collect(c, 0, solids, comps, seen);
                     removed = c.name;
                     c.remove();
+                    /* v1.43: the comps a tool made here (a pre-comp, a copy, a template), the outer ones first; never one that
+                       was in the project before, never one something else uses */
+                    for (k = 0; k < comps.length; k++) {
+                        try { if (MOE.stBefore && !MOE.stBefore[comps[k].id] && comps[k].usedIn.length === 0) { comps[k].remove(); } } catch (eC) { }
+                    }
                     for (i = 0; i < solids.length; i++) {
                         try { if (solids[i].usedIn && solids[i].usedIn.length === 0) { solids[i].remove(); gone++; } } catch (eR) { }
                     }

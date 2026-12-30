@@ -4,6 +4,15 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.43.0] - 2026-12-30
+A trial for the owner; not published. **MOE Quick for After Effects: the Pro wheel** (docs/features/QUICK_PRO.md), all sixteen as the owner approved them on a live preview.
+- **Sixteen commands**, each made of several things and reading the comp first: Silky Keys, Slow Zoom, Speed Ramp, Tight Pre-comp, True Duplicate, Auto Matte, Smart Sequence, Comp Check, Freeze Hold, Seamless Loop,
+  Parallax 2.5D, Fill Frame, Scene Split, Colour Link, Fit Time, Render Ready.
+- **Pro** on the wheel, or Tab, turns to them; the gear there chooses eight; the search finds all, in English and Arabic.
+- **Comp Check** answers with a list, and a row opens its comp with the layer selected.
+- What a command cannot use is left out and named; one Ctrl+Z takes a command back.
+- The Tool Check has thirteen more rows (48 in all). Its Undo test sees the comp's length, retiming and mattes now, and the comps a check makes leave the project with it.
+
 ## [1.42.0] - 2026-12-29
 Not published. **One MOE Quick in Window > Extensions** (docs/features/PLUGIN_SCOPE.md), as the owner asked: with the full panel and MOE Quick both installed the menu named it twice.
 - The full panel's installer leaves out the menu line of its own Quick while MOE Quick is installed as its own plugin. MOE Quick's installer does the same to a full panel that is already there, and its uninstaller puts the line back.

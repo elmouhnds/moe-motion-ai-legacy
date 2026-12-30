@@ -165,6 +165,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       if (shaper && !lifted) shaper.again();
       app.quickShape = b ? cut : null;
       app.quickHide = b ? shaper.hide : null; app.quickHeard = b ? shaper.heard : null;
+      if (app.quickPick) app.quickPick(true);
       require('./ui/quickSettings').drop(app); // the settings were open: the shortcut always brings the wheel
       if (require('./ui/scope').quickAlone(app)) { app.applyAppearance(); app.quickAlpha = shaper ? shaper.alpha : null; require('./ui/quickSettings').solid(app); }
       app.showQuick(waited ? { waited: true, still: true } : undefined);

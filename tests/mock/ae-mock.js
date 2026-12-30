@@ -281,6 +281,24 @@ function dimsFor(valueType) {
  */
 const MODE = { strictValue: false };
 
+/* v1.43 a key's own ease (influence = how long its handle is, speed = its slope) and, for a place, the path of its spatial handles.
+   Off by default (env.mode.bezier): the other tests compare straight lines. */
+function eased(a, b, u, spatial) {
+  const dt = b.t - a.t, lin = a.outInterp === KeyframeInterpolationType.LINEAR, linB = b.inInterp === KeyframeInterpolationType.LINEAR, arr = Array.isArray(a.value), A = [].concat(a.value), B = [].concat(b.value);
+  const at = (d, eo, ei) => { // progress in value for a way of d
+    const avg = d / dt, so = lin ? avg : eo.speed, si = linB ? avg : ei.speed, io = lin ? 1 / 3 : eo.influence / 100, ii = linB ? 1 / 3 : ei.influence / 100;
+    let lo = 0, hi = 1; const bz = (p1, p2, q) => 3 * p1 * q * (1 - q) * (1 - q) + 3 * p2 * q * q * (1 - q) + q * q * q;
+    for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (bz(io, 1 - ii, m) < u) lo = m; else hi = m; }
+    const q = (lo + hi) / 2, y1 = so * io * dt, y2 = d - si * ii * dt; return 3 * y1 * q * (1 - q) * (1 - q) + 3 * y2 * q * q * (1 - q) + d * q * q * q;
+  };
+  if (!spatial) { const out = A.map((v, i) => v + at(B[i] - v, a.easeOut[i] || a.easeOut[0], b.easeIn[i] || b.easeIn[0])); return arr ? out : out[0]; }
+  const z = A.map(() => 0), P1 = A.map((v, i) => v + ((a.outTan || z)[i] || 0)), P2 = B.map((v, i) => v + ((b.inTan || z)[i] || 0)), N = 400;
+  const pt = (q) => A.map((v, i) => v * (1 - q) ** 3 + 3 * P1[i] * q * (1 - q) ** 2 + 3 * P2[i] * q * q * (1 - q) + B[i] * q ** 3), len = [0]; let last = A;
+  for (let i = 1; i <= N; i++) { const x = pt(i / N); len.push(len[i - 1] + Math.hypot(...x.map((v, j) => v - last[j]))); last = x; }
+  const s = at(len[N], a.easeOut[0], b.easeIn[0]); let i = 1; while (i < N && len[i] < s) i++;
+  return pt((i - 1 + (len[i] > len[i - 1] ? (s - len[i - 1]) / (len[i] - len[i - 1]) : 0)) / N);
+}
+
 class MockProperty {
   constructor(spec, parent, index) {
     this.name = spec.name;
@@ -447,6 +465,7 @@ class MockProperty {
       }
       if (a.outInterp === KeyframeInterpolationType.HOLD || typeof a.value !== 'number' && !Array.isArray(a.value)) return clone(a.value);
       const u = (lt - a.t) / (b.t - a.t);
+      if (MODE.bezier) return eased(a, b, u, this.isSpatial); // v1.43: the ease After Effects plays, for tests that opt in
       return Array.isArray(a.value) ? a.value.map((v, j) => v + (b.value[j] - v) * u) : a.value + (b.value - a.value) * u;
     }
     // the number UNDERNEATH: never through the `value` getter, which evaluates the expression under strictValue
@@ -474,7 +493,7 @@ class MockProperty {
     return !/Checkbox|Dropdown/.test(this.matchName || '');
   }
   setValueAtKey(i, v) { this._key(i).value = clone(v); }
-  removeKey(i) { this._key(i); this._keys.splice(i - 1, 1); }
+  removeKey(i) { this._key(i); this._keys.splice(i - 1, 1); if (this.matchName === 'ADBE Time Remapping' && !this._keys.length) this._layer().timeRemapEnabled = false; }
   keyInSpatialTangent(i) { return (this._key(i).inTan || this._zeroTan()).slice(); }
   keyOutSpatialTangent(i) { return (this._key(i).outTan || this._zeroTan()).slice(); }
   _zeroTan() { return Array.isArray(this._value) ? this._value.map(() => 0) : [0, 0]; }
@@ -703,6 +722,8 @@ class Shape {
 }
 const MaskMode = { NONE: 6812 + 100, ADD: 6913, SUBTRACT: 6914, INTERSECT: 6915, LIGHTEN: 6916, DARKEN: 6917, DIFFERENCE: 6918 };
 const BlendingMode = { NORMAL: 5212, ADD: 5220, SCREEN: 5222, OVERLAY: 5224, SOFT_LIGHT: 5225, MULTIPLY: 5216, LIGHTEN: 5219, DIFFERENCE: 5214 };
+// numbers of the mock's own; the names are the Scripting Guide's
+const FrameBlendingType = { FRAME_MIX: 4012, NO_FRAME_BLEND: 4013, PIXEL_MOTION: 4014 }, SceneEditDetectionMode = { MARKERS: 5412, SPLIT: 5413, SPLIT_PRECOMP: 5414, NONE: 5415 };
 const TrackMatteType = { ALPHA: 5013, ALPHA_INVERTED: 5014, LUMA: 5015, LUMA_INVERTED: 5016, NO_TRACK_MATTE: 5012 };
 
 function deepClone(v) {
@@ -876,6 +897,9 @@ class MockLayer {
       if (src.kind === 'precomp') this.source = Object.assign(new CompItem(Object.assign({ name: src.name || 'Pre-comp', layers: [] }, src.comp || {})), { hasVideo: true, hasAudio: false });
       else this.source = { id, name: src.name || 'Footage', hasVideo: src.kind !== 'audio', hasAudio: src.kind === 'video' || src.kind === 'audio',
         mainSource: src.kind === 'solid' ? new SolidSource(src.color) : new FileSource(src.kind === 'image'), file: src.file ? { name: src.file } : null };
+      if (src.kind !== 'precomp') Object.assign(this.source, { width: this.width || 0, height: this.height || 0, pixelAspect: src.pixelAspect || 1, duration: src.kind === 'image' || src.kind === 'solid' ? 0 : src.duration || comp.duration, frameRate: src.frameRate || comp.frameRate, footageMissing: !!src.missing });
+      if (this.source.mainSource && src.kind !== 'solid') Object.assign(this.source.mainSource, { hasAlpha: !!src.alpha, displayFrameRate: src.frameRate || (src.kind === 'image' ? 0 : comp.frameRate) });
+      this._cuts = src.cuts || null;
       if (spec.sourceId) this.source.id = spec.sourceId;
     }
 
@@ -903,6 +927,7 @@ class MockLayer {
       tp._children.push(anims, po);
       this._group._children.push(tp);
     }
+    if (spec.camera && spec.zoom) { const co = new MockNode('Camera Options', 'ADBE Camera Options Group', this._group); co.propertyDepth = 1; co.parentProperty = this; co._prop('Zoom', 'ADBE Camera Zoom', 'OneD', spec.zoom); this._group._children.push(co); this._autoOrient = AutoOrientType.CAMERA_OR_POINT_OF_INTEREST; }
     if (spec.shapes) { const c = makeShapeContents(this, spec.shapes); this._group._children.push(c); }
   }
   get index() { return this._comp._layers.indexOf(this) + 1; }
@@ -918,6 +943,7 @@ class MockLayer {
     // v0.37: a text layer built with `measure: true` measures its own text (a simple font metric — tests compare
     // MOE's maths with this metric, not with real glyphs): per character 0.55 em, Arabic 0.5 em, space 0.3 em
     if (this._measure) { const td = this.property('ADBE Text Properties'); if (td) return measureText(td.property('ADBE Text Document').valueAtTime(t || 0, false)); }
+    if (this.source instanceof CompItem && this._rect.left === 0 && this._rect.top === 0) return { left: 0, top: 0, width: this.source.width, height: this.source.height }; // v1.43 the comp may have been resized
     return Object.assign({}, this._rect);
   }
   get parent() { return this._parent; }
@@ -984,7 +1010,39 @@ class MockLayer {
     comp._appliedPresets = comp._appliedPresets || [];
     comp._appliedPresets.push({ path: file.fsName, layers: comp._layers.filter((l) => l.selected).map((l) => l.name) });
   }
+  // v1.43 the Pro commands (AVLayer, Scripting Guide): Time Remapping with the two keys After Effects puts there, off again with its last key
+  get canSetTimeRemapEnabled() { const x = this.source; return !!x && (x instanceof CompItem || (!!x.mainSource && !x.mainSource.isStill && !(x.mainSource instanceof SolidSource) && x.duration > 0)); }
   get timeRemapEnabled() { return !!this._timeRemap; }
+  set timeRemapEnabled(v) {
+    if (!!v === !!this._timeRemap) return;
+    const ch = this._group._children;
+    if (!v) { this._timeRemap = false; const i = ch.findIndex((c) => c.matchName === 'ADBE Time Remapping'); if (i >= 0) ch.splice(i, 1); }
+    else {
+      if (!this.canSetTimeRemapEnabled) throw new Error('After Effects error: Can not set timeRemapEnabled on this layer');
+      const pr = new MockProperty({ name: 'Time Remap', matchName: 'ADBE Time Remapping', valueType: 'OneD', value: 0 }, this, 1);
+      pr.parentProperty = this; pr.propertyDepth = 1; ch.unshift(pr); this._timeRemap = true;
+      pr.setValueAtTime(this.startTime, 0); pr.setValueAtTime(this.startTime + this.source.duration, this.source.duration);
+    }
+    ch.forEach((c, i) => { c.propertyIndex = i + 1; });
+  }
+  get frameBlendingType() { return this._blend || FrameBlendingType.NO_FRAME_BLEND; }
+  set frameBlendingType(v) { if (!Object.values(FrameBlendingType).includes(v)) throw new Error('After Effects error: bad frameBlendingType'); this._blend = v; }
+  get frameBlending() { return !!this._blend && this._blend !== FrameBlendingType.NO_FRAME_BLEND; }
+  get containingComp() { return this._comp; }
+  get hasVideo() { return !(this instanceof MockCameraLayer) && (!this.source || this.source.hasVideo !== false); }
+  get isTrackMatte() { return this._comp._layers.some((L) => L._matte === this); }
+  // moving a layer moves its in and out points with it (Layer.startTime); nothing outlasts its own footage unless it is remapped
+  get startTime() { return this._start; }
+  set startTime(v) { const d = v - (this._start || 0); this._start = v; if (this._in !== undefined) { this._in += d; this._out += d; } }
+  get inPoint() { return this._in; }
+  set inPoint(v) { this._in = v; }
+  get outPoint() { return this._out; }
+  set outPoint(v) { const x = this.source, end = x && !this._timeRemap && this.canSetTimeRemapEnabled ? this._start + x.duration : Infinity; this._out = Math.min(v, end); }
+  doSceneEditDetection(mode) {
+    if (!Object.values(SceneEditDetectionMode).includes(mode)) throw new Error('After Effects error: doSceneEditDetection needs a mode');
+    if (!this.source || this.source instanceof CompItem || !this.canSetTimeRemapEnabled || this._timeRemap) throw new Error('After Effects error: Scene Edit Detection works on video layers without Time Remapping');
+    return (this._cuts || []).map((t) => t + this.startTime);
+  }
   /** Layer.copyToComp(intoComp): the copy goes to the top of the target comp; returns nothing. */
   copyToComp(into) {
     if (!(into instanceof CompItem)) throw new Error('After Effects error: copyToComp needs a composition');
@@ -1024,7 +1082,19 @@ function fixDepth(node) {
   (node._children || []).forEach((c) => { c.propertyDepth = node.propertyDepth + 1; fixDepth(c); });
 }
 
+const cameraSpec = (name, poi, pos, zoom) => ({ name, camera: true, zoom, transform: [
+  { name: 'Point of Interest', matchName: 'ADBE Anchor Point', valueType: 'ThreeD_SPATIAL', value: poi }, { name: 'Position', matchName: 'ADBE Position', valueType: 'ThreeD_SPATIAL', value: pos }] });
+
 class CompItem {
+  // After Effects keeps the Work Area inside the comp and refuses one that does not fit
+  get duration() { return this._dur; }
+  set duration(v) { if (!(v > 0)) throw new Error('After Effects error: bad duration'); this._dur = v; if (this._ws !== undefined) { this._ws = Math.min(this._ws, v - this.frameDuration); this._wd = Math.min(this._wd, v - this._ws); } }
+  get workAreaStart() { return this._ws; }
+  set workAreaStart(v) { if (v < 0 || v + (this._wd || 0) > this._dur + 1e-6) throw new Error(`After Effects error: Unable to set "workAreaStart". Value ${v} out of range`); this._ws = v; }
+  get workAreaDuration() { return this._wd; }
+  set workAreaDuration(v) { if (!(v > 0) || this._ws + v > this._dur + 1e-6) throw new Error(`After Effects error: Unable to set "workAreaDuration". Value ${v} out of range`); this._wd = v; }
+  get hasVideo() { return this._hasVideo !== false; }
+  set hasVideo(v) { this._hasVideo = v; }
   constructor(spec) {
     this.id = nextId++;
     this.name = spec.name;
@@ -1062,6 +1132,13 @@ class CompItem {
         const tg = L.property('ADBE Transform Group');
         tg.property('ADBE Anchor Point').setValue([w / 2, h / 2]);
         tg.property('ADBE Position').setValue([comp.width / 2, comp.height / 2]);
+        comp._layers.unshift(L);
+        return selectOnly(L);
+      },
+      // LayerCollection.addCamera(name, centerPoint): two-node, the zoom of the comp's 50 mm preset, looking at the centre
+      addCamera(name, at) {
+        if (!Array.isArray(at) || at.length !== 2) throw new Error('After Effects error: addCamera needs a name and a center point');
+        const z = comp.width * 50 / 36, L = new MockCameraLayer(cameraSpec(name, [at[0], at[1], 0], [at[0], at[1], -z], z), comp);
         comp._layers.unshift(L);
         return selectOnly(L);
       },
@@ -1168,7 +1245,7 @@ function installAE(target, fixture, { readFile, evalCode }) {
   // deep: v1.24 (Tool Check) - a test opts in to an Undo that brings property values, keys, expressions, effects, masks,
   // parents and times back too, like After Effects (the same node objects get their old state again).
   const undo = { depth: 0, groups: [], entries: [], autoClosed: 0, stack: [], menu: false, refuse: false, undone: [], deep: false };
-  const OWN = ['name', 'startTime', 'inPoint', 'outPoint', 'enabled', 'selected', '_parent', '_parade', '_masks', '_group', '_matte', '_matteType', '_threeD', 'locked', '_label'];
+  const OWN = ['name', '_comp', '_start', '_in', '_out', 'enabled', 'selected', '_parent', '_parade', '_masks', '_group', '_matte', '_matteType', '_threeD', 'locked', '_label', '_timeRemap', '_blend'];
   const deepState = (L) => {
     const nodes = [], own = {};
     OWN.forEach((k) => { own[k] = Object.getOwnPropertyDescriptor(L, k); });
@@ -1177,7 +1254,7 @@ function installAE(target, fixture, { readFile, evalCode }) {
     return { L, own, nodes };
   };
   const backTo = (st) => {
-    for (const k of Object.keys(st.own)) if (st.own[k] && 'value' in st.own[k]) st.L[k] = st.own[k].value;
+    for (const k of Object.keys(st.own)) if (!st.own[k]) delete st.L[k]; else if (st.own[k] && 'value' in st.own[k]) st.L[k] = st.own[k].value;
     for (const [n, ch, v, keys, ex, on, name, en] of st.nodes) {
       if (ch) { n._children.length = 0; ch.forEach((c) => n._children.push(c)); }
       if (v !== undefined) n._value = deepClone(v);
@@ -1191,14 +1268,14 @@ function installAE(target, fixture, { readFile, evalCode }) {
   const snapshot = () => {
     if (!project) return null;
     const comps = [];
-    for (const it of project._items) if (it instanceof CompItem) comps.push({ comp: it, layers: it._layers.slice(), deep: undo.deep ? it._layers.map(deepState) : null });
+    for (const it of project._items) if (it instanceof CompItem) comps.push({ comp: it, time: [it.duration, it.workAreaStart, it.workAreaDuration], layers: it._layers.slice(), deep: undo.deep ? it._layers.map(deepState) : null });
     return { items: project._items.slice(), comps };
   };
   const restoreSnap = (snap) => {
     if (!snap || !project) return;
     project._items.length = 0;
     for (const it of snap.items) project._items.push(it);
-    for (const c of snap.comps) { c.comp._layers.length = 0; for (const L of c.layers) c.comp._layers.push(L); (c.deep || []).forEach(backTo); }
+    for (const c of snap.comps) { c.comp._layers.length = 0; for (const L of c.layers) c.comp._layers.push(L); if (undo.deep && c.comp.duration !== c.time[0]) { c.comp.duration = c.time[0]; } if (undo.deep) { c.comp.workAreaStart = 0; c.comp.workAreaDuration = c.time[2]; c.comp.workAreaStart = c.time[1]; } (c.deep || []).forEach(backTo); }
   };
   const project = fixture ? { file: null, dirty: true, activeItem: null, bitsPerChannel: fixture.bitsPerChannel || 16, expressionEngine: 'javascript-1.0', _items: [], selection: [], toolType: 4001 } : null;
   if (project) {
@@ -1229,11 +1306,12 @@ function installAE(target, fixture, { readFile, evalCode }) {
   const presetFiles = new Set(((fixture && fixture.presetFiles) || []).map((x) => String(x)));
   class File {
     constructor(p) { this.fsName = String(p).replace(/\\/g, '/'); this.name = String(p).split('/').pop(); }
+    get parent() { return new Folder(this.fsName.slice(0, this.fsName.lastIndexOf('/'))); }
     get exists() { if (presetFiles.has(this.fsName)) return true; try { readFile(this.fsName); return true; } catch (e) { return false; } }
   }
   const app0 = {};
   // v0.96: a tiny in-memory file list for rendered previews (Folder.getFiles with a "name_*.jpg" mask, File.remove)
-  const mockFiles = new Set();
+  const mockFiles = new Set((fixture && fixture.files) || []);
   class Folder {
     constructor(p) { this.fsName = String(p).replace(/\\/g, '/'); this.name = this.fsName.split('/').pop(); }
     get exists() { return true; }
@@ -1252,15 +1330,16 @@ function installAE(target, fixture, { readFile, evalCode }) {
       return files.concat([...dirs].filter((d) => re.test(d)).map((d) => new Folder(`${this.fsName}/${d}`)), here);
     }
   }
+  Folder.desktop = new Folder('/mock/desktop');
   Folder.userData = new Folder('/mock/userData');
   Folder.appPackage = new Folder('/mock/app/Support Files');
   Folder.myDocuments = new Folder('/mock/docs');
   // v0.96: the Render Queue as rendered previews use it (items.add, timeSpan*, outputModule(1).setSettings / file, render)
   const RQItemStatus = { QUEUED: 2615, UNQUEUED: 2614, DONE: 2619 };
-  const renderQueue = { _items: [], renders: [],
+  const renderQueue = { _items: [], renders: [], showWindow(on) { this.shown = !!on; },
     get numItems() { return this._items.length; },
     item(i) { return this._items[i - 1]; },
-    items: { add: (c) => { const it = { comp: c, status: RQItemStatus.QUEUED, render: true, timeSpanStart: 0, timeSpanDuration: c.duration, _om: { settings: {}, file: null,
+    items: { add: (c) => { const it = { comp: c, status: RQItemStatus.QUEUED, render: true, numOutputModules: 1, timeSpanStart: 0, timeSpanDuration: c.duration, _om: { settings: {}, file: fixture && fixture.outputFile ? new File(fixture.outputFile) : null,
       // v0.99.1: like After Effects 26.5 (Tile Test: "Invalid Value for key: <Format>. Property is read-only") — the format
       // comes from a template. Template names here are stand-ins (the real list was not read yet); no JPEG one on purpose.
       setSettings(o) { if (o && Object.prototype.hasOwnProperty.call(o, 'Format')) throw new Error('After Effects error: Invalid Value for key: <Format>.  Property is read-only'); Object.assign(this.settings, o); },
@@ -1276,6 +1355,7 @@ function installAE(target, fixture, { readFile, evalCode }) {
       }
     } };
   if (project) project.renderQueue = renderQueue;
+  if (project && fixture.projectFile) project.file = new File(fixture.projectFile);
   class ImportOptions { constructor(file) { this.file = file; this.importAs = 1; } canImportAs() { return /\.(png|jpg|jpeg|mov|mp4|exr|tif|tiff|webm|wav|mp3|aif)$/i.test(this.file.fsName); } }
   if (project) {
     project.importFile = (io) => {
@@ -1297,12 +1377,13 @@ function installAE(target, fixture, { readFile, evalCode }) {
     TextLayer: MockTextLayer, ShapeLayer: MockShapeLayer, AVLayer: MockLayer, FileSource,
     ParagraphDirection, ParagraphJustification, ComposerEngine, CTScript, PREFType: { PREF_Type_MACHINE_INDEPENDENT: 0 },
     CameraLayer: MockCameraLayer, LightLayer: function LightLayer() {},
-    SolidSource, Shape, MaskMode, BlendingMode, TrackMatteType, AutoOrientType,
+    SolidSource, Shape, MaskMode, BlendingMode, TrackMatteType, AutoOrientType, FrameBlendingType, SceneEditDetectionMode,
     app: {
       version: (fixture && fixture.aeVersion) || '25.0.0x00 (mock)', buildNumber: 0, buildName: 'mock', isoLanguage: 'en_US',
       project,
       fonts: {
         allFonts: (fixture && fixture.fonts ? fixture.fonts : DEFAULT_FONTS).map((g) => g.map((f) => Object.assign({}, f))),
+        missingOrSubstitutedFonts: (fixture && fixture.missingFonts) || [],
         getFontsByPostScriptName(ps) { return [].concat(...this.allFonts).filter((f) => f.postScriptName === ps); }
       },
       effects: Object.keys(EFFECTS).map((mn) => ({ displayName: mn.replace(/^ADBE /, ''), matchName: mn, category: 'Mock' })).concat((fixture && fixture.extraEffects) || []),

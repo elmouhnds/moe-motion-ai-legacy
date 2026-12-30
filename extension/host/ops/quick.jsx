@@ -59,11 +59,12 @@
         }
     };
 
+    /* map also keeps [old name, new name] for each copy (map.names, v1.43). No depth limit: a comp cannot hold itself. */
     function deepDup(comp, suffix, map, created, depth) {
         var d = comp.duplicate(), i, L, src;
         d.name = comp.name + suffix;
         created.push(d.id);
-        if (depth > 6) { return d; }
+        if (map.names) { map.names.push([comp.name, d.name]); }
         for (i = 1; i <= d.numLayers; i++) {
             L = d.layer(i);
             src = null;
@@ -385,6 +386,8 @@
             for (j = 0; j < times.length; j++) { if (Math.abs(p.keyTime(k) - times[j]) < 0.0005) { p.removeKey(k); break; } }
         }
     }
+
+    U.snapKeys = snapKeys; U.writeKeys = writeKeys; U.keyable = keyable; U.deepDup = deepDup; U.serValue = ser; /* v1.43 pro.jsx */
 
     /* args: { compId, items: [{ address, keys: [index] | null }] } - reverse in time within the selected span. */
     ops['keys.reverse'] = {

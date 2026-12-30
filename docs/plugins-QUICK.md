@@ -4,8 +4,9 @@ This branch, `plugin/quick`, is where MOE Quick is made. The rest of MOE is on `
 finished version is merged back there.
 
 ## State
-- **1.42.0** is the newest: MOE Quick once in the Extensions menu when the full panel is there too (docs/features/PLUGIN_SCOPE.md). It needs the full panel at 1.42 as well.
-- 1.40.0: the Pro wheel in Premiere, sixteen commands and a page that chooses eight (docs/features/QUICK_PRO.md). Not seen in Premiere yet. After Effects' sixteen wait for the owner's changes.
+- **1.43.0** is the newest: the Pro wheel in After Effects, sixteen commands, eight on the wheel (docs/features/QUICK_PRO.md). Not in After Effects yet.
+- 1.42.0: MOE Quick once in the Extensions menu when the full panel is there too (docs/features/PLUGIN_SCOPE.md). It needs the full panel at 1.42 as well.
+- 1.40.0: the Pro wheel in Premiere, sixteen commands and a page that chooses eight (docs/features/QUICK_PRO.md). Not seen in Premiere yet.
 - 1.39.0: in Premiere a shortcut goes to the panel that had the keyboard, Cut Here is checked, the answer card is lower in both programs (docs/features/QUICK_PREMIERE.md). The fix is not seen in Premiere yet.
 - **1.36.1**: one style for every picture, the Light, a quiet wheel, 126 more effects and 30 more commands, in After Effects and Premiere (docs/features/QUICK_PICTURES.md). Not in either program yet.
 - **1.34.0**, for Premiere (the owner: nothing else to open): Quick Home is gone there, an unseen page starts with Premiere, the shortcut is Alt+Q, the settings are on the wheel. After Effects' Quick is as it was.
