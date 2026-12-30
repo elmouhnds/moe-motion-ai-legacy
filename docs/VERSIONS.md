@@ -1,6 +1,6 @@
 # Every version of MOE
 
-Written by `npm run versions` - do not edit. 195 versions; each number opens its code on GitHub.
+Written by `npm run versions` - do not edit. 202 versions; each number opens its code on GitHub.
 
 ## Going back to one
 - **An installer of an old version:** `npm run versions -- --build 1.24.11 --for animate` (or `full`, `mograph`, `design`, `look`, `quick`). It builds from the version's own commit, beside
@@ -28,6 +28,13 @@ Written by `npm run versions` - do not edit. 195 versions; each number opens its
 ## The versions
 | Version | Date | What it brought |
 |---|---|---|
+| [1.47.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/033c09dc0cd1eadfb3fd43377838dcfad6001fc6) | 2026-12-30 | He looks at the advert itself |
+| [1.46.1](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/e51b278dbe2f7b83ed40a6275672462c17848cc7) | 2026-12-30 |  |
+| [1.46.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/45ad8a3cc612806024e0ae5e03427617ac909aed) | 2026-12-30 |  |
+| [1.45.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/7e426e3edcf8d8c9755ace0d6153cb9708eb8a30) | 2026-12-30 |  |
+| [1.44.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/3cb53200c2ca33a202ae0b4f0ba730854835e41a) | 2026-12-30 |  |
+| [1.43.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/50d012171958472c038e8873e8a22d731e68edf4) | 2026-12-30 |  |
+| [1.42.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/3114ec362b4e13a161b371845a56550252bb263d) | 2026-12-29 |  |
 | [1.41.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/a3c07061ec8acba87ef989f5c4e3ce3cf0a50197) | 2026-12-29 | Limits you pull on the layer itself |
 | [1.40.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/58fc92935addb50d9da818977878920668a8186d) | 2026-12-29 |  |
 | [1.39.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/264b97bd8910c40bc4aeb2033aa10f0f231d6a16) | 2026-12-29 |  |
