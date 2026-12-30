@@ -1,7 +1,7 @@
 # Test Report
 
 ## 1.44.0 - MOE Quick for Premiere Pro: the length of a transition (2026-12-30)
-- **Stand-ins only.** `tests/premiere.test.js`: the length at 25 and 23.976 frames a second, one undo step, a shorter one said, odd numbers refused before writing, the pull, the search in both languages, no link. `npm run check`: 1110 passed. `audit-premiere`: 79 pictures, 0 findings, the pull among them. win-check (stand-in windows): 0 findings, the wheel in 7.6 ms.
+- **Stand-ins only.** `tests/premiere.test.js`: the length at 25 and 23.976 frames a second, one undo step, a shorter one said, odd numbers refused before writing, the pull, the search in both languages, no link. `npm run check`: 1110 passed. `audit-premiere`: 79 pictures, 0 findings, the pull among them. win-check (stand-in windows): 0 findings, the wheel in 7.6 ms. The real installer in Wine, 1.40.0 to 1.44.0: 11 of 11, the new MOE Quick Link asked for once.
 - **Not in Premiere yet**: whether it takes the length as asked at a cut, and what it does where the clips have no frames beyond the cut.
 
 ## 1.43.0 - MOE Quick's Pro wheel in After Effects (2026-12-30)
