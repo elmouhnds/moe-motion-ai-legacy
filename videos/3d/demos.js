@@ -1,0 +1,8 @@
+const fs=require('fs'),{chromium}=require('playwright');const S=process.env.MOE_SCR,idx=JSON.parse(fs.readFileSync(S+'/cap8/index.json'));const O=S+'/demo';fs.mkdirSync(O,{recursive:true});
+const want={m:'m_-1',pro:'pro_-1',ktext:'ktext_-1',kkeys:'kkeys_-1'},N=48;const V={'--accent':'#8052ff','--text':'#ffffff','--k-dim':'#5a5a5a','--bg':'#0b0b0b','--ok':'#4fc58f','--warn':'#e8bd55','--bg-elev':'#242424','--accent-ink':'#ffffff'};
+(async()=>{const b=await chromium.launch();const jobs=[];for(const k in want)idx[want[k]].refs.forEach((r,i)=>jobs.push([`${k}${i}`,r]));
+await Promise.all([0,1,2,3].map(async()=>{const p=await b.newPage({viewport:{width:128,height:128},deviceScaleFactor:5});await p.goto('http://localhost:5173/?mode=quick&alone=1');await p.waitForFunction(()=>!!window.__app);
+ for(let j;(j=jobs.shift());){const ok=await p.evaluate(([r,V])=>{const K=window.require('/extension/app/ui/quickLooks'),A=window.require('/extension/app/ui/actions');document.body.innerHTML='';document.documentElement.style.background=document.body.style.background='#0b0b0b';const y=window.__pl=K.player(true);const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#0b0b0b;z-index:9999';document.body.append(d);d.append(y.el);y.el.style.cssText='position:absolute;left:12px;top:12px;width:104px;height:104px';for(const k in V)y.el.style.setProperty(k,V[k]);window.__d=K.demoOf(A.resolve(r));return !!window.__d;},[j[1],V]);
+ if(!ok){console.log('none',j);continue;}
+ for(let i=0;i<N;i++){await p.evaluate(u=>window.__pl.at(window.__d,u),i/N);await p.screenshot({path:`${O}/${j[0]}_${String(i+1).padStart(4,'0')}.png`});}}}));
+await b.close();})();
