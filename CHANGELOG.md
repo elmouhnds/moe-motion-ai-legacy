@@ -4,6 +4,14 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.46.0] - 2026-12-30
+A trial for the owner; not published (1.44.0 and 1.45.0 are MOE Quick's for Premiere). **The light on the wheel, and one screen into the next** (docs/features/QUICK_LOOKS.md, QUICK_SMOOTH.md).
+- **The quiet light**, the first of three the owner saw on a live preview: a thin line of violet, rose and peach round the wheel and its middle, thin lines between the slices, a touch of it on the icons, and the slice you are on lit by it. On every theme, in the window, the settings and Home.
+- **Moving between things**: the slice, the settings and their tabs, Pro, the eight and the search fade over what is still painted, in 0.11 s. Animation off in the settings turns it off.
+- **Fixed**: the window's black ground was seen for 4 to 7 frames when the drawing became smaller - typing in the search, emptying it, and coming back from the eight.
+- **Fixed**: the words under a moving picture stay inside the middle.
+- New: `node tools/audit-smooth.js` watches every step frame by frame.
+
 ## [1.43.0] - 2026-12-30
 A trial for the owner; not published. **MOE Quick for After Effects: the Pro wheel** (docs/features/QUICK_PRO.md), all sixteen as the owner approved them on a live preview.
 - **Sixteen commands**, each made of several things and reading the comp first: Silky Keys, Slow Zoom, Speed Ramp, Tight Pre-comp, True Duplicate, Auto Matte, Smart Sequence, Comp Check, Freeze Hold, Seamless Loop,

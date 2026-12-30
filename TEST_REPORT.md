@@ -1,5 +1,11 @@
 # Test Report
 
+## 1.46.0 - The light on the wheel, and one screen into the next (2026-12-30)
+- `tools/audit-smooth.js` (browser, After Effects mock, four times slower): 8 findings before (black ground for 4 to 7 frames in the search and after the eight), 0 after; the slowest frame 67 ms, opening the settings.
+- `node tools/win-check/run.js 6 --ae` (real Windows windows in Wine, a stand-in for After Effects): the wheel 5.9 ms after the press, slowest 6.5; Comp Check's first script 10 ms; 0 findings. Premiere stand-in: 5.6 ms, 0 findings.
+- `npm run check`: 1112 passed. audit-quick 95 pictures, audit-pictures 784, audit-premiere 73, audit-overlay: 0 findings.
+- **Not seen in After Effects**: the look, the fades and the cut on the owner's screen.
+
 ## 1.43.0 - MOE Quick's Pro wheel in After Effects (2026-12-30)
 - **Mock and browser only.** `tests/pro.ae.test.js`: the sixteen commands on the mock, with the eases After Effects plays: what is written, what is left out, one Ctrl+Z, nothing moved on screen. `tests/pro.wheel.test.js`: the
   eight, choosing them, the search in both languages, Shift, the second press of Fit Time, the list of Comp Check. `npm run check`: 1108 passed.

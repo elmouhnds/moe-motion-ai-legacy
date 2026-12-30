@@ -20,7 +20,9 @@ function pick(app, { list, about, slots }) {
   let mine = slots(app).slice(), say = '';
   const box = h('div', { class: 'pro-pick', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Choose eight Pro commands' });
   const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(); } };
-  const end = (quiet) => { document.removeEventListener('keydown', key, true); box.remove(); app.quickPick = null; if (quiet !== true) { app.pro = true; app.showQuick({ still: true }); } };
+  const end = (quiet) => { document.removeEventListener('keydown', key, true); app.quickPick = null;
+    if (app.quickShape && quiet !== true) { box.classList.add('gone'); setTimeout(() => box.remove(), 150); } else box.remove(); // v1.46 painted until the wheel has the window (main.js SHAPED)
+    if (quiet !== true) { app.pro = true; app.showQuick({ still: true, soft: true }); } };
   const keep = () => { const ui = app.services.settings.get().ui; app.services.settings.update({ ui: { pie: Object.assign({}, ui.pie || {}, { pro: mine.slice() }) } }); end(); };
   const tap = (id, at) => { say = ''; const free = mine.indexOf(null); if (at >= 0) mine[at] = null; else if (free < 0) say = 'Take one out first'; else mine[free] = id; draw(id); };
   const draw = (at) => {

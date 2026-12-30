@@ -748,7 +748,9 @@ kbd { display: inline-block; min-width: 20px; padding: 2px 6px; border: 1px soli
    its results — floats over After Effects. It is a near-black nobody picks by hand, so the thin edge where the
    wheel is anti-aliased blends into the dark interface instead of glowing. Any real UI colour (#232323, #2a2a2a,
    #141418, #1c1c22 …) stays opaque. */
-.app-quick, body.quick, html.quick { background: #010203; }
+/* v1.46: the key colour never worked in After Effects (shapeWin.js), and it was seen: black, for the moment between a smaller drawing and the window's
+   smaller outline. The ground is the theme's own now. */
+.app-quick, body.quick, html.quick { background: var(--bg-raised); }
 /* v1.0.2: the shell's quick body is empty but for a toast - it must not be HIDDEN, or a start-up failure
    (quick.html writes its notice into #app) leaves an empty see-through window with nothing to read. */
 body.quick #app { background: none; }
@@ -762,7 +764,7 @@ body.quick #app { background: none; }
    its circle. .qk-wheel is the window's wheel and Quick Home's picture of it, so both are always the same drawing. */
 .qk-wheel .pie-disc { fill: var(--bg); stroke: var(--line-strong); opacity: 1; }
 body.quick .pie-ring { left: -157px; top: -157px; width: 314px; height: 314px; }
-body.quick .pie.searching .pie-ring { display: none; }
+body.quick .pie.searching:not(.hold) .pie-ring { display: none; } body.quick .pie.searching.hold .pie-ring { display: block; }
 .pie-pic { display: block; width: 100%; height: 100%; overflow: visible; }
 .qk-wheel .pie-slot { width: 74px; height: 60px; margin: -30px 0 0 -37px; gap: 5px; border: 1px solid transparent; border-radius: 14px; background: none; box-shadow: none; color: var(--text); }
 .qk-wheel .pie-slot .svg-i { width: 20px; height: 20px; color: var(--text); }
@@ -798,11 +800,20 @@ body.quick .pie.searching .pie-ring { display: none; }
 .look-halo .pie-slot.hot.fam-make .svg-i { color: var(--k-make); } .look-halo .pie-slot.hot.fam-place .svg-i { color: var(--k-place); }
 /* the live screen */
 .pie-screen { display: block; width: 104px; height: 104px; }
-/* v1.36 (docs/features/QUICK_PICTURES.md) the live screen is one quiet disc: no blocks, no colours; only the slice you are on lights up */
-.look-screen .pie-seg { fill: var(--bg); stroke: var(--bg); }
-.look-screen .pie-seg.on, .look-screen.pulling .pie-seg.on { fill: var(--bg-elev); stroke: var(--bg-elev); }
-.look-screen .pie-slot .svg-i { color: var(--text-2); }
-.look-screen .pie-slot .pie-l { color: var(--text-3); font-weight: 500; }
+/* v1.46 (docs/features/QUICK_LOOKS.md): one disc with the light of the pictures on its lines, its icons and the slice you are on. Its colours are drawn by
+   quickLooks.js screenLook; the icons take theirs from where they stand (the eight are the first eight buttons, here and in Home). */
+:root { --lt-1: #c1a6fb; --lt-2: #d1abf1; --lt-3: #f6b8da; --lt-4: #fbc7c6; --lt-5: #fecebe; }
+:root[data-theme="light"] { --lt-1: #492a87; --lt-2: #562978; --lt-3: #772654; --lt-4: #7a3331; --lt-5: #7b3923; }
+.look-screen .pie-disc { stroke: none; }
+.look-screen .pie-seg { opacity: 0; } .look-screen .pie-seg.on { opacity: 1; }
+.look-screen .pie-seg.no, .look-screen.pulling .pie-seg.on { fill: var(--bg-elev) !important; stroke: var(--bg-elev) !important; }
+.pie-rim { opacity: 0; } .pie-rim.on { opacity: 1; } .pie-rim.no, .pulling .pie-rim.on { opacity: 0; }
+.look-screen .pie-slot { --lt: var(--lt-4); } .look-screen .pie-slot:nth-of-type(2) { --lt: var(--lt-5); } .look-screen .pie-slot:nth-of-type(4n) { --lt: var(--lt-3); }
+.look-screen .pie-slot:nth-of-type(5), .look-screen .pie-slot:nth-of-type(7) { --lt: var(--lt-2); } .look-screen .pie-slot:nth-of-type(6) { --lt: var(--lt-1); }
+.look-screen .pie-slot .svg-i { width: 22px; height: 22px; color: var(--lt); }
+.look-screen .pie-slot .pie-l { color: var(--text-2); font-weight: 600; }
+.look-screen .pie-grip:not(.on) { stroke: var(--text-2); }
+.look-screen .pie-say.plays > span { left: 14px; right: 14px; bottom: 15px; }
 .look-screen .pie-slot.hot .svg-i, .look-screen .pie-slot.hot .pie-l { color: var(--text); }
 .look-screen .pie-grip.on { stroke: var(--text); }
 /* the slices keep their real width on a narrow panel: then only the pictures stay, and the name is in the middle */
@@ -884,6 +895,16 @@ body.quick .pie-res-foot { flex: none; flex-wrap: nowrap; gap: 14px; align-items
   :root:not([data-motion="reduced"]) .qk-ic .svg-i { animation: pie-chip 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
   .qh-pie .pie-area, .qh-pie .pie-halo, .qh-look .pie-area, .qh-look .pie-halo { transition: none !important; }
 }
+/* v1.46 (docs/features/QUICK_SMOOTH.md) from one thing to the next: a short fade over what is still painted, never over nothing. Opacity and colour only. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .look-screen .pie-seg, :root:not([data-motion="reduced"]) .pie-rim { transition: opacity 110ms ease-out; }
+  :root:not([data-motion="reduced"]) .look-screen .pie-slot .svg-i, :root:not([data-motion="reduced"]) .look-screen .pie-slot .pie-l { transition: color 110ms ease-out; }
+  :root:not([data-motion="reduced"]) .pie-ov.soft, :root:not([data-motion="reduced"]) .pro-pick:not(.pro-list), :root:not([data-motion="reduced"]) .pie.standalone.searching .pie-res, :root:not([data-motion="reduced"]) .qs:not(.page) .qs-b { animation: qk-in 110ms ease-out; }
+  :root:not([data-motion="reduced"]) .pie-ov.gone.fade { opacity: 0; transition: opacity 110ms ease-out; }
+  :root:not([data-motion="reduced"]) .qs button { transition: background-color 110ms ease-out, color 110ms ease-out; }
+}
+/* never from 0: a thing of no opacity is not measured (main.js drawn) */
+@keyframes qk-in { from { opacity: 0.02; } }
 @keyframes pie-chip { from { opacity: 0; transform: scale(0.82); } }
 @media (prefers-reduced-motion: no-preference) { .pie { animation: pie-in 90ms ease-out; } }
 /* v1.27.2: MOE Quick's window appears whole. A disc that fades in there shows the window's black through it. */
@@ -2086,7 +2107,7 @@ html.moe-scrub-x, html.moe-scrub-x * { cursor: ew-resize !important; -webkit-use
 /* the gear on the wheel, small, beside the cancel (the owner) */
 .pie-set .svg-i { width: 12px; height: 12px; }
 /* what leaves the window stays painted, under what comes, until the window is cut (main.js SHAPED) */
-.pie-ov.gone, .qs.gone { z-index: 0 !important; pointer-events: none; }
+.pie-ov.gone, .qs.gone, .pro-pick.gone { z-index: 0 !important; pointer-events: none; }
 .pie-ov.gone.over { z-index: 9999 !important; }
 :root .pie.standalone.still .pie-slot > * { animation: none !important; }
 body.quick .pie-set { position: absolute; left: 106px; top: -156px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--bg-raised); color: var(--text-2); cursor: pointer; }

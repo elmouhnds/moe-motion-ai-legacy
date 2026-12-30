@@ -69,7 +69,7 @@ function close() {
 const TAP = { min: 150, max: 700, def: 350 };
 const tapMs = (app) => { const v = Number(((app.services.settings.get().ui || {}).pie || {}).tapMs); return Number.isFinite(v) ? Math.max(TAP.min, Math.min(TAP.max, v)) : TAP.def; };
 
-function open(app, clientX, clientY, { hold = null, onClose = null, standalone = false, onShape = null, still = false } = {}) {
+function open(app, clientX, clientY, { hold = null, onClose = null, standalone = false, onShape = null, still = false, soft = false } = {}) {
   close();
   document.querySelectorAll('.pie-ov.gone').forEach((el) => el.remove());
   const onGone = [];
@@ -107,7 +107,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   const cancel = h('button', { class: 'pie-x', title: 'Cancel — nothing runs (Esc)', 'aria-label': 'Cancel', onclick: () => close() }, icon('x', 'sm'));
   // v1.28 the settings, across from the cancel (docs/features/QUICK_SETTINGS.md): in the plugin's own window only
   const gear = standalone && require('./scope').quickAlone(app) ? h('button', { class: 'pie-set', title: pro ? 'Choose your eight' : 'Settings', 'aria-label': pro ? 'Choose your eight' : 'Settings', onclick: () => { if (pro) { PRO.pick(app); return; } app.quickSheet = true; close(); require('./quickSettings').open(app); } }, icon('gear', 'sm')) : null;
-  const flip = () => { app.pro = !pro; app.showQuick({ still: true }); };
+  const flip = () => { app.pro = !pro; app.showQuick({ still: true, soft: true }); };
   const other = PRO ? h('button', { class: 'pie-set pie-pro', title: pro ? 'Back to the everyday wheel (Tab)' : 'Pro commands (Tab)', 'aria-pressed': String(pro), onclick: flip }, 'Pro') : null;
   const list = h('div', { class: 'pie-res-list', role: 'listbox' });
   const foot = h('div', { class: 'pie-res-foot' });
@@ -156,7 +156,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     if (grips[i]) grips[i].setAttribute('transform', `rotate(${(Math.atan2(x, -y) * 180 / Math.PI).toFixed(2)})`); buttons[i].style.left = `${x.toFixed(1)}px`; buttons[i].style.top = `${y.toFixed(1)}px`; });
 
   const pie = h('div', { class: `pie${standalone ? ` standalone${still ? ' still' : ''} qk-wheel look-${K.idOf(pieSet)}` : ''}`, role: 'menu', 'aria-label': `Pie menu · ${ctxName}` }, svg, buttons, centre, cancel, gear, other, res);
-  const overlay = h('div', { class: 'overlay pie-ov', 'data-fresh': '' }, pie);
+  const overlay = h('div', { class: `overlay pie-ov${soft ? ' soft' : ''}`, 'data-fresh': '' }, pie);
   document.body.appendChild(overlay);
   // Coordinates relative to the overlay (it is the panel window in AE; a frame in the web preview).
   const box = overlay.getBoundingClientRect();
@@ -214,6 +214,8 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   const options = () => [...list.querySelectorAll('[role=option]')];
   function drawResults() {
     while (list.firstChild) list.removeChild(list.firstChild);
+    // v1.46 the wheel stays painted behind the list until the window has the list's outline, or the window's own ground shows there
+    if (standalone && searching() && !pie.classList.contains('searching')) { pie.classList.add('hold'); setTimeout(() => pie.classList.remove('hold'), 140); }
     pie.classList.toggle('searching', searching());
     if (!searching()) { shapeSoon(); return; }
     if (head) list.appendChild(h('div', { class: 'pie-res-head' }, head));

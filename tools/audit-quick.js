@@ -64,7 +64,7 @@ const STEPS = [['look'], ['open'], ['slices'], ['slices', 'qs-mode-mine'], ['sli
       await p.evaluate((t) => { window.__app.pro = false; window.__app.services.settings.update({ ui: { quick: { theme: t } } }); window.__app.applyAppearance(); window.__app.showQuick({ still: true }); }, theme);
       await p.click('.pie-pro'); await p.waitForTimeout(60);
       await look(`wheel ${theme}`, '.pie-ov:not(.gone)');
-      await p.click('.pie-set:not(.pie-pro)'); await p.waitForTimeout(60); await look(`eight ${theme}`, '.pro-pick');
+      await p.click('.pie-set:not(.pie-pro)'); await p.waitForTimeout(180); /* its fade is over */ await look(`eight ${theme}`, '.pro-pick');
       if (await p.$$eval('.pro-g button', (l) => l.length) !== 16) bad.push('pro eight: not sixteen');
       await p.keyboard.press('Escape'); await p.waitForTimeout(60); await p.keyboard.press('8'); await p.waitForSelector('.pro-list'); await look(`list ${theme}`, '.pro-pick');
       await p.keyboard.press('Escape'); await p.waitForTimeout(120); if (await p.$('.pro-list')) bad.push('pro list: Esc does not close it');

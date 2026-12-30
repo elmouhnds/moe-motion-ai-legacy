@@ -5,6 +5,8 @@
 **Every page, finer** (v1.37): rest on a choice and the page plays it, a word by every number, and a bar that knows what it put in the comp, on Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks and Styles (docs/features/PAGE_TOUCHES.md).
 **One MOE Quick in the menu** (v1.42): with the full panel and MOE Quick both installed, Window > Extensions names it once (docs/features/PLUGIN_SCOPE.md). Not seen in After Effects yet.
 
+**MOE Quick: the light on the wheel** (v1.46): Live screen wears the violet, rose and peach of its pictures, and one screen fades into the next (docs/features/QUICK_SMOOTH.md). Not seen in After Effects yet.
+
 **MOE Quick: the Pro wheel** (v1.40 Premiere, v1.43 After Effects): sixteen commands for each program that read the timeline and do several things in one press; eight of them on the wheel, chosen by the person (docs/features/QUICK_PRO.md). Not seen in either program yet.
 
 **MOE Quick: a cut that is checked** (v1.39): in Premiere, Cut Here counts the clips and says it cut, or why not; the answer card is lower in both programs (docs/features/QUICK_PREMIERE.md). Not seen in Premiere yet.
