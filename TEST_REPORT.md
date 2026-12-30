@@ -2,7 +2,7 @@
 
 ## 1.47.0 - The light on Premiere's wheel (2026-12-30)
 - **Stand-ins only, nothing here was seen in Premiere Pro.** `audit-smooth 4 --pr`: the black spot in 8 of 36 steps in 1.45.0, 0 now. Opening the settings has one slow frame, 67 to 117 ms with the processor slowed four times (1.45.0: 50 to 83); 2 of 5 runs were over the limit of 100 for it, once each.
-- `npm run check`: 1126 passed. `audit-premiere`: 130 pictures, 0 findings. win-check (Premiere stand-in): the wheel in 5.8 ms, slowest 6.9, 0 findings. audit-quick 95 pictures, audit-pictures 784, audit-overlay, `npm run stress`: 0 findings.
+- `npm run check`: 1126 passed. `audit-premiere`: 130 pictures, 0 findings. win-check (Premiere stand-in): the wheel in 5.8 ms, slowest 6.9, 0 findings. audit-quick 95 pictures, audit-pictures 784, audit-overlay, `npm run stress`: 0 findings. The real installer in Wine, 1.45.0 to 1.47.0: 11 of 11.
 - **Not in Premiere yet**: the look, the fades and the cut of the window on the owner's screen.
 
 ## 1.46.1 - The eight, once (2026-12-30)
