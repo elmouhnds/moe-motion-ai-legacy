@@ -7,6 +7,8 @@
 - `audit-quick` 95 pictures, 0 findings (the Pro wheel, the page of the eight and the list, five themes); `audit-pictures` 0; `audit-premiere` 0; `audit-undo` 0 writes without a group; win-check 0 for both programs (stand-ins).
 - After the trial went out, the installed page in real windows with the helper (`win-check --ae`, now with the Pro side; After Effects is a stand-in): 12 presses, middle 5.2 ms, slowest 5.6, the first after an update 149.5; the Pro wheel, the page
   of the eight and Comp Check's list are cut to their drawing and never blink; the first script 7 ms after the press. Premiere's: 5 ms, a shortcut in 38 to 57 ms. 0 findings. How long After Effects itself takes for a command is not known.
+- Before its first release for people, the installer in Wine: clean, over 1.36.1 and beside the published full panel 1.37.0 end in the same 319 files, and the full panel's files do not change. Beside 1.37.0 the menu has two lines
+  called MOE Quick until the full panel is at 1.42 or newer.
 - **Not in After Effects yet: any of the sixteen.** To look at first: Scene Split (Scene Edit Detection from a script), Parallax 2.5D (the camera's zoom), Render Ready (the names of the output templates), Speed Ramp on real footage.
 
 ## 1.42.0 - One MOE Quick in the Extensions menu (2026-12-29)
