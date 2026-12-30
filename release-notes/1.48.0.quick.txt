@@ -1,0 +1,3 @@
+- MOE Quick opened from the Window menu now stands alone: no Windows frame or title bar around the wheel.
+- The shortcut works after that, also when MOE Quick Home is closed.
+- Opened from the menu, you no longer see an empty dark circle first.

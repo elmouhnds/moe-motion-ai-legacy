@@ -17,7 +17,7 @@ function createTest({ ae, files, version }) {
     services, facts,
     async connect() { await services.host.init(); return services.host.call('host.ping', {}); },
     apply: () => services.executor.run('quick.parentToNull', {}, { origin: 'user', approved: true }),
-    async check(onProgress) { return Object.assign(await TC.runToolChecks(services, { onProgress }), facts()); }
+    async check(onProgress) { return Object.assign(await TC.runToolChecks(services, { onProgress, checks: TC.CHECKS.filter((c) => !c.reads) }), facts()); }
   };
 }
 

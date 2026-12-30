@@ -2,6 +2,7 @@
 /**
  * MOE Quick, from the press to the picture, on real windows (docs/features/QUICK_FAST.md).
  *   node tools/win-check/run.js [presses] [--ae] [--closed]     --ae = MOE Quick for After Effects (else Premiere)     --closed = the way before 1.31: the window is closed and opened again
+ *   --menu = opened from the Window menu while Quick Home holds the shortcut (v1.48)
  *   --alone = the wheel opened from the Window menu, Quick Home closed (v1.33): the page starts the helper itself
  * Real: the helper's own C# (from hotkeyWin.script, on .NET in Wine), windows, regions, focus and keys; the launcher; the page in Chromium.
  * Not real: Premiere and CEP (host.cs stands for them, and opens its window with no delay - CEP is slower, so --closed is flattered).
@@ -37,9 +38,9 @@ const until = async (f, ms = 6000) => { const t = Date.now(); while (!f()) { if 
   await until(() => log.some((l) => l === 'host HOST'), 15000);
   const b = await chromium.launch(), page = await b.newPage({ viewport: { width: 330, height: 344 } }); page.on('pageerror', (e) => bad.push(e.message));
   // the bus of events between the two pages, as CEP's
-  const on = {}, data = {}, calls = []; let live = false, ctx = null;
+  let homes = 0; const on = {}, data = {}, calls = []; let live = false, ctx = null;
   const toPage = (t, d) => { if (live) page.evaluate(([a, c, x]) => { window.name = x; window.__in(a, c, x); }, [t, d, JSON.stringify({ schemaVersion: 1, data: data['quick-ctx'] || null })]).catch(() => {}); };
-  await page.exposeFunction('__bus', (t, d) => { if (t === 'host') { calls.push(d); return; } if (t === 'close') { say('hide'); return; } (on[t] || []).forEach((f) => f({ type: t, data: d })); });
+  await page.exposeFunction('__bus', (t, d) => { if (t === 'host') { calls.push(d); return; } if (t === 'openext') { if (/\.panel$/.test(d)) homes++; return; } if (t === 'close') { say('hide'); return; } (on[t] || []).forEach((f) => f({ type: t, data: d })); });
   global.CSEvent = class { constructor(t) { this.type = t; } }; global.window = { addEventListener() {} };
   const cs = { addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); }, dispatchEvent: (e) => { (on[e.type] || []).forEach((f) => f(e)); toPage(e.type, String(e.data)); },
     requestOpenExtension: () => { say('open'); if (!live) { live = true; page.addInitScript((x) => { window.__ctx = /^\{/.test(window.name) ? window.name : x; }, JSON.stringify({ schemaVersion: 1, data: data['quick-ctx'] })).then(() => page.goto(`file://${TMP}/quick.html#v=1&a=1${CLOSED ? '&closed=1' : ''}`)); } }, getExtensions: null };
@@ -51,26 +52,49 @@ const until = async (f, ms = 6000) => { const t = Date.now(); while (!f()) { if 
   app.env = { cs }; if (AE) ctx = null; else require(path.join(EXT, 'core/pr/keys')).hold(app);
   if (process.argv.includes('--alone')) {
     // the page's own child_process: what it starts is the real helper, and its lines go both ways
+    // --beside: another MOE plugin, an older one, holds the shortcut and answers the page
+    if (process.argv.includes('--beside')) { await page.addInitScript(() => { window.__claim = 1; }); on[QL.WINDOW] = [() => toPage(QL.HEARD, 'ok')]; }
     let p = null, spawns = 0; await page.exposeFunction('__spawn', () => { spawns++; p = wine('helper'); kids.push(p); lines(p, (l) => { log.push(`helper ${l}`); page.evaluate((x) => window.__line(x), l).catch(() => {}); }); });
-    await page.exposeFunction('__write', (t) => { t.split(/\r?\n/).forEach((l) => { if (l && !src && /^(shape|alpha|ready|open|hide|adopt|park|warm|key|send)\b/.test(l)) { log.push(`page ${l.slice(0, 40)}`); p.stdin.write(`${l}\r\n`); } if (l === '//MOE-END') src = false; }); }); let src = true;
+    await page.exposeFunction('__write', (t) => { t.split(/\r?\n/).forEach((l) => { if (l && !src && /^(shape|alpha|ready|open|hide|adopt|park|show|warm|key|send)\b/.test(l)) { log.push(`page ${l.slice(0, 40)}`); p.stdin.write(`${l}\r\n`); } if (l === '//MOE-END') src = false; }); }); let src = true;
     await page.addInitScript(() => { window.__spawnIt = () => { let f = () => {}; window.__line = (l) => f(`${l}\n`); window.__spawn(); return { stdout: { on: (e, g) => { f = g; } }, stderr: { on() {} }, on() {}, kill() {}, stdin: { on() {}, end() {}, write: (t) => window.__write(t) } }; }; const t = setInterval(() => { if (typeof NODE !== 'undefined') { NODE.child_process.spawn = window.__spawnIt; clearInterval(t); } }, 0); Object.defineProperty(window, 'NODE', { configurable: true, get() { return window.__n; }, set(v) { v.child_process.spawn = window.__spawnIt; window.__n = v; } }); });
     say('front'); await wait(300); say('open'); live = true; await page.goto(`file://${TMP}/quick.html#v=1&a=1`); await wait(200);
     const vis = () => eye && eye.a > 0, look = () => page.evaluate(() => ({ wheel: !!document.querySelector('.pie-ov:not(.gone) .pie-disc'), card: (document.querySelector('.qk-done') || {}).innerText || '', parked: !!window.__app.quickParked, framed: document.documentElement.classList.contains('framed') }));
     if (!await until(() => log.includes('helper READY'), 15000)) bad.push('the page did not start the helper'); await wait(500); let l = await look();
     say('state'); await until(() => log.some((x) => /^host STATE/.test(x)), 1000); const st = log.filter((x) => /^host STATE/.test(x)).pop() || ''; if (!/frame=no/.test(st) || !/cut=3\d\dx3\d\d/.test(st)) bad.push(`the frame stayed round the wheel (${st})`); if (!l.wheel || l.framed || !vis()) bad.push(`the wheel is not there (${JSON.stringify(l)})`);
+    if (AE) {
+      await page.keyboard.press('Escape'); await until(() => !vis(), 2500); await wait(700); l = await look(); if (vis() || !l.parked) bad.push(`something stayed on the screen after Esc (${JSON.stringify(eye)} ${JSON.stringify(l)})`);
+      if (homes) bad.push('it opened Quick Home by itself');
+    } else {
     // Cut Here, the owner's own click
     keys.length = 0; const t0 = Date.now(); await page.keyboard.press('1'); // the helper started after the wheel, so it never saw which panel had the keyboard: the key reaches the program, on its frame (v1.39: known, and said in QUICK_PREMIERE.md)
     if (!await until(() => keys.some((k) => /^KEY (main|frame) 75$/.test(k)), 4000)) bad.push(`Ctrl K did not reach Premiere (${keys.join()})`); else console.log(`opened from the menu, with no helper before it: Cut Here reached the program in ${Date.now() - t0} ms${keys.includes('KEY main 75') ? '' : ' (its frame, not the timeline)'}`);
     await wait(600); l = await look(); if (!/pressed in Premiere/.test(l.card)) bad.push(`the answer: ${l.card}`); await wait(3500); l = await look(); if (vis() || !l.parked) bad.push(`something stayed on the screen after the answer (${JSON.stringify(eye)} ${JSON.stringify(l)})`);
+    }
     for (let i = 0; i < 4; i++) { const x = 400 + i * 200; seen.length = 0; keys.length = 0; say(`press ${x} 400`); if (!await until(vis, 3000)) { bad.push(`the shortcut, ${i + 1}: nothing came`); break; } await wait(300); const e = seen.find((z) => z.a > 0); console.log(`the shortcut, with no Quick Home: ${e.ms} ms`); if (Math.abs(e.x + 165 - x) > 12) bad.push('not at the pointer'); if (!(await look()).wheel) bad.push('no wheel'); say('tap 65'); await until(() => keys.includes('KEY wheel 65'), 700); if (!keys.includes('KEY wheel 65')) bad.push(`no keyboard (${keys.join()})`); await page.keyboard.press('Escape'); await until(() => !vis(), 2000); await wait(500); if (vis()) bad.push('it came back'); }
+    // the program gives its window a frame again: the next picture has none
+    say('dress'); await wait(300); say('press 700 420'); await until(vis, 3000); await wait(300); say('state'); await wait(300); { const s2 = log.filter((x) => /^host STATE/.test(x)).pop() || ''; if (!/frame=no/.test(s2)) bad.push(`dressed again by the program, the wheel kept the frame (${s2})`); } await page.keyboard.press('Escape'); await wait(700);
+    if (!AE) {
     // the person clicks the timeline once: from then on every cut arrives there
     say('front'); await wait(300); for (let i = 0; i < 3; i++) { say(`press ${500 + i * 100} 420`); await until(vis, 3000); await wait(300); keys.length = 0; await page.keyboard.press('1'); if (!await until(() => keys.includes('KEY main 75'), 2600)) bad.push(`cut ${i + 1} after a click on the timeline: ${keys.join()}`); await wait(1200); }
+    }
     if (spawns !== 1) bad.push(`${spawns} helpers were started`);
     console.log(`opened alone: ${bad.length} findings`); bad.forEach((x) => console.log(` x ${x}`)); if (process.env.LOG) fs.writeFileSync(process.env.LOG, log.join('\n'));
     await b.close(); try { execFileSync('wineserver', ['-k'], { env }); } catch (_) { /* gone */ } kids.forEach((k) => { try { k.kill('SIGKILL'); } catch (_) { /* gone */ } }); fs.rmSync(TMP, { recursive: true, force: true }); process.exit(bad.length ? 1 : 0);
   }
-  const h = QL.attach(app, cs, { platform: 'win32', warmAfter: 200, spawn: () => { const p = wine('helper'); p.hot = true; kids.push(p); lines(p, (l) => log.push(`helper ${l}`)); return p; } });
+  const MENU = process.argv.includes('--menu');
+  if (MENU) (on[QL.WINDOW] = on[QL.WINDOW] || []).push((e) => log.push(`page ${e.data}`));
+  const h = QL.attach(app, cs, { platform: 'win32', warmAfter: MENU ? 600000 : 200, spawn: () => { const p = wine('helper'); p.hot = true; kids.push(p); lines(p, (l) => log.push(`helper ${l}`)); return p; } });
   await until(() => log.includes('helper READY'), 15000);
+  if (MENU) { // Quick Home has the shortcut, and the wheel is opened from the Window menu
+    say('open'); live = true; await page.goto(`file://${TMP}/quick.html#v=1&a=1`); await wait(1500); say('state'); await wait(400);
+    const st = log.filter((x) => /^host STATE/.test(x)).pop() || ''; if (!/frame=no/.test(st) || !/cut=3\d\dx3\d\d/.test(st) || !eye || !eye.a) bad.push(`the frame stayed round the wheel (${st})`);
+    // the title bar's X, or After Effects itself, hides it; opened again from the menu: a wheel, never an empty one
+    for (let i = 0; i < 3; i++) { say('front'); await wait(200); await page.evaluate(() => window.dispatchEvent(new Event('blur'))); say('hide'); await wait(900); seen.length = 0; say('dress'); say('open'); await wait(100); await page.evaluate(() => { window.dispatchEvent(new Event('focus')); }); await wait(1500);
+      say('state'); await wait(300); const s2 = log.filter((x) => /^host STATE/.test(x)).pop() || '', wheel = await page.evaluate(() => !!document.querySelector('.pie-ov:not(.gone) .pie-disc') && !window.__app.quickParked); if (!/frame=no/.test(s2) || !wheel || !eye || !eye.a) bad.push(`opened again ${i + 1}: ${s2} wheel ${wheel} alpha ${eye && eye.a}`); }
+    if (process.env.LOG) fs.writeFileSync(process.env.LOG, log.join('\n'));
+    console.log(`opened from the menu, Quick Home open: ${bad.length} findings`); bad.forEach((x) => console.log(` x ${x}`));
+    await b.close(); try { execFileSync('wineserver', ['-k'], { env }); } catch (_) { /* gone */ } kids.forEach((k) => { try { k.kill('SIGKILL'); } catch (_) { /* gone */ } }); fs.rmSync(TMP, { recursive: true, force: true }); process.exit(bad.length ? 1 : 0);
+  }
   say('front');
   if (!CLOSED) { if (!await until(() => log.includes('helper PARKED'), 12000)) bad.push('the wheel was never made ready'); if (seen.some((e) => e.a > 0)) bad.push('something was seen while it was made ready'); if (AE) { await wait(700); if (calls.length) bad.push(`${calls.length} scripts ran in After Effects before any press (${calls.join()})`); } }
   else await wait(700);

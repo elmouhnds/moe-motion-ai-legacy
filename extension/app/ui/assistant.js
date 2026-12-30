@@ -132,6 +132,8 @@ function sheet(app, s, c, tips) {
     tips.length ? h('div', { class: 'as-tips', 'aria-label': 'Suggestions' }, h('div', { class: 'as-sec' }, icon('lightbulb', 'xs'), 'Suggested now'), tips.map((t) => tipRow(app, s, t))) : null,
     h('div', { class: 'as-thread', 'data-key': 'as-thread' },
       c.thread.length ? c.thread.map((e) => entryView(app, c, e)) : h('div', { class: 'as-empty' },
+        // v1.47: the Director looks at the comp itself; it opens its own window
+        require('./scope').has(app, 'director.look') ? h('button', { class: 'as-dir', 'data-key': 'as-director', dir: 'rtl', title: 'The Director looks at pictures of this comp, names the three problems that cost it the most and tries the fixes', onclick: () => app.openDirector() }, icon('eye', 'sm'), h('span', {}, h('b', {}, 'اطلب رأي المخرج'), h('em', {}, 'يشاهد إعلانك، ويجرّب الحل قبل أن توافق'))) : null,
         h('div', { class: 'as-hello' }, W.HEAD[kind] || W.HEAD.none),
         // one list at a time: what it can DO to the selection, or what you can ASK about it
         h('div', { class: 'seg as-tabs', role: 'group', 'aria-label': 'What the assistant can do' },
@@ -159,6 +161,7 @@ let seenTurns = -1;
 function render(app) {
   const s = app.state.get();
   const c = s.copilot;
+  if (c.open && c.director) return h('div', { class: 'assistant open whole', 'data-key': 'assistant-director' }, require('./director').sheet(app));
   // a new message scrolls the conversation to the end (once per change, never while you read back)
   const turns = c.open ? c.thread.length + (c.phase === 'thinking' ? 1 : 0) : -1;
   if (turns !== seenTurns) { seenTurns = turns; if (turns > 0) setTimeout(() => { const el = document.querySelector('.as-thread'); if (el) el.scrollTop = el.scrollHeight; }, 0); }

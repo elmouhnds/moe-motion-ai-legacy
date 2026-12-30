@@ -146,7 +146,7 @@ const STAY_CS = [
   '      if (!parked) { return false; }',
   '      parked = false; w = Quick(); if (w == IntPtr.Zero || !IsWindowVisible(w)) { return false; }',
   '      ++press; veiled = false; hid = false; ready = false; shape = null; idle = null;',
-  '      Place(w, p, BARE && Dressed(w)); Alpha(w, BARE ? solid : (byte)255);',
+  '      bool frame = BARE && Dressed(w); if (frame) { Undress(w); } Place(w, p, frame); Alpha(w, BARE ? solid : (byte)255);',
   '    }',
   '    SetForegroundWindow(w);',
   '    int id = press; Thread t = new Thread(delegate() { Hold(w, id); }); t.IsBackground = true; t.Start();',
@@ -220,9 +220,13 @@ function script(mods, vk, bare, alpha = 220) {
     '    long ex = GetWindowLongPtr(w, -20).ToInt64();',
     '    if ((ex & 0x00080000L) == 0) { SetWindowLongPtr(w, -20, new IntPtr(ex | 0x00080000L)); }',
     ...(W.STAY ? ['    bool thru = (ex & 0x20L) != 0; if (thru != (a == 0)) { SetWindowLongPtr(w, -20, new IntPtr((ex | 0x00080000L) ^ 0x20L)); }'] : []), // out of sight: every click goes through
+    // v1.48 whatever brings it on the screen, it has no frame
+    '    bool bare = BARE; if (bare && a != 0 && Framed(w)) { Undress(w); SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, 0x0001u | 0x0002u | 0x0004u | 0x0010u | 0x0020u); }',
     '    SetLayeredWindowAttributes(w, 0, a, 0x2);',
     '  }',
     '  static bool Dressed(IntPtr w) { return (GetWindowLongPtr(w, -16).ToInt64() & 0x00CC0000L) != 0; }',
+    // a title bar or a sizing edge (Dressed counts the system menu too, which has no picture and stays)
+    '  static bool Framed(IntPtr w) { return (GetWindowLongPtr(w, -16).ToInt64() & 0x00C40000L) != 0; }',
     '  static void Undress(IntPtr w) {',
     '    long st = GetWindowLongPtr(w, -16).ToInt64();',
     '    long want = st & ~0x00C00000L & ~0x00040000L & ~0x00800000L & ~0x00400000L;',
@@ -298,8 +302,15 @@ function script(mods, vk, bare, alpha = 220) {
     '  }',
     /* v1.33 the wheel was opened from the Window menu and its own page started this helper: the window on the screen loses its frame where it stands.
        (The owner's pictures of Premiere: the wheel was cut to its shape, and an empty Windows frame stayed around it.) */
-    ...(W.ALONE ? ['  static void Adopt() {', '    bool bare = BARE; if (!bare) { return; }',
-      '    lock (gate) { IntPtr w = Quick(); if (veiled || w == IntPtr.Zero || !IsWindowVisible(w)) { return; } Undress(w); SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, 0x0001u | 0x0002u | 0x0004u | 0x0010u | 0x0020u); Alpha(w, solid); }', '  }'] : []),
+    /* v1.48 (the owner's picture of After Effects 2026): asked for by every shape too. A window opened from the menu, or dressed again by the program, never keeps its frame. */
+    '  static void Adopt() {', '    bool bare = BARE; if (!bare) { return; }',
+    '    lock (gate) { IntPtr w = Quick(); if (veiled || w == IntPtr.Zero || !IsWindowVisible(w)) { return; } Undress(w); SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, 0x0001u | 0x0002u | 0x0004u | 0x0010u | 0x0020u); Alpha(w, solid); }', '  }',
+    /* v1.48 opened from the Window menu: the page is cut before it is painted, and its empty ground was seen in the shape of the wheel (the owner's second picture). So it is
+       invisible, without its frame, until the page says "ready" - or 0.7 s, if it has nothing more to say. */
+    '  static void Dim(IntPtr w, string s) {',
+    '    int id = ++press; veiled = true; hid = true; ready = false; shape = s; idle = null; Alpha(w, 0); Undress(w); SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, 0x0001u | 0x0002u | 0x0004u | 0x0010u | 0x0020u);',
+    '    Thread t = new Thread(delegate() { Thread.Sleep(700); bool still; lock (gate) { still = id == press && hid; } if (still) { Back(id); } }); t.IsBackground = true; t.Start();',
+    '  }',
     '  static void Back(int id) {',
     '    string s; lock (gate) { if (id != press) { return; } s = shape; }',
     '    Apply(s);',
@@ -319,6 +330,8 @@ function script(mods, vk, bare, alpha = 220) {
     `        lock (gate) { ready = true; if (hid && shape != null) { int id = press; Thread b = new Thread(delegate() { ${W.STAY ? 'if (parking) { Parked(id); return; } ' : ''}Back(id); }); b.IsBackground = true; b.Start(); } }`,
     '      }',
     '      else if (line == "hide") { Hide(); }',
+    // v1.48 asked for in the Window menu while it was still being made ready: it is no longer one that waits
+    ...(W.STAY ? ['      else if (line == "show") { lock (gate) { ++press; parking = false; parked = false; veiled = true; hid = true; ready = false; shape = null; idle = null; } }'] : []),
     ...(W.ALONE ? ['      else if (line == "adopt") { Adopt(); }'] : []),
     ...(W.KEYS ? [SEND_CS] : []),
     '      else if (line.StartsWith("key ")) {',
@@ -336,7 +349,7 @@ function script(mods, vk, bare, alpha = 220) {
     '      else if (line.StartsWith("shape ")) {',
     '        string s = line.Substring(6);',
     '        lock (gate) {',
-    '          if (!veiled) { Apply(s); }',
+    '          if (!veiled) { IntPtr v = Quick(); if (BARE && v != IntPtr.Zero && IsWindowVisible(v) && Framed(v)) { Dim(v, s); } else { Apply(s); } }',
     // a page with nothing drawn yet is not a wheel: the window stays veiled
     '          else if (s == NOTHING && shape == null) { idle = s; if (hid) { Apply(s); } }',
     ...(W.STAY ? ['          else if (parked) { Apply(s); }'] : []),
@@ -453,7 +466,7 @@ function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, onBlocks
   return {
     child,
     tell(line) {
-      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide' || (W.ALONE && s === 'adopt') || (W.STAY && (s === 'warm' || s === 'warm now' || s === 'park')) || (W.KEYS && sendable(s));
+      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide' || (W.ALONE && s === 'adopt') || (W.STAY && (s === 'warm' || s === 'warm now' || s === 'park' || s === 'show')) || (W.KEYS && sendable(s));
       if (!up || !ok || !child.stdin) return false;
       try { child.stdin.write(`${m ? `shape ${ok}` : s}\r\n`); return true; } catch (_) { return false; }
     },

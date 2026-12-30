@@ -25,3 +25,15 @@ Now `core/platform/psRun.js` starts both helpers: a fixed loader of under 1,100 
 `node tools/win-check/run.js [presses] [--ae] [--closed]`: from the press to the picture, with the helper's own C# on real windows in Wine. It also checks that no script runs while a wheel waits, that the keyboard is never taken
 without a press, and that the eight follow a selection made while it waited. After Effects, Premiere and CEP are stand-ins (`host.cs`).
 **Not in a real After Effects or Premiere yet.** To look at first: the shortcut opens the wheel at all; clicks go through where the wheel was; typing in a text layer is not disturbed.
+
+## No Windows frame round the wheel (v1.48)
+The owner's picture of After Effects 2026: the wheel inside a Windows window with a title bar. Only the shortcut's helper took the frame off, so a wheel opened from **Window > Extensions** with MOE Quick Home closed was cut to its shape inside a window
+that kept its frame. It is not After Effects 2026: Premiere had the same (1.33), and its fix was not brought here.
+- `hostWin.ALONE` is on here too: the wheel's page starts the helper itself, and from then on the shortcut works with Home closed. `HOME`: Quick Home is a panel people see, so it is never opened by itself.
+- The helper takes the frame off whenever it brings the window on the screen (`Alpha`), so a wheel opened from the menu beside an open Home, or a window the program gave a frame again, has none.
+- **The empty wheel** (the owner's second picture): the window was cut before the page had painted. A window with a frame is invisible until the page says `ready` (`Dim`, 0.7 s at most).
+- **Another MOE plugin holds the shortcut** (MOE Animate, perhaps an older one, whose helper leaves the frame): MOE Quick's own pages take it (`quickLauncher.OWN`), and the other lets go within 5 s.
+- Opened from the menu while the next wheel is still being made ready: `show`, or it stayed invisible.
+- Left: with Home closed and no helper yet, the first opening from the menu is a plain window for the 1 to 2 s the helper needs to start.
+- The full panel's own Quick starts no helper of its own, as before.
+- Check: `node tools/win-check/run.js 1 --ae --alone`, `--ae --alone --beside` and `--ae --menu`. Stand-ins, never After Effects.

@@ -4,6 +4,22 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.48.0] - 2026-12-30
+A trial for the owner; not published. **MOE Quick for After Effects: no Windows frame round the wheel** (docs/features/QUICK_FAST.md).
+- **Fixed**: opened from Window > Extensions with MOE Quick Home closed, the wheel stood in a Windows window with a title bar. Now it stands alone, and the shortcut works from then on with Home closed.
+- **Fixed**: the frame also goes when Home or another MOE plugin is open, and when After Effects gives the window its frame back.
+- **Fixed**: an empty dark circle instead of the wheel when it is opened from the menu.
+
+## [1.47.0] - 2026-12-30
+A trial for the owner; not published (1.42.0 to 1.46.1 are MOE Quick's own). **The Director**, as the owner approved him on a live preview (docs/features/DIRECTOR.md). In the full panel and Animate, from the Assistant or the search.
+- **He looks at the advert itself**: eight pictures of the open comp, taken by After Effects, with the layers' data. Measuring (size on a phone, reading time, edges, overlaps, contrast) is free and needs no key.
+- **Three problems at most**, pinned on the picture, each with its reason and its proof: a close-up before and after, or the entrances as bars.
+- **He does it, not only says it**: every fix is tried on a temporary copy. Before / after, a switch for each, one Apply, one Ctrl+Z. A line under the answer asks for one more change.
+- **He looks at his own result once more** and corrects it before he hands it over.
+- **Your own pictures or video**: up to eight pictures, advice only.
+- It needs the person's own Claude key; nothing is written before their yes; the real cost is shown after.
+- Two new rows in the Tool Check (37 in all).
+
 ## [1.46.1] - 2026-12-30
 **Published on 2026-12-30** on the owner's word: the first MOE Quick for After Effects that customers can get. Not run in a real After Effects before. All of 1.46.0, and:
 - **Fixed**: Enter pressed again on the gear of the Pro side opened the page of the eight on top of itself.
@@ -240,11 +256,31 @@ MOE Quick, the five changes the owner approved on a live preview (docs/features/
 - **Quick Home**: the same wheel, *Runs your plugins*, and a picker that offers only what runs here.
 
 ## [Unreleased]
+
+## [1.47.0] - 2026-12-30
+A trial for the owner; not published (1.42.0 to 1.46.1 are MOE Quick's own). **The Director**, as the owner approved him on a live preview (docs/features/DIRECTOR.md). In the full panel and Animate, from the Assistant or the search.
+- **He looks at the advert itself**: eight pictures of the open comp, taken by After Effects, with the layers' data. Measuring (size on a phone, reading time, edges, overlaps, contrast) is free and needs no key.
+- **Three problems at most**, pinned on the picture, each with its reason and its proof: a close-up before and after, or the entrances as bars.
+- **He does it, not only says it**: every fix is tried on a temporary copy. Before / after, a switch for each, one Apply, one Ctrl+Z. A line under the answer asks for one more change.
+- **He looks at his own result once more** and corrects it before he hands it over.
+- **Your own pictures or video**: up to eight pictures, advice only.
+- It needs the person's own Claude key; nothing is written before their yes; the real cost is shown after.
+- Two new rows in the Tool Check (37 in all).
 - A separate UXP test panel (`npm run uxp`, docs/features/UXP_TEST.md): Smart Null and the Tool Check on After Effects' UXP beta with the same host files. Not part of the plugin.
 - The licence (still switched off): the store is Polar, and the server's part that talks to it is written (docs/features/LICENCE.md).
   Nothing in the panel changes.
 
 ## [Unreleased]
+
+## [1.47.0] - 2026-12-30
+A trial for the owner; not published (1.42.0 to 1.46.1 are MOE Quick's own). **The Director**, as the owner approved him on a live preview (docs/features/DIRECTOR.md). In the full panel and Animate, from the Assistant or the search.
+- **He looks at the advert itself**: eight pictures of the open comp, taken by After Effects, with the layers' data. Measuring (size on a phone, reading time, edges, overlaps, contrast) is free and needs no key.
+- **Three problems at most**, pinned on the picture, each with its reason and its proof: a close-up before and after, or the entrances as bars.
+- **He does it, not only says it**: every fix is tried on a temporary copy. Before / after, a switch for each, one Apply, one Ctrl+Z. A line under the answer asks for one more change.
+- **He looks at his own result once more** and corrects it before he hands it over.
+- **Your own pictures or video**: up to eight pictures, advice only.
+- It needs the person's own Claude key; nothing is written before their yes; the real cost is shown after.
+- Two new rows in the Tool Check (37 in all).
 - Installer: when a live update fails halfway, the files the new version had already added are removed too (they were left beside the old copy, unused).
 
 **1.24.11 was published on 2026-12-24 for the full panel and Animate (with everything from 1.24.0 on).**

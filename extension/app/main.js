@@ -69,13 +69,13 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
         const up = () => { document.documentElement.classList.remove('framed'); shaper.holdBy((l) => !!app.quickTell && app.quickTell(l)); app.quickTell('adopt'); shaper.again();
           if (app.quickAlpha) app.applyAppearance(); if (require('./ui/pie').isOpen() || app.quickSheet || document.querySelector('.qk-done')) cut(); else if (!app.quickParked) shaper.hide(); };
         const h = L.attach(app, cs, { shared: true, who: 'window', spawn, alone: { up, show: (lifted) => app.quickPressed(lifted) } });
-        try { cs.requestOpenExtension(L.PANEL_ID, ''); } catch (_) { /* v1.34 the page nobody sees did not start with the program: it brings the updates */ }
+        if (!require('../core/platform/hostWin').HOME) try { cs.requestOpenExtension(L.PANEL_ID, ''); } catch (_) { /* v1.34 the page nobody sees did not start with the program: it brings the updates */ }
         /* it was only still starting: its helper takes this window's frame off when it is ready */
         let t = null; if (!h.holds()) { t = setInterval(() => { if (h.holds()) clearInterval(t); else shaper.adopt(); }, 300);
           cs.addEventListener(L.HEARD, () => { if (!t || h.holds()) return; clearInterval(t); t = null; app.quickAlone = false; document.documentElement.classList.remove('framed'); shaper.again(); if (require('./ui/pie').isOpen() || app.quickSheet) cut(); }); }
         return { set() {}, clear() {}, stop: () => h.stop() };
       };
-      shaper = require('./quickLauncher').windowOf(cs, () => (require('../core/platform/hostWin').ALONE && isBare() ? alone() : require('../core/platform/shapeWin').start({
+      shaper = require('./quickLauncher').windowOf(cs, () => (require('./quickLauncher').STAY && require('../core/platform/hostWin').ALONE && isBare() ? alone() : require('../core/platform/shapeWin').start({
         spawn,
         onState: (st) => services.logger.info('quick', `window shape ${st.on ? 'on' : 'off'}${st.line ? `: ${st.line}` : ''}${st.reason ? `: ${st.reason}` : ''}`)
       })));
@@ -152,9 +152,9 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       window.addEventListener('focus', () => { if (app.quickParked) setTimeout(() => { if (app.quickParked && document.hasFocus()) { const shown = show(); if (GATED) shown.then(behind); } }, 250); });
     }
     // id: the press that asked. What the file says may be one press behind, and then the same press brought the wheel back after it was closed (v1.31)
-    app.quickPressed = (lifted) => { const v = services.updater.installedVersion(); if (v && require('../core/updater').compare(v, services.version) > 0 && app.live.reload(v)) return; const id = `${lifted ? 'l' : 'p'}${Date.now()}`; app.services.store.set(QL.QUICK_CTX, { at: Date.now(), id, ctx: app.state.get().ctx || null }); show(id); };
+    app.quickPressed = (lifted) => { const v = services.updater.installedVersion(); if (v && require('../core/updater').compare(v, services.version) > 0 && app.live.reload(v)) return; const id = `${lifted ? 'l' : 'p'}${Date.now()}`; app.services.store.set(QL.QUICK_CTX, { at: Date.now(), id, ctx: app.state.get().ctx || null }); const shown = show(id); if (GATED) shown.then(behind); };
     /* v1.33 opened again from the Window menu: the program kept the page of the closed window, and nobody told it to draw - an empty window. */
-    const reopened = () => setTimeout(() => { if (!shutAt || app.quickParked || app.quickSheet || services.executor.running || Date.now() - shutAt < 500 || app.state.get().toast || require('./ui/pie').isOpen()) return; if (!document.hasFocus()) return; shutAt = 0; const s = show(); if (GATED) s.then(behind); }, 60);
+    const reopened = (n) => setTimeout(() => { if (!shutAt || app.quickParked || app.quickSheet || services.executor.running || Date.now() - shutAt < 500 || app.state.get().toast || require('./ui/pie').isOpen()) return; if (!document.hasFocus()) { if (!(n > 14)) reopened((Number(n) || 0) + 1); return; } shutAt = 0; const s = show(); if (GATED) s.then(behind); }, n > 0 ? 100 : 60);
     window.addEventListener('focus', reopened); document.addEventListener('visibilitychange', () => { if (!document.hidden) reopened(); });
     const show = (id) => {
       const c = handed(); seen = id || c.id || seen;
@@ -163,6 +163,8 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       if (c.ctx && !(lifted && GATED && app.state.get().ctx)) app.state.set({ ctx: c.ctx });
       app.quickParked = false;
       if (shaper && !lifted) shaper.again();
+      if (b && waited && !id) shaper.byHand();
+      if (b && !id && QL.STAY && require('../core/platform/hostWin').ALONE && QL.foreign(services)) shaper.takeOver();
       app.quickShape = b ? cut : null;
       app.quickHide = b ? shaper.hide : null; app.quickHeard = b ? shaper.heard : null;
       if (app.quickPick) app.quickPick(true);

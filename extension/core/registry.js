@@ -79,7 +79,7 @@ class Registry {
   search(query) {
     const q = String(query || '').trim().toLowerCase();
     // v1.27 ui.byNumber: run only by MOE Quick with the number typed or pulled; its page has its own tool, so never a second result
-    const all = [...this._tools.values()].filter((t) => !(t.ui && t.ui.byNumber));
+    const all = [...this._tools.values()].filter((t) => !(t.ui && (t.ui.byNumber || t.ui.inWindow))); // v1.47 inWindow: a step of a window (the Director's Apply), never a result of its own
     if (!q) return this.list().filter((t) => all.includes(t));
     const terms = q.split(/\s+/);
     const scored = [];

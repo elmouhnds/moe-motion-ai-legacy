@@ -37,3 +37,15 @@ test('the first wheel is made ready without taking the keyboard from After Effec
   k.says('WARMING'); assert.equal(opened.length, 1); assert.match(t.services.store.get(QL.QUICK_CTX).id, /^w/); h.stop();
   t.services.settings.update({ ui: { pie: { globalTarget: 'panel' } } }); const h2 = QL.attach(app, cs, { spawn: kid(kids), platform: 'win32', warmAfter: 5 }); kids[1].says('READY'); await wait(30); assert.deepEqual(kids[1].wrote, [], 'a wheel that opens in the panel has no window to wait'); h2.stop();
 });
+
+test('v1.48 no Windows frame round the wheel: its page starts the helper when no panel does, and every shape and press takes a frame off', () => {
+  const W = require('../extension/core/platform/hostWin'), HK = require('../extension/core/platform/hotkeyWin'), src = HK.script(6, 0x20, true);
+  assert.equal(W.ALONE, true); assert.equal(W.HOME, true, 'Quick Home is never opened by itself');
+  assert.ok(/if \(BARE && v != IntPtr\.Zero && IsWindowVisible\(v\) && Framed\(v\)\) \{ Dim\(v, s\); \} else \{ Apply\(s\); \}/.test(src), 'a shape');
+  assert.ok(/bool frame = BARE && Dressed\(w\); if \(frame\) \{ Undress\(w\); \} Place\(w, p, frame\);/.test(src), 'a press');
+  assert.ok(require('fs').readFileSync(require('path').join(__dirname, '../extension/app/main.js'), 'utf8').includes("require('./quickLauncher').STAY && require('../core/platform/hostWin').ALONE && isBare() ? alone()"), 'the full panel\'s Quick stays as it was');
+  // MOE Quick's own pages take the shortcut from another MOE plugin, and never the other way round
+  const QL = require('../extension/app/quickLauncher'), data = {}, services = { store: { get: (k) => data[k] || null, set: (k, v) => { data[k] = v; } } };
+  const OWN = /^(quick|window):/, a = QL.claimer(services, 'animate'), q = QL.claimer(services, 'quick', undefined, undefined, undefined, OWN), w = QL.claimer(services, 'window', undefined, undefined, undefined, OWN);
+  assert.ok(a.take()); assert.ok(QL.foreign(services)); assert.ok(q.take()); assert.ok(!QL.foreign(services)); assert.ok(!a.take()); assert.ok(!w.take(), 'not from each other'); assert.ok(q.take());
+});

@@ -237,6 +237,7 @@ function createApp(root, services, env = {}) {
   };
   app.toggleTool = (id, open) => app.state.set((s) => ({ open: Object.assign({}, s.open, { [id]: open }) }));
   app.openTool = (tool) => {
+    if (/^director\./.test(tool.id)) { app.openDirector(); return; } // v1.47: its page is its window
     let view = studio.sectionOf(tool);
     {
       // v1.12: in MOE MoGraph, Proximity and Bake live under More (mographComposer.moreSection)
@@ -569,9 +570,10 @@ function createApp(root, services, env = {}) {
 
   /* ---------- copilot ---------- */
   const setC = (patch) => app.state.set((s) => ({ copilot: Object.assign({}, s.copilot, patch) }));
-  app.openCopilot = () => setC({ open: true });
-  app.closeCopilot = () => setC({ open: false });
-  app.toggleAssistant = () => setC({ open: !app.state.get().copilot.open });
+  app.openCopilot = () => setC({ open: true, director: false });
+  app.closeCopilot = () => setC({ open: false, director: false });
+  app.toggleAssistant = () => setC({ open: !app.state.get().copilot.open, director: false });
+  app.openDirector = () => require('./director').open(app); // v1.47 (docs/features/DIRECTOR.md)
   /* v0.28 assistant: ask a question and/or describe a change. Claude answers and plans; without a key
      (or offline) the assistant matches your words to tools locally. Plans still need your approval. */
   let turnN = 0;

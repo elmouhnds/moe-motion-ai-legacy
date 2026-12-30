@@ -10,7 +10,7 @@
     if (!root) { throw new Error('MOE_ROOT is not set'); }
 
     G.MOE = G.MOE || {};
-    G.MOE.version = '1.46.1';
+    G.MOE.version = '1.48.0';
     G.MOE.ops = {};
 
     var files = [
@@ -35,7 +35,8 @@
         'ops/tx.jsx',
         'ops/links.jsx',
         'ops/quickapply.jsx',
-        'ops/pro.jsx'
+        'ops/pro.jsx',
+        'ops/director.jsx'
     ];
     for (var i = 0; i < files.length; i++) {
         var f = new File(root + '/host/' + files[i]);
