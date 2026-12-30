@@ -19,6 +19,9 @@ const st = (r) => require(path.join(ROOT, r));
 const C = st('core/pr/commands'), LINK = st('core/pr/link'), R = st('core/pr/run'), A = st('app/ui/actions'), Q = st('app/ui/quickPie'), QS = st('app/ui/quickSearch'), AM = st('features/quickapply/amounts'), HK = st('core/platform/hotkeyWin');
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const until = async (f, ms = 3000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error('waited too long'); await wait(5); } };
+/* what a test opens is closed after it, also when it failed: an open link kept the whole run from ending */
+const OPEN = [], opened = (x) => { OPEN.push(x); return x; }, makeLink = LINK.createLink; LINK.createLink = (o) => opened(makeLink(o));
+test.afterEach(() => { while (OPEN.length) { const x = OPEN.pop(); if (x.stop) x.stop(); else x.close(); } });
 let port = 48100; const nextPort = () => port++;
 
 /* ---------- the plugin's files ---------- */
@@ -144,7 +147,7 @@ function companion(M, p) {
   const timers = new Set(); let dead = false;
   vm.runInNewContext(src, { require: (n) => (n === 'premierepro' ? M.api : n === 'uxp' ? { host: { version: '26.0.0' } } : { createOps }), document: { getElementById: () => ({}) }, WebSocket: WS, console,
     setTimeout: (f, ms) => { if (dead) return 0; const t = setTimeout(f, ms); timers.add(t); return t; }, clearTimeout });
-  return { drop: () => socks[socks.length - 1].close(), stop: () => { dead = true; timers.forEach(clearTimeout); socks.forEach((s) => s.close()); } };
+  return opened({ drop: () => socks[socks.length - 1].close(), stop: () => { dead = true; timers.forEach(clearTimeout); socks.forEach((s) => s.close()); } });
 }
 const token = 'a'.repeat(48);
 test('the link: Quick Home listens, the wheel speaks through it, the selection arrives by itself', async () => {
@@ -173,7 +176,7 @@ test('the link refuses web pages, a wrong token and a flood; a big list crosses 
 });
 test('Premiere that does not answer is said, and the next request still goes', async () => {
   const p = nextPort(), home = LINK.createLink({ token, port: p, wait: 80 }); await home.join();
-  const s = new WebSocket(`ws://127.0.0.1:${p}/moe-quick`); let n = 0; s.onopen = () => s.send(JSON.stringify({ type: 'hello', version: '26' })); s.onmessage = (e) => { if (n++) s.send(JSON.stringify({ id: JSON.parse(e.data).id, ok: true, data: 7 })); };
+  const s = opened(new WebSocket(`ws://127.0.0.1:${p}/moe-quick`)); let n = 0; s.onopen = () => s.send(JSON.stringify({ type: 'hello', version: '26' })); s.onmessage = (e) => { if (n++) s.send(JSON.stringify({ id: JSON.parse(e.data).id, ok: true, data: 7 })); };
   await until(() => home.linked); await assert.rejects(home.call('read'), { code: 'SLOW' }); assert.equal(await home.call('read'), 7); s.close(); home.stop();
 });
 
@@ -280,7 +283,7 @@ test('1.34 the settings are on the wheel, with Premiere’s shortcuts in About',
 test('1.45 a press that gives up never takes the answer of the next one, and a link that closes before it answers is not waited for', async () => {
   const K = st('core/pr/keys'), app = { env: { cs: {} }, quickTell: () => true }; K.hold(app); const a = K.press(app, { mods: 2, vk: 75 }, 40); await wait(10); const b = K.press(app, { mods: 2, vk: 67 }, 2000); assert.match(await a, /could not press it/); app.quickSent('');
   assert.equal(await Promise.race([b, wait(500).then(() => 'nothing')]), '');
-  const p = nextPort(), s = require('http').createServer(); s.on('upgrade', (q, sock) => { sock.end('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n'); }); await new Promise((ok) => s.listen(p, '127.0.0.1', ok));
+  const p = nextPort(), s = opened(require('http').createServer()); s.on('upgrade', (q, sock) => { sock.end('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n'); }); await new Promise((ok) => s.listen(p, '127.0.0.1', ok));
   const L = LINK.createLink({ token: 't', port: p }); await assert.rejects(Promise.race([L.join(), wait(1000).then(() => 'nothing')]), { code: 'LINK_LOST' }); L.stop(); s.close();
 });
 test('without the link the wheel reads the selection each time it opens, and follows it', async () => {
