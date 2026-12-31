@@ -1,0 +1,45 @@
+{
+  "version": "1.49.0",
+  "published": "2026-12-31T16:02:27.759Z",
+  "products": [
+    {
+      "product": "tv.madtomato.moe.motionai",
+      "name": "MOE Motion",
+      "feed": "latest.json",
+      "setup": "MOE-Motion-AI-Setup-1.37.0.exe",
+      "size": 3773872,
+      "sha256": "aad868135c957ac5d28ad9f22913b8aa2d7037521b6e3feca0e2dd8019fe7d08",
+      "version": "1.37.0",
+      "notes": "جرّب أي اختيار قبل ما تحطه: وقّف الماوس عليه وشوفه. واللي حطيته تقدر تحدّثه أو تشيله بضغطة.\nTry any choice before you use it: rest the mouse on it. What you applied can be updated or removed in one press.\n\n• Entry, Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks and Styles play what you point at on the page's own stage. Leave, and yours is back.\n• The bar knows what it put in your comp: Applied, Update with what you changed (it replaces the old one, where it started), and Remove.\n• Entry: drag a layer from where it should come in, three ready values for every move, and one clear curve to shape your own feel.\n• A word by the numbers: frames for a time, \"frosted\", \"floating\", \"bouncy\".\n• Templates use the whole stage, and Looks and Styles show the looks themselves.\n• The wheel has five looks. Click its middle and type a name with a number: blur 40, opacity 50, scale 120. A slice with three dots takes a number when you pull it.\n• Click effects (Ripple, Neon Ring, Burst, Pixel Ring) land in the same place when you run one after another.\n• Fixed: Templates were hard to read on a light theme, and morphing into a Fan opened into a full ring.",
+      "published": "2026-12-29T13:21:04.776Z",
+      "code": "6ef6fc23c15404492cde125ef3aa1cc326b3b8c6",
+      "fresh": false
+    },
+    {
+      "product": "tv.madtomato.moe.animate",
+      "name": "MOE Animate",
+      "feed": "MOE-Animate-latest.json",
+      "setup": "MOE-Animate-Setup-1.37.0.exe",
+      "size": 3598622,
+      "sha256": "92175331aecc583ab63e2e531400c1c9ac8b0c8b46bd5532e5f0ec539a575554",
+      "version": "1.37.0",
+      "notes": "جرّب أي اختيار قبل ما تحطه: وقّف الماوس عليه وشوفه. واللي حطيته تقدر تحدّثه أو تشيله بضغطة.\nTry any choice before you use it: rest the mouse on it. What you applied can be updated or removed in one press.\n\n• Entry, Motion, Text and Numbers play what you point at on the page's own stage. Leave, and yours is back.\n• On Entry, Text and Numbers the bar knows what it put on your layers: Applied, Update with what you changed (it replaces the old one, where it started), and Remove.\n• Entry: drag a layer from where it should come in, three ready values for every move, and one clear curve to shape your own feel.\n• A word by the numbers: frames for a time, \"gritty\", \"bouncy\".\n• Text: a playhead runs over In, Hold and Out. Numbers: a bar for every frame of the count.",
+      "published": "2026-12-29T13:21:04.776Z",
+      "code": "6ef6fc23c15404492cde125ef3aa1cc326b3b8c6",
+      "fresh": false
+    },
+    {
+      "product": "tv.madtomato.moe.quick",
+      "name": "MOE Quick",
+      "feed": "MOE-Quick-latest.json",
+      "setup": "MOE-Quick-Setup-1.49.0.exe",
+      "size": 1481169,
+      "sha256": "cd10d0e6855ac84632abf518e1973742424ce237adfce70e39116b812f2569b7",
+      "version": "1.49.0",
+      "notes": "- The wheel, the search and the settings have smooth edges on a screen at 100 %.\n- Click anywhere else and the wheel closes, so it no longer needs an X. Esc still works.\n- Commands start sooner, and the next wheel is ready sooner.\n- Type any letter while the wheel is open and it goes straight to the search, also right after an update.",
+      "published": "2026-12-31T16:02:27.759Z",
+      "code": "d3be6a98cf4301dc02e2bdfce734aea86dfe78ce",
+      "fresh": true
+    }
+  ]
+}
