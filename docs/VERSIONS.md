@@ -1,6 +1,6 @@
 # Every version of MOE
 
-Written by `npm run versions` - do not edit. 203 versions; each number opens its code on GitHub.
+Written by `npm run versions` - do not edit. 204 versions; each number opens its code on GitHub.
 
 ## Going back to one
 - **An installer of an old version:** `npm run versions -- --build 1.24.11 --for animate` (or `full`, `mograph`, `design`, `look`, `quick`). It builds from the version's own commit, beside
@@ -29,6 +29,7 @@ Written by `npm run versions` - do not edit. 203 versions; each number opens its
 ## The versions
 | Version | Date | What it brought |
 |---|---|---|
+| [1.49.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/fe305eb8da7ca6978145b517360e2b16cc7f6278) | 2026-12-31 | Smooth edges on a 100 % screen |
 | [1.48.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/3df02f80617265ca1196e60a358f1ea6b8e7fda6) | 2026-12-30 | Fixed |
 | [1.47.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/033c09dc0cd1eadfb3fd43377838dcfad6001fc6) | 2026-12-30 | He looks at the advert itself |
 | [1.46.1](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/e51b278dbe2f7b83ed40a6275672462c17848cc7) | 2026-12-30 | Fixed |
