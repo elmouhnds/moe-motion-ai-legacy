@@ -123,6 +123,21 @@ test('eight that were the same everywhere stay so, until the person says otherwi
   assert.deepEqual(Q.slotsFor(app, ctx(L('text')), ui(app).pie), Q.slotsForKind('text', {}));
 });
 
+test('v1.51 the keys the helper heard: letters go to the search, 1 to 8 choose, and the pointer on the wheel keeps it open', async () => {
+  const app = await wheel(); app.state.set({ ctx: ctx(L('solid')) }); P.open(app, 0, 0, { standalone: true, onShape() {} });
+  await require('../extension/app/ui/quickSearch').catalogOf(app).get(); const q = () => $('.pie-ov:not(.gone) .pie-q').value;
+  for (const k of [66, 76, 85, 82, 32, 52, 48, 190, 53]) P.typed(k); assert.equal(q(), 'blur 40.5');
+  P.typed(8); P.typed(8); assert.equal(q(), 'blur 40'); assert.ok($('.pie.searching')); P.typed(97); assert.equal(q(), 'blur 401');
+  const row = () => [...document.querySelectorAll('.pie-ov:not(.gone) [role=option]')].findIndex((x) => x.getAttribute('aria-selected') === 'true'); for (let i = 0; i < 9; i++) P.typed(8); [69, 65, 83, 89].forEach(P.typed); const r0 = row(); P.typed(40); assert.equal(row(), r0 + 1);
+  P.typed(27); assert.equal(P.isOpen(), false); P.typed(66);
+  const was = QL.LOOSE; QL.LOOSE = true; // as in the plugin's own copy
+  P.open(app, 0, 0, { standalone: true, onShape() {} }); const real = Date.now; Date.now = () => real() + 900;
+  try {
+    window.dispatchEvent(new dom.window.Event('blur')); assert.ok(P.isOpen(), 'the pointer is on it: a click on the search is no click elsewhere');
+    document.documentElement.dispatchEvent(new dom.window.Event('mouseleave')); window.dispatchEvent(new dom.window.Event('blur')); assert.equal(P.isOpen(), false);
+  } finally { Date.now = real; QL.LOOSE = was; }
+});
+
 test('Premiere and the full panel keep their page', async () => {
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../premiere/overlay/app/ui/host.js'), 'utf8'), /cases/);
   const app = await wheel({ full: true }); S.open(app, 'slices'); assert.equal($('.qc-8'), null); assert.ok($('.qs-eight')); S.drop(app);

@@ -20,6 +20,14 @@ The helper sees the mouse button go down outside the wheel and takes the wheel o
 ## Typing
 Any letter goes to the search, 1 to 8 choose a slice. What was missing: a helper that had just started did not know which window is the page's, so the first letters went to the program. It looks for it now (`Page`).
 
+## Put right in v1.51 (the owner, after a trial in After Effects)
+"A click on the search, the gear or anything but the eight closes the wheel", and "letters do not go to the search until I click it".
+- **One cause for both, found on the Windows stand-in** (`--popup`): the page's window can be one that was made as a window of its own and then put into the wheel's. Windows draws and cuts it with the wheel, and still answers *no* to `IsChild`. So every click on the wheel was called a click elsewhere, and the page was never given the keyboard. The eight worked because the click arrived as the wheel closed. That After Effects' window is made this way is concluded from what the owner saw; it was not read there.
+- **A click**: asked of the shape the wheel is cut to (`OnIt`), with about 14 px round it. The parents are walked (`Within`), `IsChild` is not used. The page no longer closes on losing the keyboard while the pointer is on it. Another program in front (Alt Tab) for 0.4 s closes it.
+- **Letters**: wherever After Effects leaves the keyboard. While the wheel is up and After Effects in front, the helper asks Windows for the letters, digits, Space, Backspace, Enter, Esc, Tab and arrows as shortcuts of its own (`RegisterHotKey`; no hook), and tells the page each one. It presses 232, which is no key, to ask whether the page hears the keyboard; once it does, the page has the keyboard to itself. The keys go back the moment the wheel goes, and with the helper if it ends; if After Effects hangs with the wheel on it, 1.5 s later at the latest (`Guard`; `--hand` hangs the stand-in and asks).
+- Until then the letters are English ones, whatever the keyboard's language is.
+- `win-check` had never clicked on the wheel with a mouse: `--hand` does now, also with `--popup` and `--deaf` (the page gets no keyboard at all).
+
 ## Quicker commands
 - A menu command (Easy Ease, Pre-compose...) asked After Effects to describe the comp first, and used none of it: one script now, not two (`contextFree`).
 - An effect, a preset or a value uses what was read since this wheel came up, once. The host still checks the comp and the layers.

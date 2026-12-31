@@ -336,6 +336,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     say.className = 'pie-say val'; say.replaceChildren(h('b', {}, String(v), h('i', {}, p.spec.unit)), h('span', {}, p.spec.label));
   }
   const onMove = (e) => {
+    on = true;
     if (pull || searching()) return;
     at = { x: e.clientX, y: e.clientY };
     const c = centreAbs();
@@ -347,6 +348,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     highlight(touched >= 0 ? touched : sliceAt(dx, dy));
   };
   const onDown = (e) => {
+    on = true;
     startPull(e);
     if (pie.contains(e.target)) return;
     const c = centreAbs();
@@ -390,7 +392,9 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   /* v1.0.2: "a click outside cancels" used to be this page's own pointerdown. Once the window is SHAPED, a click
      beside the chips is not on this window at all - it goes to After Effects - so losing the window is the cancel.
      Not in the first moment, though: the window is not focused the instant it is opened. */
-  const onBlur = () => { if (app.quickParked) return; // the wheel that waits has no focus to lose
+  /* v1.51 (the owner: a click on the search or the gear closed the wheel): with the pointer on it, losing the keyboard is not a click elsewhere; the helper sees those. */
+  const LOOSE = standalone && require('../quickLauncher').LOOSE; let on = true; const onLeave = () => { on = false; };
+  const onBlur = () => { if (app.quickParked || (LOOSE && on)) return; // the wheel that waits has no focus to lose
     if (!standalone) { close(); return; } if (onShape && Date.now() - opened > 500) close(); };
 
   document.addEventListener('pointermove', onMove, true);
@@ -399,9 +403,19 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   document.addEventListener('contextmenu', onCtx, true);
   document.addEventListener('keydown', onKeyDown, true);
   document.addEventListener('keyup', onKeyUp, true);
-  window.addEventListener('blur', onBlur);
+  window.addEventListener('blur', onBlur); document.documentElement.addEventListener('mouseleave', onLeave);
+  /* v1.51 a key the helper heard because this page has no keyboard (core/platform/hotkeyWin.js Watch): the same keys, the same answers. */
+  const NAMED = { 9: 'Tab', 13: 'Enter', 27: 'Escape', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown' };
+  function typed(vk) {
+    const c = vk === 32 ? ' ' : vk >= 48 && vk <= 57 ? String(vk - 48) : vk >= 96 && vk <= 105 ? String(vk - 96) : vk >= 65 && vk <= 90 ? String.fromCharCode(vk).toLowerCase() : vk === 189 || vk === 109 ? '-' : vk === 190 || vk === 110 ? '.' : '';
+    if (NAMED[vk] || (/[1-8]/.test(c) && !searching())) { const e = new window.KeyboardEvent('keydown', { key: NAMED[vk] || c, bubbles: true, cancelable: true }); input.dispatchEvent(e); return; }
+    if (pull && pull.on) return;
+    const v = input.value, a = input.selectionStart === null ? v.length : input.selectionStart, b = Math.max(a, input.selectionEnd || 0);
+    if (vk === 8) { const from = a === b ? Math.max(0, a - 1) : a; input.value = v.slice(0, from) + v.slice(b); input.setSelectionRange(from, from); } else if (c) { input.value = v.slice(0, a) + c + v.slice(b); input.setSelectionRange(a + 1, a + 1); } else return;
+    search();
+  }
   current = {
-    overlay, pie, input,
+    overlay, pie, input, typed,
     // v1.0.2: has the user started using this pie? MOE Quick paints the pie before the host has answered, and may
     // redraw it once the real selection lands — but never under a hand that is already pointing or typing.
     touched: () => moved || searching(),
@@ -415,7 +429,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
       setTimeout(() => document.removeEventListener('contextmenu', onCtx, true), 0);
       document.removeEventListener('keydown', onKeyDown, true);
       document.removeEventListener('keyup', onKeyUp, true);
-      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('blur', onBlur); document.documentElement.removeEventListener('mouseleave', onLeave);
       onGone.forEach((f) => { try { f(); } catch (_) { /* going anyway */ } });
       /* v1.28 (the owner: nothing black may appear and vanish): the window is cut by a helper a moment after this page asks.
          Taking the picture out first leaves the window's own black in the old shape for that moment, so in MOE Quick's
@@ -429,9 +443,10 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
 }
 
 const isOpen = () => !!current;
+const typed = (vk) => { if (current) current.typed(vk); };
 /** Open, and nobody has pointed at a slice or typed in it yet — safe to redraw. */
 const untouched = () => !!current && !current.touched();
 /** Open, and a slice is pointed at or something is typed: a redraw now would change it under the hand. */
 const aiming = () => !!current && current.aiming();
 
-module.exports = { open, close, isOpen, untouched, aiming, sliceAt, sectorPath, R, DEAD, HOLE, TAP, tapMs };
+module.exports = { open, close, isOpen, typed, untouched, aiming, sliceAt, sectorPath, R, DEAD, HOLE, TAP, tapMs };

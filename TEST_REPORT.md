@@ -1,5 +1,10 @@
 # Test Report
 
+## 1.51.0 - A click on the wheel, and typing (2026-12-31)
+- The owner in After Effects (1.49 / 1.50): a click on the search or the gear closed the wheel; letters did not reach the search. Both happen on the Windows stand-in when the page's window is no child in Windows' words: 11 findings with 1.50.0 (`win-check --ae --hand --popup`), 0 with 1.51.0; 0 as well with a page that gets no keyboard (`--deaf`).
+- `npm run check` 1148 pass; `win-check` for After Effects and Premiere, every way: 0 findings; `audit-quick`, `audit-premiere`: 0. One run of `--deaf` failed whole and 15 after it did not; the cause was not found. `audit-smooth`: 1 frame of 117 ms, as before.
+- Stand-in only. **Not in After Effects yet**: that this is After Effects' own case, and that both are gone there.
+
 ## 1.50.0 - The eight of each selection (2026-12-31)
 - Mock and browser only: `tests/quickcases.test.js` (lists, storing, sound, search, drag, old settings), `audit-quick` on the card in every theme, `win-check` on the Windows stand-in. `npm run check` 1146 pass; `audit-quick`, `audit-overlay`, `audit-premiere`, `audit-pictures`, `win-check` (After Effects and Premiere stand-ins): 0 findings. `audit-smooth`: 0 to 3 frames of 100 to 117 ms in three runs; 1.49.0 has 1 on the same machine.
 - **Not in After Effects yet**: a sound layer's `hasVideo` / `hasAudio`, and running the tools of the sound list on one.

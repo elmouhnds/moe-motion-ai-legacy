@@ -23,7 +23,8 @@ test('a helper’s command line is one Windows starts: short, fixed, and the C# 
 
 test('After Effects: the helper lifts a waiting wheel, gives the keyboard back, and can press nothing', () => {
   const t = HK.script(6, 32, true), W = require('../extension/core/platform/hostWin'); assert.deepEqual([W.STAY, W.GATED, W.KEYS], [true, true, false]);
-  assert.match(t, /Front\(n\); if \(!Lift\(cp\)\) \{ Open\(cp, false\); \}/); assert.match(t, /static void GiveBack/); assert.doesNotMatch(t, /keybd_event|"send /);
+  assert.match(t, /Front\(n\); if \(!Lift\(cp\)\) \{ Open\(cp, false\); \}/); assert.match(t, /static void GiveBack/); assert.doesNotMatch(t, /"send /); // v1.51: only 232, which is no key at all: the question whether the page hears the keyboard
+  assert.deepEqual(t.match(/keybd_event\([^)]*\)/g).filter((x) => !/byte vk/.test(x)), ['keybd_event(232, 0, 0, UIntPtr.Zero)', 'keybd_event(232, 0, 2, UIntPtr.Zero)']);
   const warm = t.slice(t.indexOf('static void Warm(')); assert.ok(warm.indexOf('if (!asked && !Young()) { return; }') < warm.indexOf('Open(p, true)'), 'never by itself into a program that is being used');
   assert.match(t, /WindowFromPoint/, 'and a waiting window that would take clicks says so');
 });

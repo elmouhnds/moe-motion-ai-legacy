@@ -35,14 +35,16 @@ test('the helper draws the edge in a window that takes nothing: no click, no key
 test('a click anywhere else: seen by the helper, said once, and only while the wheel is up', () => {
   const t = HK.script(6, 32, true), park = t.slice(t.indexOf('static void Park('), t.indexOf('static void Parked(')), hide = t.slice(t.indexOf('static void Hide('), t.indexOf('static void Hide(') + 500);
   assert.match(park, /loose = false;/); assert.match(hide, /loose = false;/);
-  assert.match(t, /if \(w == IntPtr\.Zero \|\| u == w \|\| IsChild\(w, u\)\) \{ continue; \}/, 'a click on the wheel is the wheel\'s');
+  assert.match(t, /if \(w == IntPtr\.Zero \|\| \(!away && OnIt\(w, p\)\)\) \{ continue; \}/, 'a click on the wheel is the wheel\'s');
+  // v1.51 (the owner: a click on the search or the gear closed it): the cut shape decides, and IsChild is never asked - it says no to CEP's page
+  assert.match(t, /static bool OnIt[\s\S]{0,900}PtInRegion/); assert.equal((t.match(/IsChild\(/g) || []).length, 1, 'only its declaration');
   assert.doesNotMatch(t, /SetWindowsHookEx/);
   const { EventEmitter } = require('events'), child = new EventEmitter(), wrote = []; child.stdout = new EventEmitter(); child.kill = () => {};
   child.stdin = { write: (s) => { if (!/MOE-END/.test(s)) wrote.push(s.trim()); }, on() {}, end() {} };
   let out = 0; const hk = HK.start({ combo: 'ctrl+shift+space', spawn: () => child, onKey() {}, onOutside: () => { out++; }, platform: 'win32' });
   child.stdout.emit('data', 'READY\r\nOUTSIDE\r\n'); assert.equal(out, 1);
-  for (const l of ['loose', 'firm', RIM]) assert.equal(hk.tell(l), true, l);
-  assert.equal(hk.tell('rim 1;calc'), false); assert.deepEqual(wrote, ['loose', 'firm', RIM]);
+  for (const l of ['loose', 'firm', 'mine', RIM]) assert.equal(hk.tell(l), true, l);
+  assert.equal(hk.tell('rim 1;calc'), false); assert.deepEqual(wrote, ['loose', 'firm', 'mine', RIM]);
   assert.match(read('app/main.js'), /shaper\.loosen\(require\('\.\/ui\/pie'\)\.isOpen\(\) && !app\.quickPick && !app\.quickSheet\)/, 'the settings and the pages over the wheel stay');
 });
 
@@ -59,4 +61,15 @@ test('fewer scripts per command: a menu command reads nothing first, and a readi
   assert.deepEqual(await go('quick.applyEffect', { matchName: 'X' }, { ctx }), ['quick.applyEffect']);
   const sh = read('app/ui/shell.js');
   assert.match(sh, /app\.ctxAt >= app\.quickShownAt && Date\.now\(\) - app\.ctxAt < 8000 && \/\^quick\\\.\/\.test\(toolId\)/); assert.match(sh, /: undefined; app\.ctxAt = 0;/);
+});
+
+test('v1.51 letters: the helper asks Windows for the keys only while the wheel is up and After Effects in front, and gives every one of them back', () => {
+  const t = HK.script(6, 32, true), take = t.slice(t.indexOf('static void Taking('), t.indexOf('static void Watch(')), watch = t.slice(t.indexOf('static void Watch('), t.indexOf('static void Watch(') + 2600);
+  assert.doesNotMatch(t, /SetWindowsHookEx/);
+  assert.equal((take.match(/UnregisterHotKey\(/g) || []).length, (take.match(/[^n]RegisterHotKey\(/g) || []).length);
+  assert.match(t, /taken && Now\(\) - beat > 1500\) \{ Process\.GetCurrentProcess\(\)\.Kill\(\)/, 'a program that hangs cannot keep the keyboard from anybody'); assert.match(t, /new Thread\(Guard\)/);
+  assert.match(watch, /want = o && !mine && !veiled/); assert.match(watch, /PostThreadMessage\(home, 0x8003, UIntPtr\.Zero, IntPtr\.Zero\); Say\("OUTSIDE"\); Alpha\(w, 0\); \}\s+\}\s+PostThreadMessage\(home, 0x8003, UIntPtr\.Zero, IntPtr\.Zero\);/, 'however the wheel goes, the keys go back');
+  const { EventEmitter } = require('events'), child = new EventEmitter(), got = []; child.stdout = new EventEmitter(); child.kill = () => {}; child.stdin = { write() {}, on() {}, end() {} };
+  HK.start({ combo: 'ctrl+shift+space', spawn: () => child, onKey() {}, onTyped: (k) => got.push(k), platform: 'win32' }); child.stdout.emit('data', 'READY\r\nTYPED 66\r\nTYPED x\r\nTYPED 8\r\n'); assert.deepEqual(got, [66, 8]);
+  assert.match(read('app/main.js'), /e\.keyCode !== 232/);
 });

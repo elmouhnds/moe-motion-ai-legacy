@@ -313,7 +313,9 @@ test('1.31 the helper: brings the waiting wheel itself, then says the shortcut w
   assert.equal(hk.tell('warm'), true); assert.equal(hk.tell('park'), true); assert.equal(warm, 0, 'the window is opened when it is watched for, not before'); child.stdout.emit('data', 'WARMING\r\nPARKED\r\nSHOWN 6\r\nLIFTED\r\nHOTKEY Adobe Premiere Pro\r\nHOTKEY Adobe Premiere Pro\r\n');
   assert.equal(warm, 1); assert.deepEqual(keys, [true, false]); assert.deepEqual(shown, ['SHOWN 6']); assert.equal(hk.tell('warm now'), true); assert.deepEqual(out, ['warm', 'park', 'warm now']);
   const t = HK.script(6, 32, true), run = t.slice(t.indexOf('static void Run(')); assert.match(run, /if \(!Lift\(cp\)\) \{ Open\(cp, false\); \}[\s\S]*HOTKEY/); assert.ok(run.indexOf('Prime();') < run.indexOf('Take('));
-  const ae = require('../extension/core/platform/hotkeyWin').script(6, 32, true); assert.match(ae, /if \(!Lift\(cp\)\)/); assert.doesNotMatch(ae, /keybd_event|"send /, 'After Effects is never sent a key'); assert.match(ae, /Prime\(\);/); hk.stop();
+  const ae = require('../extension/core/platform/hotkeyWin').script(6, 32, true); assert.match(ae, /if \(!Lift\(cp\)\)/); assert.doesNotMatch(ae, /"send /, 'After Effects is never sent a key'); // v1.51: only 232, which is no key at all: the question whether the page hears the keyboard
+  assert.deepEqual(ae.match(/keybd_event\([^)]*\)/g).filter((x) => !/byte vk/.test(x)), ['keybd_event(232, 0, 0, UIntPtr.Zero)', 'keybd_event(232, 0, 2, UIntPtr.Zero)']);
+  assert.match(ae, /Prime\(\);/); hk.stop();
 });
 
 test('1.33 a trial copy finds Premiere’s own next trial and nobody else’s; a copy that is no trial asks only the server', async () => {

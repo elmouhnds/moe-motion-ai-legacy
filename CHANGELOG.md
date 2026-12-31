@@ -4,6 +4,12 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.51.0] - 2026-12-31
+A trial for the owner; not published. **MOE Quick for After Effects: two faults put right** (docs/features/QUICK_EDGE.md).
+- **A click on the search, the gear, Pro or anywhere on the wheel keeps it open.** Only a click away from it closes it.
+- **Type as soon as the wheel is up**: the first letter goes to the search, with no click in the middle. The click still works.
+- Going to another program closes the wheel.
+
 ## [1.50.0] - 2026-12-31
 A trial for the owner; not published. **MOE Quick for After Effects: your own eight for each selection** (docs/features/QUICK_CASES.md).
 - **Settings, Slices**: choose the eight for nothing selected, one layer, several layers, text, shapes, sound and keyframes, each from its own list of 28 to 56 tools; the search finds any other. Drag to swap, Reset for one selection.

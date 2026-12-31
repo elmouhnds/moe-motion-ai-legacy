@@ -31,6 +31,7 @@ const STAY = !!require('../core/platform/hostWin').STAY && QUICK_ID.indexOf('.mo
 const BLOCKS = `${WINDOW}.blocks`; // Windows says a waiting window would take clicks: it is closed after each use, as before
 
 /* v1.49 (docs/features/QUICK_EDGE.md), MOE Quick's own plugin only: a click anywhere else, seen by the helper; and the smooth edge */
+const TYPED = `${WINDOW}.typed`; // v1.51 a key pressed while the wheel is up, heard by the helper
 const OUTSIDE = `${WINDOW}.outside`, ITS = QUICK_ID.indexOf('.motionai.') < 0;
 const LOOSE = !!require('../core/platform/hostWin').LOOSE && ITS, SOFT = !!require('../core/platform/hostWin').SOFT && ITS;
 
@@ -67,6 +68,8 @@ function windowOf(cs, startOwn, wait = 500) {
     byHand() { tell('show'); },
     /** v1.49 a click anywhere else closes what is on the screen (the wheel), or does not (its settings). */
     loosen(on) { if (!LOOSE || on === loose) return; loose = on; tell(on ? 'loose' : 'firm'); },
+    /** v1.51 the page hears the keyboard itself: the helper lets the letters go. */
+    mine() { if (LOOSE) tell('mine'); },
     painted() { frames(() => tell('ready')); },
     /** v1.28.2 invisible at once, before anything After Effects has to do (hotkeyWin Hide); what is drawn next is shown when it is painted. */
     hide() { if (gone) return Promise.resolve(); gone = true; last = ''; const p = said(120); tell('hide'); return p; },
@@ -217,6 +220,7 @@ function attachOne(app, cs, deps = {}) {
       onWarm: () => { warmed = true; openQuick(cs, app, 'warm'); },
       onBlocks: () => { services.logger.warn('quick', 'the waiting window takes clicks: closed instead'); send(cs, BLOCKS, 'close'); },
       onOutside: () => { if (alone) alone.outside(); else send(cs, OUTSIDE, 'close'); },
+      onTyped: (vk) => { if (alone) alone.typed(vk); else send(cs, TYPED, String(vk)); },
       onShown: (l) => services.logger.info('quick', l), // how long from the press to the picture
       // v1.0.2: the helper answers a second or two after the page drew Settings, so the line there ("Listening: …" /
       // "Not listening: …") kept the state it had at render time — it read "Not listening: stopped." while the
@@ -244,4 +248,4 @@ function renew(app, cs) { if (app.applyQuickKey) app.applyQuickKey(); else if (c
 /** After any change in Quick's settings: its other page reads them again. */
 function changed(cs, who) { if (cs && cs.dispatchEvent) send(cs, CHANGED, who); }
 
-module.exports = { STAY, LOOSE, SOFT, OUTSIDE, foreign, BLOCKS, renew, changed, RENEW, CHANGED, KEY_STATE, windowOf, WINDOW, HEARD, quickInstalled, claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };
+module.exports = { STAY, LOOSE, SOFT, OUTSIDE, TYPED, foreign, BLOCKS, renew, changed, RENEW, CHANGED, KEY_STATE, windowOf, WINDOW, HEARD, quickInstalled, claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };

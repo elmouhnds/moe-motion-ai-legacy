@@ -17,7 +17,7 @@ No new tools before step 1 is finished.
 
 **MOE Quick, smooth edge and a click elsewhere** (v1.49, docs/features/QUICK_EDGE.md): [x] built, checked on stand-ins - [x] published 2026-12-31 - [ ] the owner's report from After Effects
 
-**MOE Quick: the eight of each selection**: [x] approved from a live preview - [x] built (v1.50) - [ ] the owner's trial in After Effects - [ ] published
+**MOE Quick: the eight of each selection**: [x] approved from a live preview - [x] built (v1.50) - [x] the owner's trial: a click on the wheel closed it, letters did not arrive - [x] put right (v1.51) - [ ] the owner's second trial - [ ] published
 
 **MOE Quick, the light on the wheel and smooth steps** (v1.46, docs/features/QUICK_SMOOTH.md): [x] the quiet light, as chosen - [x] no black between two drawings - [x] published as 1.46.1 (2026-12-30) - [ ] the owner's trial in After Effects
 

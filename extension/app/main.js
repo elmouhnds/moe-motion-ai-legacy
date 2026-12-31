@@ -68,7 +68,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
         const L = require('./quickLauncher'); app.quickAlone = true;
         const up = () => { document.documentElement.classList.remove('framed'); shaper.holdBy((l) => !!app.quickTell && app.quickTell(l)); app.quickTell('adopt'); shaper.again();
           if (app.quickAlpha) app.applyAppearance(); if (require('./ui/pie').isOpen() || app.quickSheet || document.querySelector('.qk-done')) cut(); else if (!app.quickParked) shaper.hide(); };
-        const h = L.attach(app, cs, { shared: true, who: 'window', spawn, alone: { up, show: (lifted) => app.quickPressed(lifted), outside: () => app.quickOutside() } });
+        const h = L.attach(app, cs, { shared: true, who: 'window', spawn, alone: { up, show: (lifted) => app.quickPressed(lifted), outside: () => app.quickOutside(), typed: (vk) => app.quickTyped(vk) } });
         if (!require('../core/platform/hostWin').HOME) try { cs.requestOpenExtension(L.PANEL_ID, ''); } catch (_) { /* v1.34 the page nobody sees did not start with the program: it brings the updates */ }
         /* it was only still starting: its helper takes this window's frame off when it is ready */
         let t = null; if (!h.holds()) { t = setInterval(() => { if (h.holds()) clearInterval(t); else shaper.adopt(); }, 300);
@@ -134,7 +134,19 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
     };
     /* v1.49 a click anywhere else: the helper has taken the wheel off the screen already, and the page follows. */
     app.quickOutside = () => { const p = require('./ui/pie'); if (!app.quickParked && !app.quickSheet && !app.quickPick && p.isOpen()) p.close(); };
-    if (QL.LOOSE && cs.addEventListener) cs.addEventListener(QL.OUTSIDE, () => app.quickOutside());
+    if (QL.LOOSE && cs.addEventListener) {
+      cs.addEventListener(QL.OUTSIDE, () => app.quickOutside()); cs.addEventListener(QL.TYPED, (e) => app.quickTyped(Number(e && e.data)));
+    }
+    /* v1.51 letters go to the search from the first one: the helper hears them until this page does (key 232 is its question) */
+    // a wheel that is on the screen and has not heard so yet: the letter waits for it, in its place
+    const early = []; let soon = null;
+    app.quickTyped = (vk, late) => {
+      if (!late) early.push([vk, Date.now()]);
+      clearTimeout(soon); soon = null; while (early.length && Date.now() - early[0][1] > 600) early.shift();
+      if (app.quickParked) { if (early.length) soon = setTimeout(() => app.quickTyped(0, true), 15); return; }
+      early.splice(0).forEach(([k]) => { if (!app.quickSheet && !app.quickPick) require('./ui/pie').typed(k); });
+    };
+    if (QL.LOOSE && shaper) document.addEventListener('keydown', (e) => { if (e.keyCode !== 232) return; e.preventDefault(); e.stopImmediatePropagation(); if (!app.quickParked) shaper.mine(); }, true);
     const GATED = !!require('../core/platform/hostWin').GATED;
     /* After a press, behind the wheel that is already on the screen: After Effects is connected (the first time) or read again, and the wheel is drawn again if
        the selection is another one. First the keyboard: a script holds After Effects, and the keyboard would come after it. */
