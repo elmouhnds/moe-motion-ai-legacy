@@ -5,7 +5,7 @@ All notable changes. Versioning: semver, independent of other MOE products.
 ## [Unreleased]
 
 ## [1.49.0] - 2026-12-31
-A trial for the owner; not published. **MOE Quick for After Effects: a smooth edge, a click elsewhere closes it, quicker commands** (docs/features/QUICK_EDGE.md).
+Published 2026-12-31 on the owner's word, before a run in a real After Effects. **MOE Quick for After Effects: a smooth edge, a click elsewhere closes it, quicker commands** (docs/features/QUICK_EDGE.md).
 - **Smooth edges on a 100 % screen**: the wheel, the search, the settings and the answer.
 - **A click anywhere else closes the wheel**, from the first moment, and After Effects gets the click. The X is gone; Esc works as before.
 - **Quicker**: a menu command runs one script instead of two; effects, presets and values use what was read when the wheel opened; the next wheel is ready sooner.
