@@ -117,7 +117,7 @@ test('the panel that holds the shortcut takes the new one when it is asked, writ
 });
 
 test('slices: my eight is filled with the wheel’s own search', async () => {
-  const app = await wheel();
+  const app = await wheel({ full: true }); // the Quick of the full panel; the plugin's own page is tests/quickcases.test.js
   S.open(app, 'slices'); $k('qs-mode-mine').click();
   assert.equal(ui(app).pie.mine.filter(Boolean).length, 8, 'it starts from what is there');
   $k('qs-s-1').click();

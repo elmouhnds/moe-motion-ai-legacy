@@ -73,6 +73,7 @@ const SETS = {
 const MODES = [['ae', 'After Effects', 'After Effects’ own commands, by what is selected, with their shortcuts'], ['moe', 'MOE', 'MOE’s own one-click tools, by what is selected'], ['mine', 'My pie', 'The same eight every time — any MOE tool or After Effects command']];
 
 const ref = (name) => `ae:${name}`;
+const CS = () => require('./quickCases');
 
 /** Pure: the eight refs for this selection kind and pie settings. */
 /** Quick's own mode (ui.pie.qmode) — kept apart from the full panel's in-panel pie (ui.pie.mode). */
@@ -86,7 +87,8 @@ function slotsForKind(kind, pie) {
   const m = modeOf(p);
   if (m === 'mine' && Array.isArray(p.mine) && p.mine.some(Boolean)) return Array.from({ length: 8 }, (_, i) => p.mine[i] || null);
   if (m === 'moe') return (A.SETS[kind] || A.SETS.none).slice();
-  return (SETS[kind] || SETS.none).map(ref);
+  const own = CS().ownOf(kind, p); // v1.50 (docs/features/QUICK_CASES.md) the person's own eight for this selection
+  return own || (kind === 'audio' ? CS().sound() : (SETS[kind] || SETS.none).map(ref));
 }
 /**
  * v1.25 (docs/features/QUICK_REACH.md): the mode this computer can show. MOE's own set needs a MOE plugin beside Quick.
@@ -110,7 +112,9 @@ function slotsHere(app, kind, pie) {
   }
   return out;
 }
-function slotsFor(app, ctx, pie) { return slotsHere(app, A.profile(ctx), pie); }
+/** What is selected, in one word; only sound is a word of MOE Quick's own plugin (the full panel's Quick stays as it was). */
+function kindHere(app, ctx) { const k = A.profile(ctx); return k !== 'keys' && k !== 'none' && app && SC.quickAlone(app) && CS().isSound(ctx) ? 'audio' : k; }
+function slotsFor(app, ctx, pie) { return slotsHere(app, kindHere(app, ctx), pie); }
 
 /** Pure: is a command possible on this selection? → { ok, hint } */
 function readyOn(needs, ctx) {
@@ -190,4 +194,4 @@ function catalog(app) {
   return COMMANDS.filter((c, i) => i < COMMANDS.length - PICS.COMMANDS.length || !app || has.has(base(c[0]))).map(([name, label, keys]) => ({ ref: ref(name), group: 'After Effects', label: keys ? `${label} · ${keys}` : label }));
 }
 
-module.exports = { refOf, picked, COMMANDS, SETS, MODES, modeOf, modeHere, slotsHere, slotsFor, slotsForKind, readyOn, resolve, catalog, knownName };
+module.exports = { refOf, picked, COMMANDS, SETS, MODES, modeOf, modeHere, slotsHere, kindHere, slotsFor, slotsForKind, readyOn, resolve, catalog, knownName };

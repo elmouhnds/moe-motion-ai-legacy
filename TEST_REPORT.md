@@ -1,5 +1,9 @@
 # Test Report
 
+## 1.50.0 - The eight of each selection (2026-12-31)
+- Mock and browser only: `tests/quickcases.test.js` (lists, storing, sound, search, drag, old settings), `audit-quick` on the card in every theme, `win-check` on the Windows stand-in. `npm run check` 1146 pass; `audit-quick`, `audit-overlay`, `audit-premiere`, `audit-pictures`, `win-check` (After Effects and Premiere stand-ins): 0 findings. `audit-smooth`: 0 to 3 frames of 100 to 117 ms in three runs; 1.49.0 has 1 on the same machine.
+- **Not in After Effects yet**: a sound layer's `hasVideo` / `hasAudio`, and running the tools of the sound list on one.
+
 ## 1.49.0 - Smooth edge, a click elsewhere, quicker commands (2026-12-31)
 - **Real Windows windows in Wine, After Effects a stand-in.** `win-check --ae`, `--ae --alone`, `--ae --alone --beside`, `--ae --menu`: 0 findings. A click elsewhere 0, 30, 120, 300 and 700 ms after the press: the wheel was gone in 20 to 35 ms and the program got the click.
   1.48.0 on the same check: the wheel stayed. The settings are not closed by such a click. The keyboard was in the wheel 30 to 50 ms after the press.

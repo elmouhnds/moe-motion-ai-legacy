@@ -182,6 +182,7 @@
                     locked: L.locked,
                     enabled: L.enabled,
                     threeD: !!L.threeDLayer,
+                    sound: L.hasVideo === false && L.hasAudio === true,
                     selectionOrder: i,
                     width: L.width || 0,
                     height: L.height || 0,

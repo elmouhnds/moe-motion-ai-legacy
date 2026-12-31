@@ -84,7 +84,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   // v1.25: a slice may hold a tool of a MOE plugin that is not on this computer - it says where it is
   const ready = slots.map((a) => { if (!a) return { ok: false, hint: 'Empty slot' }; const m = SC.missing(app, a); return m ? { ok: false, hint: `in ${m}` } : a.ready(app); });
   const qm = plugin === 'quick' ? require('./quickPie').modeHere(app, pieSet) : pieSet.mode;
-  const ctxName = pro ? 'Pro' : qm === 'mine' ? 'My pie' : `${qm === 'ae' ? `${W.app} · ` : ''}${actions.CONTEXT_LABEL[actions.profile(s.ctx)]}`;
+  const ctxName = pro ? 'Pro' : qm === 'mine' ? 'My pie' : `${qm === 'ae' ? `${W.app} · ` : ''}${standalone && W.cases && require('./quickPie').kindHere(app, s.ctx) === 'audio' ? 'Sound' : actions.CONTEXT_LABEL[actions.profile(s.ctx)]}`;
   const last = s.last;
   if (standalone) app.quickPicked = null; // what the answer after a run is about (shell.js doneCard)
   const L = standalone ? K.create(K.idOf(pieSet)) : null; // the look of MOE Quick's window

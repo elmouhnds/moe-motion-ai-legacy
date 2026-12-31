@@ -4,6 +4,12 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.50.0] - 2026-12-31
+A trial for the owner; not published. **MOE Quick for After Effects: your own eight for each selection** (docs/features/QUICK_CASES.md).
+- **Settings, Slices**: choose the eight for nothing selected, one layer, several layers, text, shapes, sound and keyframes, each from its own list of 28 to 56 tools; the search finds any other. Drag to swap, Reset for one selection.
+- **Sound has its own wheel**: Split Layer, Audio to Keys, Add Marker, Stereo Mixer...
+- Who had *My eight* keeps it, until they press *Fit each one*.
+
 ## [1.49.0] - 2026-12-31
 Published 2026-12-31 on the owner's word, before a run in a real After Effects. **MOE Quick for After Effects: a smooth edge, a click elsewhere closes it, quicker commands** (docs/features/QUICK_EDGE.md).
 - **Smooth edges on a 100 % screen**: the wheel, the search, the settings and the answer.

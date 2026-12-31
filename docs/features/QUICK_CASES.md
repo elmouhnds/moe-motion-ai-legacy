@@ -1,0 +1,13 @@
+# MOE Quick: the eight of each selection (v1.50)
+The owner, 2026-12-31: the user should choose their own tools for every case (text, several layers, sound, keyframes...), with most tools in each list and eight of them on the wheel; Pro stays as it is. Approved from a live preview (prototypes/quick-cases).
+MOE Quick's own plugin for After Effects only: `host.js cases` and `scope.quickAlone`. The Quick of the full panel and MOE Quick for Premiere keep their page.
+
+- **Settings, Slices**: seven selections (nothing, one layer, several, text, shapes, sound, keyframes). It opens on what is selected. Click one of the eight, then the tool that takes its place; drag one on another to swap them. A dot marks a selection that was changed, *Reset* gives back MOE Quick's eight for that one.
+- **The lists** are `quickCases.js LISTS`: After Effects' own menu names and effects by their English names (`quickPictures.MATCH`), 28 to 56 for each. What this After Effects does not have is left out once its catalogue was read. Anything else is found with the wheel's own search.
+- **Sound** is new: every selected layer has audio and no picture (`AVLayer.hasAudio`, `hasVideo`; `context.get` says `sound`). Before, it was one layer or several layers. A video with sound is still a layer.
+- Several shapes hold what several layers hold, as before.
+- **Stored** in `ui.pie.byKind`: `{ text: [8 refs] }`, `null` for MOE Quick's own (settings are merged, so a key is never deleted). *Reset these settings* keeps it.
+- **My eight** (the same everywhere) stays for whoever had it: the page says *Every selection*, and *Fit each one* goes over to an eight for each; the old eight are kept. In Home it is still *My pie*. Home's *Change* opens the page on that slice.
+
+## Checks
+`tests/quickcases.test.js`; `node tools/audit-quick.js`. On the mock, never After Effects. Not seen in After Effects yet: that a sound layer answers `hasVideo` false, and which commands After Effects refuses on one.
