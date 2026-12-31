@@ -1,0 +1,158 @@
+diff --git a/extension/app/ui/icons-ui.js b/extension/app/ui/icons-ui.js
+index 9c70565..bd2c0ad 100644
+--- a/extension/app/ui/icons-ui.js
++++ b/extension/app/ui/icons-ui.js
+@@ -6,6 +6,7 @@ module.exports = {
+   "check": "<path d=\"M20 6 9 17l-5-5\"/>",
+   "chev": "<path d=\"m9 18 6-6-6-6\"/>",
+   "chevronLeft": "<path d=\"m15 18-6-6 6-6\"/>",
++  "chevronRight": "<path d=\"m9 18 6-6-6-6\"/>",
+   "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>",
+   "code": "<path d=\"m16 18 6-6-6-6\"/><path d=\"m8 6-6 6 6 6\"/>",
+   "contrast": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 18a6 6 0 0 0 0-12v12z\"/>",
+diff --git a/extension/app/ui/quickCases.js b/extension/app/ui/quickCases.js
+index 6876f1e..a3fcab1 100644
+--- a/extension/app/ui/quickCases.js
++++ b/extension/app/ui/quickCases.js
+@@ -6,12 +6,13 @@
+ const { h, icon, focusOwn } = require('./dom');
+ const A = require('./actions');
+ const Q = () => require('./quickPie'), HOME = () => require('./views/quickHome');
++const HERE = typeof require('./host').cases === 'object' ? require('./host').cases : null; // another program's own lists (premiere/overlay)
+ const E = (n) => `e:${n}`; // an effect, by its English name; the rest are After Effects' menu names
+ const LAYER = ['Pre-compose...', 'Duplicate', 'Split Layer', 'Center Anchor Point in Layer Content', 'Fit to Comp', 'Fit to Comp Width', 'Fit to Comp Height', 'Center In View', 'Flip Horizontal', 'Flip Vertical', 'Reset', 'Null Object',
+   'Motion Blur', '3D Layer', 'New Mask', 'Bring Layer to Front', 'Send Layer to Back', 'Solo', 'Lock', 'Hide Other Video', 'Add Marker', 'Remove All', 'Copy with Property Links', 'Layer Settings...'];
+ const TIME = ['Enable Time Remapping', 'Freeze Frame', 'Time-Reverse Layer', 'Time Stretch...', 'Trim Comp to Work Area'];
+ const LOOK = ['Gaussian Blur', 'Glow', 'Drop Shadow', 'Fill', 'Transform'].map(E);
+-const LISTS = {
++const LISTS = HERE ? HERE.LISTS : {
+   none: ['Solid...', 'Null Object', 'Adjustment Layer', 'Shape Layer', 'Text', 'Camera...', 'Light...', 'New Composition...', 'Import File...', 'New Folder', 'Paste', 'Select All', 'Unlock All Layers', 'Composition Settings...', 'Trim Comp to Work Area', 'Crop Comp to Region of Interest',
+     'Add to Render Queue', 'Add to Adobe Media Encoder Queue...', 'Show Grid', 'Show Guides', 'Show Rulers', 'Save', 'Save As...', 'Increment and Save', 'Collect Files...', 'Reduce Project', 'Remove Unused Footage', 'Consolidate All Footage', 'Project Settings...', 'Scripts'],
+   layer: LAYER.concat(TIME, ['Auto-trace...', 'Create Shapes from Vector Layer', 'Track Motion', 'Track Camera', 'Stabilize Motion', 'Scene Edit Detection...', 'Frame Mix', 'Auto-Orient...', 'Guide Layer', 'Open Layer', 'Open Layer Source', 'Reveal Layer Source in Project'], LOOK,
+@@ -26,7 +27,7 @@ const LISTS = {
+   keys: ['Easy Ease', 'Easy Ease In', 'Easy Ease Out', 'Toggle Hold Keyframe', 'Time-Reverse Keyframes', 'Keyframe Velocity...', 'Keyframe Interpolation...', 'Rove Across Time', 'Convert Expression to Keyframes', 'Add Expression', 'Copy Expression Only', 'Copy with Property Links', 'Separate Dimensions',
+     'Reveal Properties with Keyframes', 'Save Animation Preset...', 'Copy', 'Cut', 'Paste', 'Duplicate', 'Select All', 'Deselect All', 'Add Marker', 'Motion Blur', 'Frame Mix', 'Auto-Orient...', 'Trim Comp to Work Area', 'Pre-compose...', 'Null Object']
+ };
+-const CASES = [['none', 'Nothing selected', 'cursor'], ['layer', 'One layer', 'square'], ['layers', 'Several layers', 'layers'], ['text', 'Text', 'type'], ['shapes', 'Shapes', 'shapes'], ['audio', 'Sound', 'lu-audio-waveform'], ['keys', 'Keyframes', 'ease']];
++const CASES = HERE ? HERE.CASES : [['none', 'Nothing selected', 'cursor'], ['layer', 'One layer', 'square'], ['layers', 'Several layers', 'layers'], ['text', 'Text', 'type'], ['shapes', 'Shapes', 'shapes'], ['audio', 'Sound', 'lu-audio-waveform'], ['keys', 'Keyframes', 'ease']];
+ /** Several shapes hold what several layers hold (quickPie.SETS says the same eight for both). */
+ const fold = (k) => (k === 'shapesMany' ? 'layers' : k);
+ const bare = (n) => n.replace(/(\.\.\.|…)$/, '');
+@@ -34,6 +35,7 @@ const bare = (n) => n.replace(/(\.\.\.|…)$/, '');
+     the wheel offers always (quickPie.catalog: an After Effects in another language may know none of the names). */
+ let library = null;
+ function one(x, cat) {
++  if (HERE) return x;
+   if (!library) library = new Set(require('./quickPictures').COMMANDS.map((c) => c[0]));
+   if (x.slice(0, 2) !== 'e:') return cat && library.has(x) && !cat.has.has(bare(x)) ? null : `ae:${x}`;
+   const n = x.slice(2), m = [].concat(require('./quickPictures').MATCH[n] || []), id = cat ? m.find((y) => cat.fx.has(y)) : m[0];
+@@ -41,6 +43,7 @@ function one(x, cat) {
+ }
+ let known = null;
+ function catOf(app) {
++  if (HERE) return null;
+   try { const d = require('./quickSearch').catalogOf(app).data; if (!d) return null;
+     if (!known || known.d !== d) known = { d, has: new Set((d.commands || []).map(bare)), fx: new Set((d.effects || []).map((e) => e.m)) };
+     return known;
+diff --git a/extension/core/platform/hotkeyWin.js b/extension/core/platform/hotkeyWin.js
+index 96ddc4e..0c43733 100644
+--- a/extension/core/platform/hotkeyWin.js
++++ b/extension/core/platform/hotkeyWin.js
+@@ -213,7 +213,7 @@ const LOOSE_CS = [
+   /* v1.51 a letter typed while the wheel is up is the search's, wherever the program left the keyboard. No hook: for as long as the wheel is on the screen, and After Effects
+      in front, these keys are shortcuts of this helper (RegisterHotKey, as the one that opens it), and each is told to the page (TYPED). As soon as the page itself hears a
+      key (232 belongs to no key and does nothing anywhere; it is pressed to ask), it says "mine" and has the keyboard to itself. */
+-  '  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);',
++  ...(W.KEYS ? [] : ['  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);']),
+   '  static bool mine = false; static bool taken = false; static uint oursPid = 0; static bool ours = false;',
+   '  static bool Ours() {',
+   '    IntPtr f = GetForegroundWindow(); if (f == IntPtr.Zero) { return ours; } uint pid; GetWindowThreadProcessId(f, out pid); if (pid == oursPid) { return ours; }',
+diff --git a/premiere/overlay/app/ui/host.js b/premiere/overlay/app/ui/host.js
+index 787bf4c..bdc828a 100644
+--- a/premiere/overlay/app/ui/host.js
++++ b/premiere/overlay/app/ui/host.js
+@@ -1,6 +1,7 @@
+ 'use strict';
+ /** Premiere Pro's words for the shared pages (extension/app/ui/host.js says what each one is). */
+ module.exports = {
++  cases: require('./prCases'),
+   app: 'Premiere Pro', ONE: 'clip', MANY: 'clips', adjust: false, inPanel: false, first: 'clip',
+   search: 'Search Premiere Pro commands, effects and transitions',
+   reading: 'Premiere Pro’s effects and transitions',
+diff --git a/premiere/overlay/app/ui/prCases.js b/premiere/overlay/app/ui/prCases.js
+new file mode 100644
+index 0000000..956986b
+--- /dev/null
++++ b/premiere/overlay/app/ui/prCases.js
+@@ -0,0 +1,22 @@
++'use strict';
++/** The wheel's eight for each state in Premiere Pro (extension/app/ui/quickCases.js draws the page): what is offered for it, the wheel's own eight first. */
++const { SETS } = require('../../core/pr/commands');
++const c = (...l) => l.map((n) => `ae:${n}`), p = (...l) => l.map((n) => `pro:${n}`), f = (...l) => l.map((n) => `fx:|${n}`), t = (...l) => l.map((n) => `tr:|${n}`);
++const VAL = ['val:scale', 'val:opacity', 'val:rotation'];
++const ALL = c('Add Edit', 'Add Edit to All Tracks', 'Add Marker', 'Mark Clip', 'Mark In', 'Mark Out', 'Match Frame', 'Lift', 'Extract', 'Snap', 'Render In to Out', 'Export Frame...', 'Export Media...', 'Save');
++const CLIP = c('Speed/Duration...', 'Ripple Delete', 'Clear', 'Enable', 'Nest...', 'Unlink', 'Group', 'Ungroup', 'Copy', 'Paste Attributes...', 'Add Edit', 'Add Edit to All Tracks', 'Add Marker', 'Mark Clip', 'Match Frame', 'Export Frame...');
++const MOVES = p('punch', 'push', 'fill', 'fade', 'pip', 'shake', 'beat', 'beatcut', 'zoom', 'whip');
++const LOOK = f('Lumetri Color', 'Gaussian Blur', 'Warp Stabilizer', 'Transform', 'Crop', 'Ultra Key', 'Directional Blur', 'Sharpen', 'Tint', 'Black & White', 'Drop Shadow', 'Mosaic', 'Horizontal Flip', 'Edge Feather', 'Noise');
++const LISTS = {
++  none: ALL.concat(c('Select All', 'Paste', 'Paste Insert', 'New Sequence...', 'Import...'), p('gaps', 'click', 'check', 'zoom', 'whip', 'lcut', 'jcut'), c('Cross Dissolve', 'Constant Power')),
++  clip: VAL.concat(['val:volume'], CLIP, MOVES, c('Cross Dissolve', 'Constant Power', 'Audio Gain...'), LOOK),
++  clips: VAL.concat(['val:volume'], CLIP, p('split', 'beatcut', 'beat', 'punch', 'push', 'fill', 'fade', 'gaps', 'click'), c('Cross Dissolve', 'Constant Power', 'Audio Gain...'), LOOK.slice(0, 10)),
++  picture: VAL.concat(MOVES, CLIP, c('Cross Dissolve'), LOOK),
++  sound: ['val:volume'].concat(p('ends', 'fit', 'fade', 'duck', 'click', 'jcut', 'lcut'), c('Audio Gain...', 'Constant Power'), CLIP.filter((x) => !/Nest|Export/.test(x)), c('Mark In', 'Mark Out')),
++  cut: p('zoom', 'whip', 'lcut', 'jcut', 'click', 'gaps'),
++  keys: p('kease', 'kover', 'kfill', 'kloop', 'kdel', 'kback', 'khold', 'klin', 'push', 'punch', 'shake', 'beat').concat(VAL, CLIP.slice(0, 12))
++};
++LISTS.cut = LISTS.cut.concat(c('Cross Dissolve', 'Constant Power'), t('Film Dissolve', 'Dip to Black', 'Dip to White', 'Additive Dissolve', 'Push', 'Slide', 'Wipe', 'Cross Zoom', 'Iris Round'), c('Add Marker', 'Match Frame', 'Render In to Out', 'Mark In', 'Mark Out', 'Add Edit to All Tracks'));
++Object.keys(LISTS).forEach((k) => { LISTS[k] = [...new Set(SETS[k].concat(LISTS[k]))]; });
++const CASES = [['none', 'Nothing selected', 'cursor'], ['clip', 'One clip', 'square'], ['clips', 'Several clips', 'layers'], ['picture', 'Picture only', 'eye'], ['sound', 'Music', 'lu-audio-waveform'], ['cut', 'On a cut', 'scissors'], ['keys', 'On a keyframe', 'ease']];
++module.exports = { CASES, LISTS };
+diff --git a/premiere/overlay/app/ui/quickPie.js b/premiere/overlay/app/ui/quickPie.js
+index 0dc3ae9..cf16266 100644
+--- a/premiere/overlay/app/ui/quickPie.js
++++ b/premiere/overlay/app/ui/quickPie.js
+@@ -3,8 +3,12 @@
+ const C = require('../../core/pr/commands'), R = require('../../core/pr/run'), W = require('./host');
+ const MODES = [['ae', W.app, `${W.app}’s own commands, by what is selected, with their shortcuts`], ['mine', 'My pie', 'The same eight every time: any command, effect or transition']];
+ const modeHere = (app, pie) => ((pie || {}).qmode === 'mine' ? 'mine' : 'ae');
++const CS = () => require('./quickCases');
++/** The page of the eight: music without the link, and the endings, are the sound's. */
++const kindHere = (app, ctx) => { const k = C.kindOf(ctx); return k === 'audio' || k === 'ends' ? 'sound' : k; };
+ function slotsHere(app, kind, pie) {
+   if (modeHere(app, pie) === 'mine') return Array.from({ length: 8 }, (_, i) => ((pie || {}).mine || [])[i] || null);
++  const own = CS().ownOf(kind, pie); if (own) return own;
+   const l = (C.SETS[kind] || C.SETS.none).slice(), nest = l.indexOf('ae:Nest...');
+   if (nest >= 0 && !C.keyFor('Nest...', app ? R.keysOf(app) : null)) l[nest] = 'ae:Unlink'; // Nest has no shortcut in Premiere until the person gives it one
+   return l;
+@@ -13,4 +17,4 @@ const refOf = (it) => it.ref || it.id || null;
+ /** What the answer says before the run has said more (core/pr/run.js writes the rest). */
+ const picked = (app, x) => ({ name: x.label || x.name, on: '', undo: false });
+ const catalog = (app) => C.COMMANDS.map(([n, label]) => { const k = C.keyFor(n, app ? R.keysOf(app) : null); return { ref: `ae:${n}`, group: W.app, label: k ? `${C.base(n)} · ${k}` : label }; });
+-module.exports = { MODES, modeHere, slotsHere, slotsForKind: (kind, pie) => slotsHere(null, kind, pie), slotsFor: (app, ctx, pie) => slotsHere(app, C.kindOf(ctx), pie), refOf, picked, catalog };
++module.exports = { MODES, modeOf: (p) => modeHere(null, p), kindHere, modeHere, slotsHere, slotsForKind: (kind, pie) => slotsHere(null, kind, pie), slotsFor: (app, ctx, pie) => slotsHere(app, C.kindOf(ctx), pie), refOf, picked, catalog };
+diff --git a/premiere/overlay/core/platform/hostWin.js b/premiere/overlay/core/platform/hostWin.js
+index 44d71d2..ecc2f98 100644
+--- a/premiere/overlay/core/platform/hostWin.js
++++ b/premiere/overlay/core/platform/hostWin.js
+@@ -2,7 +2,7 @@
+ /** Premiere Pro on Windows (extension/core/platform/hostWin.js says what each one is). Adobe calls it "Premiere" in new releases. */
+ module.exports = {
+   PROCESSES: ['Adobe Premiere Pro', 'Adobe Premiere', 'Adobe Premiere Pro (Beta)', 'Adobe Premiere (Beta)', 'CEPHtmlEngine'],
+-  RIVALS: ['AfterFX'], TITLE: 'MOE Quick for Premiere', KEYS: true, STAY: true, GATED: false, ALONE: true, ONLY: true,
++  RIVALS: ['AfterFX'], TITLE: 'MOE Quick for Premiere', KEYS: true, STAY: true, LOOSE: true, SOFT: true, GATED: false, ALONE: true, ONLY: true,
+   /* Not Ctrl+Shift+Space (Play In to Out) and not Ctrl+Alt+Q (Trim Previous Edit to Playhead): Adobe's own list has both. Alt+Q was not found in it. */
+   COMBOS: ['alt+q', 'alt+w', 'ctrl+alt+space']
+ };
+diff --git a/tools/build-ui-icons.js b/tools/build-ui-icons.js
+index d845e0e..12ec0a2 100644
+--- a/tools/build-ui-icons.js
++++ b/tools/build-ui-icons.js
+@@ -25,7 +25,7 @@ const MAP = {
+   dots: 'ellipsis', code: 'code', expr: 'braces', zoom: 'zoom-in', contrast: 'contrast', presets: 'bookmark',
+   pulse: 'activity', layout: 'layout-template', send: 'send',
+   // v1.28 MOE Quick's settings
+-  chevronLeft: 'chevron-left', mail: 'mail', restore: 'rotate-ccw',
++  chevronLeft: 'chevron-left', chevronRight: 'chevron-right', mail: 'mail', restore: 'rotate-ccw',
+   // v0.30.1 Ease Copy (the old paste icon read as a bin)
+   easeCopy: 'clipboard-copy', easePaste: 'clipboard-paste',
+   // v1.12 MOE Quick: After Effects' own commands
