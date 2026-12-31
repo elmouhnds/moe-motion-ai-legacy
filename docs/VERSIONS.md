@@ -1,6 +1,6 @@
 # Every version of MOE
 
-Written by `npm run versions` - do not edit. 205 versions; each number opens its code on GitHub.
+Written by `npm run versions` - do not edit. 206 versions; each number opens its code on GitHub.
 
 ## Going back to one
 - **An installer of an old version:** `npm run versions -- --build 1.24.11 --for animate` (or `full`, `mograph`, `design`, `look`, `quick`). It builds from the version's own commit, beside
@@ -29,6 +29,7 @@ Written by `npm run versions` - do not edit. 205 versions; each number opens its
 ## The versions
 | Version | Date | What it brought |
 |---|---|---|
+| [1.51.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/98f61638f8a3f9452e4285dc3e36117cb148e305) | 2026-12-31 | A click on the search, the gear, Pro or anywhere on the wheel keeps it open |
 | [1.50.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/93a74c878107337e6e7504a8b98705bf72823187) | 2026-12-31 | Settings, Slices |
 | [1.49.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/fe305eb8da7ca6978145b517360e2b16cc7f6278) | 2026-12-31 | Smooth edges on a 100 % screen |
 | [1.48.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/3df02f80617265ca1196e60a358f1ea6b8e7fda6) | 2026-12-30 | Fixed |
