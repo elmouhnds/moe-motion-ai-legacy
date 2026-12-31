@@ -5,7 +5,7 @@ All notable changes. Versioning: semver, independent of other MOE products.
 ## [Unreleased]
 
 ## [1.48.0] - 2026-12-30
-A trial for the owner; not published. **MOE Quick for After Effects: no Windows frame round the wheel** (docs/features/QUICK_FAST.md).
+**Published on 2026-12-31** on the owner's word, for MOE Quick only. Not run in a real After Effects before. **MOE Quick for After Effects: no Windows frame round the wheel** (docs/features/QUICK_FAST.md).
 - **Fixed**: opened from Window > Extensions with MOE Quick Home closed, the wheel stood in a Windows window with a title bar. Now it stands alone, and the shortcut works from then on with Home closed.
 - **Fixed**: the frame also goes when Home or another MOE plugin is open, and when After Effects gives the window its frame back.
 - **Fixed**: an empty dark circle instead of the wheel when it is opened from the menu.
