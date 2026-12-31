@@ -405,7 +405,7 @@ function createApp(root, services, env = {}) {
         const t0 = Date.now();
         const ctx = await services.executor.readContext({ quiet: !force });
         app.stats.ctxReads++; app.stats.ctxMs = Date.now() - t0;
-        lastCtxAt = Date.now();
+        lastCtxAt = Date.now(); app.ctxAt = ctx && !ctx.typing ? t0 : 0;
         if (ctx && ctx.typing) {
           typingAt = lastCtxAt; app.stats.ctxTyping = (app.stats.ctxTyping || 0) + 1;
           if (app.state.get().hostError) app.state.set({ hostError: null });
@@ -493,9 +493,12 @@ function createApp(root, services, env = {}) {
     const key = resultKey || toolId;
     app.lastStart = { toolId, at: Date.now() }; // v0.44: what the user just started (gridPanel's one-time scroll)
     const selBefore = ((app.state.get().ctx || {}).layers || []).map((l) => l.id);
+    /* v1.49 (docs/features/QUICK_EDGE.md): what MOE Quick read of After Effects since this wheel came up is still so - the wheel has had the keyboard, and a click
+       anywhere else closes it. So its own plain tools are not made to wait for a second reading. Any run uses it up. */
+    const known = env.mode === 'quick' && app.quickShownAt && app.ctxAt >= app.quickShownAt && Date.now() - app.ctxAt < 8000 && /^quick\./.test(toolId) ? app.state.get().ctx : undefined; app.ctxAt = 0;
     app.state.set({ running: toolId, problem: null });
     try {
-      let r = await services.executor.run(toolId, args, { origin: 'user', at });
+      let r = await services.executor.run(toolId, args, { origin: 'user', at, ctx: known });
       if (r.stage === 'licence' && env.mode === 'kit') app.toast(r.errors[0], 5000, 'warn'); // no windows in the docked kit
       if (r.stage === 'licence' && env.mode !== 'quick' && env.mode !== 'kit') { require('./licenceSheet').open(app); return r; }
       if (r.status === 'needs-approval') {

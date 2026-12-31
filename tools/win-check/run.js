@@ -123,6 +123,21 @@ const until = async (f, ms = 6000) => { const t = Date.now(); while (!f()) { if 
     // the settings from the wheel, and back to Premiere
     say('press 700 420'); await until(up); await wait(200); await page.click('.pie-set'); await wait(500); if (!up() || !await inPage(() => !!document.querySelector('.qs'))) bad.push('the settings did not open'); await page.keyboard.press('Escape'); await wait(700); if (up()) { await shut(); await wait(400); } say('press 800 420'); await check('after the settings');
     if (AE) {
+      // v1.49 a click anywhere else is a cancel - from the first moment, seen by the helper; the program gets the click too
+      const T = { esc: [], out: [] };
+      for (let i = 0; i < 5; i++) {
+        await shut(); await wait(350); say('press 700 420'); await until(up); if (i) await wait([0, 30, 120, 300, 700][i]); if (i === 3) { const n = log.length; say('edge'); await until(() => log.slice(n).some((x) => /^host EDGE/.test(x)), 1000); const e = log.slice(n).filter((x) => /^host EDGE/.test(x)).pop() || ''; if (!/under=yes size=3\d\dx3\d\d off=0,0/.test(e)) bad.push(`the smooth edge is not under the wheel (${e})`); }
+        const n = log.length; seen.length = 0; say(`click ${i % 2 ? 1100 : 300} 700`); if (!await until(() => !up(), 1500)) { bad.push(`a click elsewhere, ${i + 1}: the wheel stayed`); continue; } T.out.push(seen.find((z) => z.a <= 0).ms); await wait(250);
+        if (!log.slice(n).includes('host CLICK main')) bad.push(`a click elsewhere, ${i + 1}: the program did not get it`); if (!await until(() => log.slice(n).includes('helper PARKED'), 2500) || up()) bad.push(`a click elsewhere, ${i + 1}: the next wheel was not made ready`);
+      }
+      for (let i = 0; i < 5; i++) { await wait(200); say('press 700 420'); await until(up); await wait(200); const t = Date.now(); page.keyboard.press('Escape'); await until(() => !up(), 1500); T.esc.push(Date.now() - t); await wait(300); }
+      const mid = (l) => l.slice().sort((p, q) => p - q)[l.length >> 1]; console.log(`gone after a click elsewhere: ${mid(T.out)} ms · after Esc: ${mid(T.esc)} ms`);
+      // the settings are not closed by a click elsewhere
+      say('press 700 420'); await until(up); await wait(200); await page.click('.pie-set:not(.pie-pro)'); await wait(400); say('click 300 700'); await wait(300); if (!up() || !await inPage(() => !!document.querySelector('.qs'))) bad.push('a click elsewhere closed the settings'); await page.keyboard.press('Escape'); await wait(500);
+      // the keyboard is in the wheel, how soon
+      { const K2 = []; for (let i = 0; i < 4; i++) { await shut(); await wait(350); const n = log.length; const t = Date.now(); say('press 700 420'); await until(() => log.slice(n).includes('host FOCUS wheel'), 1500); K2.push(Date.now() - t - 40); } console.log(`the keyboard is in the wheel ${mid(K2)} ms after the press`); }
+      // a slice, from the click to After Effects
+      { const R2 = []; for (let i = 0; i < 4; i++) { await until(() => !up(), 6000); await wait(400); say('press 700 420'); await until(up); await wait(450); const n = calls.length, t = Date.now(); page.keyboard.press('1'); await until(() => calls.slice(n).some((c) => c !== 'context.get' && c !== 'host.ping'), 2500); R2.push(Date.now() - t); if (!i) { await wait(500); console.log(`a slice asks After Effects: ${calls.slice(n).join(' ')}`); } } console.log(`a slice reached After Effects in ${mid(R2)} ms`); await until(() => !up(), 6000); await wait(400); }
       // another selection is made in After Effects while the wheel waits: it comes at once with what it knew, reads, and is right
       const names = () => inPage(() => [...document.querySelectorAll('.pie-ov:not(.gone) .pie-l')].map((e) => e.textContent).join()), pick = (n) => inPage(new Function(`const c = app.project.activeItem; for (let i = 1; i <= c.numLayers; i++) c.layer(i).selected = i <= ${n};`));
       await shut(); await wait(300); await pick(0); say('press 700 420'); await until(up); await wait(500); const none = await names(); await shut(); await wait(300); await pick(1); await wait(300); const t2 = Date.now(); say('press 700 420'); await until(up); let now = none; while (now === none && Date.now() - t2 < 2000) { await wait(10); now = await names(); }

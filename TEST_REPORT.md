@@ -1,5 +1,13 @@
 # Test Report
 
+## 1.49.0 - Smooth edge, a click elsewhere, quicker commands (2026-12-31)
+- **Real Windows windows in Wine, After Effects a stand-in.** `win-check --ae`, `--ae --alone`, `--ae --alone --beside`, `--ae --menu`: 0 findings. A click elsewhere 0, 30, 120, 300 and 700 ms after the press: the wheel was gone in 20 to 35 ms and the program got the click.
+  1.48.0 on the same check: the wheel stayed. The settings are not closed by such a click. The keyboard was in the wheel 30 to 50 ms after the press.
+- The edge: its window is right under the wheel, click-through, and never took the keyboard. **Its look on a Windows screen was not seen**: the before / after picture is the helper's own pixels laid over the page's in a picture program.
+- `npm run check` 1135 pass; `audit-quick`, `audit-overlay`, `audit-premiere` 0. `audit-smooth`: 1 to 2 slow frames (100 to 167 ms) when the settings open, with 1.48.0 too on the same computer that day.
+- One script instead of two for a menu command: counted on the mock. How much time that is in After Effects is not measured.
+- **Not in After Effects yet.**
+
 ## 1.48.0 - No Windows frame round the wheel (2026-12-30)
 - The owner's picture (After Effects 2026) made again on real Windows windows in Wine, After Effects a stand-in: 1.46.1 keeps the frame when the wheel is opened from the menu with Home closed; 1.48.0 does not.
   `win-check --ae --alone`, `--ae --alone --beside`, `--ae --menu`, `--ae`, and Premiere's own two: 0 findings. The empty circle of the second picture was not made again as such; its cause was read in the code and the colour of the picture.

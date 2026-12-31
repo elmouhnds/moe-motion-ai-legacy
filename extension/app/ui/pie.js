@@ -104,7 +104,8 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   // v1.25: where you point, said in the centre
   const say = standalone ? h('div', { class: 'pie-say', 'aria-hidden': 'true' }) : null;
   const centre = h('div', { class: 'pie-centre' }, h('span', { class: 'pie-q-i' }, icon('search', 'xs')), input, centreCtx, rep, say);
-  const cancel = h('button', { class: 'pie-x', title: 'Cancel — nothing runs (Esc)', 'aria-label': 'Cancel', onclick: () => close() }, icon('x', 'sm'));
+  // v1.49 (the owner): a click anywhere else closes the wheel, so MOE Quick's own window has no X. Esc as always
+  const cancel = standalone && require('../quickLauncher').LOOSE ? null : h('button', { class: 'pie-x', title: 'Cancel — nothing runs (Esc)', 'aria-label': 'Cancel', onclick: () => close() }, icon('x', 'sm'));
   // v1.28 the settings, across from the cancel (docs/features/QUICK_SETTINGS.md): in the plugin's own window only
   const gear = standalone && require('./scope').quickAlone(app) ? h('button', { class: 'pie-set', title: pro ? 'Choose your eight' : 'Settings', 'aria-label': pro ? 'Choose your eight' : 'Settings', onclick: () => { if (pro) { PRO.pick(app); return; } app.quickSheet = true; close(); require('./quickSettings').open(app); } }, icon('gear', 'sm')) : null;
   const flip = () => { app.pro = !pro; app.showQuick({ still: true, soft: true }); };
@@ -124,7 +125,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   hole.setAttribute('r', String(HOLE)); hole.setAttribute('class', 'pie-hole');
   const hl = document.createElementNS(SVGNS, 'path');
   hl.setAttribute('class', 'pie-hl');
-  if (L) { svg.setAttribute('viewBox', `${-K.BOX} ${-K.BOX} ${K.BOX * 2} ${K.BOX * 2}`); svg.append(...L.nodes()); } else svg.append(ring, hl, hole);
+  if (L) { svg.setAttribute('viewBox', `${-K.BOX} ${-K.BOX} ${K.BOX * 2} ${K.BOX * 2}`); svg.append(...L.nodes()); if (L.rim) svg.dataset.rim = L.rim; } else svg.append(ring, hl, hole);
 
   const RS = L ? L.r : R;
   const buttons = slots.map((a, i) => {

@@ -1,0 +1,4 @@
+- The wheel, the search and the settings have smooth edges on a screen at 100 %.
+- Click anywhere else and the wheel closes, so it no longer needs an X. Esc still works.
+- Commands start sooner, and the next wheel is ready sooner.
+- Type any letter while the wheel is open and it goes straight to the search, also right after an update.

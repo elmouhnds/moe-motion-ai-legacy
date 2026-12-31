@@ -131,6 +131,8 @@ const STAY_CS = [
   '  }',
   /* Coming to the front is not finished when SetForegroundWindow returns, and the frame then takes the keyboard from the page: looked at again until it stays. */
   '  static void Hold(IntPtr w, int id) {',
+  // v1.49 a helper that has just started never saw the page have the keyboard: the page's own window is looked for
+  '    if (inner == IntPtr.Zero || !IsChild(w, inner)) { Keep(w); if (inner == IntPtr.Zero || !IsChild(w, inner)) { Thread.Sleep(40); Keep(w); } if (inner == IntPtr.Zero || !IsChild(w, inner)) { inner = Page(w); } }',
   '    for (int i = 0, good = 0; i < 40 && good < 4 && id == press && inner != IntPtr.Zero && IsChild(w, inner); i++) {',
   '      uint q; uint at = GetWindowThreadProcessId(inner, out q), me = GetCurrentThreadId(); GUITHREADINFO g = new GUITHREADINFO(); g.cbSize = Marshal.SizeOf(typeof(GUITHREADINFO));',
   '      if (GetForegroundWindow() == w && GetGUIThreadInfo(at, ref g)) {',
@@ -139,6 +141,14 @@ const STAY_CS = [
   '      }',
   '      Thread.Sleep(5);',
   '    }',
+  '  }',
+  '  delegate bool EnumProc(IntPtr h, IntPtr l);',
+  '  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, EnumProc f, IntPtr l);',
+  '  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);',
+  '  static IntPtr Page(IntPtr w) {',
+  '    IntPtr found = IntPtr.Zero;',
+  '    EnumChildWindows(w, delegate(IntPtr h, IntPtr l) { System.Text.StringBuilder s = new System.Text.StringBuilder(80); GetClassName(h, s, 80); if (s.ToString().StartsWith("Chrome_WidgetWin")) { found = h; return false; } return true; }, IntPtr.Zero);',
+  '    return found;',
   '  }',
   '  static bool Lift(POINT p) {',
   '    long t0 = Now(); IntPtr w;',
@@ -149,10 +159,12 @@ const STAY_CS = [
   '      bool frame = BARE && Dressed(w); if (frame) { Undress(w); } Place(w, p, frame); Alpha(w, BARE ? solid : (byte)255);',
   '    }',
   '    SetForegroundWindow(w);',
+  ...(W.LOOSE ? ['    Loose(true);'] : []),
   '    int id = press; Thread t = new Thread(delegate() { Hold(w, id); }); t.IsBackground = true; t.Start();',
   '    Say("SHOWN " + (Now() - t0)); Say("LIFTED"); return true;',
   '  }',
   '  static void Park() {',
+  ...(W.LOOSE ? ['    loose = false;'] : []),
   '    IntPtr w; lock (gate) { ++press; parked = false; parking = true; veiled = true; hid = true; ready = false; shape = null; idle = null; w = Quick(); if (w != IntPtr.Zero) { Alpha(w, 0); } }',
   '    if (w != IntPtr.Zero) { GiveBack(w); }',
   '  }',
@@ -168,6 +180,26 @@ const STAY_CS = [
   '    if (!asked && !Young()) { return; }',
   '    IntPtr w = Quick(); if (w != IntPtr.Zero && IsWindowVisible(w)) { RECT b; bool cutAway = GetWindowRgnBox(w, out b) > 0 && b.Right - b.Left < 20; if (parked || (!hid && !cutAway && !Unseen(w))) { return; } }',
   '    Front(""); POINT p; GetCursorPos(out p); Open(p, true);',
+  '  }'
+];
+/* v1.49 LOOSE: a mouse button that goes down anywhere else puts the wheel away - seen here, not by the page: at once, whether or not the wheel has the keyboard, and
+   however busy the program is with that same click (which it gets, as always). Only while the wheel itself is up: the page says "firm" for its settings.
+   0x8001: down now, or pressed since the last look (a very short click). Nothing is hooked: the state of the three buttons is asked for, and only while there is something on the screen. */
+const LOOSE_CS = [
+  ...(W.KEYS ? [] : ['  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);']),
+  '  static bool loose = false; static readonly AutoResetEvent seen = new AutoResetEvent(false);',
+  '  static int Buttons() { int b = 0; if ((GetAsyncKeyState(1) & 0x8001) != 0) { b |= 1; } if ((GetAsyncKeyState(2) & 0x8001) != 0) { b |= 2; } if ((GetAsyncKeyState(4) & 0x8001) != 0) { b |= 4; } return b; }',
+  '  static void Loose(bool on) { loose = on; if (on) { seen.Set(); } }',
+  '  static void Watch() {',
+  '    while (true) {',
+  '      seen.WaitOne(); int was = Buttons();',
+  '      while (loose) {',
+  '        Thread.Sleep(6); int now = Buttons(); bool down = (now & ~was) != 0; was = now; if (!down) { continue; }',
+  '        POINT p; GetCursorPos(out p); IntPtr w = Quick(), u = WindowFromPoint(p); if (w == IntPtr.Zero || u == w || IsChild(w, u)) { continue; }',
+  '        lock (gate) { if (!loose || veiled) { continue; } loose = false; ++press; parking = false; parked = false; veiled = true; hid = true; ready = false; shape = null; idle = null; Alpha(w, 0); }',
+  '        Say("OUTSIDE");',
+  '      }',
+  '    }',
   '  }'
 ];
 const SEND_CS = '      else if (line.StartsWith("send ")) { string[] k = line.Split(new char[] { \' \' }); uint km; uint kv; if (k.Length == 3 && uint.TryParse(k[1], out km) && uint.TryParse(k[2], out kv) && km < 8 && kv > 7 && kv < 256) { Thread b = new Thread(delegate() { Send(km, kv); }); b.IsBackground = true; b.Start(); } }';
@@ -189,7 +221,7 @@ function script(mods, vk, bare, alpha = 220) {
     'using System; using System.Runtime.InteropServices; using System.Diagnostics; using System.Threading;',
     'public static class MoeHotkey {',
     `  const bool BARE = ${bare ? 'true' : 'false'};`,
-    ...require('./shapeWin').CORE,
+    ...(W.SOFT ? require('./softEdge').CS : require('./shapeWin').CORE),
     '  [StructLayout(LayoutKind.Sequential)] public struct MSG { public IntPtr hwnd; public uint message; public UIntPtr wParam; public IntPtr lParam; public uint time; public int x; public int y; }',
     '  [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);',
     '  [DllImport("user32.dll")] static extern int GetMessage(out MSG lpMsg, IntPtr hWnd, uint min, uint max);',
@@ -223,6 +255,7 @@ function script(mods, vk, bare, alpha = 220) {
     // v1.48 whatever brings it on the screen, it has no frame
     '    bool bare = BARE; if (bare && a != 0 && Framed(w)) { Undress(w); SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, 0x0001u | 0x0002u | 0x0004u | 0x0010u | 0x0020u); }',
     '    SetLayeredWindowAttributes(w, 0, a, 0x2);',
+    ...(W.SOFT ? ['    lit = a; Edge(w);'] : []),
     '  }',
     '  static bool Dressed(IntPtr w) { return (GetWindowLongPtr(w, -16).ToInt64() & 0x00CC0000L) != 0; }',
     // a title bar or a sizing edge (Dressed counts the system menu too, which has no picture and stays)
@@ -247,6 +280,7 @@ function script(mods, vk, bare, alpha = 220) {
     '    if (x < vx) { x = vx; }',
     '    if (y < vy) { y = vy; }',
     '    if (frame || x != r.Left || y != r.Top) { SetWindowPos(w, IntPtr.Zero, x, y, 0, 0, 0x0001u | 0x0004u | 0x0010u | (frame ? 0x0020u : 0u)); }',
+    ...(W.SOFT ? ['    Edge(w);'] : []),
     '  }',
     '  static void Veil(int id, POINT p) {',
     '    timeBeginPeriod(1);',
@@ -297,6 +331,7 @@ function script(mods, vk, bare, alpha = 220) {
      answer) is cut first and shown when it is painted. */
     '  static void Hide() {',
     '    bool bare = BARE; if (!bare) { return; }',
+    ...(W.LOOSE ? ['    loose = false;'] : []),
     `    lock (gate) { ++press; ${W.STAY ? 'parking = false; parked = false; ' : ''}veiled = true; hid = true; ready = false; shape = null; idle = null; IntPtr w = Quick(); if (w != IntPtr.Zero) { Alpha(w, 0); } }`,
     ...(W.STAY && W.KEYS ? ['    IntPtr g = Quick(); if (g != IntPtr.Zero) { GiveBack(g); }'] : []),
     '  }',
@@ -332,6 +367,8 @@ function script(mods, vk, bare, alpha = 220) {
     '      else if (line == "hide") { Hide(); }',
     // v1.48 asked for in the Window menu while it was still being made ready: it is no longer one that waits
     ...(W.STAY ? ['      else if (line == "show") { lock (gate) { ++press; parking = false; parked = false; veiled = true; hid = true; ready = false; shape = null; idle = null; } }'] : []),
+    ...(W.LOOSE ? ['      else if (line == "loose") { Loose(true); }', '      else if (line == "firm") { Loose(false); }'] : []),
+    ...(W.SOFT ? ['      else if (line.StartsWith("rim ")) { Rim(line.Substring(4)); }'] : []),
     ...(W.ALONE ? ['      else if (line == "adopt") { Adopt(); }'] : []),
     ...(W.KEYS ? [SEND_CS] : []),
     '      else if (line.StartsWith("key ")) {',
@@ -348,6 +385,7 @@ function script(mods, vk, bare, alpha = 220) {
     '      }',
     '      else if (line.StartsWith("shape ")) {',
     '        string s = line.Substring(6);',
+    ...(W.SOFT ? ['        Rimmed(s);'] : []),
     '        lock (gate) {',
     '          if (!veiled) { IntPtr v = Quick(); if (BARE && v != IntPtr.Zero && IsWindowVisible(v) && Framed(v)) { Dim(v, s); } else { Apply(s); } }',
     // a page with nothing drawn yet is not a wheel: the window stays veiled
@@ -386,6 +424,7 @@ function script(mods, vk, bare, alpha = 220) {
     ...(W.KEYS ? KEYS_CS : []),
     ...(W.STAY ? STAY_CS : []),
     ...(SEATED ? SEAT_CS : []),
+    ...(W.LOOSE ? LOOSE_CS : []),
     '  static void Say(string s) { Console.Out.WriteLine(s); Console.Out.Flush(); }',
     /* v1.31 .NET makes a method ready the first time it runs, about 15 ms: the first press of the day saw the window's own black for that long. Made ready here. */
     '  static void Prime() {',
@@ -397,6 +436,8 @@ function script(mods, vk, bare, alpha = 220) {
     '    Prime();',
     '    MSG m; PeekMessage(out m, IntPtr.Zero, 0, 0, 0); home = GetCurrentThreadId();',
     '    Thread t = new Thread(Listen); t.IsBackground = true; t.Start();',
+    ...(W.LOOSE ? ['    Thread u = new Thread(Watch); u.IsBackground = true; u.Start();'] : []),
+    ...(W.SOFT ? ['    Thread v = new Thread(EdgeWindow); v.IsBackground = true; v.Start();'] : []),
     /* taken by another program (or by another MOE copy): said once, and tried again quietly until it is free */
     '    wantM = mods; wantK = vk; Take(mods, vk, true);',
     /* v1.30 After Effects and Premiere Pro may be open together, each with a MOE Quick on the same shortcut, and Windows gives it to one.
@@ -426,7 +467,7 @@ function script(mods, vk, bare, alpha = 220) {
 /** "send <mods> <vk>": Ctrl 2, Shift 4, Alt 1, and one key. */
 const sendable = (s) => { const m = /^send ([0-7]) (\d{1,3})$/.exec(s); return !!m && Number(m[2]) > 7 && Number(m[2]) < 256; };
 const OFF = { tell: () => false, key: () => false, stop() {} };
-function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, onBlocks, bare, alpha, platform = process.platform }) {
+function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, onBlocks, onOutside, bare, alpha, platform = process.platform }) {
   let c = COMBOS[combo], next = null;
   if (!c || platform !== 'win32') { if (onState) onState({ on: false, reason: platform !== 'win32' ? 'Windows only' : 'off' }); return OFF; }
   let child;
@@ -453,6 +494,7 @@ function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, onBlocks
       else if (/^(SENT|UNSENT)/.test(line)) { if (onSent) onSent(line === 'SENT' ? '' : line.slice(7) || 'front'); }
       else if (line === 'LIFTED') lifted = true;
       else if (line === 'BLOCKS') { if (onBlocks) onBlocks(); }
+      else if (line === 'OUTSIDE') { if (onOutside) onOutside(); }
       else if (line === 'WARMING') { if (onWarm) onWarm(); }
       else if (/^SHOWN/.test(line)) { if (onShown) onShown(line); }
       else if (/^HOTKEY/.test(line)) { const who = line.slice(7).trim(), l = lifted; lifted = false; if (AE_PROCESS.test(who)) onKey(l); }
@@ -466,7 +508,7 @@ function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, onBlocks
   return {
     child,
     tell(line) {
-      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide' || (W.ALONE && s === 'adopt') || (W.STAY && (s === 'warm' || s === 'warm now' || s === 'park' || s === 'show')) || (W.KEYS && sendable(s));
+      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide' || (W.ALONE && s === 'adopt') || (W.STAY && (s === 'warm' || s === 'warm now' || s === 'park' || s === 'show')) || (W.LOOSE && (s === 'loose' || s === 'firm')) || (W.SOFT && !!require('./softEdge').check(s)) || (W.KEYS && sendable(s));
       if (!up || !ok || !child.stdin) return false;
       try { child.stdin.write(`${m ? `shape ${ok}` : s}\r\n`); return true; } catch (_) { return false; }
     },

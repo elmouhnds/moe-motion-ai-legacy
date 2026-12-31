@@ -1,5 +1,7 @@
 # Architecture
 
+**MOE Quick's edge** (v1.49): `core/platform/softEdge.js` draws the window's last pixel in a click-through window of the helper's own; `loose` / `firm` / `OUTSIDE` are the lines for a click elsewhere.
+
 **MOE Quick, leaving and coming** (v1.46): what leaves stays painted and out of the measuring (`.gone`, `.hold .pie-ring`) until the window has the new outline; `tools/audit-smooth.js` checks it frame by frame.
 
 **MOE Quick, Pro commands in After Effects** (v1.43): `features/pro/plan.js` (pure maths) -> `features/pro/tools.js` (sixteen hidden tools + `pro.goTo`, each one plan) -> `host/ops/pro.jsx`; the wheel's side is `app/ui/pro.js` on `app/ui/proPick.js`, which Premiere's `pro.js` uses too.

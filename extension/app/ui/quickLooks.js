@@ -182,13 +182,13 @@ const demoOf = (a) => {
 const NIGHT = ['#8f6bff', '#f08cc4', '#ffb58f'], DAY = ['#5a35d6', '#b02d78', '#b8501c'];
 let screens = 0;
 function screenLook(hold) {
-  const n = ++screens, url = (k) => `url(#moe-s${k}-${n})`, t = tokens(), day = lum(t.ground) > 0.35, L3 = day ? DAY : NIGHT, defs = S('defs');
+  const n = ++screens, url = (k) => `url(#moe-s${k}-${n})`, t = tokens(), day = lum(t.ground) > 0.35, L3 = day ? DAY : NIGHT, defs = S('defs'), rimOf = L3.map((c) => mix(t.ground, c, 0.6).slice(1)).join();
   const lin = (k, r, f) => { const q = (r * Math.SQRT1_2).toFixed(1), g = S('linearGradient', { id: `moe-s${k}-${n}`, gradientUnits: 'userSpaceOnUse', x1: -q, y1: q, x2: q, y2: -q }); L3.forEach((c, i) => g.append(S('stop', { offset: i / 2, 'stop-color': f(c) }))); defs.append(g); };
   lin('edge', 155, (c) => mix(t.ground, c, 0.6)); lin('ring', 54, (c) => mix(t.ground, c, 0.42)); lin('line', 150, (c) => mix(t.ground, c, 0.16)); lin('full', 150, (c) => c); lin('lit', 150, (c) => mix(day ? '#ffffff' : t.ground, c, 0.3));
   const p = (i, r) => polar(i * 45 + 22.5, r).map((v) => v.toFixed(1)).join(' '), line = (a) => S('path', Object.assign({ fill: 'none', 'stroke-linecap': 'round' }, a));
   const seg = EIGHT.map((i) => { const e = S('path', { d: wedge(i * 45, 45), class: 'pie-seg' }); e.style.fill = e.style.stroke = url('lit'); return e; });
   const rims = EIGHT.map((i) => line({ d: rim(i * 45, 40.5, 150.5), class: 'pie-rim', stroke: url('full'), 'stroke-width': 3 })), pl = player(hold);
-  return { r: 105, stop: pl.stop,
+  return { r: 105, stop: pl.stop, rim: rimOf, // the colours of its edge, for the helper that draws the last pixel (softEdge.js)
     nodes: () => [defs, disc(), line({ d: EIGHT.map((i) => `M ${p(i, 66)} L ${p(i, 140)}`).join(' '), stroke: url('line'), 'stroke-width': 1 }), ...seg, ...rims,
       S('circle', { r: DISC - 0.75, fill: 'none', stroke: url('edge'), 'stroke-width': 1.2 }), S('circle', { r: 54.5, fill: 'none', stroke: url('ring'), 'stroke-width': 1.2 })],
     // the screen takes the place of the name in the middle; a slice it has no picture for keeps its name there

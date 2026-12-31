@@ -19,7 +19,7 @@ test('the fades: opacity and colour only, never from 0, off with Reduced motion,
   rules.forEach((l) => { assert.match(l, /data-motion="reduced"/); (l.match(/transition: ([^;]+)/) || [, ''])[1].split(',').filter(Boolean).forEach((t) => assert.match(t.trim(), /^(opacity|color|background-color) /)); });
   assert.match(part, /@keyframes qk-in \{ from \{ opacity: 0\.02; \} \}/);
   // only the page's own steps ask for it
-  assert.doesNotMatch(read('app/main.js'), /soft/);
+  assert.doesNotMatch(read('app/main.js'), /soft: true/);
 });
 test('Live screen: the light\'s three colours are those of the pictures\' family, mixed solid into the theme', () => {
   const k = read('app/ui/quickLooks.js'), at = k.slice(k.indexOf('function screenLook'), k.indexOf('const MAKE'));
