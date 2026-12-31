@@ -129,7 +129,10 @@ Update (or a trial, when nobody is at the panel) → downloaded and verified →
 - While one version waits, the panel keeps looking. A newer one starts its own installer; the older one leaves by itself.
 
 ## Where it stands
-- **MOE Quick 1.48.0 is live** (the owner's word, 2026-12-31, after the preview; from `plugin/quick` 1133089, files `70336d9`, preview `dpl_9kKvv7vBtVNCCi3fFgV4ajcsWEBT`, production
+- **MOE Quick 1.49.0 is live** (the owner's word, 2026-12-31, after the preview; from `plugin/quick` d3be6a9, files `018cb44`, preview `dpl_EjXDS5dEcDBJvHzAxXaKK3UyG9Kx`, production
+  `dpl_4pXVSL8FAvFUoDfww54mN7g2QK9C`). Checked on stand-ins, not in a real After Effects. Read back from updates.moemotion.com: Quick 1.49.0, MOE Motion and Animate still 1.37.0 with the same files.
+  To take it back: Instant Rollback to `dpl_9iDTgD5WSVaYqVRqsJSqypuFGBFw` (1.48.0), then `--approved 70336d928c0332812faa811efd5b451e6933cf3c`. Never promote a preview made before it.
+- **MOE Quick 1.48.0 was live before it** (the owner's word, 2026-12-31, after the preview; from `plugin/quick` 1133089, files `70336d9`, preview `dpl_9kKvv7vBtVNCCi3fFgV4ajcsWEBT`, production
   `dpl_9iDTgD5WSVaYqVRqsJSqypuFGBFw`). It fixes the Windows frame and the empty wheel of 1.46.1 when it is opened from the Window menu; checked on stand-ins, not in a real After Effects. Read back from
   updates.moemotion.com: Quick 1.48.0, MOE Motion and Animate still 1.37.0 with the same files. To take it back: Instant Rollback to `dpl_HxL8gsvDTAWzYNndpEpuB8gUnkAa` (1.46.1), then
   `--approved d697cd2f39e9de7f9b95de65836e57d9c9534911`. Never promote a preview made before it.
