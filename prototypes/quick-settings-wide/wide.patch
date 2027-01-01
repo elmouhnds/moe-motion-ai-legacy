@@ -1,0 +1,323 @@
+diff --git a/extension/app/ui/pie.js b/extension/app/ui/pie.js
+index 8bfc63c..fcd7016 100644
+--- a/extension/app/ui/pie.js
++++ b/extension/app/ui/pie.js
+@@ -368,7 +368,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
+     if (hi >= 0) choose(hi); else { hold = null; highlight(-1); input.focus({ preventScroll: true }); }
+   };
+   const onUp = (e) => { if (hold === 'mouse' && e.button === 2) { e.preventDefault(); hold = null; release(); } };
+-  const onCtx = (e) => e.preventDefault();
++  const onCtx = (e) => { e.preventDefault(); const b = e.target.closest && e.target.closest('.pie-slot'), i = gear && !pro && !hold && !searching() && b ? buttons.indexOf(b) : -1; if (i >= 0) { app.quickSheet = true; close(); require('./quickSettings').open(app, 'slices', i); } };
+   const onKeyDown = (e) => {
+     if (app.quickPick) return; // the page over the wheel has the keys
+     if (pull && pull.on) { if (e.key !== 'Escape') e.preventDefault(); return; } // Esc puts the slice back (scrub.track), not the wheel away
+diff --git a/extension/app/ui/quickCases.js b/extension/app/ui/quickCases.js
+index c566d83..7e0f9e5 100644
+--- a/extension/app/ui/quickCases.js
++++ b/extension/app/ui/quickCases.js
+@@ -60,7 +60,9 @@ function ownOf(kind, pie) { const l = ((pie || {}).byKind || {})[fold(kind)]; re
+ /* ---------- the page (quickSettings.js, Slices): the wheel itself, and the tools of the slice that was clicked ---------- */
+ let kase = null, slot = -1, find = '', moved = false, group = 'all', past = [], pl = null, lit = -1, seen = null, wheelOf = null, built = 0;
+ /** Where the page opens: on what is selected, or on the slice that was asked for. */
+-function start(kind, i) { kase = kind ? fold(kind) : null; slot = Number.isInteger(i) && i >= 0 && i < 8 ? i : -1; find = ''; group = 'all'; past = []; lit = -1; seen = null; }
++let direct = false, choosing = false; // direct: one button, straight from the wheel; choosing: the page that lists the selections
++const title = () => (choosing ? 'When this is selected' : slot >= 0 ? `Button ${slot + 1}` : null);
++function start(kind, i, d) { direct = !!d; choosing = false; kase = kind ? fold(kind) : null; slot = Number.isInteger(i) && i >= 0 && i < 8 ? i : 0; find = ''; group = 'all'; lit = -1; seen = null; }
+ /** Any effect, preset or command by name: the wheel's own search. */
+ function found(app, q) {
+   const C = require('./quickSearch').catalogOf(app); if (!C.ready()) C.get().then(() => app.render()).catch(() => { /* the commands are here all the same */ });
+@@ -77,35 +79,38 @@ function play(el, a) {
+   pl = require('./quickLight').player(K.still()); el.appendChild(pl.el); const me = pl; if (el.isConnected) pl.play(d); else setTimeout(() => { if (pl === me) pl.play(d); }, 30); return true;
+ }
+ /** The tab itself: the wheel of the same selection. */
+-function top() { slot = -1; find = ''; play(null); }
++function top() { direct = choosing = false; if (slot < 0) slot = 0; find = ''; play(null); }
+ /** Esc on the tools goes back to the wheel. */
+-function back(app) { if (find) { find = ''; app.render(); return true; } if (slot < 0) return false; slot = -1; play(null); app.render(); return true; }
+-function page(app, pie, setPie) {
++function back(app) { if (find) { find = ''; app.render(); return true; } if (choosing) { choosing = false; app.render(); return true; } if (direct) { direct = false; require('./quickSettings').toWheel(app); return true; } return false; }
++/** A tool worn by the chosen button on the wheel, and its picture in the middle, before anything is changed. */
++let tryIt = () => {};
++function page(app, pie, setPie, part, live, jump) {
+   const P = Q(), K = require('./quickLooks'), all = P.modeOf(pie) === 'mine', k = kase || fold(P.kindHere(app, app.state.get().ctx)), mine = pie.byKind || {};
+   const own = P.slotsForKind(k, { qmode: 'ae' }), eight = P.slotsHere(app, k, pie), name = (CASES.find(([id]) => id === k) || CASES[0])[1];
+   const write = (p) => { past.push({ k, slot, pie: { qmode: pie.qmode, mine: pie.mine, byKind: Object.assign({}, mine, { [k]: mine[k] || null }) } }); if (past.length > 30) past.shift(); setPie(app, p); };
+   const set = (l) => write(all ? { mine: l } : { qmode: 'ae', byKind: Object.assign({}, mine, { [k]: l && l.join() !== own.join() ? l : null }) });
+-  const undo = () => { const was = past.pop(); if (!was) return; kase = was.k; slot = -1; play(null); setPie(app, was.pie); };
++  const undo = () => { const was = past.pop(); if (!was) return; kase = was.k; slot = Math.max(0, was.slot); setPie(app, was.pie); };
+   const head = all ? h('div', { class: 'qc-h' }, h('b', {}, 'Every selection'), h('span', {}), h('button', { 'data-key': 'qc-each', title: 'The wheel changes with what is selected. Your eight are kept', onclick: () => { slot = -1; setPie(app, { qmode: 'ae' }); } }, 'Fit each one'))
+-    : h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: ownOf(id, pie) ? `${t}: your own eight` : t, 'data-key': `qc-k-${id}`, onclick: () => { kase = id; slot = -1; find = ''; group = 'all'; play(null); app.render(); } }, icon(ic, 'sm'), id === k ? h('span', {}, t) : null, ownOf(id, pie) ? h('u', {}) : null)));
+-  if (slot >= 0) return tools();
++    : h('button', { class: 'qc-when', 'data-key': 'qc-when', onclick: () => { jump(); choosing = true; app.render(); } }, icon((CASES.find(([id]) => id === k) || CASES[0])[2], 'sm'), h('span', {}, name), icon('chevronRight', 'sm'));
++  if (part === 'right' && choosing) return [h('div', { class: 'qs-pick', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'data-key': `qc-k-${id}`, onclick: () => { kase = id; choosing = false; slot = 0; app.render(); } }, icon(ic, 'sm'), h('span', {}, t), ownOf(id, pie) ? h('em', {}, 'Yours') : null, id === k ? icon('check', 'sm') : null)))];
++  if (part === 'right') return tools();
+ 
+   /* ---------- the wheel: click a slice to change it, drag it on another to swap them ---------- */
+   // another render (a selection read, a colour) leaves the wheel that is on the screen: the slice under the mouse stays lit, a drag goes on
+-  const sig = JSON.stringify([k, pie, app.services.settings.get().ui.quick]), corners = () => [
++  const sig = JSON.stringify([k, slot, live, choosing, pie, app.services.settings.get().ui.quick]), corners = () => [
+     past.length ? h('button', { class: 'qc-c l', 'data-key': 'qc-undo', title: 'Take back the last change', onclick: undo }, icon('undo', 'sm'), 'Undo') : h('i', { 'data-key': 'qc-no-undo' }),
+     !all && ownOf(k, pie) ? h('button', { class: 'qc-c r', 'data-key': 'qc-reset', title: `Back to MOE Quick’s eight for this selection: ${name}`, onclick: () => set(null) }, 'Reset') : null];
+   if (wheelOf && wheelOf.sig === sig && wheelOf.el.isConnected) return [head, h('div', { class: 'qc-stage' }, h('div', { 'data-keep': '', 'data-key': wheelOf.key }), corners())];
+   const key = `qc-w-${++built}`, L = K.create(K.idOf(pie)), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+   svg.setAttribute('viewBox', `${-K.BOX} ${-K.BOX} ${K.BOX * 2} ${K.BOX * 2}`); svg.setAttribute('class', `pie-pic look-${K.idOf(pie)}`); svg.setAttribute('aria-hidden', 'true'); svg.append(...L.nodes());
+-  const at = (i, r) => K.polar(i * 45, r), say = h('div', { class: 'qc-say' }), hint = () => { say.textContent = ''; say.appendChild(h('span', {}, 'Click a slice to change it')); };
++  const at = (i, r) => K.polar(i * 45, r), say = h('div', { class: 'qc-say' }), cur = live && !choosing ? slot : -1;
+   const tags = eight.map((r, i) => { const a = r && A.resolve(r), [x, y] = at(i, (L.byDirection ? 105 : L.r) * SCALE);
+     return h('button', { class: `qc-s ${a ? `fam-${K.famOf(a)}` : 'empty'}`, 'data-key': `qc-8-${i}`, style: { left: `${x.toFixed(1)}px`, top: `${y.toFixed(1)}px` }, title: a ? `${i + 1} · ${a.label}. Click to change it, or drag it on another slice` : `Slice ${i + 1} is empty. Click to fill it`, 'aria-label': `Slice ${i + 1}, ${a ? a.label : 'empty'}`,
+       onclick: (e) => { if (!e.detail) openAt(i); }, onfocus: () => aim(i) }, icon(a ? a.icon || 'bolt' : 'plus', 'sm'), h('span', {}, a ? a.label : 'Add')); });
+   let held = -1;
+-  const openAt = (i) => { slot = i; find = ''; group = 'all'; seen = null; L.stop && L.stop(); play(null); app.render(); };
+-  const aim = (i) => { if (i === lit) return; lit = i; tags.forEach((t, n) => t.classList.toggle('on', n === i)); const r = eight[held >= 0 ? held : i], a = i >= 0 && r && A.resolve(r); L.aim(i, false, null, null);
+-    if (i < 0) { play(null); hint(); return; } say.textContent = ''; if (!play(say, a)) say.appendChild(h('span', {}, a ? a.label : 'Empty')); };
++  const openAt = (i) => { jump(); choosing = false; slot = i; find = ''; seen = null; app.render(); };
++  const aim = (x) => { const i = x < 0 && held < 0 ? (live && !choosing ? slot : 1) : x; if (i === lit) return; lit = i; tags.forEach((t, n) => t.classList.toggle('on', n === i)); const r = eight[held >= 0 ? held : i], a = i >= 0 && r && A.resolve(r); L.aim(i, false, null, null);
++     };
+   const over = (e) => { const b = wheel.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, d = Math.hypot(x, y); return d < 41 || d > 126 ? -1 : (Math.round(Math.atan2(x, -y) * 4 / Math.PI) + 8) % 8; };
+   const wheel = h('div', { class: `qc-w qk-wheel look-${K.idOf(pie)}`, 'data-fresh': '', 'data-key': key,
+     onpointermove: (e) => { if (!moved) aim(over(e)); }, onpointerleave: () => { if (!moved) aim(-1); },
+@@ -117,30 +122,27 @@ function page(app, pie, setPie) {
+         commit: (n) => { moved = false; lit = -1; wheelOf = null; if (n === null || n < 0 || n === from) { app.render(); return; } const l = eight.slice(); [l[from], l[n]] = [l[n], l[from]]; set(l); } });
+     } }, svg, say, tags);
+   if (L.onPlace) L.onPlace((i, x, y) => { tags[i].style.left = `${(x * SCALE).toFixed(1)}px`; tags[i].style.top = `${(y * SCALE).toFixed(1)}px`; }); // the Fan moves its slices
+-  hint(); lit = -1; wheelOf = { sig, key, el: wheel };
++  lit = -1; wheelOf = { sig, key, el: wheel }; aim(-1);
++  tryIt = (r) => { const t = tags[slot], a = r && A.resolve(r); if (!t) return; t.replaceChildren(icon(a ? a.icon || 'bolt' : 'plus', 'sm'), h('span', {}, a ? a.label : 'Add')); t.className = `qc-s on ${a ? `fam-${K.famOf(a)}` : 'empty'}`; if (!play(say, a)) say.textContent = ''; };
++  if (cur >= 0) tryIt(eight[slot]); else play(null);
+   return [head, h('div', { class: 'qc-stage' }, wheel, corners())];
+ 
+   /* ---------- the tools of one slice: what each one does is played before it is chosen ---------- */
+   function tools() {
+     const now = eight[slot] && A.resolve(eight[slot]), q = find.trim(), list = listOf(k, own, catOf(app)), has = new Set(list.map(groupOf));
+-    const hits = q ? found(app, q) : list.filter((r) => group === 'all' || groupOf(r) === group);
+-    const put = (r) => { const l = eight.slice(), n = r ? l.indexOf(r) : -1; if (n === slot) { slot = -1; app.render(); return; } if (n >= 0) l[n] = l[slot]; l[slot] = r; find = ''; slot = -1; play(null); set(l); };
+-    const pic = h('div', { class: 'qc-pic' }), title = h('b', {}), sub = h('small', {});
+-    const show = (a, r) => { seen = r || null; title.textContent = a ? a.label : 'Empty'; sub.textContent = !a ? 'Pick a tool for it' : now && a.id === now.id ? `On slice ${slot + 1} now` : now ? `Instead of ${now.label}` : `For slice ${slot + 1}`; if (!play(pic, a)) { pic.textContent = ''; pic.appendChild(icon(a ? a.icon || 'bolt' : 'plus')); } else { const i = pic.querySelector('.svg-i'); if (i) i.remove(); } };
+-    const cell = (r) => { const a = A.resolve(r), i = eight.indexOf(r); return a && h('button', { class: `qc-t fam-${K.famOf(a)}`, 'data-key': `qc-t-${r}`, title: a.kbd ? `${a.label} · ${a.kbd}` : a.label, 'aria-pressed': String(i === slot), onpointerenter: () => show(a, r), onfocus: () => show(a, r), onclick: () => put(r) }, icon(a.icon || 'bolt', 'sm'), h('span', {}, a.label), i >= 0 ? h('i', { title: i === slot ? 'On this slice' : `On slice ${i + 1}: they change places` }, String(i + 1)) : null); };
++    const hits = q ? found(app, q) : list;
++    const put = (r) => { const l = eight.slice(), n = r ? l.indexOf(r) : -1; if (n === slot) { if (direct) { direct = false; require('./quickSettings').toWheel(app); } return; } if (n >= 0) l[n] = l[slot]; l[slot] = r; find = ''; seen = null; set(l); if (direct) { direct = false; require('./quickSettings').toWheel(app); } };
++    const show = (r) => { if (seen === r) return; seen = r; tryIt(r); };
+     const input = h('input', { type: 'text', class: 'qc-q', 'data-fk': 'qc-q', 'data-key': 'qc-q', placeholder: 'Search every tool and effect', 'aria-label': 'Search every tool and effect', spellcheck: 'false', value: find });
+     input.addEventListener('input', () => { find = input.value; app.render(); });
+     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && q && hits[0]) { e.preventDefault(); put(hits[0]); } });
+     const was = document.activeElement; // the page is drawn again on every key: the typing stays where it was
+     if (was && was.getAttribute && was.getAttribute('data-key') === 'qc-q') { const c = was.selectionStart; setTimeout(() => { if (!input.isConnected || document.activeElement === input) return; focusOwn(input, { preventScroll: true }); try { input.setSelectionRange(c, c); } catch (_) { /* gone */ } }, 0); }
+-    if (seen && hits.includes(seen)) show(A.resolve(seen), seen); else show(q && hits[0] ? A.resolve(hits[0]) : now);
+-    return [
+-      h('div', { class: 'qc-top', 'data-fresh': '', 'data-key': 'qc-top' }, h('button', { class: 'qs-ib', 'data-key': 'qc-back', title: 'Back to the wheel (Esc)', 'aria-label': 'Back to the wheel', onclick: () => back(app) }, icon('chevronLeft', 'sm')), pic, h('div', { class: 'qc-n', role: 'status' }, title, sub),
+-        now && eight.filter(Boolean).length > 1 ? h('button', { class: 'qc-x', 'data-key': 'qc-empty', title: 'Leave this slice empty', onclick: () => put(null) }, 'Remove') : null),
+-      input,
+-      q ? null : h('div', { class: 'qc-f', role: 'radiogroup', 'aria-label': 'Kind of tool' }, GROUPS.filter(([id]) => id === 'all' || has.has(id)).map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(group === id), 'data-key': `qc-f-${id}`, onclick: () => { group = id; app.render(); } }, t))),
+-      h('div', { class: 'qc-g', 'data-key': `qc-g-${k}-${q ? 'q' : group}`, onpointerleave: () => show(now) }, hits.map(cell), !hits.length ? h('p', { class: 'qs-p' }, `Nothing is called “${q}”`) : null)
++    if (q && hits[0]) setTimeout(() => { if (find.trim() === q) show(hits[0]); }, 0); else if (!q && seen) setTimeout(() => show(eight[slot]), 0);
++    return [h('div', { class: 'qw-n', 'data-key': 'qw-n' }, h('b', {}, now ? now.label : 'Empty'), h('span', {}, `Button ${slot + 1}`)), input,
++      h('div', { class: 'qs-pick qc-list', 'data-key': `qc-g-${k}-${q ? 'q' : ''}`, onpointerleave: () => show(q && hits[0] ? hits[0] : eight[slot]) }, hits.map((r) => { const a = A.resolve(r); return a && h('button', { 'data-key': `qc-t-${r}`, 'aria-pressed': String(r === eight[slot]), onpointermove: () => show(r), onfocus: () => show(r), onclick: () => put(r) }, icon(a.icon || 'bolt', 'sm'), h('span', {}, a.label), r === eight[slot] ? icon('check', 'sm') : null); }), !hits.length ? h('p', { class: 'qs-p' }, `Nothing is called “${q}”`) : null,
++        now && !q && eight.filter(Boolean).length > 1 ? h('button', { class: 'dim', 'data-key': 'qc-empty', onclick: () => put(null) }, icon('x', 'sm'), h('span', {}, 'Leave it empty')) : null)
+     ];
+   }
+ }
+-module.exports = { CASES, LISTS, listOf, isSound, sound, one, fold, ownOf, start, page, back, top };
++module.exports = { title, CASES, LISTS, listOf, isSound, sound, one, fold, ownOf, start, page, back, top };
+diff --git a/extension/app/ui/quickSettings.js b/extension/app/ui/quickSettings.js
+index 09fa7a5..0f91216 100644
+--- a/extension/app/ui/quickSettings.js
++++ b/extension/app/ui/quickSettings.js
+@@ -14,14 +14,14 @@ const K = require('./quickLooks'), X = require('./ccControls'), T = require('./t
+ const QL = require('../quickLauncher'), W = require('./host');
+ const HOME = () => require('./views/quickHome');
+ 
+-const TABS = [['look', 'Look'], ['open', 'Shortcut'], ['slices', 'Slices'], ['about', 'About']];
++const TABS = [['slices', 'Buttons'], ['look', 'Look'], ['open', 'Shortcut'], ['about', 'About']];
+ /** [id, name, what it means, the panel's grey, the surface on it] */
+ const THEMES = [['auto', 'Auto', `As ${W.app}`, '#4a4a4a', '#1d1d1d'], ['black', 'Black', '', '#0b0b0b', '#1f1f1f'], ['dark', 'Dark', '', '#232323', '#383838'], ['midnight', 'Midnight', '', '#0f1524', '#27324d'], ['light', 'Light', '', '#f4f4f6', '#cfcfd6']];
+ const DEF = { theme: 'black', accent: 'moe', motion: 'calm', glass: 14 }, GLASS = 40, KEY = require('../../core/platform/hostWin').COMBOS[0];
+ const ME = `w${Math.random().toString(36).slice(2, 10)}`; // this page: it does not answer its own news
+ const PEEK = 1100, WAIT = 5000, OUT = 80; // OUT: how long what leaves takes to go (app.css qk-in)
+ 
+-let host = null, wait = false, ramp = null, tab = 'look', more = null, peek = 0, peekT = null, asked = 0;
++let host = null, wait = false, ramp = null, tab = 'slices', deep = null, undoAll = null, more = null, peek = 0, peekT = null, asked = 0;
+ const ui = (app) => app.services.settings.get().ui;
+ const pie = (app) => ui(app).pie || {};
+ /** Quick's own look, with only values it knows. */
+@@ -55,17 +55,24 @@ const row = (name, ...c) => h('div', { class: 'qs-row' }, h('span', { class: 'qs
+ const sw = (key, name, sub, on, tap) => h('button', { class: 'qs-sw', role: 'switch', 'aria-checked': String(on), 'data-key': `qs-${key}`, onclick: tap }, h('span', {}, name, sub ? h('small', {}, sub) : null), h('i', { 'aria-hidden': 'true' }));
+ const seg = (key, name, list, cur, pick) => h('div', { class: 'qs-seg', role: 'radiogroup', 'aria-label': name, 'data-key': `qs-${key}` }, list.map(([id, label]) => h('button', { role: 'radio', 'aria-checked': String(id === cur), 'data-key': `qs-${key}-${id}`, onclick: () => pick(id) }, label)));
+ 
++
++/* one job a page: what is rarely changed is one step in, on a page of its own with its name on top */
++const go = (app, id) => () => { deep = id; app.render(); };
++const line = (app, id, ic, name, val) => h('button', { class: 'qs-go', 'data-key': `qs-go-${id}`, onclick: go(app, id) }, ic ? icon(ic, 'sm') : null, h('span', {}, name), val ? h('em', {}, val) : null, icon('chevronRight', 'sm'));
++const pick = (key, name, list, cur, tap) => h('div', { class: 'qs-pick', role: 'radiogroup', 'aria-label': name, 'data-key': `qs-${key}` }, list.map(([id, face]) => h('button', { role: 'radio', 'aria-checked': String(id === cur), 'data-key': `qs-${key}-${id}`, onclick: () => tap(id) }, face, id === cur ? icon('check', 'sm') : null)));
++const lab = (t) => h('b', { class: 'qw-t' }, t);
+ function look(app) {
+   const o = own(app), at = K.idOf(pie(app));
+-  return [
+-    h('div', { class: 'qs-looks', role: 'radiogroup', 'aria-label': 'Look of the wheel', 'data-key': 'qs-looks' }, K.LOOKS.map(([id, label, hint]) => h('button', { class: 'qh-look', role: 'radio', 'aria-checked': String(at === id), 'data-key': `qs-l-${id}`, title: hint, onclick: () => setPie(app, { look: id }) },
+-      h('span', { class: `qk-wheel look-${id} aiming` }, K.picture(id, 1), id === 'screen' ? h('i', { class: 'qh-tv' }, icon('play', 'xs')) : null), h('span', { class: 'qh-look-n' }, label)))),
+-    row('Theme', h('div', { class: 'qs-dots', role: 'radiogroup', 'aria-label': 'Theme' }, THEMES.map(([id, label, hint, a, b]) => h('button', { class: 'qs-th', role: 'radio', 'aria-checked': String(o.theme === id), 'aria-label': label, title: hint ? `${label}: ${hint}` : label, 'data-key': `qs-t-${id}`, onclick: () => set(app, { theme: id }) }, h('i', { style: { background: `linear-gradient(135deg, ${a} 50%, ${b} 50%)` } })))), h('b', { class: 'qs-v' }, THEMES.find((x) => x[0] === o.theme)[1])),
+-    row('Colour', h('div', { class: 'qs-dots', role: 'radiogroup', 'aria-label': 'Colour' }, T.ACCENTS.map(([id, label, hex]) => h('button', { class: 'qs-ac', role: 'radio', 'aria-checked': String(o.accent === id), 'aria-label': label.replace('MOE ', ''), title: label.replace('MOE ', ''), 'data-key': `qs-a-${id}`, onclick: () => set(app, { accent: id }) }, h('i', { style: { background: hex } }))))),
++  return [lab('Style'), h('div', { class: 'qs-words', role: 'radiogroup', 'aria-label': 'Style', 'data-key': 'qs-looks' }, K.LOOKS.map(([id, label]) => h('button', { role: 'radio', 'aria-checked': String(at === id), 'data-key': `qs-l-${id}`, onclick: () => setPie(app, { look: id }) }, id === 'screen' ? 'Live' : label))),
++    lab('Colour'), h('div', { class: 'qs-dots', role: 'radiogroup', 'aria-label': 'Colour', 'data-key': 'qs-cols' }, T.ACCENTS.map(([id, label, hex]) => h('button', { class: 'qs-ac', role: 'radio', 'aria-checked': String(o.accent === id), 'aria-label': label.replace('MOE ', ''), title: label.replace('MOE ', ''), 'data-key': `qs-a-${id}`, onclick: () => set(app, { accent: id }) }, h('i', { style: { background: hex } })))),
++    lab('Theme'), ...lookMore(app)];
++}
++function lookMore(app) {
++  const o = own(app);
++  return [h('div', { class: 'qs-dots', role: 'radiogroup', 'aria-label': 'Theme' }, THEMES.map(([id, label, hint, a, b]) => h('button', { class: 'qs-th', role: 'radio', 'aria-checked': String(o.theme === id), 'aria-label': label, title: hint ? `${label}: ${hint}` : label, 'data-key': `qs-t-${id}`, onclick: () => set(app, { theme: id }) }, h('i', { style: { background: `linear-gradient(135deg, ${a} 50%, ${b} 50%)` } })))),
++    sw('motion', 'Animation', '', o.motion !== 'reduced', () => set(app, { motion: o.motion === 'reduced' ? 'calm' : 'reduced' })),
+     X.slider('qs-glass', { label: 'See-through', unit: '%', value: o.glass, min: 0, max: GLASS, step: 1, reset: DEF.glass, title: `How much of ${W.app} shows through the wheel`,
+-      commit: (v) => { peek = Date.now() + PEEK; clearTimeout(peekT); peekT = setTimeout(() => solid(app), PEEK + 20); set(app, { glass: Math.round(v) }); solid(app); } }),
+-    sw('motion', 'Animation', '', o.motion !== 'reduced', () => set(app, { motion: o.motion === 'reduced' ? 'calm' : 'reduced' }))
+-  ];
++      commit: (v) => { peek = Date.now() + PEEK; clearTimeout(peekT); peekT = setTimeout(() => solid(app), PEEK + 20); set(app, { glass: Math.round(v) }); solid(app); } })];
+ }
+ 
+ /** What is really known of the shortcut: this page's own helper, or what the panel that holds it wrote down. */
+@@ -81,14 +88,15 @@ function keyState(app) {
+   return { bad: true, say: W.listens };
+ }
+ function opens(app) {
+-  const p = pie(app), key = p.globalKey || KEY, where = p.globalTarget || 'window', C = HOME().COMBOS, caps = (C.find(([id]) => id === key) || C[0])[1], k = keyState(app);
+-  return [
+-    h('div', { class: 'qs-key', 'data-key': 'qs-key' }, k.off ? h('span', { class: 'qs-off' }, 'No shortcut. Open it from Window › Extensions › MOE Quick') : [caps.map((c) => h('kbd', {}, c)), k.on ? h('span', { class: 'qs-on' }, 'Ready') : null]),
++  const p = pie(app), key = p.globalKey || KEY, where = p.globalTarget || 'window', C = HOME().COMBOS, k = keyState(app);
++  return [pick('c', 'Shortcut', C.map(([id, t]) => [id, h('span', {}, id === 'off' ? 'No shortcut' : t.join(' + '))]), key, (id) => { asked = Date.now(); setPie(app, { globalKey: id }); renew(app); }),
+     k.say ? h('p', { class: `qs-p ${k.bad ? 'warn' : ''}`, role: 'status', 'data-key': 'qs-key-say' }, k.say) : null,
+-    h('div', { class: 'qs-chips', role: 'radiogroup', 'aria-label': 'Shortcut' }, C.map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(key === id), 'data-key': `qs-c-${id}`, onclick: () => { asked = Date.now(); setPie(app, { globalKey: id }); renew(app); } }, t.join(' ')))),
+-    W.inPanel === false ? null : row('Opens', seg('where', 'Opens', [['window', 'At the mouse'], ['panel', 'In its panel']], where, (v) => setPie(app, { globalTarget: v }))),
+-    X.slider('qs-tap', { label: 'A quick press keeps it open', unit: 'ms', value: P.tapMs(app), min: P.TAP.min, max: P.TAP.max, step: 10, reset: P.TAP.def, title: 'Shorter than this is a press: the wheel stays. Longer is a hold: let go on a slice to run it', commit: (v) => setPie(app, { tapMs: Math.round(v / 10) * 10 }) })
+-  ];
++    h('hr', { class: 'qw-hr' }), ...opensMore(app)];
++}
++function opensMore(app) {
++  const where = pie(app).globalTarget || 'window';
++  return [W.inPanel === false ? null : pick('where', 'Opens', [['window', h('span', {}, 'Open at the mouse')], ['panel', h('span', {}, 'Open in its panel')]], where, (v) => setPie(app, { globalTarget: v })),
++    X.slider('qs-tap', { label: 'A quick press keeps it open', unit: 'ms', value: P.tapMs(app), min: P.TAP.min, max: P.TAP.max, step: 10, reset: P.TAP.def, commit: (v) => setPie(app, { tapMs: Math.round(v / 10) * 10 }) })];
+ }
+ 
+ const perCase = (app) => W.cases && require('./scope').quickAlone(app);
+@@ -115,14 +123,14 @@ function update(app) {
+   const mine = items.find((x) => x.product === up.product) || items[0];
+   const [ic, text, go, note] = {
+     checking: ['refresh', 'Checking…'],
+-    current: ['check', 'You have the newest version', check],
++    current: ['check', 'Up to date', check],
+     none: ['check', 'Nothing newer has been published', check],
+     available: ['download', items.length === 1 ? `Update to ${mine && mine.update.version}` : 'Update', () => app.updateNow(), items.length && `${items.map((x) => `${x.name} ${x.update.version}`).join(' · ')}. ${items.every((x) => up.canLive(x)) ? `A few seconds, ${W.app} stays open.` : `It installs when you close ${W.app}.`}`],
+     downloading: ['download', `Downloading… ${Math.round((u.progress || 0) * 100)} %`],
+     installing: ['download', 'Installing…'],
+     scheduled: ['check', `Ready: close ${W.app} to install it`, check],
+     error: ['refresh', 'Try again', () => (items.length ? app.updateNow() : check()), u.error]
+-  }[u.phase] || ['refresh', 'Check for an update', check];
++  }[u.phase] || ['refresh', 'Check for update', check];
+   return [h('button', { class: 'qs-upd', 'data-key': 'qs-upd', disabled: busy || dev, title: dev ? 'This copy follows the repository' : null, onclick: go }, icon(ic, 'sm'), h('span', { role: 'status' }, text)),
+     note ? h('p', { class: `qs-p ${u.phase === 'error' ? 'warn' : ''}`, 'data-key': 'qs-upd-n' }, note) : null];
+ }
+@@ -137,40 +145,46 @@ function problem(app) {
+     h('div', { class: 'qs-two' }, h('button', { class: 'qs-do', 'data-key': 'qs-pb-s', onclick: () => PB.send(app, 'app') }, 'Open the email'), h('button', { class: 'qs-do', 'data-key': 'qs-pb-g', onclick: () => PB.send(app, 'gmail') }, 'Gmail'))];
+ }
+ function reset(app) {
+-  more = null; tab = 'look';
++  if (undoAll) { const b = undoAll; undoAll = null; save(app, b); solid(app); renew(app); return; }
++  undoAll = { quick: own(app), pie: Object.assign({}, pie(app)) }; more = null;
+   save(app, { quick: Object.assign({}, DEF), pie: Object.assign({}, pie(app), { look: 'screen', globalKey: KEY, globalTarget: 'window', tapMs: P.TAP.def, qmode: 'ae' }) });
+   solid(app); renew(app);
+ }
+ function about(app) {
+   const up = app.services.settings.get().updates || {}, at = K.idOf(pie(app));
+   const news = () => h('ul', {}, require('./chrome').PLUGIN_NEWS.quick.slice(0, 4).map(([, t, d]) => h('li', {}, h('b', {}, t), ` ${d}`)));
+-  const items = [['new', "What's new", 'gift', news], ['send', 'Send a problem', 'mail', () => problem(app)], ...(W.more ? W.more(app) : []), ['reset', 'Reset these settings', 'restore', null]];
+-  const tap = (id, body) => { if (!body) { reset(app); return; } more = more === id ? null : id; if (id === 'send' && more) require('./problem').fresh({ kind: 'note' }); app.render(); };
++  const u = update(app);
+   return [
+-    h('div', { class: 'qs-ver' }, h('span', { class: `qk-wheel look-${at} aiming` }, K.picture(at, 1)), h('div', {}, h('b', {}, 'MOE Quick'), h('span', {}, `Version ${app.services.version}`))),
+-    update(app),
+-    typeof up.trial === 'boolean' ? sw('trial', 'Trial versions', up.trial ? 'They install by themselves' : 'Released versions only', up.trial, () => { app.services.settings.update({ updates: { trial: !up.trial } }); app.render(); }) : null,
+-    h('div', { class: 'qs-list' }, items.map(([id, t, ic, body]) => [
+-      h('button', { 'data-key': `qs-i-${id}`, title: body ? null : 'Look, shortcut and opening as they came. My eight stays.', 'aria-expanded': body ? String(more === id) : null, onclick: () => tap(id, body) }, icon(ic, 'sm'), t),
+-      body && more === id ? h('div', { class: 'qs-in', 'data-key': `qs-b-${id}` }, body()) : null]))
+-  ];
+-}
++    h('div', { class: 'qs-me' }, h('b', {}, 'MOE Quick'), h('span', {}, `Version ${app.services.version}`), u[0]), u[1],
++    typeof up.trial === 'boolean' ? sw('trial', 'Trial versions', '', up.trial, () => { app.services.settings.update({ updates: { trial: !up.trial } }); app.render(); }) : null,
++    h('div', { class: 'qs-lines', 'data-key': 'qs-lines' }, line(app, 'how', 'info', 'How to use it'), line(app, 'new', 'gift', "What's new"), h('button', { class: 'qs-go', 'data-key': 'qs-go-send', onclick: () => { require('./problem').fresh({ kind: 'note' }); deep = 'send'; app.render(); } }, icon('mail', 'sm'), h('span', {}, 'Send a problem'), icon('chevronRight', 'sm')),
++      h('button', { class: 'qs-go', 'data-key': 'qs-i-reset', onclick: () => reset(app) }, icon(undoAll ? 'undo' : 'restore', 'sm'), h('span', {}, undoAll ? 'Undo the reset' : 'Reset these settings')))];
++}
++const how = () => [h('ul', { class: 'qs-how' }, [['Press and let go', 'The wheel stays open. Click a button'], ['Hold the shortcut', 'Move to a button and let go: it runs'], ['Start typing', 'Searches every tool and effect'], ['Right-click a button', 'Puts another tool there']].map(([a, b]) => h('li', {}, h('b', {}, a), h('span', {}, b))))];
++const DEEP = { more: ['Look', lookMore], tap: ['Shortcut', opensMore], how: ['How to use it', how], new: ["What's new", () => [h('div', { class: 'qs-in' }, h('ul', {}, require('./chrome').PLUGIN_NEWS.quick.slice(0, 4).map(([, t, d]) => h('li', {}, h('b', {}, t), ` ${d}`))))]], send: ['Send a problem', (app) => [h('div', { class: 'qs-in' }, problem(app))]] };
++function toWheel(app) { drop(app); app.showQuick({ still: true, soft: true }); glide(app); }
+ 
+ /* ---------- the card ---------- */
+ const BODY = { look, open: opens, slices, about };
+ function card(app, page) {
+-  return h('div', { class: `qs ${page ? 'page' : wait ? 'wait' : ''}`, role: page ? null : 'dialog', 'aria-label': 'MOE Quick settings', 'data-key': 'qs', oncontextmenu: (e) => { if (!page) e.preventDefault(); } },
+-    h('div', { class: 'qs-h' },
+-      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { if (tab === 'slices' && perCase(app) && require('./quickCases').back(app)) return; drop(app); app.showQuick({ still: true, soft: true }); glide(app); } }, icon('chevronLeft', 'sm')),
+-      h('div', { class: 'qs-tabs', role: 'tablist' }, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { if (id === 'slices' && perCase(app)) require('./quickCases').top(); tab = id; app.render(); } }, t))),
++  const inCase = tab === 'slices' && perCase(app) ? require('./quickCases').title() : null, name = deep ? DEEP[deep][0] : null;
++  const wide = perCase(app), at = tab, CS = require('./quickCases'), jump = () => { tab = 'slices'; deep = null; };
++  const left = wide ? CS.page(app, pie(app), setPie, 'left', at === 'slices', jump) : null;
++  const back = () => { if (deep) { deep = null; app.render(); return; } if (inCase && require('./quickCases').back(app)) return; toWheel(app); };
++  return h('div', { class: `qs ${perCase(app) ? 'wide' : ''} ${page ? 'page' : wait ? 'wait' : ''}`, role: page ? null : 'dialog', 'aria-label': 'MOE Quick settings', 'data-key': 'qs', oncontextmenu: (e) => { if (!page) e.preventDefault(); } },
++    h('div', { class: 'qw-l' }, page ? null : h('button', { class: 'qs-ib qw-back', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => toWheel(app) }, icon('chevronLeft', 'sm')), left),
++    h('div', { class: 'qw-r' }, h('div', { class: 'qs-h', 'data-key': name ? 'qs-h-in' : 'qs-h' },
++      name ? [h('button', { class: 'qs-ib', title: 'Back', 'aria-label': 'Back', 'data-key': 'qs-up', onclick: back }, icon('chevronLeft', 'sm')), h('b', { class: 'qs-title' }, name)]
++        : h('div', { class: 'qs-tabs', role: 'tablist' }, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(at === id), 'data-key': `qs-tab-${id}`, onclick: () => { CS.top(); tab = id; app.render(); } }, t))),
+       page ? null : h('button', { class: 'qs-ib', title: 'Close (Esc)', 'aria-label': 'Close', 'data-key': 'qs-x', onclick: () => shut(app) }, icon('x', 'sm'))),
+-    h('div', { class: 'qs-b', 'data-key': `qs-body-${tab}` }, BODY[tab](app)));
++    h('div', { class: 'qs-b', 'data-key': `qs-body-${tab}-${deep || ''}` }, deep ? DEEP[deep][1](app) : wide && tab === 'slices' ? CS.page(app, pie(app), setPie, 'right') : BODY[tab](app))));
+ }
+ /** The window is only this card now: Esc closes it, and the panel's own keys (the pie on Q, search on /) wait. */
+ function onKey(e) {
+   if (!host) return;
+   const el = e.target, typing = /^(INPUT|TEXTAREA)$/.test((el && el.tagName) || '');
+   if (e.key === 'Escape') {
++    if (deep && document.documentElement.className.indexOf('moe-scrub') < 0) { e.preventDefault(); e.stopPropagation(); deep = null; host.app.render(); return; }
+     if (tab === 'slices' && perCase(host.app) && document.documentElement.className.indexOf('moe-scrub') < 0 && require('./quickCases').back(host.app)) { e.preventDefault(); e.stopPropagation(); return; }
+     if (document.documentElement.className.indexOf('moe-scrub') >= 0 || (typing && (el.closest('.qh-pick') || (el.classList.contains('qc-q') && el.value)))) return; // a drag and the search take their own Esc
+     e.preventDefault(); e.stopPropagation(); shut(host.app); return;
+@@ -179,9 +193,9 @@ function onKey(e) {
+   if (!keep) { e.preventDefault(); e.stopPropagation(); }
+ }
+ /** Where the wheel was (app.quickSheet keeps the window open: shell.js showQuick). */
+-function open(app, t) {
+-  if (t) tab = t;
+-  if (W.cases) require('./quickCases').start();
++function open(app, t, i) {
++  tab = t || 'slices'; deep = null; undoAll = null;
++  if (W.cases) require('./quickCases').start(null, i, Number.isInteger(i));
+   if (host) host.el.remove(); else document.addEventListener('keydown', onKey, true);
+   app.quickSheet = true; peek = 0; wear(app);
+   const old = app.quickShape ? document.querySelector('.pie-ov.gone') : null; wait = !!old;
+@@ -219,4 +233,4 @@ function draw(app) {
+   if (app.quickShape) app.quickShape();
+ }
+ 
+-module.exports = { DEF, GLASS, THEMES, ME, own, wear, solid, keyState, open, drop, shut, draw, page: (app) => card(app, true), isOpen: () => !!host, tab: (t) => { tab = t; } };
++module.exports = { DEF, GLASS, THEMES, ME, own, wear, solid, keyState, open, toWheel, drop, shut, draw, page: (app) => card(app, true), isOpen: () => !!host, tab: (t) => { tab = t; } };
+diff --git a/extension/css/app.css b/extension/css/app.css
+index 702b84e..8552995 100644
+--- a/extension/css/app.css
++++ b/extension/css/app.css
+@@ -2184,3 +2184,22 @@ body.quick .pie-pro { left: auto; right: 106px; width: auto; min-width: 34px; pa
+ .pro-l button:hover { border-color: var(--line-strong); background: var(--bg-raised); } .pro-l .ic, .pro-l svg { flex: none; }
+ .pro-l button > span { min-width: 0; display: flex; flex-direction: column; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; } .pro-l b { font-size: 12px; color: var(--text); } .pro-l small { font-size: 10px; }
+ .pro-l button:focus-visible { outline-offset: -2px; }
++
++.qs { font-size: 13px; } .qs .qs-b { gap: 12px; padding: 8px 18px 14px; } .qs .qs-h { padding: 12px 12px 4px; } .qs .qs-tabs button { background: none; padding: 0 7px; font-weight: 500; } .qs .qs-tabs [aria-selected=true] { background: none; font-weight: 700; }
++.qs-title { flex: 1; font-weight: 700; } .qs-h.in { gap: 6px; }
++.qs-win { position: relative; flex: none; width: 142px; height: 142px; margin: 0 auto; } .qs-win .pie-pic { position: absolute; inset: 0; } .qs-tags { position: absolute; left: 50%; top: 50%; } .qs .qs-win .pie-slot { position: absolute; display: grid; place-items: center; width: 24px; height: 24px; margin: -12px 0 0 -12px; pointer-events: none; transform: none; animation: none; } .qs .qs-win .pie-slot .svg-i { width: 15px; height: 15px; }
++.qs-words { display: flex; justify-content: space-between; margin: 0 -6px; } .qs .qs-words button { height: 28px; padding: 0 6px; color: var(--text-2); } .qs .qs-words button:hover { color: var(--text); } .qs .qs-words [aria-checked=true] { color: var(--text); font-weight: 700; } .qs-mid { justify-content: space-between; margin: 0 -2px; }
++.qs .qs-go, .qs .qs-pick button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; color: var(--text); text-align: left; } .qs .qs-go { min-height: 30px; } .qs-go span, .qs-pick span { flex: 1; min-width: 0; } .qs-go .svg-i, .qs-pick .svg-i { color: var(--text-2); } .qs-go em, .qs-pick em { font-style: normal; color: var(--text-3); font-size: 12px; } .qs .qs-go:hover span { color: var(--accent); }
++.qs-pick { margin: 0 -10px; } .qs .qs-pick button { padding: 0 10px; border-radius: 10px; } .qs .qs-pick button:hover { background: var(--bg-hover); } .qs .qs-pick [aria-checked=true] span, .qs .qs-pick [aria-pressed=true] span { font-weight: 700; } .qs-pick .dim span { color: var(--text-2); }
++.qs .qs-row { justify-content: space-between; min-height: 34px; } .qs .qs-sw { min-height: 34px; }
++.qs-me { display: grid; justify-items: center; gap: 2px; padding: 4px 0 2px; } .qs-me b { font: 800 18px/1.2 var(--display); } .qs-me>span { color: var(--text-2); } .qs .qs-me .qs-upd { min-height: 28px; margin-top: 6px; padding: 0 12px; background: none; color: var(--accent-hover); font-weight: 600; } .qs-lines .qs-go { min-height: 34px; }
++.qs-how { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; } .qs-how b { display: block; } .qs-how span { color: var(--text-2); } .qs .qs-in { padding: 0; font-size: 12.5px; } .qs .qs-in ul { gap: 10px; }
++.qs .qc-when { display: flex; align-items: center; align-self: center; gap: 8px; height: 28px; margin-bottom: -8px; color: var(--text); font-weight: 600; } .qc-when .svg-i { color: var(--text-2); } .qc-when .svg-i:last-child { width: 12px; height: 12px; transform: rotate(90deg); } .qs .qc-when:hover { color: var(--accent); } .qs-b>.qc-stage { min-height: 226px; margin-bottom: -10px; } .qs .qc-w .qc-s { color: var(--text); } 
++.qs .qc-q { width: 100%; height: 32px; margin: 0; flex: none; } .qs-b>.qc-list { flex: 1; min-height: 0; overflow-y: auto; } .qc-foot { display: flex; align-items: center; gap: 12px; margin-bottom: -4px; } .qc-foot .qc-pic { width: 46px; height: 46px; } .qc-foot b { display: block; font-size: 13px; } .qc-foot small { color: var(--text-2); font-size: 11.5px; }
++
++.qs.wide:not(.page) { flex-direction: row; width: 640px; height: 400px; margin: -200px 0 0 -320px; } .qw-l { position: relative; flex: 0 0 292px; display: flex; flex-direction: column; background: var(--bg-sunken); } .qw-r { flex: 1; min-width: 0; display: flex; flex-direction: column; }
++.qs.wide .qw-back { position: absolute; left: 12px; top: 12px; } .qs.wide .qc-when { margin: 12px 0 0; } .qw-l>.qc-stage { position: relative; flex: 1; min-height: 0; } .qw-l .qc-c { bottom: 12px; } .qw-l .qc-c.l { left: 12px; } .qw-l .qc-c.r { right: 12px; }
++.qs.wide .qs-h { padding: 12px 12px 4px 24px; } .qs.wide .qs-tabs { justify-content: flex-start; gap: 14px; } .qs.wide .qs-tabs button { padding: 0; } .qs.wide .qs-b { gap: 10px; padding: 12px 24px 20px; } .qs-h>.qs-ib:first-child { margin-left: -8px; }
++.qw-n { display: flex; align-items: baseline; gap: 10px; } .qw-n b { font: 800 19px/1.25 var(--display); } .qw-n span { color: var(--text-2); } .qs.wide .qs-b>.qc-list { margin-bottom: -20px; padding-bottom: 12px; }
++.qw-t { margin-top: 2px; color: var(--text-2); font-weight: 500; font-size: 12px; } .qs.wide .qs-words, .qs.wide .qs-dots { margin: -6px 0 2px; } .qs.wide .qs-dots { gap: 8px; } .qs.wide .qs-words button { padding: 0; } .qw-hr { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--line); }
++.qs.wide .qs-me { justify-items: start; } .qs.wide .qs-me .qs-upd { padding: 0; }
