@@ -31,3 +31,10 @@ test('the page of the eight opens once: Enter again on the gear behind it does n
   P.pick({ quickPick() {} }, { list: [], about: {}, slots: () => { drew = true; return []; } });
   assert.equal(drew, false);
 });
+
+test('v1.54 from the wheel to its settings and back: what leaves goes before what comes, and nothing is written on a window that is not cut yet', () => {
+  const css = read('css/app.css'), qs = read('app/ui/quickSettings.js'), pie = read('app/ui/pie.js');
+  assert.match(css, /\.pie-ov\.soft \{ animation: qk-from 110ms 95ms ease-out backwards; \}/); assert.match(css, /\.pie-ov\.gone\.fade, [^{]*\.qs\.gone > \*[^{]*\{ opacity: 0; transition: opacity 80ms linear; \}/);
+  assert.match(css, /\.qs\.wait > \* \{ opacity: 0; \}/); assert.match(qs, /p\.then\(\(\) => setTimeout\(off, 40\)\)/, 'the words come after the window heard its outline');
+  assert.match(pie, /left\(\); close\(\); if \(!soft\) left\(\);/); assert.match(qs, /glide\(app\)/, 'the see-through in steps');
+});

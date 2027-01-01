@@ -899,10 +899,15 @@ body.quick .pie-res-foot { flex: none; flex-wrap: nowrap; gap: 14px; align-items
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduced"]) .look-screen .pie-seg, :root:not([data-motion="reduced"]) .pie-rim { transition: opacity 110ms ease-out; }
   :root:not([data-motion="reduced"]) .look-screen .pie-slot .svg-i, :root:not([data-motion="reduced"]) .look-screen .pie-slot .pie-l { transition: color 110ms ease-out; }
-  :root:not([data-motion="reduced"]) .pie-ov.soft, :root:not([data-motion="reduced"]) .pro-pick:not(.pro-list), :root:not([data-motion="reduced"]) .pie.standalone.searching .pie-res, :root:not([data-motion="reduced"]) .qs:not(.page) .qs-b { animation: qk-in 110ms ease-out; }
-  :root:not([data-motion="reduced"]) .pie-ov.gone.fade { opacity: 0; transition: opacity 110ms ease-out; }
+  :root:not([data-motion="reduced"]) .pie.standalone.searching .pie-res, :root:not([data-motion="reduced"]) .qs:not(.page):not(.gone):not(.wait) > * { animation: qk-in 110ms ease-out; }
+  /* v1.54 one thing at a time: what leaves goes first (80 ms), its plain ground stays, and then what comes is written on it. Never two screens on each other. */
+  :root:not([data-motion="reduced"]) .pie-ov.soft { animation: qk-from 110ms 95ms ease-out backwards; }
+  :root:not([data-motion="reduced"]) .pro-pick:not(.pro-list) { animation: qk-ground 80ms linear; } :root:not([data-motion="reduced"]) .pro-pick:not(.pro-list):not(.gone) > * { animation: qk-from 110ms 80ms ease-out backwards; }
+  :root:not([data-motion="reduced"]) .pie-ov.gone.fade, :root:not([data-motion="reduced"]) .qs.gone > *, :root:not([data-motion="reduced"]) .pro-pick.gone > *, :root:not([data-motion="reduced"]) .pie-ov.gone:not(.over) .pie > :not(.pie-ring) { opacity: 0; transition: opacity 80ms linear; }
   :root:not([data-motion="reduced"]) .qs button { transition: background-color 110ms ease-out, color 110ms ease-out; }
 }
+@keyframes qk-from { from { opacity: 0; } }
+@keyframes qk-ground { from { background-color: transparent; border-color: transparent; } }
 /* never from 0: a thing of no opacity is not measured (main.js drawn) */
 @keyframes qk-in { from { opacity: 0.02; } }
 @keyframes pie-chip { from { opacity: 0; transform: scale(0.82); } }
@@ -2109,6 +2114,7 @@ html.moe-scrub-x, html.moe-scrub-x * { cursor: ew-resize !important; -webkit-use
 /* what leaves the window stays painted, under what comes, until the window is cut (main.js SHAPED) */
 .pie-ov.gone, .qs.gone, .pro-pick.gone { z-index: 0 !important; pointer-events: none; }
 .pie-ov.gone.over { z-index: 9999 !important; }
+.qs.wait > * { opacity: 0; }
 :root .pie.standalone.still .pie-slot > * { animation: none !important; }
 body.quick .pie-set { position: absolute; left: 106px; top: -156px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--bg-raised); color: var(--text-2); cursor: pointer; }
 .pie-set:hover { color: var(--text); border-color: var(--accent); } .pie-set:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; } .pie.searching .pie-set { display: none; }

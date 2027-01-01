@@ -3,6 +3,7 @@
  * MOE Quick, moving from one thing to the next (v1.46, docs/features/QUICK_SMOOTH.md): the wheel, its settings, the search, the Pro side and a command that runs, frame by frame.
  *   node tools/audit-smooth.js [slow] [--pr]      slow = how many times slower than this machine (4); --pr = MOE Quick for Premiere Pro, on its own stand-in
  * The page is the installed one on the After Effects mock (win-check/page-ae.js); Windows' cut is played: it lands CUT ms after the page asks, hiding HIDE ms after.
+ * Two screens whose words are seen on each other are one too (v1.54).
  * A finding: a bare spot (the window is there and nothing is drawn on it), or a frame that waited longer than LONG ms. Never an After Effects result.
  */
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
@@ -11,7 +12,7 @@ const { TMP } = require(PR ? './audit-premiere' : './win-check/page-ae');
 
 /** In the page: what the helper does, late, and an eye on every frame. */
 function eye([CUT, HIDE, PR]) {
-  const S = window.__eye = { cut: null, on: true, frames: [], bare: [], step: '' }, box = (s) => s.split(';').map((p) => p.split(',').map(Number));
+  const S = window.__eye = { cut: null, on: true, frames: [], bare: [], twice: {}, step: '' }, box = (s) => s.split(';').map((p) => p.split(',').map(Number));
   let q = Promise.resolve();
   window.__bus = (t, d) => { d = String(d); if (!/window$/.test(t)) return; const m = /^(\w+) ?(.*)$/.exec(d); q = q.then(() => new Promise((ok) => setTimeout(() => {
     if (m[1] === 'shape') S.cut = m[2] === 'all' ? null : box(m[2]); if (m[1] === 'hide' || m[1] === 'park') S.on = false; if (m[1] === 'ready') S.on = !window.__app.quickParked; ok();
@@ -20,6 +21,12 @@ function eye([CUT, HIDE, PR]) {
   let was = performance.now();
   const look = (now) => {
     S.frames.push([S.step, now - was]); was = now;
+    // v1.54 how much of each screen's words is seen now: two of them at once is a double picture
+    const seen = (e) => { let o = 1; for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.visibility === 'hidden' || c.display === 'none') return 0; o *= Number(c.opacity); } return o; };
+    const words = [...document.querySelectorAll('.pie-ov .pie-slot .pie-l, .qs .qs-tabs, .pro-pick .pro-h')].reduce((m, e) => m.set(e.closest('.pie-ov, .qs, .pro-pick'), Math.max(m.get(e.closest('.pie-ov, .qs, .pro-pick')) || 0, seen(e))), new Map());
+    const box = document.querySelector('.pro-pick'), under = (el) => box && el.classList.contains('pie-ov') && (el.classList.contains('gone') || !box.classList.contains('gone')) && !/rgba/.test(getComputedStyle(box).backgroundColor); // behind a solid page
+    const two = [...words.entries()].filter(([el, o]) => o > 0.2 && !under(el)).length;
+    if (S.on && S.step && two > 1) S.twice[S.step] = (S.twice[S.step] || 0) + 1;
     // the window's own ground is only seen if it is another colour than the card's
     const rgb = (c) => c.match(/\d+/g).slice(0, 3).map(Number), t = document.createElement('i'); t.style.color = 'var(--bg-raised)'; document.body.append(t); const G = rgb(getComputedStyle(document.body).backgroundColor), want = rgb(getComputedStyle(t).color); t.remove();
     if (S.on && S.cut && G.some((v, i) => Math.abs(v - want[i]) > 6)) {
@@ -55,6 +62,7 @@ function eye([CUT, HIDE, PR]) {
     await step('a command', () => p.keyboard.press('1'), 2600);
     const r = await p.evaluate(() => window.__eye); const names = [...new Set(r.frames.map((f) => f[0]).filter(Boolean))];
     for (const n of names) { const f = r.frames.filter((x) => x[0] === n).map((x) => x[1]), worst = Math.max(...f), bare = r.bare.filter((x) => x[0] === n); console.log(`${theme.padEnd(6)} ${n.padEnd(20)} worst frame ${worst.toFixed(0).padStart(4)} ms${bare.length ? ` · bare in ${bare.length} frames (${Math.max(...bare.map((x) => x[1]))} spots, ${bare[0][2]})` : ''}`); if (worst > LONG) bad.push(`${theme} ${n}: a frame of ${worst.toFixed(0)} ms`); if (bare.length) bad.push(`${theme} ${n}: bare in ${bare.length} frames`); }
+    for (const [n, k] of Object.entries(r.twice)) bad.push(`${theme} ${n}: two screens on each other in ${k} frames`);
     await p.close();
   }
   await b.close(); fs.rmSync(TMP, { recursive: true, force: true });

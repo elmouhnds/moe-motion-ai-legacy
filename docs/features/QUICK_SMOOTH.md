@@ -12,6 +12,13 @@ Windows cuts the window to a new outline a moment after the page asks (about 45 
 - **The shortcut's wheel does not fade**: it is shown whole, at once (QUICK_FAST.md).
 - *Animation* off, or Windows' own setting, turns the fades off.
 
+## One thing at a time (v1.54)
+The owner, 2027-01-01: a glitch on the way into the settings and back. Filmed: the two screens faded over each other, so the words of both were seen at once, and the see-through jumped (14 % to 0) in the middle of it.
+- What leaves goes first (80 ms). Its plain ground stays, and the window gets its new outline while nothing is written on it, so a cut that lands late is not seen.
+- Then what comes is written on it (110 ms). The settings wait until the window heard the outline (`.qs.wait`); the wheel waits 95 ms (`qk-from`).
+- The see-through goes in six steps (`glide`), not in one.
+- The same for the Pro side and the page of its eight. *Animation* off: the wheel stands until the cut, then the whole card is there.
+
 ## How it is checked
 `node tools/audit-smooth.js [slow]`: the installed page, black and light, 18 steps, with Windows' cut played late and the processor slowed four times. Every frame is looked at: a bare spot in a colour that is not the theme's, or a frame over 100 ms, is a finding. Before: 8. After: 0.
 It is a browser on the After Effects mock: never an After Effects result.

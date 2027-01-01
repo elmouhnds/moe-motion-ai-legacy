@@ -4,6 +4,11 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.54.0] - 2027-01-01
+A trial for the owner; not published. **MOE Quick: no glitch between the wheel and its settings** (docs/features/QUICK_SMOOTH.md).
+- The wheel and the settings were drawn on each other for about a tenth of a second, and the see-through changed in one jump. Now one leaves, the window takes its new outline while nothing is written on it, and the other comes.
+- The same for the Pro side and the page of its eight.
+
 ## [1.53.0] - 2027-01-01
 A trial for the owner; not published. **MOE Quick for After Effects: choosing the eight on the wheel itself** (docs/features/QUICK_CASES.md).
 - **Settings, Slices is the wheel**: every slice with its name, where it really is. Click one to change it, drag it on another to swap them.

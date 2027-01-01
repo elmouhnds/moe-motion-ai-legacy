@@ -69,7 +69,7 @@ test('theme, colour and motion are Quick’s own; the ones the other plugins sha
 test('See-through is the window’s: 0 to 40 %, the card itself stays solid', async () => {
   assert.deepEqual([0, 14, 40, 90, 'x'].map(HK.alphaFor), [255, 219, 153, 153, 255]);
   const app = await wheel();
-  S.open(app, 'look'); assert.equal(app.alpha.pop(), 255);
+  S.open(app, 'look'); await new Promise((r) => setTimeout(r, 260)); assert.deepEqual(app.alpha.slice(-6), [225, 231, 237, 243, 249, 255], 'in steps, not in one jump (1.54)');
   const n = $('.ky input'); n.value = '30'; n.dispatchEvent(new dom.window.Event('change'));
   assert.equal(ui(app).quick.glass, 30); assert.equal(app.alpha.pop(), HK.alphaFor(30), 'shown for a moment');
   await new Promise((r) => setTimeout(r, 1200)); assert.equal(app.alpha.pop(), 255, 'and solid again');
@@ -180,12 +180,12 @@ test('the real window’s talk: the wheel see-through, the card solid and cut to
   told.length = 0; $('.pie-set').click();
   assert.ok($('.pie-ov.gone.over'), 'and on top of the card until then');
   assert.ok($('.pie-ov.gone'), 'the wheel stays painted until the window has the card’s shape'); assert.ok(!told.some((x) => /^shape/.test(x)), 'not cut to a card nobody painted');
-  await wait(200); assert.equal($('.gone'), null);
+  await wait(280); assert.equal($('.gone'), null);
   assert.ok(told.includes('alpha 255')); const shape = told.filter((x) => /^shape/.test(x)).pop();
   assert.equal(shape.split(' ')[1].split(',').length, 5, 'one outline: the card'); assert.match(shape, /,316,330,/);
   told.length = 0; on[QL.SHOW].forEach((f) => f({ data: 'p2' })); await wait(120);
   assert.ok(!S.isOpen() && P.isOpen() && !app.quickSheet); assert.ok(told.includes('alpha 219') && told.includes('ready'));
   // Esc: one pixel at once, with the picture still there
   told.length = 0; P.close(); assert.ok($('.pie-ov.gone')); await wait(20); assert.ok(told.includes('shape 0,0,1,1,0')); assert.ok(told.indexOf('hide') === 0, 'out of sight before it is cut');
-  await wait(200); assert.equal($('.gone'), null);
+  await wait(280); assert.equal($('.gone'), null);
 });

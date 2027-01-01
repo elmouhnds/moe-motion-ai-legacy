@@ -105,7 +105,7 @@ const CHECK = () => { const o = []; for (const e of document.querySelectorAll('b
     await p.click('[data-id="pro:whip"]'); if (!/Take one out first/.test(await p.innerText('.pro-h'))) bad.push('pro-pick: a ninth was taken'); await p.keyboard.press('3'); if (await p.evaluate(() => window.__M.undo.length)) bad.push('pro-pick: a number ran a slice behind it');
     await p.click('[data-id="pro:punch"]'); if (!(await p.$eval('.pro-ok', (b) => b.disabled))) bad.push('pro-pick: Done with seven'); await p.click('[data-id="pro:whip"]'); await look('chosen'); await p.click('.pro-ok'); await p.waitForTimeout(250);
     const l = await labels(p), kept = await p.evaluate(() => window.__app.services.settings.get().ui.pie.pro); if (!/Whip Cut/.test(l[0]) || kept[0] !== 'pro:whip' || kept.length !== 8) bad.push(`pro-pick: not kept (${l} / ${kept})`); await look('wheel');
-    await p.click('.pie-set:not(.pie-pro)'); await p.waitForTimeout(120); await p.keyboard.press('Escape'); await p.waitForTimeout(200); if (await p.$('.pro-pick') || !(await p.$('.pie-ov:not(.gone) .pie-disc'))) bad.push('pro-pick: Esc did not go back to the wheel');
+    await p.click('.pie-set:not(.pie-pro)'); await p.waitForTimeout(120); await p.keyboard.press('Escape'); await p.waitForTimeout(320); if (await p.$('.pro-pick') || !(await p.$('.pie-ov:not(.gone) .pie-disc'))) bad.push('pro-pick: Esc did not go back to the wheel');
   }));
   jobs.push(typed('whip', 'v=2', 'whip', (r) => r.undo.length === 2));
   jobs.push(() => go('quick', `v=1&ui=${ui({})}`, 330, 344, 'settings', async (p, look) => { await p.click('.pie-set'); for (const t of ['look', 'open', 'slices', 'about']) { await p.click(`[data-key=qs-tab-${t}]`); await p.waitForTimeout(80); await look(t); } }));

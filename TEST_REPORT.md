@@ -1,5 +1,10 @@
 # Test Report
 
+## 1.54.0 - From the wheel to its settings and back (2027-01-01)
+- Filmed frame by frame in Chromium, with Windows' cut played 45, 90 and 180 ms late and the see-through on: before, two screens on each other for 7 to 11 frames; after, none.
+- `audit-smooth` looks for it now: 6 findings on 1.53.0, 0 on this one, After Effects' and Premiere's page. `npm run check`, `audit-quick`, `audit-premiere`, `win-check`: 0 findings.
+- The cut and the see-through are played, not Windows' own. **Not in After Effects yet.**
+
 ## 1.53.0 - The eight, chosen on the wheel itself (2027-01-01)
 - `npm run check` 1165 pass; `audit-quick` (115 pictures, five themes, the card and Home), `audit-premiere`, `audit-overlay`, `audit-smooth`, `audit-pictures`: 0. `win-check` for After Effects and Premiere, every way: 0 findings. Seen by eye in the five looks.
 - With the shared files of MOE Quick for Premiere 1.52.0 merged in.
