@@ -15,7 +15,7 @@ setInterval(function(){if(!window.__app)return;if(__app.quickKey){var P=(__app.s
 if(!done)return;off=up()?0:off+1;if(off>2)gone=true;var o=up()&&!gone;document.body.style.visibility=o?'':'hidden';var m={open:o,ui:__app.services.settings.get().ui},s=JSON.stringify(m);if(s!==was){was=s;parent.postMessage(m,'*')}},120)})();</script></body>`;
 function page(tree, name) {
   const TMP = execFileSync(process.execPath, ['-e', `const t=require(${JSON.stringify(path.resolve(tree, 'tools/audit-premiere.js'))}).TMP;process.stdout.write(t)`], { encoding: 'utf8' }).trim().split('\n').pop();
-  let s = fs.readFileSync(path.join(TMP, 'quick.html'), 'utf8').split('9.9.9').join('1.52.0'); if (s.split('</body>').length !== 2) throw Error('body');
+  let s = fs.readFileSync(path.join(TMP, 'quick.html'), 'utf8').split('9.9.9').join(require(path.resolve(tree, 'package.json')).version); if (s.split('</body>').length !== 2) throw Error('body');
   fs.writeFileSync(path.join(OUT, name), s.replace('</body>', () => FRAME)); fs.rmSync(TMP, { recursive: true, force: true });
 }
 page(path.join(__dirname, '../..'), 'before.html'); page(TREE, 'after.html');

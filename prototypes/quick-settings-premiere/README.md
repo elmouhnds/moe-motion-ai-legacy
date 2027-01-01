@@ -6,3 +6,6 @@ The owner (2027-01-01): a better experience in the settings. Four pages, each sh
     node build.js <folder> <tree>      # before.html, after.html; index.html goes beside them
 
 The stand-in for Premiere, never Premiere. With 1.54.0 comes its fix: the wheel and the settings are no longer drawn on each other.
+
+## The names in the strip (proposal, not built)
+The owner (2027-01-01): the states as tabs, the chosen one with its name beside its picture. `tabs.patch` on 1.55.0, shown in `tabs.html` (as index.html beside before.html and after.html).
