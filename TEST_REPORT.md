@@ -1,5 +1,21 @@
 # Test Report
 
+## 1.55.0 - MOE Quick for Premiere: easier settings (2027-01-01)
+- **Stand-ins only, nothing here was seen in Premiere Pro.** `npm run check`: 1167 passed, 0 failed. `audit-premiere`: 181 pictures, 0 findings. New in it, in three themes: each of the four pages fits the card, every look and a theme are tried on and nothing is saved before a click (leaving and Esc put back what was), a short and a long press are told apart, Reset is taken back.
+- `win-check` for Premiere (`4`, `--hand`, `--hand --deaf`) and After Effects (`--ae`, `--ae --hand --deaf`): 0 findings; the wheel in 6 ms. `audit-smooth 4 --pr`: 0 findings.
+- After Effects' own settings are unchanged: audit-quick 115 pictures, audit-overlay, audit-pictures, `npm run stress`: 0 findings.
+- **Not in Premiere yet**: the four pages, and the fix of the two screens on each other (1.54.0).
+
+## 1.54.0 - From the wheel to its settings and back (2027-01-01)
+- Filmed frame by frame in Chromium, with Windows' cut played 45, 90 and 180 ms late and the see-through on: before, two screens on each other for 7 to 11 frames; after, none.
+- `audit-smooth` looks for it now: 6 findings on 1.53.0, 0 on this one, After Effects' and Premiere's page. `npm run check`, `audit-quick`, `audit-premiere`, `win-check`: 0 findings.
+- The cut and the see-through are played, not Windows' own. **Not in After Effects yet.**
+
+## 1.53.0 - The eight, chosen on the wheel itself (2027-01-01)
+- `npm run check` 1165 pass; `audit-quick` (115 pictures, five themes, the card and Home), `audit-premiere`, `audit-overlay`, `audit-smooth`, `audit-pictures`: 0. `win-check` for After Effects and Premiere, every way: 0 findings. Seen by eye in the five looks.
+- With the shared files of MOE Quick for Premiere 1.52.0 merged in.
+- Mock, browser and the Windows stand-in only. **Not in After Effects yet.**
+
 ## 1.52.0 - MOE Quick for Premiere: the eight of each state, a click elsewhere, a smooth edge (2027-01-01)
 - **Stand-ins only, nothing here was seen in Premiere Pro.** `npm run check`: 1164 passed, 0 failed. `audit-premiere`: 151 pictures, 0 findings: in all seven states the page opens on the state, one tool is changed, and the wheel has it.
 - `win-check` for Premiere (presses, `--alone`, `--hand`, `--hand --popup`, `--hand --deaf`) and After Effects (`--ae`, `--ae --hand --deaf`): 0 findings; the wheel in 6.7 ms. New there: a command found by typing, whose shortcut is a plain F, reaches the program.

@@ -4,6 +4,25 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.55.0] - 2027-01-01
+A trial for the owner; not published. **MOE Quick for Premiere Pro only: easier settings** (docs/features/QUICK_PREMIERE.md), approved from a live preview. With it the shared files of 1.53.0 and 1.54.0.
+- **Tools** opens first, and it is the wheel: click a slice to change it, drag it on another to swap them. The seven states are drawn as the timeline draws them. What is not on the wheel yet comes first in the list.
+- **Look**: your own wheel tries on the look, the theme or the colour under the mouse; a click keeps it. See-through is seen while it is dragged.
+- **Shortcut**: said once, with its state, and a place to press that says *Tap* or *Hold*.
+- **More**: every line says what it does, *Reset* can be taken back, *Animation* is here.
+- Fixed: the wheel and the settings were drawn on each other for a moment (1.54.0).
+
+## [1.54.0] - 2027-01-01
+A trial for the owner; not published. **MOE Quick: no glitch between the wheel and its settings** (docs/features/QUICK_SMOOTH.md).
+- The wheel and the settings were drawn on each other for about a tenth of a second, and the see-through changed in one jump. Now one leaves, the window takes its new outline while nothing is written on it, and the other comes.
+- The same for the Pro side and the page of its eight.
+
+## [1.53.0] - 2027-01-01
+A trial for the owner; not published. **MOE Quick for After Effects: choosing the eight on the wheel itself** (docs/features/QUICK_CASES.md).
+- **Settings, Slices is the wheel**: every slice with its name, where it really is. Click one to change it, drag it on another to swap them.
+- **See a tool before it is chosen**: the mouse on it plays its picture. The tools are in kinds, with a search in all of them.
+- **Undo** for every change, **Remove** to leave a slice empty, **Reset** as before.
+
 ## [1.52.0] - 2027-01-01
 A trial for the owner; not published. **MOE Quick for Premiere Pro only: your own eight for each state, a click elsewhere closes it, a smooth edge** (docs/features/QUICK_PREMIERE.md), approved from a live preview. The shared files of 1.48.0 to 1.51.0, now in Premiere's plugin.
 - **Settings, Slices**: choose the eight for nothing selected, one clip, several clips, picture only, music, a cut and a keyframe, each from its own list; the search finds any other. Drag to swap, Reset for one state.

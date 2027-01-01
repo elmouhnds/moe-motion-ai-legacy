@@ -14,14 +14,15 @@ const K = require('./quickLooks'), X = require('./ccControls'), T = require('./t
 const QL = require('../quickLauncher'), W = require('./host');
 const HOME = () => require('./views/quickHome');
 
-const TABS = [['look', 'Look'], ['open', 'Shortcut'], ['slices', 'Slices'], ['about', 'About']];
+const MINE = W.settings ? W.settings() : null; // another program's own pages (premiere/overlay)
+const TABS = MINE ? MINE.TABS : [['look', 'Look'], ['open', 'Shortcut'], ['slices', 'Slices'], ['about', 'About']];
 /** [id, name, what it means, the panel's grey, the surface on it] */
 const THEMES = [['auto', 'Auto', `As ${W.app}`, '#4a4a4a', '#1d1d1d'], ['black', 'Black', '', '#0b0b0b', '#1f1f1f'], ['dark', 'Dark', '', '#232323', '#383838'], ['midnight', 'Midnight', '', '#0f1524', '#27324d'], ['light', 'Light', '', '#f4f4f6', '#cfcfd6']];
 const DEF = { theme: 'black', accent: 'moe', motion: 'calm', glass: 14 }, GLASS = 40, KEY = require('../../core/platform/hostWin').COMBOS[0];
 const ME = `w${Math.random().toString(36).slice(2, 10)}`; // this page: it does not answer its own news
-const PEEK = 1100, WAIT = 5000;
+const PEEK = 1100, WAIT = 5000, OUT = 80; // OUT: how long what leaves takes to go (app.css qk-in)
 
-let host = null, tab = 'look', more = null, peek = 0, peekT = null, asked = 0;
+let host = null, wait = false, ramp = null, tab = TABS[0][0], more = null, peek = 0, peekT = null, asked = 0;
 const ui = (app) => app.services.settings.get().ui;
 const pie = (app) => ui(app).pie || {};
 /** Quick's own look, with only values it knows. */
@@ -32,7 +33,15 @@ function own(app) {
 }
 function wear(app) { const o = own(app); T.apply(Object.assign({}, ui(app), { theme: o.theme, accent: o.accent, motion: o.motion })); }
 /** The wheel's window: as see-through as the user chose. The card itself is solid, but for the moment that shows a new number. */
-function solid(app) { if (app.quickAlpha) app.quickAlpha(host && Date.now() >= peek ? 255 : require('../../core/platform/hotkeyWin').alphaFor(own(app).glass)); }
+function solid(app) { clearTimeout(ramp); ramp = null; if (app.quickAlpha) app.quickAlpha(alphaNow(app)); }
+const alphaNow = (app) => (host && Date.now() >= peek ? 255 : require('../../core/platform/hotkeyWin').alphaFor(own(app).glass));
+/** v1.54 from the wheel to the card and back the see-through changes in steps, not in one jump. */
+function glide(app) {
+  clearTimeout(ramp); ramp = null; if (!app.quickAlpha) return;
+  const wheel = require('../../core/platform/hotkeyWin').alphaFor(own(app).glass), from = host ? wheel : 255, to = host ? 255 : wheel, N = own(app).motion === 'reduced' || from === to ? 1 : 6; let i = 0;
+  const step = () => { ramp = null; i++; app.quickAlpha(Math.round(from + (to - from) * i / N)); if (i < N) ramp = setTimeout(step, 25); };
+  step();
+}
 
 const save = (app, patch) => { app.services.settings.update({ ui: patch }); wear(app); QL.changed(app.env.cs, ME); app.render(); };
 const set = (app, p) => save(app, { quick: Object.assign(own(app), p) });
@@ -72,12 +81,13 @@ function keyState(app) {
   if (app.env.mode === 'panel') return { bad: true, say: 'Not listening yet' };
   return { bad: true, say: W.listens };
 }
+const useKey = (app, id) => { asked = Date.now(); setPie(app, { globalKey: id }); renew(app); };
 function opens(app) {
   const p = pie(app), key = p.globalKey || KEY, where = p.globalTarget || 'window', C = HOME().COMBOS, caps = (C.find(([id]) => id === key) || C[0])[1], k = keyState(app);
   return [
     h('div', { class: 'qs-key', 'data-key': 'qs-key' }, k.off ? h('span', { class: 'qs-off' }, 'No shortcut. Open it from Window › Extensions › MOE Quick') : [caps.map((c) => h('kbd', {}, c)), k.on ? h('span', { class: 'qs-on' }, 'Ready') : null]),
     k.say ? h('p', { class: `qs-p ${k.bad ? 'warn' : ''}`, role: 'status', 'data-key': 'qs-key-say' }, k.say) : null,
-    h('div', { class: 'qs-chips', role: 'radiogroup', 'aria-label': 'Shortcut' }, C.map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(key === id), 'data-key': `qs-c-${id}`, onclick: () => { asked = Date.now(); setPie(app, { globalKey: id }); renew(app); } }, t.join(' ')))),
+    h('div', { class: 'qs-chips', role: 'radiogroup', 'aria-label': 'Shortcut' }, C.map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(key === id), 'data-key': `qs-c-${id}`, onclick: () => useKey(app, id) }, t.join(' ')))),
     W.inPanel === false ? null : row('Opens', seg('where', 'Opens', [['window', 'At the mouse'], ['panel', 'In its panel']], where, (v) => setPie(app, { globalTarget: v }))),
     X.slider('qs-tap', { label: 'A quick press keeps it open', unit: 'ms', value: P.tapMs(app), min: P.TAP.min, max: P.TAP.max, step: 10, reset: P.TAP.def, title: 'Shorter than this is a press: the wheel stays. Longer is a hold: let go on a slice to run it', commit: (v) => setPie(app, { tapMs: Math.round(v / 10) * 10 }) })
   ];
@@ -129,7 +139,7 @@ function problem(app) {
     h('div', { class: 'qs-two' }, h('button', { class: 'qs-do', 'data-key': 'qs-pb-s', onclick: () => PB.send(app, 'app') }, 'Open the email'), h('button', { class: 'qs-do', 'data-key': 'qs-pb-g', onclick: () => PB.send(app, 'gmail') }, 'Gmail'))];
 }
 function reset(app) {
-  more = null; tab = 'look';
+  more = null; if (!MINE) tab = 'look';
   save(app, { quick: Object.assign({}, DEF), pie: Object.assign({}, pie(app), { look: 'screen', globalKey: KEY, globalTarget: 'window', tapMs: P.TAP.def, qmode: 'ae' }) });
   solid(app); renew(app);
 }
@@ -149,12 +159,12 @@ function about(app) {
 }
 
 /* ---------- the card ---------- */
-const BODY = { look, open: opens, slices, about };
+const BODY = Object.assign({ look, open: opens, slices, about }, MINE && MINE.BODY);
 function card(app, page) {
-  return h('div', { class: `qs ${page ? 'page' : ''}`, role: page ? null : 'dialog', 'aria-label': 'MOE Quick settings', 'data-key': 'qs', oncontextmenu: (e) => { if (!page) e.preventDefault(); } },
+  return h('div', { class: `qs ${page ? 'page' : wait ? 'wait' : ''}`, role: page ? null : 'dialog', 'aria-label': 'MOE Quick settings', 'data-key': 'qs', oncontextmenu: (e) => { if (!page) e.preventDefault(); } },
     h('div', { class: 'qs-h' },
-      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { drop(app); app.showQuick({ still: true, soft: true }); solid(app); } }, icon('chevronLeft', 'sm')),
-      h('div', { class: 'qs-tabs', role: 'tablist' }, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { tab = id; app.render(); } }, t))),
+      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { if (tab === 'slices' && perCase(app) && require('./quickCases').back(app)) return; drop(app); app.showQuick({ still: true, soft: true }); glide(app); } }, icon('chevronLeft', 'sm')),
+      h('div', { class: 'qs-tabs', role: 'tablist' }, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { if (id === 'slices' && perCase(app)) require('./quickCases').top(); tab = id; app.render(); } }, t))),
       page ? null : h('button', { class: 'qs-ib', title: 'Close (Esc)', 'aria-label': 'Close', 'data-key': 'qs-x', onclick: () => shut(app) }, icon('x', 'sm'))),
     h('div', { class: 'qs-b', 'data-key': `qs-body-${tab}` }, BODY[tab](app)));
 }
@@ -163,6 +173,7 @@ function onKey(e) {
   if (!host) return;
   const el = e.target, typing = /^(INPUT|TEXTAREA)$/.test((el && el.tagName) || '');
   if (e.key === 'Escape') {
+    if (tab === 'slices' && perCase(host.app) && document.documentElement.className.indexOf('moe-scrub') < 0 && require('./quickCases').back(host.app)) { e.preventDefault(); e.stopPropagation(); return; }
     if (document.documentElement.className.indexOf('moe-scrub') >= 0 || (typing && (el.closest('.qh-pick') || (el.classList.contains('qc-q') && el.value)))) return; // a drag and the search take their own Esc
     e.preventDefault(); e.stopPropagation(); shut(host.app); return;
   }
@@ -175,24 +186,28 @@ function open(app, t) {
   if (W.cases) require('./quickCases').start();
   if (host) host.el.remove(); else document.addEventListener('keydown', onKey, true);
   app.quickSheet = true; peek = 0; wear(app);
+  const old = app.quickShape ? document.querySelector('.pie-ov.gone') : null; wait = !!old;
   const el = card(app); document.querySelectorAll('.qs.gone').forEach((x) => x.remove()); document.body.appendChild(el); host = { el, app };
-  solid(app);
+  glide(app);
   /* the card is larger than the wheel: the window grows to it once it is painted, never before (its corners would be black).
      v1.28.2 (the owner's recording: the card, cut to the wheel's circle, for a fifth of a second): the wheel stays on top of the
-     card until the window has the card's outline, and goes then. */
+     card until the window has the card's outline, and goes then.
+     v1.54 (the owner: a glitch on the way in and back): the two were drawn on each other. The wheel goes into the card's plain ground first, the window is cut while
+     nothing is written on it, and then the card's own words come. Without animation the wheel stands until the cut, and the whole card is there. */
   if (!app.quickShape) return;
-  const old = document.querySelector('.pie-ov.gone'); if (old) old.classList.add('over');
+  if (old) { old.classList.add('over'); requestAnimationFrame(() => old.classList.add('fade')); }
+  const since = Date.now();
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    const off = () => { if (!old) return; old.classList.add('fade'); setTimeout(() => old.remove(), 120); }; // v1.46 it fades into the card
+    const off = () => setTimeout(() => { if (old) old.remove(); if (!host || host.el !== el) return; wait = false; el.classList.remove('wait'); }, Math.max(0, OUT + 20 - (Date.now() - since)));
     if (!host || host.el !== el || !app.quickShape) { off(); return; }
     const p = app.quickHeard ? app.quickHeard(300) : Promise.resolve(); app.quickShape(); p.then(() => setTimeout(off, 40));
   }));
 }
 /** The card stays painted for a moment under what comes next, out of the window's shape (pie.js cleanup says why). */
 function drop(app) {
-  app.quickSheet = false; clearTimeout(peekT); peek = 0; if (!host) return;
-  const el = host.el; host = null; document.removeEventListener('keydown', onKey, true);
-  if (app.quickShape) { el.classList.add('gone'); setTimeout(() => el.remove(), 150); } else el.remove();
+  app.quickSheet = false; clearTimeout(peekT); peek = 0; if (!host) return; if (MINE) { MINE.left(); wear(app); }
+  const el = host.el; host = null; wait = false; document.removeEventListener('keydown', onKey, true);
+  if (app.quickShape) { el.classList.remove('wait'); el.classList.add('gone'); setTimeout(() => el.remove(), 220); } else el.remove();
 }
 function shut(app) { drop(app); if (app.quickHide) app.quickHide(); if (app.quickShape) app.quickShape(); if (app.closeQuick) app.closeQuick(); }
 /** After a change: the same card, drawn again in place. */
@@ -206,4 +221,4 @@ function draw(app) {
   if (app.quickShape) app.quickShape();
 }
 
-module.exports = { DEF, GLASS, THEMES, ME, own, wear, solid, keyState, open, drop, shut, draw, page: (app) => card(app, true), isOpen: () => !!host, tab: (t) => { tab = t; } };
+module.exports = { row, sw, set, setPie, save, renew, reset, update, problem, useKey, DEF, GLASS, THEMES, ME, own, wear, solid, keyState, open, drop, shut, draw, page: (app) => card(app, true), isOpen: () => !!host, tab: (t) => { tab = t; } };

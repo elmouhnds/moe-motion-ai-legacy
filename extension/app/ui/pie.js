@@ -70,8 +70,8 @@ const TAP = { min: 150, max: 700, def: 350 };
 const tapMs = (app) => { const v = Number(((app.services.settings.get().ui || {}).pie || {}).tapMs); return Number.isFinite(v) ? Math.max(TAP.min, Math.min(TAP.max, v)) : TAP.def; };
 
 function open(app, clientX, clientY, { hold = null, onClose = null, standalone = false, onShape = null, still = false, soft = false } = {}) {
-  close();
-  document.querySelectorAll('.pie-ov.gone').forEach((el) => el.remove());
+  const left = () => document.querySelectorAll('.pie-ov.gone').forEach((el) => el.remove());
+  left(); close(); if (!soft) left(); // v1.54 soft: what was there goes first, on its own disc (app.css qk-from)
   const onGone = [];
   const QS = require('./quickSearch');
   const s = app.state.get();
@@ -434,7 +434,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
       /* v1.28 (the owner: nothing black may appear and vanish): the window is cut by a helper a moment after this page asks.
          Taking the picture out first leaves the window's own black in the old shape for that moment, so in MOE Quick's
          window the picture stays, out of the measuring (main.js SHAPED), until the cut has landed. */
-      if (onShape) { overlay.classList.add('gone'); setTimeout(() => { if (!overlay.classList.contains('over')) overlay.remove(); }, 150); } else overlay.remove();
+      if (onShape) { overlay.classList.add('gone'); setTimeout(() => { if (!overlay.classList.contains('over')) overlay.remove(); }, 220); } else overlay.remove();
       if (onClose) { try { onClose(); } catch (_) { /* the window may already be going */ } }
     }
   };

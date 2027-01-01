@@ -38,7 +38,7 @@ async function wheel({ full = false } = {}) {
 const ui = (app) => app.services.settings.get().ui;
 const C = require('../extension/app/ui/quickCases'), Q = require('../extension/app/ui/quickPie'), A = require('../extension/app/ui/actions');
 const L = (type, o) => Object.assign({ id: 1, type, name: 'L' }, o), ctx = (...layers) => ({ comp: { id: 1 }, layers, properties: [] });
-const names = () => [...document.querySelectorAll('.qc-8 button')].map((b) => b.getAttribute('aria-label').replace(/^Slice \d, /, ''));
+const names = () => [...document.querySelectorAll('.qc-s')].map((b) => b.getAttribute('aria-label').replace(/^Slice \d, /, ''));
 
 test('every selection has a list with its own eight first, nothing twice, and every tool in it is real', () => {
   const menu = new Set(require('../extension/features/quickapply/catalog').MENU.concat(Q.COMMANDS.map((c) => c[0])));
@@ -61,7 +61,7 @@ test('a tool this After Effects does not have is not offered', () => {
 test('the list on the page, once After Effects was read: its effects stay in it', async () => {
   const app = await wheel(); app.state.set({ ctx: ctx(L('text')) }); await require('../extension/app/ui/quickSearch').catalogOf(app).get();
   const d = app.services.quickCatalog.data; assert.ok(d.effects.some((e) => e.m === 'ADBE Gaussian Blur 2'), 'the catalogue as the host says it');
-  S.open(app, 'slices'); assert.ok($k('qc-t-fx:ADBE Gaussian Blur 2|Gaussian Blur')); assert.ok($k('qc-t-ae:Null Object')); S.drop(app);
+  S.open(app, 'slices'); $k('qc-8-0').click(); assert.ok($k('qc-t-fx:ADBE Gaussian Blur 2|Gaussian Blur')); assert.ok($k('qc-t-ae:Null Object')); S.drop(app);
 });
 
 test('only sound: said by the host, a wheel of its own in the plugin, and nothing new in the full panel', async () => {
@@ -83,7 +83,7 @@ test('the page: pick a selection, a slice and its tool; the wheel of that select
   assert.equal(names()[2], 'Motion Blur'); assert.equal(ui(app).pie.byKind.text[2], 'ae:Motion Blur');
   assert.equal(Q.slotsFor(app, ctx(L('text')), ui(app).pie)[2], 'ae:Motion Blur');
   assert.deepEqual(Q.slotsFor(app, ctx(L('solid')), ui(app).pie), Q.slotsForKind('layer', {}));
-  assert.equal($k(`qc-t-ae:Motion Blur`), null, 'what is on the wheel is not in the list'); assert.ok($k(`qc-t-${was[2]}`), 'and what left it is');
+  $k('qc-8-3').click(); assert.equal($k('qc-t-ae:Motion Blur').querySelector('i').textContent, '3', 'the list says where it is'); assert.ok($k(`qc-t-${was[2]}`), 'and what left it is there'); $k(`qc-t-${was[3]}`).click();
   assert.ok($k('qc-k-text').querySelector('u') && !$k('qc-k-keys').querySelector('u'));
   // the next wheel, and the next day
   S.drop(app); P.open(app, 0, 0, { standalone: true }); assert.ok([...document.querySelectorAll('.pie-slot')].some((x) => /Motion Blur/.test(x.textContent))); P.close();
@@ -98,22 +98,37 @@ test('several shapes and several layers are one; what is stored wrong never empt
 });
 
 test('the search finds any other tool; Enter takes the first, Esc empties it before it closes the card', async () => {
-  const app = await wheel(); app.state.set({ ctx: ctx(L('solid')) }); S.open(app, 'slices');
+  const app = await wheel(); app.state.set({ ctx: ctx(L('solid')) }); S.open(app, 'slices'); $k('qc-8-0').click();
   const type = (v) => { const q = $k('qc-q'); q.focus(); q.value = v; q.dispatchEvent(new dom.window.Event('input')); };
   const key = (k) => $k('qc-q').dispatchEvent(Object.assign(new dom.window.Event('keydown', { bubbles: true, cancelable: true }), { key: k }));
   type('easy ease in'); assert.ok($k('qc-t-ae:Easy Ease In')); await new Promise((r) => setTimeout(r, 5)); assert.equal(document.activeElement, $k('qc-q'), 'the typing stays');
   key('Escape'); assert.ok(S.isOpen()); assert.equal($k('qc-q').value, '');
-  type('easy ease in'); key('Enter'); assert.equal(ui(app).pie.byKind.layer[0], 'ae:Easy Ease In'); assert.equal($k('qc-q').value, '');
-  type('zzzz'); assert.match($('.qc-g').textContent, /Nothing is called/); key('Escape'); key('Escape'); assert.ok(!S.isOpen());
+  type('easy ease in'); key('Enter'); assert.equal(ui(app).pie.byKind.layer[0], 'ae:Easy Ease In'); assert.equal($k('qc-q'), null, 'back to the wheel'); $k('qc-8-0').click();
+  type('zzzz'); assert.match($('.qc-g').textContent, /Nothing is called/); key('Escape'); key('Escape'); assert.ok(S.isOpen() && $('.qc-w'), 'then back to the wheel'); document.dispatchEvent(Object.assign(new dom.window.Event('keydown', { bubbles: true, cancelable: true }), { key: 'Escape' })); assert.ok(!S.isOpen());
 });
 
 test('a slice dragged on another changes places with it', async () => {
   const app = await wheel(); app.state.set({ ctx: ctx(L('solid')) }); S.open(app, 'slices');
-  const was = Q.slotsForKind('layer', {}), kids = [...document.querySelectorAll('.qc-8 button')];
-  kids.forEach((b, i) => { b.getBoundingClientRect = () => ({ left: i * 30, right: i * 30 + 28, top: 0, bottom: 40, width: 28, height: 40 }); });
-  const ev = (t, x) => Object.assign(new dom.window.Event(t, { bubbles: true, cancelable: true }), { clientX: x, clientY: 20, button: 0, buttons: 1, pointerId: 1 });
-  kids[0].dispatchEvent(ev('pointerdown', 10)); window.dispatchEvent(ev('pointermove', 100)); await new Promise((r) => setTimeout(r, 40)); window.dispatchEvent(ev('pointermove', 160)); await new Promise((r) => setTimeout(r, 40)); window.dispatchEvent(Object.assign(ev('pointerup', 160), { buttons: 0 }));
+  const was = Q.slotsForKind('layer', {}), w = $('.qc-w'); w.getBoundingClientRect = () => ({ left: 0, top: 0, width: 236, height: 236 });
+  const at = (t, i, o) => Object.assign(new dom.window.Event(t, { bubbles: true, cancelable: true }), { clientX: 118 + 80 * Math.sin(i * Math.PI / 4), clientY: 118 - 80 * Math.cos(i * Math.PI / 4), button: 0, buttons: 1, pointerId: 1 }, o), tick = () => new Promise((r) => setTimeout(r, 40));
+  w.dispatchEvent(at('pointerdown', 0)); window.dispatchEvent(at('pointermove', 3)); await tick(); app.render(); assert.equal($('.qc-w'), w, 'a render in the middle of a drag leaves the wheel');
+  window.dispatchEvent(at('pointermove', 5)); await tick(); window.dispatchEvent(at('pointerup', 5, { buttons: 0 }));
   const l = ui(app).pie.byKind.layer; assert.equal(l[5], was[0]); assert.equal(l[0], was[5]);
+  $k('qc-undo').click(); assert.deepEqual(Q.slotsFor(app, ctx(L('solid')), ui(app).pie), was, 'Undo'); assert.equal($k('qc-undo'), null);
+  // a plain click anywhere on a slice opens its tools
+  const v = $('.qc-w'); v.getBoundingClientRect = w.getBoundingClientRect; v.dispatchEvent(at('pointerdown', 2)); window.dispatchEvent(at('pointerup', 2, { buttons: 0 })); assert.match($('.qc-n').textContent, /On slice 3 now/);
+});
+
+test('the tools of a slice: by kind, what the mouse is on is said before it is chosen, Remove leaves the slice empty', async () => {
+  const app = await wheel(); app.state.set({ ctx: ctx(L('text')) }); S.open(app, 'slices'); const was = Q.slotsForKind('text', {}); $k('qc-8-1').click();
+  const keys = () => [...document.querySelectorAll('.qc-t')].map((b) => b.getAttribute('data-key').slice(5)), whole = keys();
+  const kinds = [...document.querySelectorAll('.qc-f button')].map((b) => b.getAttribute('data-key')).slice(1), all = []; for (const g of kinds) { $k(g).click(); assert.ok(keys().length, g); all.push(...keys()); }
+  assert.deepEqual(all.sort(), whole.slice().sort(), 'every tool is in one kind'); $k('qc-f-fx').click(); assert.ok(keys().every((r) => /^fx:/.test(r)));
+  const glow = keys().find((r) => /Glow/.test(r)); $k(`qc-t-${glow}`).dispatchEvent(new dom.window.Event('pointerenter')); assert.equal($('.qc-n b').textContent, 'Glow'); assert.match($('.qc-n small').textContent, /^Instead of /);
+  app.render(); assert.equal($('.qc-n b').textContent, 'Glow', 'and stays after another render');
+  $k('qc-empty').click(); assert.equal(ui(app).pie.byKind.text[1], null); assert.equal(names()[1], 'empty'); $k('qc-8-1').click(); assert.equal($k('qc-empty'), null); $k('qc-t-' + was[3]).click();
+  assert.deepEqual([names()[1], names()[3]], [A.resolve(was[3]).label, 'empty'], 'a tool that was on the wheel moves'); $k('qc-undo').click(); $k('qc-undo').click(); assert.deepEqual(Q.slotsFor(app, ctx(L('text')), ui(app).pie), was);
+  $k('qc-8-1').click(); $k('qs-tab-slices').click(); assert.ok($('.qc-w'), 'the tab goes back to the wheel'); S.drop(app);
 });
 
 test('eight that were the same everywhere stay so, until the person says otherwise', async () => {

@@ -64,7 +64,7 @@ function slider(key, o0) {
     fine ? h('span', { class: 'ky-e', 'aria-hidden': 'true' }, o.fine(o.value)) : null);
   const put = (v) => o.commit(Math.max(o.min, Math.min(o.max, v)));
   require('./scrub').attach(input, { axis: 'x', curve, surface: o.disabled ? null : box, reset: o.reset, min: o.min, max: o.max, step: o.step, fill: box, commit: (v) => o.commit(v),
-    live: (v) => { input.style.width = `${numWidth(v)}em`; const b = input.closest('.ky'); if (!b) return; b.classList[own(v) ? 'add' : 'remove']('own');
+    live: (v) => { if (o.live) o.live(v); input.style.width = `${numWidth(v)}em`; const b = input.closest('.ky'); if (!b) return; b.classList[own(v) ? 'add' : 'remove']('own');
       const q = fine && b.querySelector('.ky-e'); if (q) { const d = v - o.value, moved = Math.abs(d) > 1e-9; b.classList[moved ? 'add' : 'remove']('moved'); q.textContent = moved ? `${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(dec)}` : o.fine(v); } } });
   input.addEventListener('change', (e) => { const v = Number(String(e.target.value).replace(',', '.')); if (Number.isFinite(v)) put(v); });
   return box;

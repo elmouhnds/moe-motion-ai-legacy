@@ -35,6 +35,7 @@ const PLUGIN_NEWS = {
     ['layers', 'Only Look', 'Search, the pie (hold Q), History and Settings show Look’s own tools. Apply Effect / Preset is MOE Quick’s search.']
   ],
   quick: [
+    ['pie', 'Choose your eight on the wheel (1.53)', 'Settings, Slices is the wheel itself: click a slice to change it, drag it on another to swap them. Each tool shows what it does before you pick it, and Undo takes a change back.'],
     ['pie', 'The light, on the wheel (1.46)', 'A thin line of violet, rose and peach round the wheel, a touch of it on the icons, and the slice you are on lit by it. One screen fades into the next.'],
     ['star', 'Pro (1.43)', 'Press Pro on the wheel, or Tab: sixteen commands that do several things in one press. Choose your eight.'],
     ['pie', 'One style, the Light (1.36)', 'Every moving picture is one soft light on a quiet wheel. 126 more effects and 30 more commands have theirs, and so has any preset or plugin you add.'],

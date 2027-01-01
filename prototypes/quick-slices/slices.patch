@@ -1,0 +1,175 @@
+diff --git a/extension/app/ui/quickCases.js b/extension/app/ui/quickCases.js
+index 6876f1e..79c5db0 100644
+--- a/extension/app/ui/quickCases.js
++++ b/extension/app/ui/quickCases.js
+@@ -54,45 +54,84 @@ const sound = () => LISTS.audio.slice(0, 8).map((x) => one(x));
+ /** The person's own eight for this selection, or null. */
+ function ownOf(kind, pie) { const l = ((pie || {}).byKind || {})[fold(kind)]; return Array.isArray(l) && l.some((r) => typeof r === 'string' && r) ? Array.from({ length: 8 }, (_, i) => (typeof l[i] === 'string' && l[i]) || null) : null; }
+ 
+-/* ---------- the page (quickSettings.js, Slices) ---------- */
+-let kase = null, slot = 0, find = '', moved = false;
++/* ---------- the page (quickSettings.js, Slices): the wheel itself, and the tools of the slice that was clicked ---------- */
++let kase = null, slot = -1, find = '', moved = false, group = 'all', past = [], pl = null, lit = -1;
+ /** Where the page opens: on what is selected, or on the slice that was asked for. */
+-function start(kind, i) { kase = kind ? fold(kind) : null; slot = i > 0 && i < 8 ? i : 0; find = ''; }
++function start(kind, i) { kase = kind ? fold(kind) : null; slot = i >= 0 && i < 8 ? i : -1; find = ''; group = 'all'; past = []; lit = -1; }
+ /** Any effect, preset or command by name: the wheel's own search. */
+ function found(app, q) {
+   const C = require('./quickSearch').catalogOf(app); if (!C.ready()) C.get().then(() => app.render()).catch(() => { /* the commands are here all the same */ });
+-  return [...new Set(HOME().pickItems(app, q, null).map((x) => x.ref))].filter((r) => r && A.resolve(r));
++  const same = {}; Object.values(LISTS).forEach((l) => l.forEach((x) => { const r = one(x); if (r && r.slice(0, 3) === 'fx:') same[r.split('|')[0]] = r; })); // an effect of a list is that one in the search too
++  return [...new Set(HOME().pickItems(app, q, null).map((x) => same[String(x.ref).split('|')[0]] || x.ref))].filter((r) => r && A.resolve(r));
+ }
++const GROUPS = [['all', 'All'], ['place', 'Layer'], ['key', 'Keys'], ['time', 'Time'], ['make', 'New'], ['fx', 'Effects']];
++const SCALE = 0.755; // the wheel of this page, of the wheel it stands for
++const groupOf = (r) => (/^(fx|pr):/.test(r) ? 'fx' : require('./quickLooks').famOf(A.resolve(r)));
++/** One picture at a time, in the element that asks for it. */
++function play(el, a) {
++  const K = require('./quickLooks'), d = a && K.demoOf(a); if (pl) { pl.stop(); pl.el.remove(); pl = null; }
++  if (!el || !d) return false;
++  pl = require('./quickLight').player(K.still()); el.appendChild(pl.el); const me = pl; if (el.isConnected) pl.play(d); else setTimeout(() => { if (pl === me) pl.play(d); }, 30); return true;
++}
++/** Esc on the tools goes back to the wheel. */
++function back(app) { if (find) { find = ''; app.render(); return true; } if (slot < 0) return false; slot = -1; play(null); app.render(); return true; }
+ function page(app, pie, setPie) {
+-  const P = Q(), all = P.modeOf(pie) === 'mine', k = kase || fold(P.kindHere(app, app.state.get().ctx)), mine = pie.byKind || {};
++  const P = Q(), K = require('./quickLooks'), all = P.modeOf(pie) === 'mine', k = kase || fold(P.kindHere(app, app.state.get().ctx)), mine = pie.byKind || {};
+   const own = P.slotsForKind(k, { qmode: 'ae' }), eight = P.slotsHere(app, k, pie), name = (CASES.find(([id]) => id === k) || CASES[0])[1];
+-  // an edit of MOE's own set starts the person's eight for this selection
+-  const set = (l) => setPie(app, all ? { mine: l } : { qmode: 'ae', byKind: Object.assign({}, mine, { [k]: l && l.join() !== own.join() ? l : null }) });
+-  const put = (r) => { const l = eight.slice(), at = l.indexOf(r); if (at === slot) return; if (at >= 0) l[at] = l[slot]; l[slot] = r; find = ''; set(l); };
+-  const q = find.trim(), hits = q ? found(app, q) : listOf(k, own, catOf(app)).filter((r) => !eight.includes(r)), now = eight[slot] && A.resolve(eight[slot]);
+-  const cell = (r) => { const a = A.resolve(r), i = eight.indexOf(r); return a && h('button', { class: 'qc-t', 'data-key': `qc-t-${r}`, title: a.kbd ? `${a.label} · ${a.kbd}` : a.label, onclick: () => put(r) }, i >= 0 ? h('i', {}, String(i + 1)) : null, icon(a.icon || 'bolt', 'sm'), h('span', {}, a.label)); };
+-  const input = h('input', { type: 'text', class: 'qc-q', 'data-fk': 'qc-q', 'data-key': 'qc-q', placeholder: 'Find any other tool', 'aria-label': 'Find any other tool', spellcheck: 'false', value: find });
+-  input.addEventListener('input', () => { find = input.value; app.render(); });
+-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && q && hits[0]) { e.preventDefault(); put(hits[0]); } if (e.key === 'Escape' && find) { e.stopPropagation(); find = ''; app.render(); } });
+-  const was = document.activeElement; // the page is drawn again on every key: the typing stays where it was
+-  if (was && was.getAttribute && was.getAttribute('data-key') === 'qc-q') { const at = was.selectionStart; setTimeout(() => { if (!input.isConnected || document.activeElement === input) return; focusOwn(input, { preventScroll: true }); try { input.setSelectionRange(at, at); } catch (_) { /* gone */ } }, 0); }
+-  // a slice dragged on another changes places with it
+-  const drag = (e, from) => {
+-    moved = false; if (e.button) return;
+-    const el = e.currentTarget, kids = [...el.parentNode.children], paint = (n) => kids.forEach((x, i) => x.classList.toggle('drop', i === n));
+-    const over = (m) => kids.findIndex((x) => { const b = x.getBoundingClientRect(); return x !== el && m.clientX >= b.left && m.clientX <= b.right && m.clientY >= b.top - 14 && m.clientY <= b.bottom + 14; });
+-    require('./scrub').track(e, { el, both: true, v0: -1, back: null, per: 0, factor: () => 1, value: (_, m) => over(m), live: (n) => { moved = true; paint(n); }, click() {},
+-      commit: (n) => { paint(-1); if (n < 0) return; const l = eight.slice(); [l[from], l[n]] = [l[n], l[from]]; slot = n; set(l); } });
+-  };
+-  return [
+-    all ? null : h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: ownOf(id, pie) ? `${t}: your own eight` : t, 'data-key': `qc-k-${id}`, onclick: () => { kase = id; slot = 0; find = ''; app.render(); } }, icon(ic, 'sm'), ownOf(id, pie) ? h('u', {}) : null))),
+-    h('div', { class: 'qc-h' }, h('b', {}, all ? 'Every selection' : name), h('span', { role: 'status' }, `${slot + 1} · ${now ? now.label : 'empty'}`),
+-      all ? h('button', { 'data-key': 'qc-each', title: 'The wheel changes with what is selected. Your eight are kept', onclick: () => { slot = 0; setPie(app, { qmode: 'ae' }); } }, 'Fit each one')
+-        : ownOf(k, pie) ? h('button', { 'data-key': 'qc-reset', title: `Back to MOE Quick’s eight for this selection: ${name}`, onclick: () => set(null) }, 'Reset') : null),
+-    h('div', { class: 'qc-8' }, eight.map((r, i) => { const a = r && A.resolve(r); return h('button', { class: `${a ? '' : 'none'} ${slot === i ? 'at' : ''}`, 'data-key': `qc-8-${i}`, title: a ? `${i + 1} · ${a.label}. Pick a tool below to replace it, or drag it to another place` : `Slice ${i + 1} is empty. Pick a tool below`, 'aria-label': `Slice ${i + 1}, ${a ? a.label : 'empty'}`, 'aria-pressed': String(slot === i),
+-      onpointerdown: (e) => drag(e, i), onclick: () => { if (moved) { moved = false; return; } slot = i; app.render(); } }, icon(a ? a.icon || 'bolt' : 'plus', 'sm'), h('i', {}, String(i + 1))); })),
+-    input,
+-    h('div', { class: 'qc-g', 'data-key': `qc-g-${k}-${q ? 'q' : ''}` }, hits.map(cell), !hits.length ? h('p', { class: 'qs-p' }, `Nothing is called “${q}”`) : null)
+-  ];
++  const write = (p) => { past.push({ k, slot, pie: { qmode: pie.qmode, mine: pie.mine, byKind: Object.assign({}, mine, { [k]: mine[k] || null }) } }); if (past.length > 30) past.shift(); setPie(app, p); };
++  const set = (l) => write(all ? { mine: l } : { qmode: 'ae', byKind: Object.assign({}, mine, { [k]: l && l.join() !== own.join() ? l : null }) });
++  const undo = () => { const was = past.pop(); if (!was) return; kase = was.k; slot = -1; play(null); setPie(app, was.pie); };
++  const head = all ? h('div', { class: 'qc-h' }, h('b', {}, 'Every selection'), h('span', {}), h('button', { 'data-key': 'qc-each', title: 'The wheel changes with what is selected. Your eight are kept', onclick: () => { slot = -1; setPie(app, { qmode: 'ae' }); } }, 'Fit each one'))
++    : h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: ownOf(id, pie) ? `${t}: your own eight` : t, 'data-key': `qc-k-${id}`, onclick: () => { kase = id; slot = -1; find = ''; group = 'all'; play(null); app.render(); } }, icon(ic, 'sm'), id === k ? h('span', {}, t) : null, ownOf(id, pie) ? h('u', {}) : null)));
++  if (slot >= 0) return tools();
++
++  /* ---------- the wheel: click a slice to change it, drag it on another to swap them ---------- */
++  const L = K.create(K.idOf(pie)), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
++  svg.setAttribute('viewBox', `${-K.BOX} ${-K.BOX} ${K.BOX * 2} ${K.BOX * 2}`); svg.setAttribute('class', `pie-pic look-${K.idOf(pie)}`); svg.setAttribute('aria-hidden', 'true'); svg.append(...L.nodes());
++  const at = (i, r) => K.polar(i * 45, r), say = h('div', { class: 'qc-say' }), hint = () => { say.textContent = ''; say.appendChild(h('span', {}, 'Click a slice to change it')); };
++  const tags = eight.map((r, i) => { const a = r && A.resolve(r), [x, y] = at(i, (L.byDirection ? 105 : L.r) * SCALE);
++    return h('button', { class: `qc-s ${a ? `fam-${K.famOf(a)}` : 'empty'}`, 'data-key': `qc-8-${i}`, style: { left: `${x.toFixed(1)}px`, top: `${y.toFixed(1)}px` }, title: a ? `${i + 1} · ${a.label}. Click to change it, or drag it on another slice` : `Slice ${i + 1} is empty. Click to fill it`, 'aria-label': `Slice ${i + 1}, ${a ? a.label : 'empty'}`,
++      onclick: (e) => { if (!e.detail) openAt(i); }, onfocus: () => aim(i) }, icon(a ? a.icon || 'bolt' : 'plus', 'sm'), h('span', {}, a ? a.label : 'Add')); });
++  let held = -1;
++  const openAt = (i) => { slot = i; find = ''; group = 'all'; L.stop && L.stop(); play(null); app.render(); };
++  const aim = (i) => { if (i === lit) return; lit = i; tags.forEach((t, n) => t.classList.toggle('on', n === i)); const r = eight[held >= 0 ? held : i], a = i >= 0 && r && A.resolve(r); L.aim(i, false, null, null);
++    if (i < 0) { play(null); hint(); return; } say.textContent = ''; if (!play(say, a)) say.appendChild(h('span', {}, a ? a.label : 'Empty')); };
++  const over = (e) => { const b = wheel.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, d = Math.hypot(x, y); return d < 41 || d > 126 ? -1 : (Math.round(Math.atan2(x, -y) * 4 / Math.PI) + 8) % 8; };
++  const wheel = h('div', { class: `qc-w qk-wheel look-${K.idOf(pie)}`, 'data-fresh': '', 'data-key': 'qc-w',
++    onpointermove: (e) => { if (!moved) aim(over(e)); }, onpointerleave: () => { if (!moved) aim(-1); },
++    onpointerdown: (e) => {
++      const from = over(e); if (e.button || from < 0) return; const tag = tags[from];
++      require('./scrub').track(e, { el: wheel, both: true, v0: -1, back: null, per: 0, factor: () => 1,
++        value: (_, m) => { tag.style.transition = 'none'; tag.style.transform = `translate(${m.clientX - e.clientX}px,${m.clientY - e.clientY}px)`; return over(m); },
++        live: (n) => { moved = true; held = from; tag.classList.add('up'); aim(n); tags.forEach((t, i) => { if (i !== from) t.style.transform = i === n ? `translate(${parseFloat(tag.style.left) - parseFloat(t.style.left)}px,${parseFloat(tag.style.top) - parseFloat(t.style.top)}px)` : ''; }); }, click: () => openAt(from),
++        commit: (n) => { moved = false; lit = -1; if (n === null || n < 0 || n === from) { app.render(); return; } const l = eight.slice(); [l[from], l[n]] = [l[n], l[from]]; set(l); } });
++    } }, svg, say, tags);
++  hint(); lit = -1;
++  return [head, h('div', { class: 'qc-stage' }, wheel,
++    past.length ? h('button', { class: 'qc-c l', 'data-key': 'qc-undo', title: 'Take back the last change', onclick: undo }, icon('undo', 'sm'), 'Undo') : null,
++    !all && ownOf(k, pie) ? h('button', { class: 'qc-c r', 'data-key': 'qc-reset', title: `Back to MOE Quick’s eight for this selection: ${name}`, onclick: () => set(null) }, 'Reset') : null)];
++
++  /* ---------- the tools of one slice: what each one does is played before it is chosen ---------- */
++  function tools() {
++    const now = eight[slot] && A.resolve(eight[slot]), q = find.trim(), list = listOf(k, own, catOf(app)), has = new Set(list.map(groupOf));
++    const hits = q ? found(app, q) : list.filter((r) => group === 'all' || groupOf(r) === group);
++    const put = (r) => { const l = eight.slice(), n = r ? l.indexOf(r) : -1; if (n === slot) { slot = -1; app.render(); return; } if (n >= 0) l[n] = l[slot]; l[slot] = r; find = ''; slot = -1; play(null); set(l); };
++    const pic = h('div', { class: 'qc-pic' }), title = h('b', {}), sub = h('small', {});
++    const show = (a) => { title.textContent = a ? a.label : 'Empty'; sub.textContent = !a ? 'Pick a tool for it' : now && a.id === now.id ? `On slice ${slot + 1} now` : now ? `Instead of ${now.label}` : `For slice ${slot + 1}`; if (!play(pic, a)) { pic.textContent = ''; pic.appendChild(icon(a ? a.icon || 'bolt' : 'plus')); } else { const i = pic.querySelector('.svg-i'); if (i) i.remove(); } };
++    const cell = (r) => { const a = A.resolve(r), i = eight.indexOf(r); return a && h('button', { class: `qc-t fam-${K.famOf(a)}`, 'data-key': `qc-t-${r}`, title: a.kbd ? `${a.label} · ${a.kbd}` : a.label, 'aria-pressed': String(i === slot), onpointerenter: () => show(a), onfocus: () => show(a), onclick: () => put(r) }, icon(a.icon || 'bolt', 'sm'), h('span', {}, a.label), i >= 0 ? h('i', { title: i === slot ? 'On this slice' : `On slice ${i + 1}: they change places` }, String(i + 1)) : null); };
++    const input = h('input', { type: 'text', class: 'qc-q', 'data-fk': 'qc-q', 'data-key': 'qc-q', placeholder: 'Search every tool and effect', 'aria-label': 'Search every tool and effect', spellcheck: 'false', value: find });
++    input.addEventListener('input', () => { find = input.value; app.render(); });
++    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && q && hits[0]) { e.preventDefault(); put(hits[0]); } });
++    const was = document.activeElement; // the page is drawn again on every key: the typing stays where it was
++    if (was && was.getAttribute && was.getAttribute('data-key') === 'qc-q') { const c = was.selectionStart; setTimeout(() => { if (!input.isConnected || document.activeElement === input) return; focusOwn(input, { preventScroll: true }); try { input.setSelectionRange(c, c); } catch (_) { /* gone */ } }, 0); }
++    show(q && hits[0] ? A.resolve(hits[0]) : now);
++    return [
++      h('div', { class: 'qc-top', 'data-fresh': '', 'data-key': 'qc-top' }, h('button', { class: 'qs-ib', 'data-key': 'qc-back', title: 'Back to the wheel (Esc)', 'aria-label': 'Back to the wheel', onclick: () => back(app) }, icon('chevronLeft', 'sm')), pic, h('div', { class: 'qc-n', role: 'status' }, title, sub),
++        now ? h('button', { class: 'qc-x', 'data-key': 'qc-empty', title: 'Leave this slice empty', onclick: () => put(null) }, 'Remove') : null),
++      input,
++      q ? null : h('div', { class: 'qc-f', role: 'radiogroup', 'aria-label': 'Kind of tool' }, GROUPS.filter(([id]) => id === 'all' || has.has(id)).map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(group === id), 'data-key': `qc-f-${id}`, onclick: () => { group = id; app.render(); } }, t))),
++      h('div', { class: 'qc-g', 'data-key': `qc-g-${k}-${q ? 'q' : group}`, onpointerleave: () => show(now) }, hits.map(cell), !hits.length ? h('p', { class: 'qs-p' }, `Nothing is called “${q}”`) : null)
++    ];
++  }
+ }
+-module.exports = { CASES, LISTS, listOf, isSound, sound, one, fold, ownOf, start, page };
++module.exports = { CASES, LISTS, listOf, isSound, sound, one, fold, ownOf, start, page, back };
+diff --git a/extension/app/ui/quickSettings.js b/extension/app/ui/quickSettings.js
+index 11f6b10..804a69d 100644
+--- a/extension/app/ui/quickSettings.js
++++ b/extension/app/ui/quickSettings.js
+@@ -153,8 +153,8 @@ const BODY = { look, open: opens, slices, about };
+ function card(app, page) {
+   return h('div', { class: `qs ${page ? 'page' : ''}`, role: page ? null : 'dialog', 'aria-label': 'MOE Quick settings', 'data-key': 'qs', oncontextmenu: (e) => { if (!page) e.preventDefault(); } },
+     h('div', { class: 'qs-h' },
+-      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { drop(app); app.showQuick({ still: true, soft: true }); solid(app); } }, icon('chevronLeft', 'sm')),
+-      h('div', { class: 'qs-tabs', role: 'tablist' }, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { tab = id; app.render(); } }, t))),
++      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { if (tab === 'slices' && perCase(app) && require('./quickCases').back(app)) return; drop(app); app.showQuick({ still: true, soft: true }); solid(app); } }, icon('chevronLeft', 'sm')),
++      h('div', { class: 'qs-tabs', role: 'tablist' }, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { if (id === 'slices' && perCase(app)) require('./quickCases').start(); tab = id; app.render(); } }, t))),
+       page ? null : h('button', { class: 'qs-ib', title: 'Close (Esc)', 'aria-label': 'Close', 'data-key': 'qs-x', onclick: () => shut(app) }, icon('x', 'sm'))),
+     h('div', { class: 'qs-b', 'data-key': `qs-body-${tab}` }, BODY[tab](app)));
+ }
+@@ -163,6 +163,7 @@ function onKey(e) {
+   if (!host) return;
+   const el = e.target, typing = /^(INPUT|TEXTAREA)$/.test((el && el.tagName) || '');
+   if (e.key === 'Escape') {
++    if (tab === 'slices' && perCase(host.app) && document.documentElement.className.indexOf('moe-scrub') < 0 && require('./quickCases').back(host.app)) { e.preventDefault(); e.stopPropagation(); return; }
+     if (document.documentElement.className.indexOf('moe-scrub') >= 0 || (typing && (el.closest('.qh-pick') || (el.classList.contains('qc-q') && el.value)))) return; // a drag and the search take their own Esc
+     e.preventDefault(); e.stopPropagation(); shut(host.app); return;
+   }
+diff --git a/extension/css/app.css b/extension/css/app.css
+index e8acd42..6d4e07c 100644
+--- a/extension/css/app.css
++++ b/extension/css/app.css
+@@ -2134,12 +2134,19 @@ body.quick .pie-set { position: absolute; left: 106px; top: -156px; display: gri
+ .qs-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .qs .qs-chips button { min-height: 30px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-2); } .qs .qs-chips [aria-checked=true] { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); font-weight: 600; }
+ .qs-seg { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: 11px; background: var(--bg-sunken); } .qs-b>.qs-seg { flex: none; } .qs .qs-seg button { min-height: 26px; padding: 0 6px; border-radius: 8px; color: var(--text-2); font-weight: 600; } .qs .qs-seg [aria-checked=true] { background: var(--bg-active); color: var(--text); }
+ .qs-eight { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .qs-eight>* { display: grid; grid-template-columns: 14px 16px minmax(0,1fr); align-items: center; gap: 7px; min-height: 40px; padding: 3px 8px; border-radius: 10px; background: var(--bg-sunken); text-align: left; font-size: 11.5px; line-height: 1.2; } .qs .qs-eight>* { background: var(--bg-sunken); padding: 3px 8px; } .qs-eight i { font-style: normal; color: var(--text-3); font-size: 10.5px; } .qs-eight span { overflow-wrap: anywhere; } .qs-eight .svg-i { color: var(--accent); } .qs .qs-eight button:hover { background: var(--bg-hover); }
+-.qc-k { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; padding: 3px; margin: 0 -6px; border-radius: 12px; background: var(--bg-sunken); } .qs .qc-k button { position: relative; display: grid; place-items: center; height: 28px; border-radius: 9px; color: var(--text-2); } .qs .qc-k button:hover { color: var(--text); } .qs .qc-k [aria-checked=true] { background: var(--bg-active); color: var(--text); } .qc-k u { position: absolute; right: 5px; top: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+-.qc-h { display: flex; align-items: center; gap: 8px; min-height: 24px; } .qc-h b { font-size: 13px; } .qc-h span { flex: 1; color: var(--text-2); font-size: 11px; line-height: 1.2; } .qs .qc-h button { min-height: 24px; color: var(--text-2); } .qs .qc-h button:hover { color: var(--text); }
+-.qc-8 { display: grid; grid-template-columns: repeat(8,1fr); gap: 3px; margin: 0 -6px; } .qs .qc-8 button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 40px; border-radius: 10px; background: var(--bg-active); color: var(--text); } .qc-8 i { font-style: normal; font-size: 10px; line-height: 1.1; color: var(--text-2); } .qs .qc-8 .none { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-3); } .qs .qc-8 .at { background: var(--accent); color: var(--accent-ink); } .qc-8 .at i { color: inherit; }
++.qc-k { display: flex; gap: 2px; padding: 3px; margin: 0 -6px; border-radius: 12px; background: var(--bg-sunken); } .qs .qc-k button { position: relative; flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; height: 28px; border-radius: 9px; color: var(--text-2); white-space: nowrap; } .qs .qc-k button:hover { color: var(--text); } .qs .qc-k [aria-checked=true] { flex: 0 0 auto; padding: 0 10px; background: var(--bg-active); color: var(--text); font-weight: 600; } .qc-k u { position: absolute; right: 4px; top: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
++.qc-h { display: flex; align-items: center; gap: 8px; min-height: 34px; } .qc-h b { font-size: 13px; } .qc-h span { flex: 1; } .qs .qc-h button { min-height: 24px; color: var(--text-2); } .qs .qc-h button:hover { color: var(--text); }
++.qs-b>.qc-stage { position: relative; flex: 1; min-height: 232px; margin: 0 -8px -6px; } .qc-w { position: absolute; left: 50%; top: 50%; width: 236px; height: 236px; margin: -118px 0 0 -118px; border-radius: 50%; cursor: pointer; touch-action: none; } .qc-w .pie-pic { position: absolute; inset: 0; } .qc-w .pie-disc { fill: var(--bg); stroke: var(--line-strong); opacity: 1; }
++.qs .qc-s { position: absolute; left: 0; top: 0; margin: 118px 0 0 118px; } .qs .qc-w .qc-s { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 62px; height: 44px; margin: 96px 0 0 87px; border-radius: 10px; color: var(--text); font-size: 10px; font-weight: 600; line-height: 1.1; text-align: center; } .qc-s span { max-width: 100%; } .qc-s .svg-i { width: 16px; height: 16px; flex: none; } .qs .qc-s.empty { color: var(--text-3); } .qs .qc-w .qc-s { transition: transform .14s ease-out; } .qc-s.up { z-index: 3; } .qs:not(.page) .qc-top .qs-ib { display: none; } .qs:not(.page) .qc-top { margin-left: -4px; }
++.fam-key>.svg-i { color: var(--k-key); } .fam-time>.svg-i { color: var(--k-time); } .fam-make>.svg-i { color: var(--k-make); } .fam-place>.svg-i { color: var(--k-place); }
++.look-screen .qc-s { --lt: var(--lt-4); } .look-screen .qc-s:nth-of-type(2) { --lt: var(--lt-5); } .look-screen .qc-s:nth-of-type(4n) { --lt: var(--lt-3); } .look-screen .qc-s:nth-of-type(5), .look-screen .qc-s:nth-of-type(7) { --lt: var(--lt-2); } .look-screen .qc-s:nth-of-type(6) { --lt: var(--lt-1); } .qc-w.look-screen .qc-s>.svg-i { color: var(--lt); } .qs .qc-t>.svg-i { color: var(--text-2); }
++.qc-say { position: absolute; left: 50%; top: 50%; width: 78px; height: 78px; margin: -39px 0 0 -39px; display: grid; place-items: center; border-radius: 50%; overflow: hidden; color: var(--text-2); font-size: 10.5px; line-height: 1.25; text-align: center; pointer-events: none; } .qc-say span { max-width: 62px; } .qc-say .pie-screen, .qc-pic .pie-screen { width: 100%; height: 100%; }
++.qs .qc-c { position: absolute; bottom: 2px; display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px; border-radius: 13px; color: var(--text-2); font-size: 11px; } .qs .qc-c:hover { background: var(--bg-hover); color: var(--text); } .qc-c.l { left: 0; } .qc-c.r { right: 0; }
++.qc-top { display: flex; align-items: center; gap: 8px; margin: 0 -8px; } .qc-pic { flex: none; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; overflow: hidden; background: var(--bg); } .qc-n { flex: 1; min-width: 0; } .qc-n b { display: block; font-size: 13px; line-height: 1.2; } .qc-n small { display: block; margin-top: 2px; color: var(--text-2); font-size: 11px; line-height: 1.25; } .qs .qc-x { height: 26px; padding: 0 10px; border-radius: 13px; color: var(--text-2); font-size: 11px; } .qs .qc-x:hover { background: var(--bg-hover); color: var(--text); }
+ .qs .qc-q { box-sizing: border-box; width: calc(100% + 12px); height: 28px; margin: 0 -6px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--bg-sunken); color: var(--text); font: inherit; } .qs .qc-q:focus { outline: 1.5px solid var(--accent); }
+-.qs-b>.qc-g { flex: 1; min-height: 96px; margin: 0 -6px -12px; padding: 0 0 10px; overflow-y: auto; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); grid-auto-rows: minmax(46px,auto); align-content: start; gap: 2px; } .qs.page .qc-g { max-height: 420px; }
+-.qs .qc-t { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 3px 4px; border-radius: 10px; color: var(--text-2); font-size: 11px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; } .qs .qc-t:hover { background: var(--bg-hover); color: var(--text); } .qs .qc-8 .drop { box-shadow: inset 0 0 0 2px var(--accent); } .qc-t i { position: absolute; left: 6px; top: 4px; font-style: normal; font-size: 10px; color: var(--accent); }
++.qc-f { display: flex; gap: 2px; margin: 0 -6px; } .qs .qc-f button { flex: 1 1 auto; height: 24px; padding: 0 6px; border-radius: 12px; color: var(--text-2); font-size: 11px; } .qs .qc-f button:hover { color: var(--text); } .qs .qc-f [aria-checked=true] { background: var(--bg-active); color: var(--text); font-weight: 600; }
++.qs-b>.qc-g { flex: 1; min-height: 96px; margin: 0 -8px -12px; padding: 0 0 10px; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(32px,auto); align-content: start; gap: 2px; } .qs.page .qc-g { max-height: 420px; }
++.qs .qc-t { display: flex; align-items: center; gap: 7px; padding: 3px 7px; border-radius: 9px; color: var(--text); font-size: 11.5px; line-height: 1.15; text-align: left; } .qc-t span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .qs .qc-t:hover { background: var(--bg-hover); } .qs .qc-t[aria-pressed=true] { background: var(--bg-active); } .qc-t i { flex: none; min-width: 16px; height: 16px; border-radius: 8px; background: var(--bg-active); color: var(--text-2); font: 600 10px/16px var(--font); text-align: center; }
+ .qc-g .qs-p { grid-column: 1/-1; padding: 12px 0; }
+ .qs-p { margin: 0; color: var(--text-3); font-size: 11px; text-align: center; }
+ .qs-pick-h { display: flex; align-items: center; gap: 6px; margin: -4px 0 -6px -8px; }

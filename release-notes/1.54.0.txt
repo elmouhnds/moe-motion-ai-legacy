@@ -1,0 +1,1 @@
+- Opening the settings and going back to the wheel is smooth: no more two screens on each other for a moment.

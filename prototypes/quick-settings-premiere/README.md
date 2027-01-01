@@ -1,4 +1,4 @@
-# The settings of Premiere's wheel, easier (proposal, not built)
+# The settings of Premiere's wheel, easier (approved, built in 1.55.0)
 
 The owner (2027-01-01): a better experience in the settings. Four pages, each shows the thing itself: Tools (the wheel, After Effects' page of 1.53, with the states drawn as a timeline draws them), Look (your wheel tries on what the mouse is on), Shortcut (press and see tap or hold), More (Reset can be taken back).
 

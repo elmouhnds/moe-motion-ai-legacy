@@ -7,9 +7,13 @@
 **Every page, finer** (v1.37): rest on a choice and the page plays it, a word by every number, and a bar that knows what it put in the comp, on Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks and Styles (docs/features/PAGE_TOUCHES.md).
 **One MOE Quick in the menu** (v1.42): with the full panel and MOE Quick both installed, Window > Extensions names it once (docs/features/PLUGIN_SCOPE.md). Not seen in After Effects yet.
 
+**MOE Quick for Premiere Pro: easier settings** (v1.55, docs/features/QUICK_PREMIERE.md): the wheel itself to choose on, a look tried on before it is kept, a press that says tap or hold, a reset that can be taken back. Not seen in Premiere yet.
+
 **MOE Quick for Premiere Pro: your own eight for each state, a click elsewhere closes it, a smooth edge** (v1.52, docs/features/QUICK_PREMIERE.md). Not seen in Premiere yet.
 
 **MOE Quick: your own eight for each selection** (v1.50, docs/features/QUICK_CASES.md): seven selections, sound included, each with its list. Not seen in After Effects yet. v1.51: a click on the wheel keeps it open, and letters go to the search from the first one.
+
+**MOE Quick: the eight are chosen on the wheel** (v1.53, a trial): click a slice, see each tool play, pick it; drag to swap; Undo. Not seen in After Effects yet.
 
 **MOE Quick: smooth edges at 100 %, a click elsewhere closes it, quicker commands** (v1.49, docs/features/QUICK_EDGE.md). Not seen in After Effects yet.
 

@@ -1,0 +1,2 @@
+- Choose your eight tools on the wheel itself: click a slice to change it, or drag it on another to swap them.
+- See what a tool does before you pick it, find it by kind or by name, and undo any change.

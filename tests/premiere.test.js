@@ -393,3 +393,12 @@ test('1.33 the whole way in the page that is always open: the trial is found, do
   await app.checkUpdates(false);
   assert.deepEqual(ran, [`${U.TRIAL}${B.P.file}-Setup-10.0.0.exe`, '/LIVE']); assert.equal(services.updater.installedVersion(), '10.0.0'); assert.equal(reloads, 1);
 });
+
+/* ---------- 1.55: the settings (premiere/overlay/app/ui/prSettings.js) ---------- */
+test('1.55 the settings of Premiere’s wheel: its four pages, every state drawn, and After Effects keeps its own', () => {
+  const src = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), own = src('premiere/overlay/app/ui/prSettings.js');
+  const tabs = /const TABS = (\[\[.*\]\]);/.exec(own)[1]; assert.deepEqual([...tabs.matchAll(/\['(\w+)', '(\w+)'\]/g)].map((m) => m[1]), ['slices', 'look', 'open', 'about']);
+  for (const [id] of require('../premiere/overlay/app/ui/prCases').CASES) assert.match(own, new RegExp(`[{ ]${id}: `), `${id} has no drawing`);
+  assert.ok(!/settings:/.test(src('extension/app/ui/host.js')), 'After Effects’ MOE Quick has its own pages');
+  const tryOn = /function tryOn[\s\S]*?\n(?=function)/.exec(own)[0]; assert.ok(!/settings\.update|\.save\(|\.set\(|setPie/.test(tryOn), 'trying on never saves');
+});

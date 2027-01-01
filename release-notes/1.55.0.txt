@@ -1,0 +1,7 @@
+MOE Quick for Premiere Pro: easier settings.
+
+• Tools: the settings open on your wheel. Click a slice to change it, drag it to swap it.
+• Look: rest the mouse on a look or a colour and your wheel tries it on. Click to keep it.
+• Shortcut: press in the box to see whether your press is a tap or a hold.
+• More: a reset can be taken back.
+• Fixed: the wheel and its settings no longer show on top of each other for a moment.
