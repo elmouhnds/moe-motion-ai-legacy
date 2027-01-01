@@ -104,7 +104,8 @@ function createExecutor({ registry, host, store, logger, getSettings, services }
     const v = validateArgs(tool.params || {}, args);
     if (!v.ok) return { ok: false, stage: 'validate', errors: v.errors, tool };
     // v0.61 (ENGINE2.md): locked layers never reach a tool that writes — the same rule the panel shows (lockpolicy.js)
-    const lp = LOCK.apply(tool, ctx || (await readContext()));
+    // v1.49: a tool that says it asks nothing about the comp (contextFree) is not made to wait for a reading of it
+    const lp = tool.contextFree && !ctx ? { ctx: { comp: null, layers: [], properties: [] }, skipped: [] } : LOCK.apply(tool, ctx || (await readContext()));
     // v1.37 (docs/features/PAGE_TOUCHES.md): an Update starts where it was first put, wherever the playhead is now
     if (Number.isFinite(at) && lp.ctx && lp.ctx.comp) lp.ctx = Object.assign({}, lp.ctx, { comp: Object.assign({}, lp.ctx.comp, { time: at }) });
     const context = lp.ctx, lockedSkipped = lp.skipped;
@@ -123,7 +124,7 @@ function createExecutor({ registry, host, store, logger, getSettings, services }
    * Run a tool. `approved` must be true when the permission decision is 'confirm'.
    * Returns { ok, status: 'success'|'partial'|'failed'|'needs-approval'|'blocked', ... }.
    */
-  async function run(toolId, args, { origin = 'user', approved = false, batchId, at } = {}) {
+  async function run(toolId, args, { origin = 'user', approved = false, batchId, at, ctx: known } = {}) {
     if (running) return { ok: false, status: 'blocked', errors: ['Another operation is still running'] };
     running = true;
     stopRequested = false; // a Stop belongs to the run it was pressed in
@@ -138,7 +139,7 @@ function createExecutor({ registry, host, store, logger, getSettings, services }
       // v1.25 (docs/features/QUICK_REACH.md): MOE Quick on its own runs After Effects' items, not the other plugins' tools
       const away = services && services.reach ? services.reach(toolId) : '';
       if (away) return { ok: false, status: 'blocked', stage: 'reach', code: 'NOT_HERE', errors: [away] };
-      const c = await check(toolId, args, { origin, at });
+      const c = await check(toolId, args, { origin, at, ctx: known });
       if (!c.ok) {
         logger.warn('exec', `${toolId} blocked at ${c.stage}`, { errors: c.errors });
         return { ok: false, status: 'blocked', stage: c.stage, errors: c.errors };

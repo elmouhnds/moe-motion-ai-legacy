@@ -1,0 +1,2 @@
+- A click on the search, the settings or anywhere on the wheel keeps it open; only a click away from it closes it.
+- Type as soon as the wheel is up: the first letter goes to the search.

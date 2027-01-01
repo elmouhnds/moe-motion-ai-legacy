@@ -17,7 +17,7 @@ const SC = require('../scope');
 const K = require('../quickLooks');
 const SCRUB = require('../scrub'), W = require('../host');
 
-const KINDS = W.KINDS;
+const KINDS = W.KINDS, SOUND = ['audio', 'Sound'], each = (app) => W.cases && SC.quickAlone(app); // v1.50 docs/features/QUICK_CASES.md
 const COMBOS = require('../../../core/platform/hostWin').COMBOS.map((id) => [id, require('../../../core/platform/hotkeyWin').COMBOS[id].label.split('+')]).concat([['off', ['Off']]]);
 const KEY = 'quick-home';
 
@@ -26,7 +26,8 @@ const setPie = (app, patch) => { app.services.settings.update({ ui: { pie: Objec
 const stOf = (app) => Object.assign({ kind: null, slot: null, pick: false }, app.state.get()[KEY] || {});
 const setSt = (app, patch) => app.state.set((s) => ({ [KEY]: Object.assign({}, stOf(app), patch) }));
 /** The kind of selection the stage shows: the one picked, or what is selected now. */
-const kindOf = (app) => stOf(app).kind || fold(A.profile(app.state.get().ctx));
+const kindOf = (app) => stOf(app).kind || fold(nowOf(app));
+const nowOf = (app) => (Q.kindHere ? Q.kindHere(app, app.state.get().ctx) : A.profile(app.state.get().ctx));
 const fold = (k) => (k === 'shapesMany' ? 'layers' : k);
 
 /** Ready here: a tool of a MOE plugin that is not on this computer says where it is. */
@@ -58,7 +59,7 @@ function stage(app, s, pie, kind) {
   const st = stOf(app);
   const refs = Q.slotsHere(app, kind, pie);
   const mode = Q.modeHere(app, pie);
-  const now = fold(A.profile(s.ctx));
+  const now = fold(nowOf(app));
   const look = K.idOf(pie), r = K.create(look, { hold: true }).r, acts = refs.map((x) => A.resolve(x)), rds = acts.map((a) => readyHere(app, a));
   const on = st.slot != null && acts[st.slot] ? st.slot : -1, open = look === 'fan' ? K.fanAt(on) : null;
   // "needs a layer" is only said for the selection you have; a tool that is not on this computer, always
@@ -79,7 +80,7 @@ function stage(app, s, pie, kind) {
   let screen = null; if (demo) { const pl = K.player(true); pl.el.setAttribute('data-fresh', ''); screen = pl; }
   if (screen) setTimeout(() => { if (screen.el.isConnected) screen.play(demo); }, 0); // drawn once it is on the page (its colours come from there)
   const centre = a ? [screen && screen.el, h('b', {}, a.label), h('span', {}, off[on] ? rds[on].hint : a.kbd ? a.kbd.split('+').join(' ') : `press ${on + 1}`)]
-    : [icon('search', 'sm'), h('b', {}, mode === 'mine' ? 'My pie' : (A.CONTEXT_LABEL[kind] || 'Nothing selected')), h('span', {}, mode === 'ae' ? W.app : mode === 'moe' ? 'MOE' : 'the same eight')];
+    : [icon('search', 'sm'), h('b', {}, mode === 'mine' ? 'My pie' : (kind === 'audio' ? SOUND[1] : A.CONTEXT_LABEL[kind] || 'Nothing selected')), h('span', {}, mode === 'ae' ? W.app : mode === 'moe' ? 'MOE' : 'the same eight')];
   return h('div', { class: 'qh-stage', 'data-key': 'qh-stage' },
     h('div', { class: 'qh-seg qh-mode', role: 'radiogroup', 'aria-label': 'What the wheel holds', 'data-key': 'qh-mode' }, MODES.map(([id, label, title]) => h('button', {
       class: 'qh-segb', role: 'radio', 'aria-checked': String(mode === id), 'data-key': `qh-mode-${id}`, title,
@@ -87,7 +88,7 @@ function stage(app, s, pie, kind) {
     }, label))),
     h('div', { class: `qh-pie qk-wheel look-${look} ${on >= 0 ? 'aiming' : ''} ${on >= 0 && off[on] ? 'no' : ''}`, 'data-key': 'qh-pie' },
       K.picture(look, on, on >= 0 && off[on]), h('div', { class: `qh-centre ${demo ? 'plays' : ''}`, 'data-key': 'qh-centre' }, centre), slots),
-    mode === 'mine' ? null : h('div', { class: 'qh-kinds', role: 'radiogroup', 'aria-label': 'Show the wheel for', 'data-key': 'qh-kinds' }, KINDS.map(([id, label]) => h('button', {
+    mode === 'mine' ? null : h('div', { class: 'qh-kinds', role: 'radiogroup', 'aria-label': 'Show the wheel for', 'data-key': 'qh-kinds' }, (each(app) ? KINDS.slice(0, -1).concat([SOUND], KINDS.slice(-1)) : KINDS).map(([id, label]) => h('button', {
       class: `qh-kind ${kind === id ? 'on' : ''}`, role: 'radio', 'aria-checked': String(kind === id), 'data-key': `qh-k-${id}`,
       title: id === now ? `${label} — what you have selected now` : `What the wheel shows with ${label.toLowerCase()} selected`,
       onclick: () => setSt(app, { kind: id === now ? null : id, slot: null })
@@ -112,6 +113,7 @@ function slotCard(app, s, pie, kind) {
     h('div', { class: 'qh-card-a' },
       a ? h('button', { class: 'btn primary sm', 'data-key': 'qh-run', disabled: !rd.ok, title: rd.ok ? `Run ${a.label} on your selection` : `Needs: ${rd.hint}`, onclick: (e) => a.run(app, e) }, icon('play', 'xs'), rd.ok ? 'Run now' : rd.hint) : null,
       mode === 'mine' ? h('button', { class: `btn sm ${a ? '' : 'primary'}`, 'data-key': 'qh-change', 'aria-expanded': String(!!st.pick), onclick: () => { typed = ''; wantFocus = true; setSt(app, { pick: !st.pick }); } }, icon('search', 'xs'), a ? 'Change' : 'Choose')
+        : each(app) ? h('button', { class: 'btn sm', 'data-key': 'qh-change', title: 'Pick another tool for this selection', onclick: () => { require('../quickCases').start(kind, st.slot); require('../quickSettings').tab('slices'); app.go('settings'); } }, icon('search', 'xs'), 'Change')
         : h('button', { class: 'btn ghost sm', 'data-key': 'qh-copy', title: 'Start My pie from these eight', onclick: () => { setSt(app, { slot: null, pick: false }); setPie(app, { qmode: 'mine', mine: refs.slice() }); } }, icon('copy', 'xs'), 'Make it mine')),
     mode === 'mine' && st.pick ? picker(app, st, refs[st.slot]) : null);
 }

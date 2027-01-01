@@ -7,7 +7,7 @@
 const { chromium } = require('playwright');
 const BASE = process.env.MOE_URL || 'http://localhost:5173/';
 const THEMES = ['black', 'dark', 'midnight', 'light', 'auto'];
-const STEPS = [['look'], ['open'], ['slices'], ['slices', 'qs-mode-mine'], ['slices', 'qs-s-0'], ['about'], ['about', 'qs-i-new'], ['about', 'qs-i-send']];
+const STEPS = [['look'], ['open'], ['slices'], ['slices', 'qc-k-text'], ['slices', 'qc-k-audio'], ['slices', 'qc-8-7'], ['about'], ['about', 'qs-i-new'], ['about', 'qs-i-send']];
 (async () => {
   const b = await chromium.launch(), bad = []; let seen = 0;
   const run = async (url, w, h, name) => {

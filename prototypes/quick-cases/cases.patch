@@ -1,0 +1,162 @@
+diff --git a/extension/app/ui/pie.js b/extension/app/ui/pie.js
+index 057c2ec..ff75bd8 100644
+--- a/extension/app/ui/pie.js
++++ b/extension/app/ui/pie.js
+@@ -84,7 +84,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
+   // v1.25: a slice may hold a tool of a MOE plugin that is not on this computer - it says where it is
+   const ready = slots.map((a) => { if (!a) return { ok: false, hint: 'Empty slot' }; const m = SC.missing(app, a); return m ? { ok: false, hint: `in ${m}` } : a.ready(app); });
+   const qm = plugin === 'quick' ? require('./quickPie').modeHere(app, pieSet) : pieSet.mode;
+-  const ctxName = pro ? 'Pro' : qm === 'mine' ? 'My pie' : `${qm === 'ae' ? `${W.app} · ` : ''}${actions.CONTEXT_LABEL[actions.profile(s.ctx)]}`;
++  const ctxName = pro ? 'Pro' : qm === 'mine' ? 'My pie' : `${qm === 'ae' ? `${W.app} · ` : ''}${plugin === 'quick' && require('./quickPie').kindOf(s.ctx) === 'audio' ? 'Sound' : actions.CONTEXT_LABEL[actions.profile(s.ctx)]}`;
+   const last = s.last;
+   if (standalone) app.quickPicked = null; // what the answer after a run is about (shell.js doneCard)
+   const L = standalone ? K.create(K.idOf(pieSet)) : null; // the look of MOE Quick's window
+diff --git a/extension/app/ui/quickCases.js b/extension/app/ui/quickCases.js
+new file mode 100644
+index 0000000..5a26fa2
+--- /dev/null
++++ b/extension/app/ui/quickCases.js
+@@ -0,0 +1,34 @@
++'use strict';
++/**
++ * MOE Quick: the eight of each selection (docs/features/QUICK_CASES.md). For every kind of selection a list with most of what is used on it, and the person's
++ * own eight out of it (ui.pie.byKind). What is not in a list is one search away.
++ */
++const E = (n) => `e:${n}`; // an effect, by its English name; the rest are After Effects' menu names
++const LAYER = ['Pre-compose...', 'Duplicate', 'Split Layer', 'Center Anchor Point in Layer Content', 'Fit to Comp', 'Fit to Comp Width', 'Fit to Comp Height', 'Center In View', 'Flip Horizontal', 'Flip Vertical', 'Reset', 'Null Object',
++  'Motion Blur', '3D Layer', 'New Mask', 'Bring Layer to Front', 'Send Layer to Back', 'Solo', 'Lock', 'Hide Other Video', 'Add Marker', 'Remove All', 'Copy with Property Links', 'Layer Settings...'];
++const TIME = ['Enable Time Remapping', 'Freeze Frame', 'Time-Reverse Layer', 'Time Stretch...', 'Trim Comp to Work Area'];
++const LOOK = ['Gaussian Blur', 'Glow', 'Drop Shadow', 'Fill', 'Transform'].map(E);
++const LISTS = {
++  none: ['Solid...', 'Null Object', 'Adjustment Layer', 'Shape Layer', 'Text', 'Camera...', 'Light...', 'New Composition...', 'Import File...', 'New Folder', 'Paste', 'Select All', 'Unlock All Layers', 'Composition Settings...', 'Trim Comp to Work Area', 'Crop Comp to Region of Interest',
++    'Add to Render Queue', 'Add to Adobe Media Encoder Queue...', 'Show Grid', 'Show Guides', 'Show Rulers', 'Save', 'Save As...', 'Increment and Save', 'Collect Files...', 'Reduce Project', 'Remove Unused Footage', 'Consolidate All Footage', 'Project Settings...', 'Scripts'],
++  layer: LAYER.concat(TIME, ['Auto-trace...', 'Create Shapes from Vector Layer', 'Track Motion', 'Track Camera', 'Stabilize Motion', 'Scene Edit Detection...', 'Frame Mix', 'Auto-Orient...', 'Guide Layer', 'Open Layer', 'Open Layer Source', 'Reveal Layer Source in Project'], LOOK,
++    ['Lumetri Color', 'Curves', 'Hue/Saturation', 'Tint', 'Motion Tile', 'Turbulent Displace', 'Corner Pin', 'Linear Wipe', 'Echo', 'Posterize Time'].map(E)),
++  layers: ['Sequence Layers...'].concat(LAYER, TIME, ['Guide Layer', 'Auto-Orient...', 'Frame Mix', 'Copy', 'Cut', 'Deselect All'], LOOK, ['Lumetri Color', 'Curves', 'Tint', 'Motion Tile', 'Linear Wipe'].map(E)),
++  text: ['Create Shapes from Text', 'Create Masks from Text', 'Convert To Editable Text'].concat(LAYER, ['Time-Reverse Layer', 'Convert Expression to Keyframes'], LOOK,
++    ['Stroke', 'Gradient Ramp', '4-Color Gradient', 'Bevel Alpha', 'CC Light Sweep', 'Turbulent Displace', 'Wave Warp', 'Roughen Edges', 'Directional Blur', 'Linear Wipe', 'Echo', 'Tint'].map(E)),
++  shapes: ['Group Shapes', 'Create Nulls From Paths'].concat(LAYER, ['Enable Time Remapping', 'Freeze Frame', 'Time-Reverse Layer', 'Auto-Orient...', 'Sequence Layers...', 'Copy'], LOOK,
++    ['Gradient Ramp', '4-Color Gradient', 'Stroke', 'Roughen Edges', 'Turbulent Displace', 'Wave Warp', 'Bevel Alpha', 'Radial Wipe', 'Linear Wipe', 'CC RepeTile', 'Motion Tile', 'Echo'].map(E)),
++  audio: ['Split Layer', 'Convert Audio to Keyframes', 'Add Marker', E('Stereo Mixer'), 'Duplicate', 'Time Stretch...', E('Bass & Treble'), 'Sequence Layers...', 'Enable Time Remapping', 'Time-Reverse Layer', E('Reverb'), E('Delay'), E('High-Low Pass'), E('Parametric EQ'), E('Backwards'),
++    E('Flange & Chorus'), E('Modulator'), E('Tone'), 'Pre-compose...', 'Solo', 'Lock', 'Copy', 'Cut', 'Remove All', 'Trim Comp to Work Area', 'Layer Settings...', 'Open Layer', 'Open Layer Source', 'Reveal Layer Source in Project', 'Add to Adobe Media Encoder Queue...'],
++  keys: ['Easy Ease', 'Easy Ease In', 'Easy Ease Out', 'Toggle Hold Keyframe', 'Time-Reverse Keyframes', 'Keyframe Velocity...', 'Keyframe Interpolation...', 'Rove Across Time', 'Convert Expression to Keyframes', 'Add Expression', 'Copy Expression Only', 'Copy with Property Links', 'Separate Dimensions',
++    'Reveal Properties with Keyframes', 'Save Animation Preset...', 'Copy', 'Cut', 'Paste', 'Duplicate', 'Select All', 'Deselect All', 'Add Marker', 'Motion Blur', 'Frame Mix', 'Auto-Orient...', 'Trim Comp to Work Area', 'Pre-compose...', 'Null Object']
++};
++const CASES = [['none', 'Nothing selected', 'cursor'], ['layer', 'One layer', 'square'], ['layers', 'Several layers', 'layers'], ['text', 'Text', 'type'], ['shapes', 'Shapes', 'shapes'], ['audio', 'Sound', 'lu-audio-waveform'], ['keys', 'Keyframes', 'ease']];
++const refs = () => require('./quickPictures').MATCH;
++const one = (x) => { if (x.slice(0, 2) !== 'e:') return `ae:${x}`; const n = x.slice(2), m = refs()[n]; return m ? `fx:${Array.isArray(m) ? m[0] : m}|${n}` : null; };
++/** Every tool offered for this selection, MOE Quick's own eight first. */
++function listOf(kind, own) { return [...new Set((own || []).concat((LISTS[kind] || LISTS.none).map(one)).filter(Boolean))]; }
++/** Only sound is selected: layers that After Effects says have audio and no picture. */
++const isSound = (ctx) => { const l = (ctx && ctx.layers) || []; return !!l.length && l.every((x) => x.sound); };
++const AUDIO = LISTS.audio.slice(0, 8);
++module.exports = { CASES, LISTS, listOf, isSound, one, audio: () => AUDIO.map(one) };
+diff --git a/extension/app/ui/quickPie.js b/extension/app/ui/quickPie.js
+index c1fd49f..10e4732 100644
+--- a/extension/app/ui/quickPie.js
++++ b/extension/app/ui/quickPie.js
+@@ -86,6 +86,9 @@ function slotsForKind(kind, pie) {
+   const m = modeOf(p);
+   if (m === 'mine' && Array.isArray(p.mine) && p.mine.some(Boolean)) return Array.from({ length: 8 }, (_, i) => p.mine[i] || null);
+   if (m === 'moe') return (A.SETS[kind] || A.SETS.none).slice();
++  const own = (p.byKind || {})[kind === 'shapesMany' ? 'shapes' : kind];
++  if (Array.isArray(own) && own.some(Boolean)) return Array.from({ length: 8 }, (_, i) => own[i] || null); // the person's own eight for this selection
++  if (kind === 'audio') return require('./quickCases').audio();
+   return (SETS[kind] || SETS.none).map(ref);
+ }
+ /**
+@@ -110,7 +113,8 @@ function slotsHere(app, kind, pie) {
+   }
+   return out;
+ }
+-function slotsFor(app, ctx, pie) { return slotsHere(app, A.profile(ctx), pie); }
++const kindOf = (ctx) => { const k = A.profile(ctx); return k !== 'keys' && require('./quickCases').isSound(ctx) ? 'audio' : k; };
++function slotsFor(app, ctx, pie) { return slotsHere(app, kindOf(ctx), pie); }
+ 
+ /** Pure: is a command possible on this selection? → { ok, hint } */
+ function readyOn(needs, ctx) {
+@@ -190,4 +194,4 @@ function catalog(app) {
+   return COMMANDS.filter((c, i) => i < COMMANDS.length - PICS.COMMANDS.length || !app || has.has(base(c[0]))).map(([name, label, keys]) => ({ ref: ref(name), group: 'After Effects', label: keys ? `${label} · ${keys}` : label }));
+ }
+ 
+-module.exports = { refOf, picked, COMMANDS, SETS, MODES, modeOf, modeHere, slotsHere, slotsFor, slotsForKind, readyOn, resolve, catalog, knownName };
++module.exports = { refOf, picked, COMMANDS, SETS, MODES, modeOf, modeHere, slotsHere, slotsFor, kindOf, slotsForKind, readyOn, resolve, catalog, knownName };
+diff --git a/extension/app/ui/quickSettings.js b/extension/app/ui/quickSettings.js
+index 1710607..21c4a4c 100644
+--- a/extension/app/ui/quickSettings.js
++++ b/extension/app/ui/quickSettings.js
+@@ -83,19 +83,35 @@ function opens(app) {
+   ];
+ }
+ 
++/* Slices: a kind of selection, its eight on top, and under them every tool it may hold. A tap puts one in or takes it out. */
++const CS = require('./quickCases');
++let kase = null, slot = 0, find = '', moved = false;
+ function slices(app) {
+-  const H = HOME(), p = pie(app), mine = Q.modeHere(app, p) === 'mine', st = H.stOf(app), refs = Q.slotsHere(app, W.first, p);
+-  const to = (m) => { H.setSt(app, { slot: null, pick: false }); setPie(app, Object.assign({ qmode: m }, m === 'mine' && !(p.mine || []).some(Boolean) ? { mine: Q.slotsForKind(W.first, Object.assign({}, p, { qmode: 'ae' })) } : {})); };
+-  if (mine && st.pick && st.slot != null) return [h('div', { class: 'qs-pick-h' }, h('button', { class: 'qs-ib', title: 'Back to the eight', 'aria-label': 'Back to the eight', 'data-key': 'qs-pb', onclick: () => H.setSt(app, { pick: false }) }, icon('chevronLeft', 'sm')), h('b', {}, `Slice ${st.slot + 1}`)), H.picker(app, st, refs[st.slot])];
++  const p = pie(app), all = Q.modeOf(p) === 'mine', k = kase || fold(Q.kindOf(app.state.get().ctx)), own = Q.slotsForKind(k, Object.assign({}, p, { qmode: 'ae', byKind: null }));
++  const eight = Q.slotsHere(app, k, p), name = (CS.CASES.find(([id]) => id === k) || CS.CASES[0])[1];
++  const set = (l) => { const n = Object.assign({}, p.byKind); if (l && l.join() !== own.join()) n[k] = l; else delete n[k]; setPie(app, all && l ? { mine: l } : { byKind: n }); };
++  const pick = (id) => { kase = id; slot = 0; app.render(); };
++  const put = (r) => { const l = eight.slice(), at = l.indexOf(r); if (at >= 0) l[at] = l[slot]; l[slot] = r; set(l); };
++  const q = find.trim().toLowerCase(), hits = q ? found(app, q) : CS.listOf(k, own).filter((r) => !eight.includes(r)), at = eight[slot] && A.resolve(eight[slot]);
++  const cell = (r) => { const a = A.resolve(r), i = eight.indexOf(r); return a && h('button', { class: 'qc-t', 'data-key': `qc-t-${r}`, title: a.kbd ? `${a.label} · ${a.kbd}` : a.label, onclick: () => put(r) }, i >= 0 ? h('i', {}, String(i + 1)) : null, icon(a.icon || 'bolt', 'sm'), h('span', {}, a.label)); };
++  const input = h('input', { type: 'text', class: 'qc-q', 'data-fk': 'qc-q', 'data-key': 'qc-q', 'data-fresh': '', placeholder: 'Find any other tool', 'aria-label': 'Find any other tool', spellcheck: 'false', value: find });
++  input.addEventListener('input', () => { find = input.value; app.render(); });
++  // a slice dragged on another changes places with it
++  const drag = (e, from) => { moved = false; if (e.button) return; const el = e.currentTarget, kids = [...el.parentNode.children];
++    const over = (m) => kids.findIndex((x) => { const b = x.getBoundingClientRect(); return x !== el && m.clientX >= b.left && m.clientX <= b.right && m.clientY >= b.top - 14 && m.clientY <= b.bottom + 14; }), paint = (n) => kids.forEach((x, i) => x.classList.toggle('drop', i === n));
++    require('./scrub').track(e, { el, both: true, v0: -1, back: null, per: 0, factor: () => 1, value: (_, m) => over(m), live: (n) => { moved = true; paint(n); }, click() {}, commit: (n) => { paint(-1); if (n < 0) return; const l = eight.slice(); [l[from], l[n]] = [l[n], l[from]]; slot = n; set(l); } }); };
+   return [
+-    seg('mode', 'What the wheel holds', [['ae', 'Fits the selection'], ['mine', 'My eight']], mine ? 'mine' : 'ae', to),
+-    h('div', { class: 'qs-eight' }, [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+-      const a = A.resolve(refs[i]), c = [h('i', {}, String(i + 1)), icon(a ? a.icon || 'bolt' : 'plus', 'sm'), h('span', {}, a ? a.label : 'Empty')];
+-      return mine ? h('button', { 'data-key': `qs-s-${i}`, title: `Change slice ${i + 1}`, onclick: () => H.pickFor(app, i) }, c) : h('div', { 'data-key': `qs-s-${i}` }, c);
+-    })),
+-    h('p', { class: 'qs-p' }, mine ? 'Click one to change it. The wheel keeps these eight whatever is selected.' : W.eight)
++    h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CS.CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: t, 'data-key': `qc-k-${id}`, onclick: () => pick(id) }, icon(ic, 'sm'), (p.byKind || {})[id] ? h('u', {}) : null))),
++    h('div', { class: 'qc-h' }, h('b', {}, name), h('span', { role: 'status' }, at ? `${slot + 1} · ${at.label}` : `${slot + 1} · empty`), !all && (p.byKind || {})[k] ? h('button', { 'data-key': 'qc-reset', title: `Back to MOE Quick’s eight for ${name.toLowerCase()}`, onclick: () => set(null) }, 'Reset') : null),
++    h('div', { class: 'qc-8' }, eight.map((r, i) => { const a = r && A.resolve(r); return h('button', { class: `${a ? '' : 'none'} ${slot === i ? 'at' : ''}`, 'data-key': `qc-8-${i}`, title: a ? `${i + 1} · ${a.label}. Pick a tool below to replace it, or drag it to another place` : `Slice ${i + 1} is empty`, 'aria-label': `Slice ${i + 1}, ${a ? a.label : 'empty'}`, 'aria-pressed': String(slot === i),
++      onpointerdown: (e) => drag(e, i), onclick: () => { if (moved) { moved = false; return; } slot = i; app.render(); } }, icon(a ? a.icon || 'bolt' : 'plus', 'sm'), h('i', {}, String(i + 1))); })),
++    input,
++    h('div', { class: 'qc-g', 'data-key': `qc-g-${k}` }, hits.map(cell), !hits.length ? h('p', { class: 'qs-p' }, `Nothing is called “${find.trim()}”`) : null)
+   ];
+ }
++const fold = (k) => (k === 'shapesMany' ? 'shapes' : k);
++/** Any effect, preset or command of this After Effects, by name (the wheel's own search). */
++function found(app, q) { const C = require('./quickSearch').catalogOf(app); if (!C.ready()) C.get().then(() => app.render()).catch(() => {}); return HOME().pickItems(app, q, null).map((x) => x.ref).filter((r) => A.resolve(r)); }
+ 
+ /* ---------- About ---------- */
+ /** One button that is also the answer; what an update holds is said before it is pressed. */
+diff --git a/extension/css/app.css b/extension/css/app.css
+index 4346761..e8acd42 100644
+--- a/extension/css/app.css
++++ b/extension/css/app.css
+@@ -2134,6 +2134,13 @@ body.quick .pie-set { position: absolute; left: 106px; top: -156px; display: gri
+ .qs-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .qs .qs-chips button { min-height: 30px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-2); } .qs .qs-chips [aria-checked=true] { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); font-weight: 600; }
+ .qs-seg { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: 11px; background: var(--bg-sunken); } .qs-b>.qs-seg { flex: none; } .qs .qs-seg button { min-height: 26px; padding: 0 6px; border-radius: 8px; color: var(--text-2); font-weight: 600; } .qs .qs-seg [aria-checked=true] { background: var(--bg-active); color: var(--text); }
+ .qs-eight { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .qs-eight>* { display: grid; grid-template-columns: 14px 16px minmax(0,1fr); align-items: center; gap: 7px; min-height: 40px; padding: 3px 8px; border-radius: 10px; background: var(--bg-sunken); text-align: left; font-size: 11.5px; line-height: 1.2; } .qs .qs-eight>* { background: var(--bg-sunken); padding: 3px 8px; } .qs-eight i { font-style: normal; color: var(--text-3); font-size: 10.5px; } .qs-eight span { overflow-wrap: anywhere; } .qs-eight .svg-i { color: var(--accent); } .qs .qs-eight button:hover { background: var(--bg-hover); }
++.qc-k { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; padding: 3px; margin: 0 -6px; border-radius: 12px; background: var(--bg-sunken); } .qs .qc-k button { position: relative; display: grid; place-items: center; height: 28px; border-radius: 9px; color: var(--text-2); } .qs .qc-k button:hover { color: var(--text); } .qs .qc-k [aria-checked=true] { background: var(--bg-active); color: var(--text); } .qc-k u { position: absolute; right: 5px; top: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
++.qc-h { display: flex; align-items: center; gap: 8px; min-height: 24px; } .qc-h b { font-size: 13px; } .qc-h span { flex: 1; color: var(--text-2); font-size: 11px; line-height: 1.2; } .qs .qc-h button { min-height: 24px; color: var(--text-2); } .qs .qc-h button:hover { color: var(--text); }
++.qc-8 { display: grid; grid-template-columns: repeat(8,1fr); gap: 3px; margin: 0 -6px; } .qs .qc-8 button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 40px; border-radius: 10px; background: var(--bg-active); color: var(--text); } .qc-8 i { font-style: normal; font-size: 10px; line-height: 1.1; color: var(--text-2); } .qs .qc-8 .none { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-3); } .qs .qc-8 .at { background: var(--accent); color: var(--accent-ink); } .qc-8 .at i { color: inherit; }
++.qs .qc-q { box-sizing: border-box; width: calc(100% + 12px); height: 28px; margin: 0 -6px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--bg-sunken); color: var(--text); font: inherit; } .qs .qc-q:focus { outline: 1.5px solid var(--accent); }
++.qs-b>.qc-g { flex: 1; min-height: 96px; margin: 0 -6px -12px; padding: 0 0 10px; overflow-y: auto; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); grid-auto-rows: minmax(46px,auto); align-content: start; gap: 2px; } .qs.page .qc-g { max-height: 420px; }
++.qs .qc-t { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 3px 4px; border-radius: 10px; color: var(--text-2); font-size: 11px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; } .qs .qc-t:hover { background: var(--bg-hover); color: var(--text); } .qs .qc-8 .drop { box-shadow: inset 0 0 0 2px var(--accent); } .qc-t i { position: absolute; left: 6px; top: 4px; font-style: normal; font-size: 10px; color: var(--accent); }
++.qc-g .qs-p { grid-column: 1/-1; padding: 12px 0; }
+ .qs-p { margin: 0; color: var(--text-3); font-size: 11px; text-align: center; }
+ .qs-pick-h { display: flex; align-items: center; gap: 6px; margin: -4px 0 -6px -8px; }
+ .qs-ver { display: flex; align-items: center; gap: 14px; } .qs-ver .qk-wheel { position: relative; width: 52px; height: 52px; flex: none; } .qs-ver b { display: block; font: 800 17px/1.2 var(--display); } .qs-ver div span { color: var(--text-2); }
+diff --git a/extension/host/ops/context.jsx b/extension/host/ops/context.jsx
+index 6289e73..74a56e5 100644
+--- a/extension/host/ops/context.jsx
++++ b/extension/host/ops/context.jsx
+@@ -182,6 +182,7 @@
+                     locked: L.locked,
+                     enabled: L.enabled,
+                     threeD: !!L.threeDLayer,
++                    sound: L.hasVideo === false && L.hasAudio === true,
+                     selectionOrder: i,
+                     width: L.width || 0,
+                     height: L.height || 0,

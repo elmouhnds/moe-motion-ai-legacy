@@ -1,6 +1,7 @@
 'use strict';
 /** Premiere Pro's words for the shared pages (extension/app/ui/host.js says what each one is). */
 module.exports = {
+  cases: require('./prCases'),
   app: 'Premiere Pro', ONE: 'clip', MANY: 'clips', adjust: false, inPanel: false, first: 'clip',
   search: 'Search Premiere Pro commands, effects and transitions',
   reading: 'Premiere Pro’s effects and transitions',

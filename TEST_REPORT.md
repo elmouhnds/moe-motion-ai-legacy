@@ -1,5 +1,47 @@
 # Test Report
 
+## 1.52.0 - MOE Quick for Premiere: the eight of each state, a click elsewhere, a smooth edge (2027-01-01)
+- **Stand-ins only, nothing here was seen in Premiere Pro.** `npm run check`: 1164 passed, 0 failed. `audit-premiere`: 151 pictures, 0 findings: in all seven states the page opens on the state, one tool is changed, and the wheel has it.
+- `win-check` for Premiere (presses, `--alone`, `--hand`, `--hand --popup`, `--hand --deaf`) and After Effects (`--ae`, `--ae --hand --deaf`): 0 findings; the wheel in 6.7 ms. New there: a command found by typing, whose shortcut is a plain F, reaches the program.
+- Found before the build: with the click elsewhere on, Premiere's helper declared one Windows function twice and did not compile (the shortcut would have been dead). A test looks for it now.
+- audit-quick 105 pictures, audit-pictures 784, audit-overlay, `npm run stress`, `audit-smooth 4 --pr`: 0 findings.
+- **Not in Premiere yet**: all three, and how the edge looks on a 100 % screen.
+
+## 1.51.0 - A click on the wheel, and typing (2026-12-31)
+- The owner in After Effects (1.49 / 1.50): a click on the search or the gear closed the wheel; letters did not reach the search. Both happen on the Windows stand-in when the page's window is no child in Windows' words: 11 findings with 1.50.0 (`win-check --ae --hand --popup`), 0 with 1.51.0; 0 as well with a page that gets no keyboard (`--deaf`).
+- `npm run check` 1148 pass; `win-check` for After Effects and Premiere, every way: 0 findings; `audit-quick`, `audit-premiere`: 0. One run of `--deaf` failed whole and 15 after it did not; the cause was not found. `audit-smooth`: 1 frame of 117 ms, as before.
+- Stand-in only. **Not in After Effects yet**: that this is After Effects' own case, and that both are gone there.
+
+## 1.50.0 - The eight of each selection (2026-12-31)
+- Mock and browser only: `tests/quickcases.test.js` (lists, storing, sound, search, drag, old settings), `audit-quick` on the card in every theme, `win-check` on the Windows stand-in. `npm run check` 1146 pass; `audit-quick`, `audit-overlay`, `audit-premiere`, `audit-pictures`, `win-check` (After Effects and Premiere stand-ins): 0 findings. `audit-smooth`: 0 to 3 frames of 100 to 117 ms in three runs; 1.49.0 has 1 on the same machine.
+- **Not in After Effects yet**: a sound layer's `hasVideo` / `hasAudio`, and running the tools of the sound list on one.
+
+## 1.49.0 - Smooth edge, a click elsewhere, quicker commands (2026-12-31)
+- **Real Windows windows in Wine, After Effects a stand-in.** `win-check --ae`, `--ae --alone`, `--ae --alone --beside`, `--ae --menu`: 0 findings. A click elsewhere 0, 30, 120, 300 and 700 ms after the press: the wheel was gone in 20 to 35 ms and the program got the click.
+  1.48.0 on the same check: the wheel stayed. The settings are not closed by such a click. The keyboard was in the wheel 30 to 50 ms after the press.
+- The edge: its window is right under the wheel, click-through, and never took the keyboard. **Its look on a Windows screen was not seen**: the before / after picture is the helper's own pixels laid over the page's in a picture program.
+- `npm run check` 1135 pass; `audit-quick`, `audit-overlay`, `audit-premiere` 0. `audit-smooth`: 1 to 2 slow frames (100 to 167 ms) when the settings open, with 1.48.0 too on the same computer that day.
+- One script instead of two for a menu command: counted on the mock. How much time that is in After Effects is not measured.
+- **Not in After Effects yet.**
+
+## 1.48.0 - No Windows frame round the wheel (2026-12-30)
+- The owner's picture (After Effects 2026) made again on real Windows windows in Wine, After Effects a stand-in: 1.46.1 keeps the frame when the wheel is opened from the menu with Home closed; 1.48.0 does not.
+  `win-check --ae --alone`, `--ae --alone --beside`, `--ae --menu`, `--ae`, and Premiere's own two: 0 findings. The empty circle of the second picture was not made again as such; its cause was read in the code and the colour of the picture.
+- **Not in After Effects yet.**
+
+## 1.47.0 - The Director (2026-12-30)
+- **Mock and browser only.** `tests/director.test.js` (16) on the real host .jsx: eight pictures and nothing left in the comp or the project; the same edits on the copy and on the comp land within 1 px; the last undo entry is `MOE: Director`;
+  Restore is exact (places, keys, words, order, matte, shade); locked layers, a changed comp, a lone pre-comp, a failing render, Stop, no key, and an answer that arrives while the person is in After Effects.
+- Tool Check 37 of 37 on the mock, a fault for each of the 28 tools is caught.
+- **Claude, really asked** (two adverts of the approved preview, their pictures, the plugin's own request; through agents, not through the API client): 6 problems, all visible in the pictures; 17 of 17 edits valid; on the mock both adverts were
+  written and measured where they were asked to be, and nothing was left for the measuring to complain about. Text widths in the mock are fixed boxes, so line breaks were not judged.
+- Chromium, the real window at 330, 420 and 560 px, dark and light: the whole way from opening to undo, with stand-in pictures; 0 errors.
+- `npm run check` in parts: ES3 lint, contrast, 1,024 tests passed; stress stable.
+- Audits: cut, size, overlay (with the window), repeat 0; undo group mismatches 0; a write with no undo group 0.
+- Found while building: After Effects' own templates often have a TIFF sequence and no JPEG or PNG one, and the panel cannot open TIFF. It is decoded in the panel now, tested pixel by pixel against files written by another program (plain, PackBits, LZW, 16 bits).
+- Click audit of the Motion page, Entry, Text and Settings (the first 25 new controls each click opens): 1,237 presses, 0 JavaScript errors, 0 unnamed; the refusals are tools the sample selection does not fit.
+- **Not in After Effects yet**: the pictures (which image template that computer has, how long eight pictures take), the edits, one Ctrl+Z. **Not with a real key yet**: the cost, about 0.20$, is an estimate.
+
 ## 1.47.0 - The light on Premiere's wheel (2026-12-30)
 - **Stand-ins only, nothing here was seen in Premiere Pro.** `audit-smooth 4 --pr`: the black spot in 8 of 36 steps in 1.45.0, 0 now. Opening the settings has one slow frame, 67 to 117 ms with the processor slowed four times (1.45.0: 50 to 83); 2 of 5 runs were over the limit of 100 for it, once each.
 - `npm run check`: 1126 passed. `audit-premiere`: 130 pictures, 0 findings. win-check (Premiere stand-in): the wheel in 5.8 ms, slowest 6.9, 0 findings. audit-quick 95 pictures, audit-pictures 784, audit-overlay, `npm run stress`: 0 findings. The real installer in Wine, 1.45.0 to 1.47.0: 11 of 11.

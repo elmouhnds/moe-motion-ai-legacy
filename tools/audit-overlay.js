@@ -55,7 +55,10 @@ const THEMES = ['dark', 'light'];
     await w.evaluate((t) => { window.__app.services.settings.update({ ui: { quick: { theme: t } } }); }, theme); await w.click('.pie-set'); await w.waitForTimeout(400);
     const a = await w.evaluate(() => { const c = getComputedStyle(document.querySelector('.qs')), m = /rgba\([^)]*,\s*([\d.]+)\)/.exec(c.backgroundColor); return (m ? Number(m[1]) : 1) * Number(c.opacity); });
     seen[`${theme} quick settings`] = a; if (a < 0.97) bad.push(`${theme} quick settings: ${Math.round(a * 100)} % opaque`);
-    await w.close(); await p.close();
+    await w.close();
+    // v1.47 the Director's window covers the panel (its comp is read from the mock)
+    await p.evaluate(() => window.__app.openDirector()); await p.waitForTimeout(900); await check('director', ['.ey']); await close(); await p.evaluate(() => window.__app.closeCopilot());
+    await p.close();
   }));
   await b.close();
   const n = Object.keys(seen).length, shown = Object.keys(seen).filter((k) => seen[k] !== 'not shown').length;

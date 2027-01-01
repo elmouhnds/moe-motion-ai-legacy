@@ -1,0 +1,6 @@
+MOE Quick for Premiere Pro: your own eight for each state.
+
+• Settings, Slices: choose the eight for one clip, several clips, picture only, music, a cut, a keyframe and nothing selected. Drag to swap them; the search finds any other command.
+• A click anywhere else closes the wheel, and Premiere gets the click. Just type: the letters go to the search.
+• Smooth edges on a screen at 100 %.
+• Fixed: Mark Out had no icon.

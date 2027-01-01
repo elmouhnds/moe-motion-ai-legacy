@@ -1,0 +1,4 @@
+- Choose your own eight tools for each selection: nothing, one layer, several layers, text, shapes, sound and keyframes (Settings, Slices).
+- Each selection has a list of the tools that suit it, and a search for everything else.
+- Sound layers have a wheel of their own.
+- If you had "My eight", it stays as it was until you press "Fit each one".

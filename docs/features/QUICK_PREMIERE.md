@@ -67,6 +67,12 @@ The wheel's window is not closed. The next wheel is drawn as soon as one is done
 ## The Pro wheel (v1.40)
 docs/features/QUICK_PRO.md.
 
+## The eight of each state, a click elsewhere, a smooth edge (v1.52)
+The owner approved the three from a live preview (prototypes/quick-edge-premiere). They are After Effects' (docs/features/QUICK_CASES.md, QUICK_EDGE.md), on the same files; Premiere's part:
+- `hostWin.LOOSE` and `SOFT`; `host.cases` is `prCases.js`: seven states (nothing, one clip, several, picture only, music, a cut, a keyframe) and what is offered for each. A list holds only what its state can run (tested).
+- Kept in `ui.pie.byKind`. The endings and sound without the link follow the Music eight once it is the person's own.
+- While the wheel is up the letters are the helper's. Premiere has commands whose shortcut is one plain letter (F, G, X), so `Send` waits until every letter is given back (`taken`), and `Taking` says so only after the last one. Check: `node tools/win-check/run.js 1 --hand`, also with `--popup` and `--deaf`.
+
 ## Files
 `premiere/overlay` (pages, commands, link, keys, run) · `premiere/uxp` (the link) · `premiere/host/pr.jsx` · `tools/build-premiere.js` · `tests/mock/ppro-mock.js`.
 The helper is the shared `core/platform/hotkeyWin.js`; its key pressing exists only when `hostWin.KEYS` is true, which After Effects' is not.

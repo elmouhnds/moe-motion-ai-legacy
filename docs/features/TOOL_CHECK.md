@@ -1,10 +1,10 @@
 # Tool Check (v1.24)
 
 The owner approved it on 2026-12-22 as the first step of the plan: prove the tools made since v1.14 before building more.
-The Self-Test and the Tile Test do not cover these 21 tools. Since v1.27 there are 24 (MOE Quick's three by number), since v1.35 25: `quick.animate` with a feel of your own, a given start and Remove; since v1.41 26: Wiggle inside its limits, only between From and To.
-Since v1.38 nine more rows prove the bar of the pages (below): 35 in all. Since v1.43 thirteen for MOE Quick's Pro commands (docs/features/QUICK_PRO.md): 48.
+The Self-Test and the Tile Test do not cover these 21 tools. Since v1.27 there are 24 (MOE Quick's three by number), since v1.35 25: `quick.animate` with a feel of your own, a given start and Remove; since v1.41 26: Wiggle inside its limits, only between From and To. Since v1.47 the Director's two.
+Since v1.38 nine more rows prove the bar of the pages (below): 35 in all. Since v1.43 thirteen for MOE Quick's Pro commands (docs/features/QUICK_PRO.md), and the Director's two: 50.
 
-Where: **Diagnostics > Check the 48 new tools** in the full panel; MOE Animate has 27, MOE Look 3, MOE Design 2.
+Where: **Diagnostics > Check the 50 new tools** in the full panel; MOE Animate has 29, MOE Look 3, MOE Design 2.
 
 **Two After Effects on one computer** (v1.24.11): `seenIn: 26` on a `CHECKS` entry = the fault was found in After Effects 26, so in 26 a pass from another version
 does not settle it. Every row says which After Effects it came from: read `ae` per row, not only at the top.
@@ -56,8 +56,10 @@ Items After Effects keeps in the project panel (its Solids folder) are said, not
 ## Files
 - `features/selftest/toolChecks.js` (checks + runner), `app/ui/views/toolCheckCard.js` (the card).
 - `host/ops/selftest.jsx`: `selftest.fingerprint` and `selftest.readText`, only on a `MOE Self-Test ...` comp.
-- `tests/toolcheck.test.js`: all 48 pass on the mock, a fault put into each of the 39 tools is caught, and four faults put into the bar.
+- `tests/toolcheck.test.js`: all 50 pass on the mock, a fault put into each of the 41 tools is caught, and four faults put into the bar.
 - The mock learned: a text layer's pixels (`tests/mock/text-pixels.js`, a model), an Undo that brings values back
   (`undo.deep`), and that setting `layer.parent` keeps the layer where it is on screen.
 
 A new tool gets an entry in `CHECKS` and a fault in the test.
+
+A check with `reads: true` (v1.47, `director.look`) is a tool that only looks: the comp must be exactly as it was, so there is no Ctrl+Z to measure.

@@ -1,5 +1,11 @@
 # Architecture
 
+**MOE Quick's selections** (v1.50): `app/ui/quickCases.js` holds the lists and the Slices page; `quickPie.kindHere` / `slotsForKind` read `ui.pie.byKind`.
+
+**MOE Quick's keys** (v1.51): `hotkeyWin.js Watch` tells `TYPED <vk>` through `quickLauncher` to `pie.typed`, until the page says `mine`.
+
+**MOE Quick's edge** (v1.49): `core/platform/softEdge.js` draws the window's last pixel in a click-through window of the helper's own; `loose` / `firm` / `OUTSIDE` are the lines for a click elsewhere.
+
 **MOE Quick, leaving and coming** (v1.46): what leaves stays painted and out of the measuring (`.gone`, `.hold .pie-ring`) until the window has the new outline; `tools/audit-smooth.js` checks it frame by frame.
 
 **MOE Quick, Pro commands in After Effects** (v1.43): `features/pro/plan.js` (pure maths) -> `features/pro/tools.js` (sixteen hidden tools + `pro.goTo`, each one plan) -> `host/ops/pro.jsx`; the wheel's side is `app/ui/pro.js` on `app/ui/proPick.js`, which Premiere's `pro.js` uses too.
@@ -262,6 +268,7 @@ See `docs/features/STUDIO_v0.4.md`.
 - Look & Feel (v0.68): `studio/bgComposer.js` (`render`, `nextArgs`, `fullLook`) routed from `library.render` by `section.composer`; `renderTool` bare `hide` / `noBody`; frost in `css/styles.css` (`::before` light, `--g-frost`, `--g-blur`); `chrome.banner` returns null in MOE and on composer pages.
 - MoGraph Instrument (v1.10): `studio/mographComposer.js` (`render`, `argsFor`, `adopt`, `moreSection`) routed from `library.render` for the `layout` section in Control / panel mode; its controls in `app/ui/mgControls.js` (columns, clones, spacing, ring, strength, spring, wave — all drags through `scrub.track`, `both` for 2-D); the stage uses `layouts.placeMorph` + `modifiers` and `grid/sim.js`.
 - Entry, finer (v1.35, docs/features/ENTRY_COMPOSER.md): `entryModel.js` (pure) → `entryStage.js` / `entryPics.js` → `entryBar.js` (records per selection, `confirm` called by `shell.refreshContext`) → `entryComposer.js` (page, routed from `layoutPanel.build`); `ccControls.slider` option `fine`, `strip` option `attrs`; `quick.animate` args `easeOut` / `easeIn` / hidden `at`; `keys.remove` items may carry `still`.
+- The Director (v1.47, docs/features/DIRECTOR.md): `features/director/` = `model.js` (the comp as elements, allowed edits, measuring), `plan.js` (elements to writes, and back), `talk.js` (prompts, schemas, the answer checked), `see.js` (contrast and crops from pixels), `session.js` (one sitting, no drawing), `tools.js` (`director.look`, `director.apply`); `host/ops/director.jsx` = its primitives; `app/ui/director.js` = its window.
 - Wiggle (v1.41, docs/features/WIGGLE_FIELD.md): `app/ui/wiggleField.js` = the Motion tab's block (state, stage, feels, When); `features/expressions/wiggleZone.js` = its maths and expressions (limits, a part of the time); `motionBlocks.fold` = one line until opened.
 - Page touches (v1.37, docs/features/PAGE_TOUCHES.md): `tryOn.js` (a dry copy of the app draws the page aside through `app.pageBody` + `layoutPanel.build`; `widgets.setAside`, `scrub.muted`), `numberWords.js` (pure table, `setRate` from the shell), `pageBar.js` (records per slot, `confirm` after `entryBar.confirm` through the read-only host op `rigs.present`); `executor.run(…, { at })` runs a tool as if the playhead were there.
 - One style (v1.24, docs/features/ONE_STYLE.md): `layouts.js` (`STYLE`, `RETIRED`, `MENUS`, `rail`, `build` → `layoutControl` / `layoutPanel`), `layoutParts.js` (`controlTop`, `controlFull`, `placeToggle`, `searchBox`, `panelMenu`, `subRow`), `views/reader.js`. **Every later section that names `layoutAE`, `layoutBento`, `layoutGlass`, `arrange.js`, `workflow.STAGES / NEXT` or `nowSet` is history**: that code went with the old styles.

@@ -1,5 +1,8 @@
-MOE Quick for Premiere Pro: the light on the wheel, and one screen into the next.
+The Director is new: he looks at your advert the way an art director does. Open the Assistant (the AI button) and press his name. He needs your own Claude key.
 
-• A thin line of violet, rose and peach round the wheel, a touch of it on the icons, and the slice you point at lights up.
-• The settings, Pro, the search and the slices fade softly from one to the next.
-• Fixed: a black flash while typing in the search and when coming back from the page of the eight.
+• He looks at eight pictures of the comp that is open, and names three problems at most, each pinned where it is.
+• Every fix is tried on a copy first: before and after, a switch for each. You press Apply once, and one Ctrl+Z takes it all back.
+• He looks at his own result once more and corrects it before he shows it to you.
+• Ask for one more change in your own words.
+• Pictures or a video of any advert: he tells you what to change.
+• Without a key, the measuring still works: small text on a phone, reading time, edges, overlaps.

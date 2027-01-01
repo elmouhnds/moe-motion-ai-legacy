@@ -302,6 +302,34 @@ test('the wheel’s window: opens on the first call with the right eight, and it
   assert.doesNotMatch(document.body.textContent, /layer|After Effects/i); P.close(); x.stop();
 });
 
+/* ---------- 1.52: the eight of each state, a click elsewhere, the smooth edge (docs/features/QUICK_CASES.md, QUICK_EDGE.md) ---------- */
+test('1.52 every state of Premiere’s wheel has its list: its own eight first, nothing twice, every tool real and possible there', () => {
+  const S = st('app/ui/quickCases'); assert.deepEqual(S.CASES.map((c) => c[0]).sort(), ['clip', 'clips', 'cut', 'keys', 'none', 'picture', 'sound']);
+  const on = { clip: [1, 1], clips: [3, 2], none: [0, 0], picture: [1, 0], sound: [0, 1], cut: [0, 0], keys: [1, 1] }, no = [];
+  for (const [k, , ic] of S.CASES) {
+    assert.ok(S.LISTS[k].length >= 20, `${k}: ${S.LISTS[k].length}`); assert.ok(st('app/ui/dom').icon(ic).innerHTML, ic);
+    const l = S.listOf(k, Q.slotsForKind(k, {})); assert.deepEqual(l.slice(0, 8), Q.slotsForKind(k, {})); assert.equal(new Set(l).size, l.length, k);
+    const said = l.map((r) => { const a = A.resolve(r); assert.ok(a && a.icon, `${k}: ${r}`); return a.label; }); assert.equal(new Set(said).size, said.length, `${k}: two tools share a name`);
+    const ctx = Object.assign(LINK.cleanSel({ project: true, sequence: true, video: on[k][0], audio: on[k][1] }), { smart: true, cut: k === 'cut', keys: k === 'keys' });
+    assert.equal(Q.kindHere(null, ctx), k); for (const r of l) { const g = A.resolve(r).ready({ state: { get: () => ({ ctx }) }, services: { link: { linked: true } } }); if (!g.ok) no.push(`${k}: ${r}: ${g.hint}`); }
+  }
+  assert.deepEqual(no, [], 'a tool its own state refuses');
+});
+test('1.52 your own eight for a state: on that wheel only, and Reset gives it back', () => {
+  const x = plugin({ mode: 'quick' }), S = st('app/ui/quickSettings'), $k = (k) => document.querySelector(`[data-key="${k}"]`), pie = () => x.services.settings.get().ui.pie, was = Q.slotsForKind('cut', {});
+  x.app.state.set({ ctx: Object.assign(LINK.cleanSel({ project: true, sequence: true, video: 0, audio: 0 }), { smart: true, cut: true }) }); S.open(x.app, 'slices');
+  assert.equal($k('qc-k-cut').getAttribute('aria-checked'), 'true', 'it opens where the person stands'); assert.equal(document.querySelectorAll('.qc-k button').length, 7);
+  $k('qc-8-3').click(); S.draw(x.app); $k('qc-t-tr:|Film Dissolve').click(); S.draw(x.app);
+  assert.equal(pie().byKind.cut[3], 'tr:|Film Dissolve'); assert.equal(Q.slotsForKind('cut', pie())[3], 'tr:|Film Dissolve'); assert.deepEqual(Q.slotsForKind('clip', pie()), Q.slotsForKind('clip', {}));
+  $k('qc-reset').click(); S.draw(x.app); assert.deepEqual(Q.slotsForKind('cut', pie()), was); S.drop(x.app); x.stop();
+});
+test('1.52 the helper in Premiere: a click elsewhere and the edge, nothing declared twice, and a shortcut waits until the letters are given back', () => {
+  const t = HK.script(1, 81, true), QL = st('app/quickLauncher'); assert.ok(QL.LOOSE && QL.SOFT);
+  const names = [...t.matchAll(/static extern \S+ (\w+)\(([^)]*)\)/g)].map((m) => `${m[1]}(${m[2].split(',').map((a) => a.trim().split(' ').slice(0, -1).join(' '))})`); assert.equal(new Set(names).size, names.length, names.filter((n, i) => names.indexOf(n) !== i).join());
+  const send = t.slice(t.indexOf('static void Send('), t.indexOf('Say("SENT")')), take = t.slice(t.indexOf('static void Taking('), t.indexOf('static void Watch('));
+  assert.match(send, /if \(Home\(\) && !held && !taken\) \{ break; \}/); assert.ok(take.indexOf('taken = on;') > take.lastIndexOf('UnregisterHotKey('), 'said only when every letter is given back');
+});
+
 /* ---------- 1.31: everything, one after the other; and the wheel that waits ---------- */
 const HUMAN = (m) => m && !/undefined|null|NaN|Stale|\[object|is not |Cannot|EvalScript|TypeError|After Effects|layer/i.test(m);
 test('everything the search can find, on every kind of selection: done in the steps it says, sent as its shortcut, or refused in plain words', async () => {
@@ -340,7 +368,9 @@ test('1.31 the helper: brings the waiting wheel itself, then says the shortcut w
   assert.equal(hk.tell('warm'), true); assert.equal(hk.tell('park'), true); assert.equal(warm, 0, 'the window is opened when it is watched for, not before'); child.stdout.emit('data', 'WARMING\r\nPARKED\r\nSHOWN 6\r\nLIFTED\r\nHOTKEY Adobe Premiere Pro\r\nHOTKEY Adobe Premiere Pro\r\n');
   assert.equal(warm, 1); assert.deepEqual(keys, [true, false]); assert.deepEqual(shown, ['SHOWN 6']); assert.equal(hk.tell('warm now'), true); assert.deepEqual(out, ['warm', 'park', 'warm now']);
   const t = HK.script(6, 32, true), run = t.slice(t.indexOf('static void Run(')); assert.match(run, /if \(!Lift\(cp\)\) \{ Open\(cp, false\); \}[\s\S]*HOTKEY/); assert.ok(run.indexOf('Prime();') < run.indexOf('Take('));
-  const ae = require('../extension/core/platform/hotkeyWin').script(6, 32, true); assert.match(ae, /if \(!Lift\(cp\)\)/); assert.doesNotMatch(ae, /keybd_event|"send /, 'After Effects is never sent a key'); assert.match(ae, /Prime\(\);/); hk.stop();
+  const ae = require('../extension/core/platform/hotkeyWin').script(6, 32, true); assert.match(ae, /if \(!Lift\(cp\)\)/); assert.doesNotMatch(ae, /"send /, 'After Effects is never sent a key'); // v1.51: only 232, which is no key at all: the question whether the page hears the keyboard
+  assert.deepEqual(ae.match(/keybd_event\([^)]*\)/g).filter((x) => !/byte vk/.test(x)), ['keybd_event(232, 0, 0, UIntPtr.Zero)', 'keybd_event(232, 0, 2, UIntPtr.Zero)']);
+  assert.match(ae, /Prime\(\);/); hk.stop();
 });
 
 test('1.33 a trial copy finds Premiere’s own next trial and nobody else’s; a copy that is no trial asks only the server', async () => {

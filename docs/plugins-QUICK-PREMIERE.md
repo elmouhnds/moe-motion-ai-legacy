@@ -1,4 +1,4 @@
-# MOE Quick for Premiere Pro: where it stands (2026-12-30)
+# MOE Quick for Premiere Pro: where it stands (2027-01-01)
 
 The owner gave it a chat of its own (2026-12-30), on the branch `plugin/quick-premiere`. MOE Quick for After Effects is made on `plugin/quick`, everything else on `editions/panels`.
 
@@ -9,7 +9,8 @@ Premiere's plugin is made of MOE Quick's own files plus `premiere/overlay`; `too
   After Effects chat is told. `npm run check`, `audit-quick` and `win-check --ae` must stay at 0 as well.
 
 ## State
-- **1.47.0** is the newest trial: the quiet light and the smooth steps of 1.46 (docs/features/QUICK_SMOOTH.md). Not seen in Premiere.
+- **1.52.0** is the newest trial: the eight of each state, a click elsewhere closes the wheel, a smooth edge (docs/features/QUICK_PREMIERE.md). Not seen in Premiere.
+- **1.47.0**: the quiet light and the smooth steps of 1.46 (docs/features/QUICK_SMOOTH.md). Not seen in Premiere.
 - **1.45.0**: the wheel by what is there, keyframe commands, music endings (docs/features/QUICK_SMART.md). Not seen in Premiere.
 - 1.44.0: a transition is pulled for its length in frames (docs/features/QUICK_PREMIERE.md). Not seen in Premiere yet.
 - 1.40.0: the Pro wheel, sixteen commands, the person picks eight (docs/features/QUICK_PRO.md). The owner has not reported on it yet.

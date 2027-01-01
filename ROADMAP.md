@@ -7,15 +7,23 @@
 4. **Future**: [x] one tool on UXP is built, with the Tool Check in it (docs/features/UXP_TEST.md, mock only) - [ ] its report from After Effects (Beta) 27.1 - [ ] the Mac decision
 No new tools before step 1 is finished.
 
+**The Director** (v1.47, docs/features/DIRECTOR.md), the first of the five AI tools the owner asked for: [x] the preview, approved - [x] built - [ ] in After Effects: the Tool Check's two rows (pictures; edits in one Ctrl+Z) and a real advert - [ ] next: client notes, ideas to test, all versions, captions, each with a preview first
+
 **Wiggle, by hand** (v1.41, docs/features/WIGGLE_FIELD.md): [x] the four parts the owner approved - [ ] a trial in After Effects, with the Tool Check's Wiggle row
 
 **Entry, finer** (v1.35, docs/features/ENTRY_COMPOSER.md): [x] the page the owner approved - [ ] a trial in After Effects, with the Tool Check's Entry - [x] a live preview of its touches on eight other pages - [x] all nine, approved and built (v1.37, docs/features/PAGE_TOUCHES.md) - [x] published in 1.37.0, on the owner's word - [x] the Tool Check covers their bar (v1.38, a trial) - [ ] its report from After Effects
 **Entry, finer** (v1.35, docs/features/ENTRY_COMPOSER.md): [x] the page the owner approved - [ ] a trial in After Effects, with the Tool Check's Entry - [x] a live preview of its touches on eight other pages (nothing built) - [ ] what the owner approves of it - [ ] publish, on the owner's word.
 **One MOE Quick in the menu** (v1.42, docs/features/PLUGIN_SCOPE.md): [x] the installers - [ ] seen in After Effects, with the full panel's shortcut
 
-**MOE Quick for Premiere Pro, the light on the wheel** (v1.47): [x] brought over as approved - [ ] the owner's trial in Premiere
+**MOE Quick, smooth edge and a click elsewhere** (v1.49, docs/features/QUICK_EDGE.md): [x] built, checked on stand-ins - [x] published 2026-12-31 - [ ] the owner's report from After Effects
 
-**MOE Quick, the light on the wheel and smooth steps** (v1.46, docs/features/QUICK_SMOOTH.md): [x] the quiet light, as chosen - [x] no black between two drawings - [ ] the owner's trial in After Effects
+**MOE Quick: the eight of each selection**: [x] approved from a live preview - [x] built (v1.50) - [x] the owner's trial: a click on the wheel closed it, letters did not arrive - [x] put right (v1.51) - [ ] the owner's second trial - [ ] published
+
+**MOE Quick, the light on the wheel and smooth steps** (v1.46, docs/features/QUICK_SMOOTH.md): [x] the quiet light, as chosen - [x] no black between two drawings - [x] published as 1.46.1 (2026-12-30) - [ ] the owner's trial in After Effects
+
+**MOE Quick for Premiere Pro, the eight of each state, a click elsewhere, a smooth edge** (v1.52): [x] approved from a live preview - [x] built, checked on stand-ins - [ ] the owner's trial in Premiere
+
+**MOE Quick for Premiere Pro, the light on the wheel** (v1.47): [x] brought over as approved - [ ] the owner's trial in Premiere
 
 **MOE Quick for Premiere Pro, the wheel by what is there** (v1.45): [x] five parts built and tested on a stand-in - [ ] the owner's trial in Premiere
 

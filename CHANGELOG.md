@@ -4,7 +4,50 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.52.0] - 2027-01-01
+A trial for the owner; not published. **MOE Quick for Premiere Pro only: your own eight for each state, a click elsewhere closes it, a smooth edge** (docs/features/QUICK_PREMIERE.md), approved from a live preview. The shared files of 1.48.0 to 1.51.0, now in Premiere's plugin.
+- **Settings, Slices**: choose the eight for nothing selected, one clip, several clips, picture only, music, a cut and a keyframe, each from its own list; the search finds any other. Drag to swap, Reset for one state.
+- **A click anywhere else closes the wheel**, from the first moment, and Premiere gets the click. The X is gone; Esc works as before. The first letter typed goes to the search.
+- **Smooth edges on a 100 % screen.**
+- **Safe shortcuts**: a command whose shortcut is one plain letter (Match Frame, F) waits until the wheel has given the letters back.
+- **Fixed**: *Mark Out* had no icon.
+
+## [1.51.0] - 2026-12-31
+A trial for the owner; not published. **MOE Quick for After Effects: two faults put right** (docs/features/QUICK_EDGE.md).
+- **A click on the search, the gear, Pro or anywhere on the wheel keeps it open.** Only a click away from it closes it.
+- **Type as soon as the wheel is up**: the first letter goes to the search, with no click in the middle. The click still works.
+- Going to another program closes the wheel.
+
+## [1.50.0] - 2026-12-31
+A trial for the owner; not published. **MOE Quick for After Effects: your own eight for each selection** (docs/features/QUICK_CASES.md).
+- **Settings, Slices**: choose the eight for nothing selected, one layer, several layers, text, shapes, sound and keyframes, each from its own list of 28 to 56 tools; the search finds any other. Drag to swap, Reset for one selection.
+- **Sound has its own wheel**: Split Layer, Audio to Keys, Add Marker, Stereo Mixer...
+- Who had *My eight* keeps it, until they press *Fit each one*.
+
+## [1.49.0] - 2026-12-31
+Published 2026-12-31 on the owner's word, before a run in a real After Effects. **MOE Quick for After Effects: a smooth edge, a click elsewhere closes it, quicker commands** (docs/features/QUICK_EDGE.md).
+- **Smooth edges on a 100 % screen**: the wheel, the search, the settings and the answer.
+- **A click anywhere else closes the wheel**, from the first moment, and After Effects gets the click. The X is gone; Esc works as before.
+- **Quicker**: a menu command runs one script instead of two; effects, presets and values use what was read when the wheel opened; the next wheel is ready sooner.
+- **Fixed**: right after an update or a restart of the panel, the first letters typed on the wheel went to After Effects instead of the search.
+
+## [1.48.0] - 2026-12-30
+**Published on 2026-12-31** on the owner's word, for MOE Quick only. Not run in a real After Effects before. **MOE Quick for After Effects: no Windows frame round the wheel** (docs/features/QUICK_FAST.md).
+- **Fixed**: opened from Window > Extensions with MOE Quick Home closed, the wheel stood in a Windows window with a title bar. Now it stands alone, and the shortcut works from then on with Home closed.
+- **Fixed**: the frame also goes when Home or another MOE plugin is open, and when After Effects gives the window its frame back.
+- **Fixed**: an empty dark circle instead of the wheel when it is opened from the menu.
+
 ## [1.47.0] - 2026-12-30
+A trial for the owner; not published (1.42.0 to 1.46.1 are MOE Quick's own). **The Director**, as the owner approved him on a live preview (docs/features/DIRECTOR.md). In the full panel and Animate, from the Assistant or the search.
+- **He looks at the advert itself**: eight pictures of the open comp, taken by After Effects, with the layers' data. Measuring (size on a phone, reading time, edges, overlaps, contrast) is free and needs no key.
+- **Three problems at most**, pinned on the picture, each with its reason and its proof: a close-up before and after, or the entrances as bars.
+- **He does it, not only says it**: every fix is tried on a temporary copy. Before / after, a switch for each, one Apply, one Ctrl+Z. A line under the answer asks for one more change.
+- **He looks at his own result once more** and corrects it before he hands it over.
+- **Your own pictures or video**: up to eight pictures, advice only.
+- It needs the person's own Claude key; nothing is written before their yes; the real cost is shown after.
+- Two new rows in the Tool Check (37 in all).
+
+## [1.47.0, MOE Quick for Premiere] - 2026-12-30
 A trial for the owner; not published. **MOE Quick for Premiere Pro only: the quiet light on its wheel** (docs/features/QUICK_SMOOTH.md), as the owner approved it on a live preview. The shared files of 1.46.0 and 1.46.1, now in Premiere's plugin.
 - **The light**: a thin line of violet, rose and peach round the wheel and its middle, thin lines between the slices, and the slice you are on lit by it, on every wheel (a cut, a keyframe, music, picture alone) and every theme.
 - **Moving between things** fades in 0.11 s; the shortcut's wheel is still there at once.
@@ -12,7 +55,7 @@ A trial for the owner; not published. **MOE Quick for Premiere Pro only: the qui
 - `node tools/audit-smooth.js 4 --pr` watches Premiere's own page.
 
 ## [1.46.1] - 2026-12-30
-The version the owner asked to publish for customers (MOE Quick for After Effects). All of 1.46.0, and:
+**Published on 2026-12-30** on the owner's word: the first MOE Quick for After Effects that customers can get. Not run in a real After Effects before. All of 1.46.0, and:
 - **Fixed**: Enter pressed again on the gear of the Pro side opened the page of the eight on top of itself.
 
 ## [1.46.0] - 2026-12-30
@@ -263,11 +306,31 @@ MOE Quick, the five changes the owner approved on a live preview (docs/features/
 - **Quick Home**: the same wheel, *Runs your plugins*, and a picker that offers only what runs here.
 
 ## [Unreleased]
+
+## [1.47.0] - 2026-12-30
+A trial for the owner; not published (1.42.0 to 1.46.1 are MOE Quick's own). **The Director**, as the owner approved him on a live preview (docs/features/DIRECTOR.md). In the full panel and Animate, from the Assistant or the search.
+- **He looks at the advert itself**: eight pictures of the open comp, taken by After Effects, with the layers' data. Measuring (size on a phone, reading time, edges, overlaps, contrast) is free and needs no key.
+- **Three problems at most**, pinned on the picture, each with its reason and its proof: a close-up before and after, or the entrances as bars.
+- **He does it, not only says it**: every fix is tried on a temporary copy. Before / after, a switch for each, one Apply, one Ctrl+Z. A line under the answer asks for one more change.
+- **He looks at his own result once more** and corrects it before he hands it over.
+- **Your own pictures or video**: up to eight pictures, advice only.
+- It needs the person's own Claude key; nothing is written before their yes; the real cost is shown after.
+- Two new rows in the Tool Check (37 in all).
 - A separate UXP test panel (`npm run uxp`, docs/features/UXP_TEST.md): Smart Null and the Tool Check on After Effects' UXP beta with the same host files. Not part of the plugin.
 - The licence (still switched off): the store is Polar, and the server's part that talks to it is written (docs/features/LICENCE.md).
   Nothing in the panel changes.
 
 ## [Unreleased]
+
+## [1.47.0] - 2026-12-30
+A trial for the owner; not published (1.42.0 to 1.46.1 are MOE Quick's own). **The Director**, as the owner approved him on a live preview (docs/features/DIRECTOR.md). In the full panel and Animate, from the Assistant or the search.
+- **He looks at the advert itself**: eight pictures of the open comp, taken by After Effects, with the layers' data. Measuring (size on a phone, reading time, edges, overlaps, contrast) is free and needs no key.
+- **Three problems at most**, pinned on the picture, each with its reason and its proof: a close-up before and after, or the entrances as bars.
+- **He does it, not only says it**: every fix is tried on a temporary copy. Before / after, a switch for each, one Apply, one Ctrl+Z. A line under the answer asks for one more change.
+- **He looks at his own result once more** and corrects it before he hands it over.
+- **Your own pictures or video**: up to eight pictures, advice only.
+- It needs the person's own Claude key; nothing is written before their yes; the real cost is shown after.
+- Two new rows in the Tool Check (37 in all).
 - Installer: when a live update fails halfway, the files the new version had already added are removed too (they were left beside the old copy, unused).
 
 **1.24.11 was published on 2026-12-24 for the full panel and Animate (with everything from 1.24.0 on).**

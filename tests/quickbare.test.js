@@ -47,16 +47,11 @@ test('every slice keeps its icon and name on the disc, clear of the middle, in e
   }
 });
 
-test('the cancel stands clear of the disc and inside the window', () => {
-  const [l, t] = css.match(/body\.quick \.pie-x \{ left: (\d+)px; top: -(\d+)px;/).slice(1).map(Number);
-  assert.ok(l + 28 <= W / 2 && t <= H / 2);
-  assert.ok(Math.hypot(l + 14, t - 14) - 14 > K.DISC, 'the cancel touches the disc');
-});
-
-test('the gear is small, beside the cancel, clear of it and of the disc', () => {
-  const [x] = css.match(/body\.quick \.pie-x \{ left: (\d+)px/).slice(1).map(Number);
+test('v1.49 there is no X: the gear stands clear of the disc and inside the window', () => {
+  assert.equal(require('../extension/app/quickLauncher').LOOSE, false, 'the full panel\'s own Quick stays as it was'); // MOE Quick\'s own id is given when it is staged
+  assert.match(read('app/ui/pie.js'), /const cancel = standalone && require\('\.\.\/quickLauncher'\)\.LOOSE \? null : h\('button', \{ class: 'pie-x'/);
   const [l, t, w] = css.match(/body\.quick \.pie-set \{ position: absolute; left: (\d+)px; top: -(\d+)px; display: grid; place-items: center; width: (\d+)px/).slice(1).map(Number);
-  assert.ok(w === 24 && l + w <= x && x - (l + w) <= 6 && t <= H / 2);
+  assert.ok(w === 24 && l + w <= W / 2 && t <= H / 2);
   assert.ok(Math.hypot(l + w / 2, t - w / 2) - w / 2 > K.DISC, 'the gear touches the disc');
 });
 

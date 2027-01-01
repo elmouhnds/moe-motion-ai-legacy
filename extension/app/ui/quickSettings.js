@@ -83,7 +83,9 @@ function opens(app) {
   ];
 }
 
+const perCase = (app) => W.cases && require('./scope').quickAlone(app);
 function slices(app) {
+  if (perCase(app)) return require('./quickCases').page(app, pie(app), setPie); // v1.50 docs/features/QUICK_CASES.md
   const H = HOME(), p = pie(app), mine = Q.modeHere(app, p) === 'mine', st = H.stOf(app), refs = Q.slotsHere(app, W.first, p);
   const to = (m) => { H.setSt(app, { slot: null, pick: false }); setPie(app, Object.assign({ qmode: m }, m === 'mine' && !(p.mine || []).some(Boolean) ? { mine: Q.slotsForKind(W.first, Object.assign({}, p, { qmode: 'ae' })) } : {})); };
   if (mine && st.pick && st.slot != null) return [h('div', { class: 'qs-pick-h' }, h('button', { class: 'qs-ib', title: 'Back to the eight', 'aria-label': 'Back to the eight', 'data-key': 'qs-pb', onclick: () => H.setSt(app, { pick: false }) }, icon('chevronLeft', 'sm')), h('b', {}, `Slice ${st.slot + 1}`)), H.picker(app, st, refs[st.slot])];
@@ -161,7 +163,7 @@ function onKey(e) {
   if (!host) return;
   const el = e.target, typing = /^(INPUT|TEXTAREA)$/.test((el && el.tagName) || '');
   if (e.key === 'Escape') {
-    if (document.documentElement.className.indexOf('moe-scrub') >= 0 || (typing && el.closest('.qh-pick'))) return; // a drag and the search take their own Esc
+    if (document.documentElement.className.indexOf('moe-scrub') >= 0 || (typing && (el.closest('.qh-pick') || (el.classList.contains('qc-q') && el.value)))) return; // a drag and the search take their own Esc
     e.preventDefault(); e.stopPropagation(); shut(host.app); return;
   }
   const keep = typing ? !(e.ctrlKey && /^(k| )$/i.test(e.key)) && e.key !== 'F4' : (e.ctrlKey ? /^[ac]$/i : /^(Tab|Enter| |Shift|Arrow(Up|Down|Left|Right)|Home|End)$/).test(e.key);
@@ -170,6 +172,7 @@ function onKey(e) {
 /** Where the wheel was (app.quickSheet keeps the window open: shell.js showQuick). */
 function open(app, t) {
   if (t) tab = t;
+  if (W.cases) require('./quickCases').start();
   if (host) host.el.remove(); else document.addEventListener('keydown', onKey, true);
   app.quickSheet = true; peek = 0; wear(app);
   const el = card(app); document.querySelectorAll('.qs.gone').forEach((x) => x.remove()); document.body.appendChild(el); host = { el, app };

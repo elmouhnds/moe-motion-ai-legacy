@@ -55,7 +55,8 @@ function attach(app, env, root) {
         // v1.0.2: a pie is open again — this close came from REPLACING the pie (the selection arrived and it was
         // redrawn), not from the user leaving. Without this the window shut itself about a second after it opened.
         if (pie.isOpen() || app.quickSheet) return;
-        if ((services.executor.running || Date.now() - started < (app.quickPark && !app.quickPicked ? 0 : 400)) && Date.now() - started < 600000) { setTimeout(tick, 250); return; }
+        // v1.49 looked at every 40 ms, and no longer than the answer needs: the next wheel is ready sooner
+        if ((services.executor.running || (!app.state.get().toast && Date.now() - started < (app.quickPark && !app.quickPicked ? 0 : 400))) && Date.now() - started < 600000) { setTimeout(tick, 40); return; }
         // v1.26: long enough to read the answer - longer when something stopped it
         // (something was picked and no answer yet: wait for it a little, and start again if it begins in that time)
         const st = app.state.get(), stay = !st.toast ? (app.quickPicked ? 900 : 0) : st.toastKind && st.toastKind !== 'ok' ? 3200 : 1500;

@@ -25,7 +25,7 @@ const MAP = {
   dots: 'ellipsis', code: 'code', expr: 'braces', zoom: 'zoom-in', contrast: 'contrast', presets: 'bookmark',
   pulse: 'activity', layout: 'layout-template', send: 'send',
   // v1.28 MOE Quick's settings
-  chevronLeft: 'chevron-left', mail: 'mail', restore: 'rotate-ccw',
+  chevronLeft: 'chevron-left', chevronRight: 'chevron-right', mail: 'mail', restore: 'rotate-ccw',
   // v0.30.1 Ease Copy (the old paste icon read as a bin)
   easeCopy: 'clipboard-copy', easePaste: 'clipboard-paste',
   // v1.12 MOE Quick: After Effects' own commands

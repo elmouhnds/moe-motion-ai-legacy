@@ -388,6 +388,8 @@
     }
 
     U.snapKeys = snapKeys; U.writeKeys = writeKeys; U.keyable = keyable; U.deepDup = deepDup; U.serValue = ser; /* v1.43 pro.jsx */
+    /* v1.47: the Director writes the same keys the same way (director.pose) */
+    MOE.keyTools = { write: writeKeys, clear: function (p) { removeAll(p, null); } };
 
     /* args: { compId, items: [{ address, keys: [index] | null }] } - reverse in time within the selected span. */
     ops['keys.reverse'] = {

@@ -214,8 +214,10 @@ test('MOE Quick Home: the real wheel for a picked selection, its shortcut caps a
   el = QH.render(app);
   assert.ok(el.querySelector('[data-key="qh-slot-0"]').textContent.includes('Ctrl Y'), 'nothing selected: New Solid · Ctrl+Y');
   assert.ok(el.querySelector('[data-key="qh-card"]').textContent.includes('New Solid'));
-  // Make it mine copies the eight; My pie shows a picker that holds After Effects' commands and MOE's tools
-  el.querySelector('[data-key="qh-copy"]').click();
+  // v1.50: Change opens this slice of this selection in the settings; My pie shows a picker that holds After Effects' commands and MOE's tools
+  let went = ''; app.go = (v) => { went = v; };
+  el.querySelector('[data-key="qh-change"]').click(); assert.equal(went, 'settings'); assert.ok(k.includes('qh-k-audio'));
+  el.querySelector('[data-key="qh-mode-mine"]').click();
   const pie = app.services.settings.get().ui.pie;
   assert.equal(pie.qmode, 'mine');
   assert.equal(pie.mine[0], 'ae:Solid...');

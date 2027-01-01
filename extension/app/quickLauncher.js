@@ -30,6 +30,11 @@ const QUICK_CTX = 'quick-ctx';
 const STAY = !!require('../core/platform/hostWin').STAY && QUICK_ID.indexOf('.motionai.') < 0;
 const BLOCKS = `${WINDOW}.blocks`; // Windows says a waiting window would take clicks: it is closed after each use, as before
 
+/* v1.49 (docs/features/QUICK_EDGE.md), MOE Quick's own plugin only: a click anywhere else, seen by the helper; and the smooth edge */
+const TYPED = `${WINDOW}.typed`; // v1.51 a key pressed while the wheel is up, heard by the helper
+const OUTSIDE = `${WINDOW}.outside`, ITS = QUICK_ID.indexOf('.motionai.') < 0;
+const LOOSE = !!require('../core/platform/hostWin').LOOSE && ITS, SOFT = !!require('../core/platform/hostWin').SOFT && ITS;
+
 const send = (cs, type, data) => { try { const e = new CSEvent(type, 'APPLICATION'); e.data = data; cs.dispatchEvent(e); } catch (_) { /* preview */ } };
 
 /**
@@ -38,7 +43,7 @@ const send = (cs, type, data) => { try { const e = new CSEvent(type, 'APPLICATIO
  * it. When nobody answers (the window was opened from the menu, or by an older MOE plugin) the page starts its own helper, as before.
  */
 function windowOf(cs, startOwn, wait = 500) {
-  let own = null, direct = null, last = '', drawn = null, timer = null, heard = false, gone = false, acks = [];
+  let own = null, direct = null, last = '', edge = '', loose = null, drawn = null, timer = null, heard = false, gone = false, acks = [];
   const NOTHING = '0,0,1,1,0', frames = (f) => requestAnimationFrame(() => requestAnimationFrame(f));
   /** Said, and heard by the panel that holds the window - or nobody answered in `ms`. */
   const said = (ms) => new Promise((ok) => { const f = () => { clearTimeout(t); acks = acks.filter((x) => x !== f); ok(); }, t = setTimeout(f, ms); acks.push(f); });
@@ -49,13 +54,22 @@ function windowOf(cs, startOwn, wait = 500) {
   const say = (line) => { tell(line); if (!heard && !own && !timer) timer = setTimeout(() => { timer = null; if (heard || own) return; own = startOwn(); put(); }, wait); };
   const put = () => { if (own && last) { if (last === 'all') own.clear(); else own.set(drawn); } };
   return {
-    shape(parts) { const s = require('../core/platform/shapeWin').spec(parts); if (!s || s === last) return; last = s; drawn = parts; say(`shape ${s}`); put(); if (gone && s !== NOTHING) { gone = false; frames(() => tell('ready')); } },
+    /** rim: the smooth edge of this outline (softEdge.js), or nothing. */
+    shape(parts, rim) { const s = require('../core/platform/shapeWin').spec(parts), r = rim || ''; if (!s || (s === last && r === edge)) return; last = s; edge = r; drawn = parts; if (r) tell(r); say(`shape ${s}`); put(); if (gone && s !== NOTHING) { gone = false; frames(() => tell('ready')); } },
+    /** v1.48 this page starts its helper now, whoever answers. */
+    takeOver() { if (own) return; clearTimeout(timer); timer = null; own = startOwn(); },
     /** v1.33 this page holds the helper now: it is told first, and directly. */
     holdBy(f) { direct = f; },
     /** STAY: what is drawn from here on is the next wheel, out of sight until the shortcut. false = nobody holds the window. */
     park() { let ok = false; gone = false; last = ''; const p = new Promise((done) => { const f = () => { ok = true; clearTimeout(t); acks = acks.filter((x) => x !== f); done(true); }, t = setTimeout(() => { acks = acks.filter((x) => x !== f); done(ok); }, 400); acks.push(f); }); tell('park'); return p; },
     /** v1.34 another page holds the helper, and this window was opened by hand: its frame goes. */
     adopt() { send(cs, WINDOW, 'adopt'); },
+    /** v1.48 the wheel that waited is asked for by hand: shown when its next picture is painted. */
+    byHand() { tell('show'); },
+    /** v1.49 a click anywhere else closes what is on the screen (the wheel), or does not (its settings). */
+    loosen(on) { if (!LOOSE || on === loose) return; loose = on; tell(on ? 'loose' : 'firm'); },
+    /** v1.51 the page hears the keyboard itself: the helper lets the letters go. */
+    mine() { if (LOOSE) tell('mine'); },
     painted() { frames(() => tell('ready')); },
     /** v1.28.2 invisible at once, before anything After Effects has to do (hotkeyWin Hide); what is drawn next is shown when it is painted. */
     hide() { if (gone) return Promise.resolve(); gone = true; last = ''; const p = said(120); tell('hide'); return p; },
@@ -65,7 +79,7 @@ function windowOf(cs, startOwn, wait = 500) {
     alpha(n) { tell(`alpha ${n}`); },
     ready() { tell('ready'); },
     // the window is opened again: say the shape again even when it is the same, to a helper that has forgotten it
-    again() { heard = false; gone = false; last = ''; },
+    again() { heard = false; gone = false; last = ''; loose = null; },
     stop() { clearTimeout(timer); if (own) own.stop(); }
   };
 }
@@ -112,10 +126,14 @@ function openFor(cs, app, how) {
  */
 const CLAIM_KEY = 'quick-listener';
 const CLAIM_MS = 15000;
+/* v1.48 MOE Quick's own pages take the shortcut from another MOE plugin (it may be an older version, whose helper leaves the frame on); that one lets go when it looks again. */
+const OWN = /^(quick|window):/;
+/** Another MOE plugin holds the shortcut now. */
+function foreign(services, now = Date.now()) { let c = null; try { c = services.store.get(CLAIM_KEY, null); } catch (_) { /* nobody */ } return !!c && now - c.at < CLAIM_MS && !OWN.test(c.token); }
 
 /** A claim in the shared data folder that one panel holds at a time. `key` / `ms` default to the shortcut's
     claim; v1.11.1 uses the same mechanism for the one panel that reads the context in the background (ctxShare.js). */
-function claimer(services, who, now = () => Date.now(), key = CLAIM_KEY, ms = CLAIM_MS) {
+function claimer(services, who, now = () => Date.now(), key = CLAIM_KEY, ms = CLAIM_MS, own = null) {
   const token = `${who}:${Math.random().toString(36).slice(2, 10)}`;
   const read = () => { try { return services.store.get(key, null); } catch (_) { return null; } };
   return {
@@ -123,7 +141,7 @@ function claimer(services, who, now = () => Date.now(), key = CLAIM_KEY, ms = CL
     /** true when this panel holds (or just took) the shortcut */
     take() {
       const c = read();
-      if (c && c.token !== token && now() - c.at < ms) return false;
+      if (c && c.token !== token && now() - c.at < ms && !(own && !own.test(c.token))) return false;
       try { services.store.set(key, { token, at: now() }); } catch (_) { return true; }
       const back = read();
       return !back || back.token === token;
@@ -149,7 +167,7 @@ function quickInstalled(cs) {
 /** Several panels: the one that holds the claim listens; the others check again every CLAIM_MS / 3. */
 function attachShared(app, cs, deps) {
   if (!deps.alone && !quickInstalled(cs)) { app.services.logger.info('quick', 'MOE Quick is not installed: no global shortcut'); return { stop() {}, holds: () => false }; }
-  const c = claimer(app.services, deps.who || 'panel', deps.now);
+  const c = claimer(app.services, deps.who || 'panel', deps.now, undefined, undefined, STAY && OWN.test(`${deps.who}:`) ? OWN : null);
   let mine = null;
   const tick = () => {
     if (c.take()) { if (!mine) mine = attachOne(app, cs, deps); }
@@ -201,6 +219,8 @@ function attachOne(app, cs, deps = {}) {
       onKey: (lifted) => { app.intentAt = Date.now(); warmed = true; if (alone) { alone.show(lifted); return; } openFor(cs, app, lifted ? 'lifted' : ''); },
       onWarm: () => { warmed = true; openQuick(cs, app, 'warm'); },
       onBlocks: () => { services.logger.warn('quick', 'the waiting window takes clicks: closed instead'); send(cs, BLOCKS, 'close'); },
+      onOutside: () => { if (alone) alone.outside(); else send(cs, OUTSIDE, 'close'); },
+      onTyped: (vk) => { if (alone) alone.typed(vk); else send(cs, TYPED, String(vk)); },
       onShown: (l) => services.logger.info('quick', l), // how long from the press to the picture
       // v1.0.2: the helper answers a second or two after the page drew Settings, so the line there ("Listening: …" /
       // "Not listening: …") kept the state it had at render time — it read "Not listening: stopped." while the
@@ -228,4 +248,4 @@ function renew(app, cs) { if (app.applyQuickKey) app.applyQuickKey(); else if (c
 /** After any change in Quick's settings: its other page reads them again. */
 function changed(cs, who) { if (cs && cs.dispatchEvent) send(cs, CHANGED, who); }
 
-module.exports = { STAY, BLOCKS, renew, changed, RENEW, CHANGED, KEY_STATE, windowOf, WINDOW, HEARD, quickInstalled, claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };
+module.exports = { STAY, LOOSE, SOFT, OUTSIDE, TYPED, foreign, BLOCKS, renew, changed, RENEW, CHANGED, KEY_STATE, windowOf, WINDOW, HEARD, quickInstalled, claimer, CLAIM_KEY, CLAIM_MS, attach, openQuick, openInPanel, openFor, QUICK_ID, PANEL_ID, REQUEST, SHOW, QUICK_CTX };

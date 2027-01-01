@@ -58,7 +58,7 @@ const BACK_CS = [
   '  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint what);',
   '  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);',
   /* The program's own window to go back to: a floating panel's, and the wheel's own, is the window that owns it. */
-  `  static void Front(string n) { IntPtr f = GetForegroundWindow(); if (n == "CEPHtmlEngine" || f == Quick()) { f = GetWindow(f, 4); } if (f != IntPtr.Zero) { front = f; ${SEATED ? 'Seen(); ' : ''}} }`,
+  `  static void Front(string n) { IntPtr f = GetForegroundWindow(); ${W.STAY ? 'if (Mine(f)) { f = Quick(); } ' : ''}if (n == "CEPHtmlEngine" || f == Quick()) { f = GetWindow(f, 4); } if (f != IntPtr.Zero) { front = f; ${SEATED ? 'Seen(); ' : ''}} }`,
   /* Windows lets only the program in front give the front away: for that moment this helper shares its input. */
   '  static void Back() { if (front == IntPtr.Zero || !IsWindow(front)) { return; } uint p; uint me = GetCurrentThreadId(), at = GetWindowThreadProcessId(GetForegroundWindow(), out p); bool on = at != 0 && at != me && AttachThreadInput(me, at, true); SetForegroundWindow(front); if (on) { AttachThreadInput(me, at, false); } }',
 ];
@@ -80,9 +80,9 @@ const KEYS_CS = [
   '    long t0 = Now(); long next = 60;',
   '    while (true) {',
   '      bool held = Down(0x10) || Down(0x11) || Down(0x12) || Down(0x5B) || Down(0x5C) || Down(1) || Down(2) || Down(0x0D);',
-  '      if (Home() && !held) { break; }',
+  `      if (Home() && !held${W.LOOSE ? ' && !taken' : ''}) { break; }`, // v1.52 a letter the wheel still holds would come back to it, not to the program
   '      if (!Home() && Now() - t0 > next) { next += 200; Back(); }',
-  '      if (Now() - t0 > 1500) { Say("UNSENT " + (held ? "keys" : "front")); return; }',
+  `      if (Now() - t0 > 1500) { Say("UNSENT " + (held${W.LOOSE ? ' || taken' : ''} ? "keys" : "front")); return; }`,
   '      Thread.Sleep(5);',
   '    }',
   ...(SEATED ? ['    Seat(30); Thread.Sleep(8);'] : ['    Thread.Sleep(30);']),
@@ -103,6 +103,13 @@ const STAY_CS = [
   '  [StructLayout(LayoutKind.Sequential)] public struct GUITHREADINFO { public int cbSize; public int flags; public IntPtr hwndActive; public IntPtr hwndFocus; public IntPtr hwndCapture; public IntPtr hwndMenuOwner; public IntPtr hwndMoveSize; public IntPtr hwndCaret; public RECT rcCaret; }',
   '  [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO g);',
   '  [DllImport("user32.dll")] static extern bool IsChild(IntPtr p, IntPtr c);',
+  /* v1.51 IsChild says no to a page that was made as a window of its own (WS_POPUP) and then put into the wheel's, though Windows draws, cuts and shows it with it. So the
+     parents are walked (GetAncestor, GA_PARENT). The owner in After Effects: a click on the search or the gear closed the wheel, and the page never got the keyboard. */
+  '  [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint what);',
+  '  static bool Within(IntPtr w, IntPtr c) { for (int i = 0; i < 12 && c != IntPtr.Zero; i++) { c = GetAncestor(c, 1); if (c == w) { return true; } } return false; }',
+  // the wheel is in front, or its page is (the same page may be called a window of its own there too)
+  '  static bool Mine(IntPtr f) { IntPtr w = f == IntPtr.Zero ? f : Quick(); return w != IntPtr.Zero && (f == w || Within(w, f)); }',
+  '  static bool Paged(IntPtr h) { System.Text.StringBuilder s = new System.Text.StringBuilder(80); GetClassName(h, s, 80); return s.ToString().StartsWith("Chrome_"); }',
   '  [DllImport("user32.dll")] static extern IntPtr SetFocus(IntPtr h);',
   '  static bool parking = false; static bool parked = false; static IntPtr inner = IntPtr.Zero;',
   '  [DllImport("user32.dll")] static extern bool GetLayeredWindowAttributes(IntPtr h, out uint key, out byte a, out uint flags);',
@@ -110,11 +117,11 @@ const STAY_CS = [
   '  static bool Unseen(IntPtr w) { uint k; byte a; uint f; return (GetWindowLongPtr(w, -20).ToInt64() & 0x80000L) != 0 && GetLayeredWindowAttributes(w, out k, out a, out f) && a == 0; }',
   '  static void Keep(IntPtr w) {',
   '    uint p; GUITHREADINFO g = new GUITHREADINFO(); g.cbSize = Marshal.SizeOf(typeof(GUITHREADINFO));',
-  '    if (GetGUIThreadInfo(GetWindowThreadProcessId(w, out p), ref g) && g.hwndFocus != IntPtr.Zero && IsChild(w, g.hwndFocus)) { inner = g.hwndFocus; }',
+  '    if (GetGUIThreadInfo(GetWindowThreadProcessId(w, out p), ref g) && g.hwndFocus != IntPtr.Zero && Within(w, g.hwndFocus) && Paged(g.hwndFocus)) { inner = g.hwndFocus; }',
   '  }',
   /* the wheel was opened by hand, or by a panel: nobody saw what was in front, so it is the window that owns it, or the program's main one */
   '  static void GiveBack(IntPtr w) {',
-  '    if (GetForegroundWindow() != w) { return; }',
+  '    if (!Mine(GetForegroundWindow())) { return; }',
   '    if (front == IntPtr.Zero || front == w || !IsWindow(front)) { front = GetWindow(w, 4); }',
   `    if (front == IntPtr.Zero) { foreach (string n in new string[] { ${W.PROCESSES.filter((n) => n !== 'CEPHtmlEngine').map((n) => `"${n}"`).join(', ')} }) { foreach (Process p in Process.GetProcessesByName(n)) { if (front == IntPtr.Zero) { front = p.MainWindowHandle; } } } }`,
   '    Keep(w); Back();',
@@ -122,7 +129,7 @@ const STAY_CS = [
   '  }',
   /* Every click must go through a waiting window. Asked of Windows itself: if a click would land on it, it may not wait there. */
   '  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);',
-  '  static bool Blocks(IntPtr w) { RECT r; if (!GetWindowRect(w, out r)) { return false; } POINT p = new POINT(); p.X = (r.Left + r.Right) / 2; p.Y = (r.Top + r.Bottom) / 2; IntPtr u = WindowFromPoint(p); return u == w || IsChild(w, u); }',
+  '  static bool Blocks(IntPtr w) { RECT r; if (!GetWindowRect(w, out r)) { return false; } POINT p = new POINT(); p.X = (r.Left + r.Right) / 2; p.Y = (r.Top + r.Bottom) / 2; IntPtr u = WindowFromPoint(p); return u == w || Within(w, u); }',
   '  static void Waits(IntPtr w) { if (Blocks(w)) { Thread.Sleep(55); if (parked && Blocks(w)) { parked = false; Say("BLOCKS"); return; } } if (parked) { Say("PARKED"); } }',
   /* Opening the window takes the keyboard for a moment, and the person may be typing in the program. So by itself only when the program has just started. */
   '  static bool Young() {',
@@ -131,14 +138,24 @@ const STAY_CS = [
   '  }',
   /* Coming to the front is not finished when SetForegroundWindow returns, and the frame then takes the keyboard from the page: looked at again until it stays. */
   '  static void Hold(IntPtr w, int id) {',
-  '    for (int i = 0, good = 0; i < 40 && good < 4 && id == press && inner != IntPtr.Zero && IsChild(w, inner); i++) {',
+  // v1.49 a helper that has just started never saw the page have the keyboard: the page's own window is looked for
+  '    if (inner == IntPtr.Zero || !Within(w, inner)) { Keep(w); if (inner == IntPtr.Zero || !Within(w, inner)) { Thread.Sleep(40); Keep(w); } if (inner == IntPtr.Zero || !Within(w, inner)) { inner = Page(w); } }',
+  '    for (int i = 0, good = 0; i < 40 && good < 4 && id == press && inner != IntPtr.Zero && Within(w, inner); i++) {',
   '      uint q; uint at = GetWindowThreadProcessId(inner, out q), me = GetCurrentThreadId(); GUITHREADINFO g = new GUITHREADINFO(); g.cbSize = Marshal.SizeOf(typeof(GUITHREADINFO));',
-  '      if (GetForegroundWindow() == w && GetGUIThreadInfo(at, ref g)) {',
-  '        if (g.hwndFocus != IntPtr.Zero && IsChild(w, g.hwndFocus)) { good++; }',
+  '      if (Mine(GetForegroundWindow()) && GetGUIThreadInfo(at, ref g)) {',
+  '        if (g.hwndFocus != IntPtr.Zero && Within(w, g.hwndFocus) && Paged(g.hwndFocus)) { good++; }',
   '        else { good = 0; if (AttachThreadInput(me, at, true)) { SetFocus(inner); AttachThreadInput(me, at, false); } }',
   '      }',
   '      Thread.Sleep(5);',
   '    }',
+  '  }',
+  '  delegate bool EnumProc(IntPtr h, IntPtr l);',
+  '  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, EnumProc f, IntPtr l);',
+  '  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);',
+  '  static IntPtr Page(IntPtr w) {',
+  '    IntPtr found = IntPtr.Zero;',
+  '    EnumChildWindows(w, delegate(IntPtr h, IntPtr l) { System.Text.StringBuilder s = new System.Text.StringBuilder(80); GetClassName(h, s, 80); if (s.ToString().StartsWith("Chrome_WidgetWin")) { found = h; return false; } return true; }, IntPtr.Zero);',
+  '    return found;',
   '  }',
   '  static bool Lift(POINT p) {',
   '    long t0 = Now(); IntPtr w;',
@@ -146,13 +163,17 @@ const STAY_CS = [
   '      if (!parked) { return false; }',
   '      parked = false; w = Quick(); if (w == IntPtr.Zero || !IsWindowVisible(w)) { return false; }',
   '      ++press; veiled = false; hid = false; ready = false; shape = null; idle = null;',
-  '      Place(w, p, BARE && Dressed(w)); Alpha(w, BARE ? solid : (byte)255);',
+  '      bool frame = BARE && Dressed(w); if (frame) { Undress(w); } Place(w, p, frame); Alpha(w, BARE ? solid : (byte)255);',
   '    }',
+  // the picture first; then the letters, on the message loop's own thread: they are the search's before the keyboard has moved
+  ...(W.LOOSE ? ['    Loose(true); Taking(true);'] : []),
   '    SetForegroundWindow(w);',
   '    int id = press; Thread t = new Thread(delegate() { Hold(w, id); }); t.IsBackground = true; t.Start();',
-  '    Say("SHOWN " + (Now() - t0)); Say("LIFTED"); return true;',
+  '    Say("SHOWN " + (Now() - t0)); Say("LIFTED");',
+  '    return true;',
   '  }',
   '  static void Park() {',
+  ...(W.LOOSE ? ['    loose = false;'] : []),
   '    IntPtr w; lock (gate) { ++press; parked = false; parking = true; veiled = true; hid = true; ready = false; shape = null; idle = null; w = Quick(); if (w != IntPtr.Zero) { Alpha(w, 0); } }',
   '    if (w != IntPtr.Zero) { GiveBack(w); }',
   '  }',
@@ -168,6 +189,64 @@ const STAY_CS = [
   '    if (!asked && !Young()) { return; }',
   '    IntPtr w = Quick(); if (w != IntPtr.Zero && IsWindowVisible(w)) { RECT b; bool cutAway = GetWindowRgnBox(w, out b) > 0 && b.Right - b.Left < 20; if (parked || (!hid && !cutAway && !Unseen(w))) { return; } }',
   '    Front(""); POINT p; GetCursorPos(out p); Open(p, true);',
+  '  }'
+];
+/* v1.49 LOOSE: a mouse button that goes down anywhere else puts the wheel away - seen here, not by the page: at once, whether or not the wheel has the keyboard, and
+   however busy the program is with that same click (which it gets, as always). Only while the wheel itself is up: the page says "firm" for its settings.
+   0x8001: down now, or pressed since the last look (a very short click). Nothing is hooked: the state of the three buttons is asked for, and only while there is something on the screen. */
+const LOOSE_CS = [
+  ...(W.KEYS ? [] : ['  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);']),
+  '  static bool loose = false; static readonly AutoResetEvent seen = new AutoResetEvent(false);',
+  '  static int Buttons() { int b = 0; if ((GetAsyncKeyState(1) & 0x8001) != 0) { b |= 1; } if ((GetAsyncKeyState(2) & 0x8001) != 0) { b |= 2; } if ((GetAsyncKeyState(4) & 0x8001) != 0) { b |= 4; } return b; }',
+  '  static void Loose(bool on) { if (on && !loose) { mine = false; } loose = on; if (on) { seen.Set(); } }',
+  /* On the wheel, or a finger's width beside it: asked of the shape the window is cut to, never only of which window Windows names there. */
+  '  [DllImport("user32.dll")] static extern int GetWindowRgn(IntPtr h, IntPtr rgn);',
+  '  [DllImport("gdi32.dll")] static extern bool PtInRegion(IntPtr rgn, int x, int y);',
+  '  static bool OnIt(IntPtr w, POINT p) {',
+  '    IntPtr u = WindowFromPoint(p); if (u == w || Within(w, u)) { return true; }',
+  '    RECT r; if (!GetWindowRect(w, out r)) { return false; }',
+  '    int m = Math.Max(12, (r.Right - r.Left) / 24), x = p.X - r.Left, y = p.Y - r.Top; if (x < -m || y < -m || x > r.Right - r.Left + m || y > r.Bottom - r.Top + m) { return false; }',
+  '    IntPtr g = CreateRectRgn(0, 0, 0, 0); bool on = GetWindowRgn(w, g) < 1;',
+  '    for (int i = 0; i < 17 && !on; i++) { double t = i * Math.PI / 8; int d = i == 16 ? 0 : m; on = PtInRegion(g, x + (int)(d * Math.Cos(t)), y + (int)(d * Math.Sin(t))); }',
+  '    DeleteObject(g); return on;',
+  '  }',
+  /* v1.51 a letter typed while the wheel is up is the search's, wherever the program left the keyboard. No hook: for as long as the wheel is on the screen, and After Effects
+     in front, these keys are shortcuts of this helper (RegisterHotKey, as the one that opens it), and each is told to the page (TYPED). As soon as the page itself hears a
+     key (232 belongs to no key and does nothing anywhere; it is pressed to ask), it says "mine" and has the keyboard to itself. */
+  ...(W.KEYS ? [] : ['  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);']),
+  '  static bool mine = false; static bool taken = false; static uint oursPid = 0; static bool ours = false;',
+  '  static bool Ours() {',
+  '    IntPtr f = GetForegroundWindow(); if (f == IntPtr.Zero) { return ours; } uint pid; GetWindowThreadProcessId(f, out pid); if (pid == oursPid) { return ours; }',
+  `    string n = ""; try { n = Process.GetProcessById((int)pid).ProcessName; } catch { } oursPid = pid; ours = ${isOne('n', W.PROCESSES)}; return ours;`,
+  '  }',
+  /* The keys must never stay taken: a program that hangs with the wheel on it can hold any thread that touches its window. Looked at by a thread that touches nothing;
+     1.5 s without a word from Watch, and this helper ends: Windows gives the keys back that moment, and the panel starts another. */
+  '  static long beat = 0;',
+  '  static void Guard() { while (true) { Thread.Sleep(200); if (taken && Now() - beat > 1500) { Process.GetCurrentProcess().Kill(); } } }',
+  '  static void Taking(bool on) {',
+  '    if (on == taken) { return; } beat = Now(); if (on) { taken = true; }',
+  '    for (uint k = 8; k < 0xC0; k++) {',
+  '      bool again = k == 8 || (k > 0x24 && k < 0x29), letter = k > 0x40 && k < 0x5B;',
+  '      if (!again && !letter && k != 9 && k != 13 && k != 27 && k != 32 && !(k > 0x2F && k < 0x3A) && !(k > 0x5F && k < 0x6A) && k != 0x6D && k != 0x6E && k != 0xBD && k != 0xBE) { continue; }',
+  '      if (!on) { UnregisterHotKey(IntPtr.Zero, 0x100 + (int)k); if (letter) { UnregisterHotKey(IntPtr.Zero, 0x200 + (int)k); } continue; }',
+  '      RegisterHotKey(IntPtr.Zero, 0x100 + (int)k, again ? 0u : 0x4000u, k); if (letter) { RegisterHotKey(IntPtr.Zero, 0x200 + (int)k, 0x4004u, k); }',
+  '    }',
+  '    taken = on;', // given back: said only once every one of them is
+  '  }',
+  '  static void Watch() {',
+  '    while (true) {',
+  '      seen.WaitOne(); int was = Buttons(), asked = 0; int has = -1; bool came = false; long t0 = Now(), left = 0; IntPtr own = Quick();',
+  '      while (loose) {',
+  '        bool o = Ours(), want = o && !mine && !veiled; if ((want ? 1 : 0) != has) { has = want ? 1 : 0; PostThreadMessage(home, 0x8003, new UIntPtr(want ? 1u : 0u), IntPtr.Zero); } if (want) { beat = Now(); }',
+  '        if (want && asked < 5 && Now() - t0 > 40 + asked * asked * 90) { asked++; keybd_event(232, 0, 0, UIntPtr.Zero); keybd_event(232, 0, 2, UIntPtr.Zero); }',
+  '        Thread.Sleep(6); int now = Buttons(); bool down = (now & ~was) != 0; was = now;',
+  // another program came to the front (Alt Tab), or After Effects took the window away itself: the wheel goes too, and the page hears of it
+  '        if (o) { came = true; left = 0; } else if (came && left == 0) { left = Now(); } bool away = left != 0 && Now() - left > 400; if (!veiled && own != IntPtr.Zero && !IsWindowVisible(own)) { away = true; } if (!down && !away) { continue; }',
+  '        POINT p; GetCursorPos(out p); IntPtr w = Quick(); if (w == IntPtr.Zero || (!away && OnIt(w, p))) { continue; }',
+  '        lock (gate) { if (!loose || veiled) { continue; } loose = false; ++press; parking = false; parked = false; veiled = true; hid = true; ready = false; shape = null; idle = null; PostThreadMessage(home, 0x8003, UIntPtr.Zero, IntPtr.Zero); Say("OUTSIDE"); Alpha(w, 0); }', // said first, and the keys given back: the window's alpha waits for a program that is busy
+  '      }',
+  '      PostThreadMessage(home, 0x8003, UIntPtr.Zero, IntPtr.Zero);',
+  '    }',
   '  }'
 ];
 const SEND_CS = '      else if (line.StartsWith("send ")) { string[] k = line.Split(new char[] { \' \' }); uint km; uint kv; if (k.Length == 3 && uint.TryParse(k[1], out km) && uint.TryParse(k[2], out kv) && km < 8 && kv > 7 && kv < 256) { Thread b = new Thread(delegate() { Send(km, kv); }); b.IsBackground = true; b.Start(); } }';
@@ -189,7 +268,7 @@ function script(mods, vk, bare, alpha = 220) {
     'using System; using System.Runtime.InteropServices; using System.Diagnostics; using System.Threading;',
     'public static class MoeHotkey {',
     `  const bool BARE = ${bare ? 'true' : 'false'};`,
-    ...require('./shapeWin').CORE,
+    ...(W.SOFT ? require('./softEdge').CS : require('./shapeWin').CORE),
     '  [StructLayout(LayoutKind.Sequential)] public struct MSG { public IntPtr hwnd; public uint message; public UIntPtr wParam; public IntPtr lParam; public uint time; public int x; public int y; }',
     '  [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);',
     '  [DllImport("user32.dll")] static extern int GetMessage(out MSG lpMsg, IntPtr hWnd, uint min, uint max);',
@@ -220,9 +299,14 @@ function script(mods, vk, bare, alpha = 220) {
     '    long ex = GetWindowLongPtr(w, -20).ToInt64();',
     '    if ((ex & 0x00080000L) == 0) { SetWindowLongPtr(w, -20, new IntPtr(ex | 0x00080000L)); }',
     ...(W.STAY ? ['    bool thru = (ex & 0x20L) != 0; if (thru != (a == 0)) { SetWindowLongPtr(w, -20, new IntPtr((ex | 0x00080000L) ^ 0x20L)); }'] : []), // out of sight: every click goes through
+    // v1.48 whatever brings it on the screen, it has no frame
+    '    bool bare = BARE; if (bare && a != 0 && Framed(w)) { Undress(w); SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, 0x0001u | 0x0002u | 0x0004u | 0x0010u | 0x0020u); }',
     '    SetLayeredWindowAttributes(w, 0, a, 0x2);',
+    ...(W.SOFT ? ['    lit = a; Edge(w);'] : []),
     '  }',
     '  static bool Dressed(IntPtr w) { return (GetWindowLongPtr(w, -16).ToInt64() & 0x00CC0000L) != 0; }',
+    // a title bar or a sizing edge (Dressed counts the system menu too, which has no picture and stays)
+    '  static bool Framed(IntPtr w) { return (GetWindowLongPtr(w, -16).ToInt64() & 0x00C40000L) != 0; }',
     '  static void Undress(IntPtr w) {',
     '    long st = GetWindowLongPtr(w, -16).ToInt64();',
     '    long want = st & ~0x00C00000L & ~0x00040000L & ~0x00800000L & ~0x00400000L;',
@@ -243,6 +327,7 @@ function script(mods, vk, bare, alpha = 220) {
     '    if (x < vx) { x = vx; }',
     '    if (y < vy) { y = vy; }',
     '    if (frame || x != r.Left || y != r.Top) { SetWindowPos(w, IntPtr.Zero, x, y, 0, 0, 0x0001u | 0x0004u | 0x0010u | (frame ? 0x0020u : 0u)); }',
+    ...(W.SOFT ? ['    Edge(w);'] : []),
     '  }',
     '  static void Veil(int id, POINT p) {',
     '    timeBeginPeriod(1);',
@@ -293,13 +378,21 @@ function script(mods, vk, bare, alpha = 220) {
      answer) is cut first and shown when it is painted. */
     '  static void Hide() {',
     '    bool bare = BARE; if (!bare) { return; }',
+    ...(W.LOOSE ? ['    loose = false;'] : []),
     `    lock (gate) { ++press; ${W.STAY ? 'parking = false; parked = false; ' : ''}veiled = true; hid = true; ready = false; shape = null; idle = null; IntPtr w = Quick(); if (w != IntPtr.Zero) { Alpha(w, 0); } }`,
     ...(W.STAY && W.KEYS ? ['    IntPtr g = Quick(); if (g != IntPtr.Zero) { GiveBack(g); }'] : []),
     '  }',
     /* v1.33 the wheel was opened from the Window menu and its own page started this helper: the window on the screen loses its frame where it stands.
        (The owner's pictures of Premiere: the wheel was cut to its shape, and an empty Windows frame stayed around it.) */
-    ...(W.ALONE ? ['  static void Adopt() {', '    bool bare = BARE; if (!bare) { return; }',
-      '    lock (gate) { IntPtr w = Quick(); if (veiled || w == IntPtr.Zero || !IsWindowVisible(w)) { return; } Undress(w); SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, 0x0001u | 0x0002u | 0x0004u | 0x0010u | 0x0020u); Alpha(w, solid); }', '  }'] : []),
+    /* v1.48 (the owner's picture of After Effects 2026): asked for by every shape too. A window opened from the menu, or dressed again by the program, never keeps its frame. */
+    '  static void Adopt() {', '    bool bare = BARE; if (!bare) { return; }',
+    '    lock (gate) { IntPtr w = Quick(); if (veiled || w == IntPtr.Zero || !IsWindowVisible(w)) { return; } Undress(w); SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, 0x0001u | 0x0002u | 0x0004u | 0x0010u | 0x0020u); Alpha(w, solid); }', '  }',
+    /* v1.48 opened from the Window menu: the page is cut before it is painted, and its empty ground was seen in the shape of the wheel (the owner's second picture). So it is
+       invisible, without its frame, until the page says "ready" - or 0.7 s, if it has nothing more to say. */
+    '  static void Dim(IntPtr w, string s) {',
+    '    int id = ++press; veiled = true; hid = true; ready = false; shape = s; idle = null; Alpha(w, 0); Undress(w); SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, 0x0001u | 0x0002u | 0x0004u | 0x0010u | 0x0020u);',
+    '    Thread t = new Thread(delegate() { Thread.Sleep(700); bool still; lock (gate) { still = id == press && hid; } if (still) { Back(id); } }); t.IsBackground = true; t.Start();',
+    '  }',
     '  static void Back(int id) {',
     '    string s; lock (gate) { if (id != press) { return; } s = shape; }',
     '    Apply(s);',
@@ -319,6 +412,10 @@ function script(mods, vk, bare, alpha = 220) {
     `        lock (gate) { ready = true; if (hid && shape != null) { int id = press; Thread b = new Thread(delegate() { ${W.STAY ? 'if (parking) { Parked(id); return; } ' : ''}Back(id); }); b.IsBackground = true; b.Start(); } }`,
     '      }',
     '      else if (line == "hide") { Hide(); }',
+    // v1.48 asked for in the Window menu while it was still being made ready: it is no longer one that waits
+    ...(W.STAY ? ['      else if (line == "show") { lock (gate) { ++press; parking = false; parked = false; veiled = true; hid = true; ready = false; shape = null; idle = null; } }'] : []),
+    ...(W.LOOSE ? ['      else if (line == "loose") { Loose(true); }', '      else if (line == "firm") { Loose(false); }', '      else if (line == "mine") { mine = true; }'] : []),
+    ...(W.SOFT ? ['      else if (line.StartsWith("rim ")) { Rim(line.Substring(4)); }'] : []),
     ...(W.ALONE ? ['      else if (line == "adopt") { Adopt(); }'] : []),
     ...(W.KEYS ? [SEND_CS] : []),
     '      else if (line.StartsWith("key ")) {',
@@ -335,8 +432,9 @@ function script(mods, vk, bare, alpha = 220) {
     '      }',
     '      else if (line.StartsWith("shape ")) {',
     '        string s = line.Substring(6);',
+    ...(W.SOFT ? ['        Rimmed(s);'] : []),
     '        lock (gate) {',
-    '          if (!veiled) { Apply(s); }',
+    '          if (!veiled) { IntPtr v = Quick(); if (BARE && v != IntPtr.Zero && IsWindowVisible(v) && Framed(v)) { Dim(v, s); } else { Apply(s); } }',
     // a page with nothing drawn yet is not a wheel: the window stays veiled
     '          else if (s == NOTHING && shape == null) { idle = s; if (hid) { Apply(s); } }',
     ...(W.STAY ? ['          else if (parked) { Apply(s); }'] : []),
@@ -373,6 +471,7 @@ function script(mods, vk, bare, alpha = 220) {
     ...(W.KEYS ? KEYS_CS : []),
     ...(W.STAY ? STAY_CS : []),
     ...(SEATED ? SEAT_CS : []),
+    ...(W.LOOSE ? LOOSE_CS : []),
     '  static void Say(string s) { Console.Out.WriteLine(s); Console.Out.Flush(); }',
     /* v1.31 .NET makes a method ready the first time it runs, about 15 ms: the first press of the day saw the window's own black for that long. Made ready here. */
     '  static void Prime() {',
@@ -384,6 +483,8 @@ function script(mods, vk, bare, alpha = 220) {
     '    Prime();',
     '    MSG m; PeekMessage(out m, IntPtr.Zero, 0, 0, 0); home = GetCurrentThreadId();',
     '    Thread t = new Thread(Listen); t.IsBackground = true; t.Start();',
+    ...(W.LOOSE ? ['    Thread u = new Thread(Watch); u.IsBackground = true; u.Start(); Thread g = new Thread(Guard); g.IsBackground = true; g.Start();'] : []),
+    ...(W.SOFT ? ['    Thread v = new Thread(EdgeWindow); v.IsBackground = true; v.Start();'] : []),
     /* taken by another program (or by another MOE copy): said once, and tried again quietly until it is free */
     '    wantM = mods; wantK = vk; Take(mods, vk, true);',
     /* v1.30 After Effects and Premiere Pro may be open together, each with a MOE Quick on the same shortcut, and Windows gives it to one.
@@ -392,6 +493,7 @@ function script(mods, vk, bare, alpha = 220) {
     '    while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) {',
     '      if (m.message == 0x0113) { if (Rival()) { if (held != 0) { UnregisterHotKey(IntPtr.Zero, held); held = 0; } } else if (held == 0) { Take(wantM, wantK, false); } }',
     '      else if (m.message == 0x8001) { uint nm = (uint)m.wParam.ToUInt64(), nk = (uint)m.lParam.ToInt64(); if (held == 0) { wantM = nm; wantK = nk; } Take(nm, nk, true); }',
+    ...(W.LOOSE ? ['      else if (m.message == 0x8003) { Taking(m.wParam.ToUInt64() != 0); }', '      else if (m.message == 0x0312 && m.wParam.ToUInt64() >= 0x100) { if (loose) { Say("TYPED " + (m.wParam.ToUInt64() & 0xFF)); } }'] : []),
     '      else if (m.message == 0x0312) {',
     '        POINT cp; GetCursorPos(out cp); uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); string n = "";',
     '        try { n = Process.GetProcessById((int)pid).ProcessName; } catch { }',
@@ -413,7 +515,7 @@ function script(mods, vk, bare, alpha = 220) {
 /** "send <mods> <vk>": Ctrl 2, Shift 4, Alt 1, and one key. */
 const sendable = (s) => { const m = /^send ([0-7]) (\d{1,3})$/.exec(s); return !!m && Number(m[2]) > 7 && Number(m[2]) < 256; };
 const OFF = { tell: () => false, key: () => false, stop() {} };
-function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, onBlocks, bare, alpha, platform = process.platform }) {
+function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, onBlocks, onOutside, onTyped, bare, alpha, platform = process.platform }) {
   let c = COMBOS[combo], next = null;
   if (!c || platform !== 'win32') { if (onState) onState({ on: false, reason: platform !== 'win32' ? 'Windows only' : 'off' }); return OFF; }
   let child;
@@ -440,6 +542,8 @@ function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, onBlocks
       else if (/^(SENT|UNSENT)/.test(line)) { if (onSent) onSent(line === 'SENT' ? '' : line.slice(7) || 'front'); }
       else if (line === 'LIFTED') lifted = true;
       else if (line === 'BLOCKS') { if (onBlocks) onBlocks(); }
+      else if (line === 'OUTSIDE') { if (onOutside) onOutside(); }
+      else if (/^TYPED \d{1,3}$/.test(line)) { if (onTyped) onTyped(Number(line.slice(6))); }
       else if (line === 'WARMING') { if (onWarm) onWarm(); }
       else if (/^SHOWN/.test(line)) { if (onShown) onShown(line); }
       else if (/^HOTKEY/.test(line)) { const who = line.slice(7).trim(), l = lifted; lifted = false; if (AE_PROCESS.test(who)) onKey(l); }
@@ -453,7 +557,7 @@ function start({ combo, spawn, onKey, onState, onSent, onShown, onWarm, onBlocks
   return {
     child,
     tell(line) {
-      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide' || (W.ALONE && s === 'adopt') || (W.STAY && (s === 'warm' || s === 'warm now' || s === 'park')) || (W.KEYS && sendable(s));
+      const s = String(line), m = /^shape (.+)$/.exec(s), a = /^alpha (\d{3})$/.exec(s), ok = m ? require('./shapeWin').check(m[1]) : a ? alphaOf(a[1]) : s === 'ready' || s === 'open' || s === 'hide' || (W.ALONE && s === 'adopt') || (W.STAY && (s === 'warm' || s === 'warm now' || s === 'park' || s === 'show')) || (W.LOOSE && (s === 'loose' || s === 'firm' || s === 'mine')) || (W.SOFT && !!require('./softEdge').check(s)) || (W.KEYS && sendable(s));
       if (!up || !ok || !child.stdin) return false;
       try { child.stdin.write(`${m ? `shape ${ok}` : s}\r\n`); return true; } catch (_) { return false; }
     },

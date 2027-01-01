@@ -1,9 +1,17 @@
 # Features (v0.26.0)
 
+**The Director** (v1.47, docs/features/DIRECTOR.md, with your own Claude key): he looks at pictures of the open comp, names the three problems that cost it the most, tries each fix on a copy, looks at his own result, and writes what you chose in one Ctrl+Z. Measuring is free. Pictures or a video from outside get advice.
+
 **Wiggle, by hand** (v1.41, docs/features/WIGGLE_FIELD.md): pull the limits on the layer itself, eight ready feels, a part of the time only; Trim Paths, Wiggle and Delay are one line each until opened.
 
 **Every page, finer** (v1.37): rest on a choice and the page plays it, a word by every number, and a bar that knows what it put in the comp, on Motion, Text, Numbers, Layout, Backgrounds, Templates, Looks and Styles (docs/features/PAGE_TOUCHES.md).
 **One MOE Quick in the menu** (v1.42): with the full panel and MOE Quick both installed, Window > Extensions names it once (docs/features/PLUGIN_SCOPE.md). Not seen in After Effects yet.
+
+**MOE Quick for Premiere Pro: your own eight for each state, a click elsewhere closes it, a smooth edge** (v1.52, docs/features/QUICK_PREMIERE.md). Not seen in Premiere yet.
+
+**MOE Quick: your own eight for each selection** (v1.50, docs/features/QUICK_CASES.md): seven selections, sound included, each with its list. Not seen in After Effects yet. v1.51: a click on the wheel keeps it open, and letters go to the search from the first one.
+
+**MOE Quick: smooth edges at 100 %, a click elsewhere closes it, quicker commands** (v1.49, docs/features/QUICK_EDGE.md). Not seen in After Effects yet.
 
 **MOE Quick for Premiere Pro: the light on the wheel** (v1.47): the same light and fades as in After Effects (docs/features/QUICK_SMOOTH.md). Not seen in Premiere yet.
 

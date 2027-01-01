@@ -20,7 +20,7 @@ The owner approved three ideas on a live preview (2026-12-27, prototypes/quick-s
 - **The shortcut** is held by a panel (Home, or another MOE plugin). The card sends `RENEW`; the holder's running helper takes the new one itself (v1.28.2, `key <mods> <vk>`) and lets the old one go only when Windows gave the new one; refused, the old one stays and goes back into the settings. It writes `{ combo, on, reason, refused }` to `quick-key` and sends
   `CHANGED`. *Ready* is said only for the present shortcut and a holder whose claim is fresh. An older MOE plugin does not know `RENEW` and takes the new one at its next start.
 - **About**: the real update flow (`app.checkUpdates` / `updateNow`), the trial switch on trial copies, *Send a problem* (`report.js` kind `note`: the person's words and the
-  versions), *Reset these settings* (My eight stays).
+  versions), *Reset these settings* (My eight stays). Since v1.50 *Slices* holds an eight for each selection: QUICK_CASES.md.
 - Gone from Quick: the frame switch (*Only the wheel*; a copy that had it off is put back on once), *Hold Q* and *Right hold* on this page, the list of MOE plugins.
 - The wheel still runs the tools of the MOE plugins on the computer (docs/features/QUICK_REACH.md): whether it should is the owner's open question.
 

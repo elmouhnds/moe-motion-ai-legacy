@@ -451,6 +451,7 @@
     /* v0.99.1 (Tile Test on After Effects 26.5: "Invalid Value for key: <Format>. Property is read-only"): the format
        comes from an output-module TEMPLATE there (OutputModule.templates / applyTemplate, Scripting Guide); setSettings
        Format is tried first for older versions. JPEG, then PNG, then TIFF - whichever template exists. */
+    /* web = true: only what a panel can show and send (JPEG, PNG) */
     function pickFormat(om) {
         var t, i, k, order = [[/JPEG/i, 'jpg'], [/PNG/i, 'png'], [/TIFF/i, 'tif']];
         try { om.setSettings({ 'Format': 'JPEG Sequence' }); return { ext: 'jpg', how: 'Format: JPEG Sequence' }; } catch (eS) { /* read-only on 26.x */ }
@@ -463,49 +464,60 @@
         U.fail('NO_FORMAT', 'No JPEG / PNG / TIFF output module template in this After Effects. Templates: ' + t.join(', '));
     }
 
+    /* v0.96, shared since v1.47 (previews.render, director.render): one comp of MOE's -> an image sequence in
+       <user data>/MOE Motion AI/<folder>/<name>/, through After Effects' own Render Queue. */
+    MOE.renderSequence = function (c, folder, name, start, duration) {
+        var root, base, dir, rq, item = null, paused = [], i, it, om, files, k, fmt = null;
+        /* v0.99.5 (side session): the format is set FIRST - nothing of the user's Render Queue is touched and no folder
+           is made unless MOE's own item can be configured; the new frames carry a run stamp and the old ones are
+           removed only AFTER a render that wrote frames, so a failed render never wipes a good preview */
+        var stamp = String(new Date().getTime()), pattern, fresh, list = [];
+        rq = app.project.renderQueue;
+        item = rq.items.add(c);
+        try {
+            item.timeSpanStart = Math.max(0, num(start));
+            item.timeSpanDuration = Math.max(c.frameDuration, Math.min(num(duration) || 2, c.duration - item.timeSpanStart));
+            om = item.outputModule(1);
+            fmt = pickFormat(om);
+        } catch (eSet) {
+            try { item.remove(); } catch (eR0) { /* gone */ }
+            throw eSet;
+        }
+        base = new Folder(Folder.userData.fsName + '/MOE Motion AI');
+        if (!base.exists) { base.create(); }
+        root = new Folder(base.fsName + '/' + folder);
+        if (!root.exists) { root.create(); }
+        dir = new Folder(root.fsName + '/' + name);
+        if (!dir.exists) { dir.create(); }
+        pattern = name + '_' + stamp + '_[#####].' + fmt.ext;
+        try {
+            om.file = new File(dir.fsName + '/' + pattern);
+            for (i = 1; i <= rq.numItems; i++) {
+                it = rq.item(i);
+                if (it !== item && it.status === RQItemStatus.QUEUED) { it.render = false; paused.push(it); }
+            }
+            rq.render();
+        } finally {
+            if (item) { try { item.remove(); } catch (eR) { /* already gone */ } }
+            for (i = 0; i < paused.length; i++) { try { paused[i].render = true; } catch (eP) { /* removed by the user */ } }
+        }
+        fresh = dir.getFiles(name + '_' + stamp + '_*.' + fmt.ext);
+        if (fresh.length) {
+            files = dir.getFiles(name + '_*.*');
+            for (k = 0; k < files.length; k++) { if (String(files[k].name).substr(0, (name + '_' + stamp + '_').length) !== name + '_' + stamp + '_') { try { files[k].remove(); } catch (eF) { /* in use */ } } }
+        }
+        for (k = 0; k < fresh.length; k++) { list.push(String(fresh[k].fsName)); }
+        return { folder: dir.fsName, files: list, pattern: pattern, ext: fmt.ext, format: fmt.how, paused: paused.length };
+    };
+
     ops['previews.render'] = {
         mutates: true,
         run: function (args) {
-            var c = itemById(args.compId), name = String(args.name || ''), root, dir, rq, item = null, paused = [], i, it, om, files, k, fmt = null;
+            var c = itemById(args.compId), name = String(args.name || ''), r;
             if (!c || !(c instanceof CompItem) || String(c.name).substring(0, PREFIX.length) !== PREFIX) { U.fail('BAD_ARGS', 'Only a "' + PREFIX + '" comp is rendered as a preview.'); }
             if (!/^[a-z0-9-]{1,80}$/.test(name)) { U.fail('BAD_ARGS', 'A preview name is 1 to 80 of a-z, 0-9 and -.'); }
-            /* v0.99.5 (side session): the format is set FIRST - nothing of the user's Render Queue is touched and no folder
-               is made unless MOE's own item can be configured; the new frames carry a run stamp and the old ones are
-               removed only AFTER a render that wrote frames, so a failed render never wipes a good preview */
-            var stamp = String(new Date().getTime()), pattern, fresh;
-            rq = app.project.renderQueue;
-            item = rq.items.add(c);
-            try {
-                item.timeSpanStart = Math.max(0, num(args.start));
-                item.timeSpanDuration = Math.max(c.frameDuration, Math.min(num(args.duration) || 2, c.duration - item.timeSpanStart));
-                om = item.outputModule(1);
-                fmt = pickFormat(om);
-            } catch (eSet) {
-                try { item.remove(); } catch (eR0) { /* gone */ }
-                throw eSet;
-            }
-            root = new Folder(Folder.userData.fsName + '/MOE Motion AI/previews');
-            if (!root.exists) { root.create(); }
-            dir = new Folder(root.fsName + '/' + name);
-            if (!dir.exists) { dir.create(); }
-            pattern = name + '_' + stamp + '_[#####].' + fmt.ext;
-            try {
-                om.file = new File(dir.fsName + '/' + pattern);
-                for (i = 1; i <= rq.numItems; i++) {
-                    it = rq.item(i);
-                    if (it !== item && it.status === RQItemStatus.QUEUED) { it.render = false; paused.push(it); }
-                }
-                rq.render();
-            } finally {
-                if (item) { try { item.remove(); } catch (eR) { /* already gone */ } }
-                for (i = 0; i < paused.length; i++) { try { paused[i].render = true; } catch (eP) { /* removed by the user */ } }
-            }
-            fresh = dir.getFiles(name + '_' + stamp + '_*.' + fmt.ext);
-            if (fresh.length) {
-                files = dir.getFiles(name + '_*.*');
-                for (k = 0; k < files.length; k++) { if (String(files[k].name).substr(0, (name + '_' + stamp + '_').length) !== name + '_' + stamp + '_') { try { files[k].remove(); } catch (eF) { /* in use */ } } }
-            }
-            return { folder: dir.fsName, frames: fresh.length, pattern: pattern, format: fmt.how, paused: paused.length };
+            r = MOE.renderSequence(c, 'previews', name, args.start, args.duration, false);
+            return { folder: r.folder, frames: r.files.length, pattern: r.pattern, format: r.format, paused: r.paused };
         }
     };
 }($.global));

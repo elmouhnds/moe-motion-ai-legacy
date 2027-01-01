@@ -68,14 +68,14 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
         const L = require('./quickLauncher'); app.quickAlone = true;
         const up = () => { document.documentElement.classList.remove('framed'); shaper.holdBy((l) => !!app.quickTell && app.quickTell(l)); app.quickTell('adopt'); shaper.again();
           if (app.quickAlpha) app.applyAppearance(); if (require('./ui/pie').isOpen() || app.quickSheet || document.querySelector('.qk-done')) cut(); else if (!app.quickParked) shaper.hide(); };
-        const h = L.attach(app, cs, { shared: true, who: 'window', spawn, alone: { up, show: (lifted) => app.quickPressed(lifted) } });
-        try { cs.requestOpenExtension(L.PANEL_ID, ''); } catch (_) { /* v1.34 the page nobody sees did not start with the program: it brings the updates */ }
+        const h = L.attach(app, cs, { shared: true, who: 'window', spawn, alone: { up, show: (lifted) => app.quickPressed(lifted), outside: () => app.quickOutside(), typed: (vk) => app.quickTyped(vk) } });
+        if (!require('../core/platform/hostWin').HOME) try { cs.requestOpenExtension(L.PANEL_ID, ''); } catch (_) { /* v1.34 the page nobody sees did not start with the program: it brings the updates */ }
         /* it was only still starting: its helper takes this window's frame off when it is ready */
         let t = null; if (!h.holds()) { t = setInterval(() => { if (h.holds()) clearInterval(t); else shaper.adopt(); }, 300);
           cs.addEventListener(L.HEARD, () => { if (!t || h.holds()) return; clearInterval(t); t = null; app.quickAlone = false; document.documentElement.classList.remove('framed'); shaper.again(); if (require('./ui/pie').isOpen() || app.quickSheet) cut(); }); }
         return { set() {}, clear() {}, stop: () => h.stop() };
       };
-      shaper = require('./quickLauncher').windowOf(cs, () => (require('../core/platform/hostWin').ALONE && isBare() ? alone() : require('../core/platform/shapeWin').start({
+      shaper = require('./quickLauncher').windowOf(cs, () => (require('./quickLauncher').STAY && require('../core/platform/hostWin').ALONE && isBare() ? alone() : require('../core/platform/shapeWin').start({
         spawn,
         onState: (st) => services.logger.info('quick', `window shape ${st.on ? 'on' : 'off'}${st.line ? `: ${st.line}` : ''}${st.reason ? `: ${st.reason}` : ''}`)
       })));
@@ -83,12 +83,12 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
          drawing changes: the wheel, the search with its results, the toast a run leaves behind. Whatever is drawn
          at this moment is the window; when nothing is, the window is one pixel, because a shape that outlives its
          drawing is a row of empty black silhouettes sitting over After Effects (the owner saw exactly that). */
-      const { partOf } = require('../core/platform/shapeWin');
+      const { partOf } = require('../core/platform/shapeWin'), SE = require('./quickLauncher').SOFT ? require('../core/platform/softEdge') : null;
       const SHAPED = '.pie-ring .pie-disc, .pie-centre, .pie-x, .pie-set, .pie-res, .qk-done, .qs, .pro-pick'; // v1.26: the slices are on the disc
       const NOTHING = [{ x: 0, y: 0, w: 1, h: 1, r: 0 }];
       const drawn = () => {
         const d = window.devicePixelRatio || 1;
-        const parts = [];
+        const parts = []; parts.rim = SE && d === 1 ? [] : null; // v1.49 the smooth edge, on a 100 % screen (docs/features/QUICK_EDGE.md)
         document.querySelectorAll(SHAPED).forEach((el) => {
           if (el.closest('.gone, .hold .pie-ring')) return; // still painted for a moment, no longer part of the window
           const cs = window.getComputedStyle(el);
@@ -96,8 +96,12 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
           const b = el.getBoundingClientRect();
           if (b.width < 2 || b.height < 2) return;
           // the wheel's own circle: an SVG circle has no corner radius to read, and half its size is the same thing
-          if (el.classList.contains('pie-disc')) { if (el.getClientRects().length) parts.push(partOf(b, b.width / 2, b.width / 2, d)); return; }
-          parts.push(partOf(b, parseFloat(cs.borderTopLeftRadius) || 0, parseFloat(cs.borderBottomLeftRadius) || 0, d));
+          const disc = el.classList.contains('pie-disc'); if (disc && !el.getClientRects().length) return;
+          const top = disc ? b.width / 2 : parseFloat(cs.borderTopLeftRadius) || 0, low = disc ? b.width / 2 : parseFloat(cs.borderBottomLeftRadius) || 0;
+          parts.push(partOf(b, top, low, d));
+          if (!parts.rim) return;
+          const g = SE.solid(window.getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()) || '0b0b0b', lit = disc && el.ownerSVGElement.dataset.rim;
+          parts.rim.push(SE.partOf(b, top, low, lit ? lit.split(',') : Array(3).fill(SE.solid(disc ? cs.stroke : parseFloat(cs.borderLeftWidth) ? cs.borderLeftColor : cs.backgroundColor, g) || g)));
         });
         return parts;
       };
@@ -105,7 +109,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
          quarter - black, for about a tenth of a second. Not cut before the wheel stands in the middle; pie.js asks again on resize. */
       const settled = () => { const el = document.querySelector('.pie-ov:not(.gone) .pie-disc'); if (!el) return true; const b = el.getBoundingClientRect();
         return !b.width || (window.innerWidth >= 100 && Math.abs(b.left + b.width / 2 - window.innerWidth / 2) < 9 && Math.abs(b.top + b.height / 2 - window.innerHeight / 2) < 9); };
-      cut = () => { if (!settled()) return; const p = drawn(); shaper.shape(p.length ? p : NOTHING); };
+      cut = () => { if (!settled()) return; const p = drawn(); shaper.shape(p.length ? p : NOTHING, SE && p.length ? SE.line(p.rim) : ''); if (!app.quickParked) shaper.loosen(require('./ui/pie').isOpen() && !app.quickPick && !app.quickSheet); };
       // v1.26: a font that arrives after the measuring makes its words wider than the window: read them now, and measure
       // again whenever one arrives
       try { ['700 14px', '520 23px'].forEach((w) => document.fonts.load(`${w} "MOE Display"`).catch(() => { /* the next face in the list stands */ })); document.fonts.addEventListener('loadingdone', () => { if (app.quickShape) app.quickShape(); }); } catch (_) { /* no font list: the first measuring stands */ }
@@ -128,6 +132,21 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       app.quickParked = true;
       return shaper.park().then((held) => { if (!app.quickParked) return; if (!held) { shutWindow(); return; } picture(); shaper.painted(); });
     };
+    /* v1.49 a click anywhere else: the helper has taken the wheel off the screen already, and the page follows. */
+    app.quickOutside = () => { const p = require('./ui/pie'); if (!app.quickParked && !app.quickSheet && !app.quickPick && p.isOpen()) p.close(); };
+    if (QL.LOOSE && cs.addEventListener) {
+      cs.addEventListener(QL.OUTSIDE, () => app.quickOutside()); cs.addEventListener(QL.TYPED, (e) => app.quickTyped(Number(e && e.data)));
+    }
+    /* v1.51 letters go to the search from the first one: the helper hears them until this page does (key 232 is its question) */
+    // a wheel that is on the screen and has not heard so yet: the letter waits for it, in its place
+    const early = []; let soon = null;
+    app.quickTyped = (vk, late) => {
+      if (!late) early.push([vk, Date.now()]);
+      clearTimeout(soon); soon = null; while (early.length && Date.now() - early[0][1] > 600) early.shift();
+      if (app.quickParked) { if (early.length) soon = setTimeout(() => app.quickTyped(0, true), 15); return; }
+      early.splice(0).forEach(([k]) => { if (!app.quickSheet && !app.quickPick) require('./ui/pie').typed(k); });
+    };
+    if (QL.LOOSE && shaper) document.addEventListener('keydown', (e) => { if (e.keyCode !== 232) return; e.preventDefault(); e.stopImmediatePropagation(); if (!app.quickParked) shaper.mine(); }, true);
     const GATED = !!require('../core/platform/hostWin').GATED;
     /* After a press, behind the wheel that is already on the screen: After Effects is connected (the first time) or read again, and the wheel is drawn again if
        the selection is another one. First the keyboard: a script holds After Effects, and the keyboard would come after it. */
@@ -152,17 +171,19 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
       window.addEventListener('focus', () => { if (app.quickParked) setTimeout(() => { if (app.quickParked && document.hasFocus()) { const shown = show(); if (GATED) shown.then(behind); } }, 250); });
     }
     // id: the press that asked. What the file says may be one press behind, and then the same press brought the wheel back after it was closed (v1.31)
-    app.quickPressed = (lifted) => { const v = services.updater.installedVersion(); if (v && require('../core/updater').compare(v, services.version) > 0 && app.live.reload(v)) return; const id = `${lifted ? 'l' : 'p'}${Date.now()}`; app.services.store.set(QL.QUICK_CTX, { at: Date.now(), id, ctx: app.state.get().ctx || null }); show(id); };
+    app.quickPressed = (lifted) => { const v = services.updater.installedVersion(); if (v && require('../core/updater').compare(v, services.version) > 0 && app.live.reload(v)) return; const id = `${lifted ? 'l' : 'p'}${Date.now()}`; app.services.store.set(QL.QUICK_CTX, { at: Date.now(), id, ctx: app.state.get().ctx || null }); const shown = show(id); if (GATED) shown.then(behind); };
     /* v1.33 opened again from the Window menu: the program kept the page of the closed window, and nobody told it to draw - an empty window. */
-    const reopened = () => setTimeout(() => { if (!shutAt || app.quickParked || app.quickSheet || services.executor.running || Date.now() - shutAt < 500 || app.state.get().toast || require('./ui/pie').isOpen()) return; if (!document.hasFocus()) return; shutAt = 0; const s = show(); if (GATED) s.then(behind); }, 60);
+    const reopened = (n) => setTimeout(() => { if (!shutAt || app.quickParked || app.quickSheet || services.executor.running || Date.now() - shutAt < 500 || app.state.get().toast || require('./ui/pie').isOpen()) return; if (!document.hasFocus()) { if (!(n > 14)) reopened((Number(n) || 0) + 1); return; } shutAt = 0; const s = show(); if (GATED) s.then(behind); }, n > 0 ? 100 : 60);
     window.addEventListener('focus', reopened); document.addEventListener('visibilitychange', () => { if (!document.hidden) reopened(); });
     const show = (id) => {
-      const c = handed(); seen = id || c.id || seen;
+      const c = handed(); seen = id || c.id || seen; app.quickShownAt = Date.now();
       const b = shaper && isBare(), waited = !!app.quickParked, lifted = waited && /^l/.test(seen || '');
       // a wheel that waited is on the screen with what it knows, and reads again; what the other panel hands over may be older (it reads only while it has the keyboard)
       if (c.ctx && !(lifted && GATED && app.state.get().ctx)) app.state.set({ ctx: c.ctx });
       app.quickParked = false;
       if (shaper && !lifted) shaper.again();
+      if (b && waited && !id) shaper.byHand();
+      if (b && !id && QL.STAY && require('../core/platform/hostWin').ALONE && QL.foreign(services)) shaper.takeOver();
       app.quickShape = b ? cut : null;
       app.quickHide = b ? shaper.hide : null; app.quickHeard = b ? shaper.heard : null;
       if (app.quickPick) app.quickPick(true);

@@ -86,7 +86,8 @@ const runCommand = {
   description: 'Run an After Effects menu command by its name.',
   keywords: ['menu', 'command', 'run', 'console', 'search'], icon: 'menu',
   params: { command: { type: 'string', label: 'Command', default: '', maxLength: 120, required: true } },
-  requires: {}, permissions: ['modify.layers'], recovery: 'undo', ai: null,
+  // v1.49 it asks nothing about the comp, so nothing is read before it: one script instead of two
+  requires: {}, contextFree: true, permissions: ['modify.layers'], recovery: 'undo', ai: null,
   uses: { hostOps: ['quick.runCommand'], network: false }, compatibility: { minAE: '25.0' }, ui: { primaryLabel: 'Run' },
   prepare(args) { return args.command ? { ok: true, preview: { summary: `Run ${args.command}`, items: [] } } : { ok: false, error: 'Pick a command' }; },
   async execute({ args, host }) {
