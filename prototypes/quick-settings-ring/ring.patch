@@ -1,0 +1,337 @@
+diff --git a/extension/app/main.js b/extension/app/main.js
+index 7ed841f..5f16180 100644
+--- a/extension/app/main.js
++++ b/extension/app/main.js
+@@ -84,7 +84,7 @@ async function start({ cs, root, platform, mount, ui, mode, panel }) {
+          at this moment is the window; when nothing is, the window is one pixel, because a shape that outlives its
+          drawing is a row of empty black silhouettes sitting over After Effects (the owner saw exactly that). */
+       const { partOf } = require('../core/platform/shapeWin'), SE = require('./quickLauncher').SOFT ? require('../core/platform/softEdge') : null;
+-      const SHAPED = '.pie-ring .pie-disc, .pie-centre, .pie-x, .pie-set, .pie-res, .qk-done, .qs, .pro-pick'; // v1.26: the slices are on the disc
++      const SHAPED = '.pie-ring .pie-disc, .pie-centre, .pie-x, .pie-set, .pie-res, .qk-done, .qs:not(.qr), .qr-disc, .qr-c, .pro-pick'; // v1.26: the slices are on the disc
+       const NOTHING = [{ x: 0, y: 0, w: 1, h: 1, r: 0 }];
+       const drawn = () => {
+         const d = window.devicePixelRatio || 1;
+diff --git a/extension/app/ui/ccControls.js b/extension/app/ui/ccControls.js
+index 2b1e67e..c9d51fb 100644
+--- a/extension/app/ui/ccControls.js
++++ b/extension/app/ui/ccControls.js
+@@ -64,7 +64,7 @@ function slider(key, o0) {
+     fine ? h('span', { class: 'ky-e', 'aria-hidden': 'true' }, o.fine(o.value)) : null);
+   const put = (v) => o.commit(Math.max(o.min, Math.min(o.max, v)));
+   require('./scrub').attach(input, { axis: 'x', curve, surface: o.disabled ? null : box, reset: o.reset, min: o.min, max: o.max, step: o.step, fill: box, commit: (v) => o.commit(v),
+-    live: (v) => { input.style.width = `${numWidth(v)}em`; const b = input.closest('.ky'); if (!b) return; b.classList[own(v) ? 'add' : 'remove']('own');
++    live: (v) => { if (o.live) o.live(v); input.style.width = `${numWidth(v)}em`; const b = input.closest('.ky'); if (!b) return; b.classList[own(v) ? 'add' : 'remove']('own');
+       const q = fine && b.querySelector('.ky-e'); if (q) { const d = v - o.value, moved = Math.abs(d) > 1e-9; b.classList[moved ? 'add' : 'remove']('moved'); q.textContent = moved ? `${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(dec)}` : o.fine(v); } } });
+   input.addEventListener('change', (e) => { const v = Number(String(e.target.value).replace(',', '.')); if (Number.isFinite(v)) put(v); });
+   return box;
+diff --git a/extension/app/ui/pie.js b/extension/app/ui/pie.js
+index 8bfc63c..853fde3 100644
+--- a/extension/app/ui/pie.js
++++ b/extension/app/ui/pie.js
+@@ -368,7 +368,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
+     if (hi >= 0) choose(hi); else { hold = null; highlight(-1); input.focus({ preventScroll: true }); }
+   };
+   const onUp = (e) => { if (hold === 'mouse' && e.button === 2) { e.preventDefault(); hold = null; release(); } };
+-  const onCtx = (e) => e.preventDefault();
++  const onCtx = (e) => { e.preventDefault(); const b = e.target.closest && e.target.closest('.pie-slot'), i = gear && !pro && !hold && !searching() && b ? buttons.indexOf(b) : -1; if (i >= 0) { app.quickSheet = true; close(); require('./quickSettings').open(app, 'eight', i); } };
+   const onKeyDown = (e) => {
+     if (app.quickPick) return; // the page over the wheel has the keys
+     if (pull && pull.on) { if (e.key !== 'Escape') e.preventDefault(); return; } // Esc puts the slice back (scrub.track), not the wheel away
+diff --git a/extension/app/ui/quickCases.js b/extension/app/ui/quickCases.js
+index c566d83..0cf4dde 100644
+--- a/extension/app/ui/quickCases.js
++++ b/extension/app/ui/quickCases.js
+@@ -143,4 +143,4 @@ function page(app, pie, setPie) {
+     ];
+   }
+ }
+-module.exports = { CASES, LISTS, listOf, isSound, sound, one, fold, ownOf, start, page, back, top };
++module.exports = { found, catOf, CASES, LISTS, listOf, isSound, sound, one, fold, ownOf, start, page, back, top };
+diff --git a/extension/app/ui/quickRing.js b/extension/app/ui/quickRing.js
+new file mode 100644
+index 0000000..742d501
+--- /dev/null
++++ b/extension/app/ui/quickRing.js
+@@ -0,0 +1,121 @@
++'use strict';
++/**
++ * PROTOTYPE: the wheel is its own settings. It stays where it is and as large as it is; what can be chosen stands in a ring round it, and the wheel
++ * inside wears what the mouse rests on. Four pages in the four corners: the buttons (the gear), Look, Shortcut, About.
++ */
++const { h, icon } = require('./dom');
++const K = require('./quickLooks'), X = require('./ccControls'), T = require('./theme'), P = require('./pie'), A = require('./actions'), Q = require('./quickPie'), C = require('./quickCases');
++const S = () => require('./quickSettings');
++const NS = 'http://www.w3.org/2000/svg', R0 = 123, R1 = 152, MID = 137.5, SCALE = 0.755, PER = 20;
++let mode = 'eight', kind = null, slot = -1, find = '', pageNo = 0, past = [], sig = '', el = null, pl = null, tried = null, direct = false, first = true, was = null;
++const pieOf = (app) => app.services.settings.get().ui.pie || {};
++const tag = (n, a) => { const e = document.createElementNS(NS, n); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
++const pt = (a, r) => K.polar(a, r).map((v) => v.toFixed(2)).join(' ');
++const arc = (a0, a1) => { const g = 0.7, b = a1 - a0 > 180 ? 1 : 0; return `M ${pt(a0 + g, R0)} L ${pt(a0 + g, R1)} A ${R1} ${R1} 0 ${b} 1 ${pt(a1 - g, R1)} L ${pt(a1 - g, R0)} A ${R0} ${R0} 0 ${b} 0 ${pt(a0 + g, R0)} Z`; };
++
++function start(app, m, i) { mode = m || 'eight'; kind = null; slot = Number.isInteger(i) ? i : -1; direct = slot >= 0; find = ''; pageNo = 0; sig = ''; first = true; was = null; tried = null; }
++function wear(app, t) { const o = S().own(app), ui = app.services.settings.get().ui; T.apply(Object.assign({}, ui, { theme: o.theme, accent: o.accent, motion: o.motion }, t || {})); }
++function play(box, a) { const d = a && K.demoOf(a); if (pl) { pl.stop(); pl.el.remove(); pl = null; } if (!box || !d) return false; pl = require('./quickLight').player(K.still()); box.appendChild(pl.el); const me = pl; setTimeout(() => { if (pl === me) pl.play(d); }, 30); return true; }
++
++/* ---------- the parts ---------- */
++/** The ring: items [{ name, w (degrees), mark() -> node, on, fill, tap, over, title, mute }], gaps where sep is set. */
++function ring(items, from) {
++  const svg = tag('svg', { viewBox: '-157 -157 314 314', class: 'qr-band', 'aria-hidden': 'true' }); let a = from;
++  const all = items.map((x) => { const a0 = a + (x.sep || 0), a1 = a0 + x.w; a = a1; const p = tag('path', { d: arc(a0, a1), class: `qr-arc ${x.on ? 'on' : ''} ${x.fill ? 'own' : ''}` }); if (x.fill) p.style.fill = x.fill; svg.append(p);
++    const [px, py] = K.polar((a0 + a1) / 2, MID), b = h('button', { class: `qr-i ${x.on ? 'on' : ''} ${x.cls || ''}`, style: { left: `${px.toFixed(1)}px`, top: `${py.toFixed(1)}px` }, 'aria-label': x.name, 'aria-pressed': String(!!x.on), 'data-key': x.key, onclick: (e) => { if (!e.detail) x.tap(); } }, x.mark ? x.mark() : null, x.n ? h('u', { style: { left: `${(8 - px / 11).toFixed(1)}px`, top: `${(8 - py / 11).toFixed(1)}px` } }, String(x.n)) : null);
++    return { x, a0, a1, p, b }; });
++  return { svg, all, at: (deg) => all.find((i) => { const d = ((deg - i.a0) % 360 + 360) % 360; return d < i.a1 - i.a0; }) };
++}
++/** The wheel inside: the person's own eight, as the wheel draws them. */
++function inner(app, refs, lookId) {
++  const L = K.create(lookId), svg = tag('svg', { viewBox: `${-K.BOX} ${-K.BOX} ${K.BOX * 2} ${K.BOX * 2}`, class: `pie-pic look-${lookId}`, 'aria-hidden': 'true' }); svg.append(...L.nodes());
++  const at = (i) => K.polar(i * 45, (L.byDirection ? 105 : L.r) * SCALE);
++  const tags = refs.map((r, i) => { const a = r && A.resolve(r), [x, y] = at(i); return h('button', { class: `qc-s ${a ? `fam-${K.famOf(a)}` : 'empty'}`, 'data-key': `qr-s-${i}`, style: { left: `${x.toFixed(1)}px`, top: `${y.toFixed(1)}px` }, 'aria-label': `Slice ${i + 1}, ${a ? a.label : 'empty'}`, onclick: (e) => { if (!e.detail && mode === 'eight') pick(app, i); } }, icon(a ? a.icon || 'bolt' : 'plus', 'sm'), h('span', {}, a ? a.label : 'Add')); });
++  if (L.onPlace) L.onPlace((i, x, y) => { tags[i].style.left = `${(x * SCALE).toFixed(1)}px`; tags[i].style.top = `${(y * SCALE).toFixed(1)}px`; });
++  const aim = (i) => { L.aim(i, false, null, null); if (L.move && i >= 0) L.move(...K.polar(i * 45, 100)); tags.forEach((t, n) => t.classList.toggle('on', n === i)); };
++  return { box: h('div', { class: `qc-w qk-wheel look-${lookId}` }, svg, tags), tags, aim };
++}
++const pick = (app, i) => { slot = slot === i ? -1 : i; find = ''; pageNo = 0; app.render(); };
++const kindOf = (app) => kind || C.fold(Q.kindHere(app, app.state.get().ctx));
++
++/* ---------- the buttons: the states stand round the wheel, and for a clicked slice its tools ---------- */
++function eight(app) {
++  const k = kindOf(app), pie = pieOf(app), mine = pie.byKind || {}, own = Q.slotsForKind(k, { qmode: 'ae' }), refs = Q.slotsHere(app, k, pie), W = inner(app, refs, K.idOf(pie)), say = h('div', { class: 'qc-say', role: 'status' });
++  const keep = () => past.push({ k, slot, pie: { byKind: Object.assign({}, mine, { [k]: mine[k] || null }) } });
++  const put = (l) => { keep(); S().setPie(app, { qmode: 'ae', byKind: Object.assign({}, mine, { [k]: l && l.join() !== own.join() ? l : null }) }); };
++  const choose = (r) => { const l = refs.slice(), n = r ? l.indexOf(r) : -1; if (n === slot) { slot = -1; app.render(); return; } if (n >= 0) l[n] = l[slot]; l[slot] = r; slot = -1; find = ''; const back = direct; direct = false; put(l); if (back) S().toWheel(app); };
++  const text = (...c) => { play(null); say.textContent = ''; say.append(...c.filter(Boolean)); }, show = (a) => { if (!a) { rest(); return; } text(); if (!play(say, a)) text(icon(a.icon || 'bolt'), h('b', {}, a.label)); };
++  // the tool the mouse is on stands on the slice already
++  const wearTool = (a) => { const g = W.tags[slot], r = refs[slot], own1 = r && A.resolve(r), b = a || own1; if (!g) return; g.className = `qc-s on ${b ? `fam-${K.famOf(b)}` : 'empty'}`; g.textContent = ''; g.append(icon(b ? b.icon || 'bolt' : 'plus', 'sm'), h('span', {}, b ? b.label : 'Empty')); };
++  let R;
++  if (slot < 0) {
++    const reset = C.ownOf(k, pie), w = (360 - (reset ? 24 : 0)) / C.CASES.length;
++    R = ring(C.CASES.map(([id, t, ic]) => ({ name: t, key: `qr-k-${id}`, w, on: id === k, mark: () => icon(ic), tap: () => { kind = id; app.render(); } })).concat(reset ? [{ name: 'Back to MOE’s eight', key: 'qr-reset', w: 24, mark: () => icon('restore'), tap: () => put(null) }] : []), -w / 2);
++  } else {
++    const list = find ? C.found(app, find) : C.listOf(k, own, C.catOf(app)), pages = Math.max(1, Math.ceil(list.length / PER)); pageNo = (pageNo + pages) % pages; const some = list.slice(pageNo * PER, pageNo * PER + PER), extra = (pages > 1 ? 1 : 0) + (refs[slot] && refs.filter(Boolean).length > 1 && !find ? 1 : 0), w = Math.min(30, 360 / (some.length + extra || 1)), span = w * (some.length + extra);
++    R = ring(some.map((r) => { const a = A.resolve(r), i = refs.indexOf(r); return { name: a.label, key: `qr-t-${r}`, a, n: i >= 0 && i !== slot ? i + 1 : 0, w, on: i === slot, cls: `fam-${K.famOf(a)}`, mark: () => icon(a.icon || 'bolt'), tap: () => choose(r) }; })
++      .concat(extra && refs[slot] && !find && refs.filter(Boolean).length > 1 ? [{ name: 'Leave it empty', key: 'qr-empty', w, mark: () => icon('x'), tap: () => choose(null) }] : [], pages > 1 ? [{ name: `More (${pageNo + 1} of ${pages})`, key: 'qr-more', w, mark: () => icon('more'), tap: () => { pageNo++; app.render(); } }] : []), slot * 45 - span / 2);
++  }
++  const rest = () => { const name = C.CASES.find(([id]) => id === k)[1]; if (slot >= 0) { wearTool(null); if (find) text(icon('search', 'sm'), h('b', {}, find), R.all.length ? null : h('span', {}, 'nothing found')); else { const a = refs[slot] && A.resolve(refs[slot]); text(h('b', {}, a ? a.label : 'Empty'), h('span', {}, 'Pick, or type')); } } else if (past.length) text(h('b', {}, name), h('button', { class: 'qr-undo', 'data-key': 'qr-undo', onclick: undo }, icon('undo', 'xs'), 'Undo')); else text(h('b', {}, name), h('span', {}, 'Click a slice')); };
++  const undo = () => { const p = past.pop(); if (!p) return; kind = p.k; slot = -1; S().setPie(app, p.pie); };
++  const near = (i) => { if (i < 0) { W.aim(slot); rest(); return; } W.aim(i); const a = refs[i] && A.resolve(refs[i]); if (slot < 0 || i === slot) show(a); else { text(h('b', {}, a ? a.label : 'Empty')); } };
++  W.aim(slot); rest();
++  return { R, W, say, near, over: (i) => { W.aim(slot); if (!i) { rest(); return; } if (i.x.a) { show(i.x.a); wearTool(i.x.a); } else { text(h('b', {}, i.x.name)); } }, tapSlice: (i) => pick(app, i), swap: (a, b) => { const l = refs.slice(); [l[a], l[b]] = [l[b], l[a]]; put(l); }, rest };
++}
++
++/* ---------- the look: the wheel wears it ---------- */
++function look(app, t) {
++  const o = Object.assign({ look: K.idOf(pieOf(app)) }, S().own(app)), on = Object.assign({}, o, t || {}), refs = Q.slotsHere(app, kindOf(app), pieOf(app)), W = inner(app, refs, on.look), say = h('div', { class: 'qc-say qr-num' });
++  const dot = (hex) => () => h('i', { class: 'qr-dot', style: { background: hex } });
++  const items = K.LOOKS.map(([id, n]) => ({ name: n, key: `qr-l-${id}`, w: 21, on: o.look === id, t: { look: id }, mark: () => h('span', { class: `qk-wheel qr-mini look-${id}` }, K.picture(id, 1)), tap: () => S().setPie(app, { look: id }) }))
++    .concat(T.ACCENTS.map(([id, n, hex], i) => ({ name: n.replace('MOE ', ''), key: `qr-a-${id}`, w: 14, sep: i ? 0 : 5, on: o.accent === id, t: { accent: id }, mark: dot(hex), tap: () => S().set(app, { accent: id }) })),
++      S().THEMES.map(([id, n,, a, b], i) => ({ name: n, key: `qr-t-${id}`, w: 19, sep: i ? 0 : 5, on: o.theme === id, t: { theme: id }, mark: dot(`linear-gradient(135deg, ${a} 50%, ${b} 50%)`), tap: () => S().set(app, { theme: id }) })),
++      [{ name: o.motion === 'reduced' ? 'Animation off' : 'Animation on', key: 'qr-motion', w: 19, sep: 5, on: o.motion !== 'reduced', mark: () => icon('play'), tap: () => S().set(app, { motion: o.motion === 'reduced' ? 'calm' : 'reduced' }) }]);
++  const R = ring(items, -52.5);
++  const rest = () => { say.textContent = ''; say.append(X.slider('qs-glass', { label: 'See-through', unit: '%', value: o.glass, min: 0, max: S().GLASS, step: 1, reset: S().DEF.glass, live: (v) => app.quickAlpha && app.quickAlpha(require('../../core/platform/hotkeyWin').alphaFor(Math.round(v))), commit: (v) => { S().set(app, { glass: Math.round(v) }); S().solid(app); } })); };
++  W.aim(1); if (t) { const i = items.find((x) => x.t && Object.keys(t).every((k) => x.t[k] === t[k])); say.append(h('b', {}, i.name)); } else rest();
++  return { R, W, say, near: (i) => W.aim(i < 0 ? 1 : i), rest: () => {}, over: (i) => { if (i && !i.x.t) { say.textContent = ''; say.append(h('b', {}, i.x.name)); tried = null; return; } if (!i && !tried) { rest(); return; } const n = i ? i.x.t : null; tried = n; wear(app, n); paint(app, n); } };
++}
++
++/* ---------- the two pages of words, in the same circle ---------- */
++function words(app) {
++  if (mode === 'key') return h('div', { class: 'qr-page' }, S().keyPage(app));
++  return h('div', { class: 'qr-page' }, S().aboutPage(app));
++}
++const CORNERS = [['look', 'Look', 'tl'], ['eight', 'gear', 'tr'], ['key', 'Shortcut', 'bl'], ['about', 'About', 'br']];
++function build(app, t) {
++  play(null);
++  const ring2 = mode === 'eight' ? eight(app) : mode === 'look' ? look(app, t) : null, to = (m) => { mode = m; slot = -1; direct = false; find = ''; tried = null; wear(app); app.render(); };
++  const corners = CORNERS.map(([id, n, c]) => id === 'eight' ? h('button', { class: `qr-c ${c} on`, 'data-key': 'qs-back', title: 'Done: back to the wheel', 'aria-label': 'Done', onclick: () => S().toWheel(app) }, icon('check', 'sm'))
++    : h('button', { class: `qr-c ${c} ${mode === id ? 'back' : ''}`, 'data-key': `qr-m-${id}`, onclick: () => to(mode === id ? 'eight' : id) }, mode === id ? [icon('chevronLeft', 'xs'), 'Buttons'] : n));
++  const disc = h('div', { class: 'qr-disc' }); if (!ring2) { disc.append(words(app)); return [disc, ...corners]; }
++  disc.append(ring2.R.svg, ring2.W.box, h('div', { class: 'qr-tags' }, ring2.R.all.map((i) => i.b)), ring2.say);
++  const spot = (e) => { const b = disc.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, d = Math.hypot(x, y), deg = Math.atan2(x, -y) * 180 / Math.PI; return d > 156 ? {} : d >= R0 - 2 ? { band: ring2.R.at(deg) } : d > 41 ? { slice: (Math.round(deg / 45) + 8) % 8 } : { mid: true }; };
++  let last = null, drag = false;
++  const hot = (s) => { const id = s.band ? s.band.x.key : s.slice !== undefined ? s.slice : s.mid ? 'mid' : null; if (id === last) return; const wasBand = typeof last === 'string' && last !== 'mid'; last = id; ring2.R.all.forEach((i) => { i.p.classList.toggle('hot', i === s.band); i.b.classList.toggle('hot', i === s.band); });
++    if (s.band) ring2.over(s.band); else { if (wasBand || tried) { const t = !!tried; ring2.over(null); if (t) return; } ring2.near(s.slice === undefined ? -1 : s.slice); } };
++  disc.addEventListener('pointermove', (e) => { if (!drag && !/moe-scrub/.test(document.documentElement.className)) hot(spot(e)); });
++  disc.addEventListener('pointerleave', () => { if (!drag && !/moe-scrub/.test(document.documentElement.className)) hot({}); });
++  disc.addEventListener('pointerdown', (e) => { const s = spot(e); if (e.button || (e.target.closest && e.target.closest('.ky, .qr-undo'))) return;
++    if (s.band) { const x = s.band.x; setTimeout(x.tap, 0); return; }
++    if (s.slice === undefined || mode !== 'eight') return; const g = ring2.W.tags[s.slice], from = s.slice, aimed = (m) => { const n = spot(m); return n.slice === undefined ? -1 : n.slice; };
++    require('./scrub').track(e, { el: disc, both: true, v0: -1, back: null, per: 0, factor: () => 1, value: (_, m) => { g.style.transition = 'none'; g.style.transform = `translate(${m.clientX - e.clientX}px,${m.clientY - e.clientY}px)`; return aimed(m); }, live: (n) => { drag = true; ring2.W.aim(n); }, click: () => ring2.tapSlice(from), commit: (n) => { drag = false; if (n >= 0 && n !== from && n !== null) ring2.swap(from, n); else { sig = ''; app.render(); } } }); });
++  disc.addEventListener('wheel', (e) => { if (mode === 'eight' && slot >= 0) { e.preventDefault(); pageNo += e.deltaY > 0 ? 1 : -1; app.render(); } }, { passive: false });
++  return [disc, ...corners];
++}
++function paint(app, t) { if (!el) return; el.textContent = ''; el.append(...build(app, t)); }
++/** The element quickSettings.js shows; drawn again only when something it shows changed. */
++function card(app) { el = h('div', { class: `qs qr ${first ? 'first' : ''}`, role: 'dialog', 'aria-label': 'MOE Quick settings', 'data-key': 'qs', oncontextmenu: (e) => e.preventDefault() }); first = false; sig = sigOf(app); paint(app); return el; }
++const sigOf = (app) => JSON.stringify([mode, kind, slot, find, pageNo, pieOf(app), S().own(app), S().keyState(app), (app.state.get().update || {}).phase, S().bits()]);
++function draw(app) { const s = sigOf(app); if (s === sig) return; sig = s; tried = null; el.classList.remove('first'); paint(app); }
++/** true: the key was for the ring. */
++function key(app, e) {
++  if (mode !== 'eight') { if (e.key === 'Escape') { mode = 'eight'; wear(app); app.render(); return true; } return false; }
++  if (slot < 0) return false;
++  if (e.key === 'Escape') { if (find) find = ''; else if (direct) { direct = false; S().toWheel(app); return true; } else slot = -1; app.render(); return true; }
++  if (e.key === 'Backspace' && find) { find = find.slice(0, -1); pageNo = 0; app.render(); return true; }
++  if (e.key === 'Enter' && find) { const b = el.querySelector('.qr-i'); if (b) b.click(); return true; }
++  if (e.key.length === 1 && !e.ctrlKey && !e.altKey && (find || e.key !== ' ')) { find += e.key; pageNo = 0; app.render(); return true; }
++  return false;
++}
++module.exports = { start, card, draw, key };
+diff --git a/extension/app/ui/quickSettings.js b/extension/app/ui/quickSettings.js
+index 09fa7a5..7318d67 100644
+--- a/extension/app/ui/quickSettings.js
++++ b/extension/app/ui/quickSettings.js
+@@ -33,9 +33,10 @@ function own(app) {
+ function wear(app) { const o = own(app); T.apply(Object.assign({}, ui(app), { theme: o.theme, accent: o.accent, motion: o.motion })); }
+ /** The wheel's window: as see-through as the user chose. The card itself is solid, but for the moment that shows a new number. */
+ function solid(app) { clearTimeout(ramp); ramp = null; if (app.quickAlpha) app.quickAlpha(alphaNow(app)); }
+-const alphaNow = (app) => (host && Date.now() >= peek ? 255 : require('../../core/platform/hotkeyWin').alphaFor(own(app).glass));
++const alphaNow = (app) => (host && !ringHere(app) && Date.now() >= peek ? 255 : require('../../core/platform/hotkeyWin').alphaFor(own(app).glass));
+ /** v1.54 from the wheel to the card and back the see-through changes in steps, not in one jump. */
+ function glide(app) {
++  if (ringHere(app)) { solid(app); return; }
+   clearTimeout(ramp); ramp = null; if (!app.quickAlpha) return;
+   const wheel = require('../../core/platform/hotkeyWin').alphaFor(own(app).glass), from = host ? wheel : 255, to = host ? 255 : wheel, N = own(app).motion === 'reduced' || from === to ? 1 : 6; let i = 0;
+   const step = () => { ramp = null; i++; app.quickAlpha(Math.round(from + (to - from) * i / N)); if (i < N) ramp = setTimeout(step, 25); };
+@@ -115,14 +116,14 @@ function update(app) {
+   const mine = items.find((x) => x.product === up.product) || items[0];
+   const [ic, text, go, note] = {
+     checking: ['refresh', 'Checking…'],
+-    current: ['check', 'You have the newest version', check],
++    current: ['check', 'Up to date', check],
+     none: ['check', 'Nothing newer has been published', check],
+     available: ['download', items.length === 1 ? `Update to ${mine && mine.update.version}` : 'Update', () => app.updateNow(), items.length && `${items.map((x) => `${x.name} ${x.update.version}`).join(' · ')}. ${items.every((x) => up.canLive(x)) ? `A few seconds, ${W.app} stays open.` : `It installs when you close ${W.app}.`}`],
+     downloading: ['download', `Downloading… ${Math.round((u.progress || 0) * 100)} %`],
+     installing: ['download', 'Installing…'],
+     scheduled: ['check', `Ready: close ${W.app} to install it`, check],
+     error: ['refresh', 'Try again', () => (items.length ? app.updateNow() : check()), u.error]
+-  }[u.phase] || ['refresh', 'Check for an update', check];
++  }[u.phase] || ['refresh', 'Check for update', check];
+   return [h('button', { class: 'qs-upd', 'data-key': 'qs-upd', disabled: busy || dev, title: dev ? 'This copy follows the repository' : null, onclick: go }, icon(ic, 'sm'), h('span', { role: 'status' }, text)),
+     note ? h('p', { class: `qs-p ${u.phase === 'error' ? 'warn' : ''}`, 'data-key': 'qs-upd-n' }, note) : null];
+ }
+@@ -137,7 +138,7 @@ function problem(app) {
+     h('div', { class: 'qs-two' }, h('button', { class: 'qs-do', 'data-key': 'qs-pb-s', onclick: () => PB.send(app, 'app') }, 'Open the email'), h('button', { class: 'qs-do', 'data-key': 'qs-pb-g', onclick: () => PB.send(app, 'gmail') }, 'Gmail'))];
+ }
+ function reset(app) {
+-  more = null; tab = 'look';
++  more = null;
+   save(app, { quick: Object.assign({}, DEF), pie: Object.assign({}, pie(app), { look: 'screen', globalKey: KEY, globalTarget: 'window', tapMs: P.TAP.def, qmode: 'ae' }) });
+   solid(app); renew(app);
+ }
+@@ -156,9 +157,35 @@ function about(app) {
+   ];
+ }
+ 
++
++/* the two pages of words, in the circle (quickRing.js) */
++let before = null, padSay = '';
++const bits = () => [more, !!before, padSay];
++function keyPage(app) {
++  const p = pie(app), key = p.globalKey || KEY, where = p.globalTarget || 'window', C = HOME().COMBOS, k = keyState(app), ms = P.tapMs(app), MAX = 900; let t0 = 0;
++  const say = h('span', { role: 'status' }, padSay || 'Hold here to feel it'), bar = h('i', { class: 'qs-fill' });
++  const tick = () => { if (!t0) return; const t = performance.now() - t0; bar.style.width = `${Math.min(100, t / MAX * 100)}%`; say.textContent = t < ms ? 'A tap…' : 'A hold: let go'; requestAnimationFrame(tick); };
++  const up = () => { if (!t0) return; const t = Math.round(performance.now() - t0); t0 = 0; say.textContent = t < ms ? 'Tap: the wheel stays' : 'Hold: runs on release'; };
++  return [h('div', { class: 'qr-keys', role: 'radiogroup', 'aria-label': 'Shortcut' }, C.map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(key === id), 'data-key': `qs-c-${id}`, onclick: () => { asked = Date.now(); setPie(app, { globalKey: id }); renew(app); } }, id === 'off' ? h('span', {}, 'No shortcut') : t.map((c) => h('kbd', {}, c)), key === id && id !== 'off' ? h('small', { class: k.on ? 'ok' : 'warn' }, k.on ? 'Ready' : 'Off') : null))),
++    seg('where', 'Opens', [['window', 'At the mouse'], ['panel', 'In its panel']], where, (v) => setPie(app, { globalTarget: v })),
++    h('button', { class: 'qs-pad', 'data-key': 'qs-pad', onpointerdown: (e) => { if (e.button) return; t0 = performance.now(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { /* fine */ } tick(); }, onpointerup: up, onpointercancel: up }, bar, h('u', { style: { left: `${ms / MAX * 100}%` } }), say),
++    X.slider('qs-tap', { label: 'A tap is under', unit: 'ms', value: ms, min: P.TAP.min, max: P.TAP.max, step: 10, reset: P.TAP.def, commit: (v) => setPie(app, { tapMs: Math.round(v / 10) * 10 }) })];
++}
++function aboutPage(app) {
++  const u = update(app), news = require('./chrome').PLUGIN_NEWS.quick.slice(0, 4), PB = require('./problem');
++  if (more) return [h('button', { class: 'qr-back', 'data-key': 'qr-back', onclick: () => { more = null; app.render(); } }, icon('chevronLeft', 'sm'), more === 'new' ? "What's new" : 'Send a problem'), h('div', { class: 'qs-in qr-long' }, more === 'new' ? h('ul', {}, news.map(([, t, d]) => h('li', {}, h('b', {}, t), ` ${d}`))) : problem(app))];
++  const row2 = (id, ic, t, tap) => h('button', { 'data-key': `qs-i-${id}`, onclick: tap }, icon(ic, 'sm'), t);
++  return [h('div', { class: 'qr-ver' }, h('b', {}, 'MOE Quick'), h('span', {}, `Version ${app.services.version}`)), u[0],
++    h('ul', { class: 'qs-tips', 'aria-label': 'On the wheel' }, [['A-Z', 'Type to search'], ['Right-click', 'Change a slice'], ['•••', 'Pull for a number'], ['Tab', 'Pro commands']].map(([k, t]) => h('li', {}, h('kbd', {}, k), t))),
++    h('div', { class: 'qr-rows' }, row2('new', 'gift', "What's new", () => { more = 'new'; app.render(); }), row2('send', 'mail', 'Send a problem', () => { more = 'send'; PB.fresh({ kind: 'note' }); app.render(); }),
++      row2('reset', before ? 'undo' : 'restore', before ? 'Undo the reset' : 'Reset these settings', () => { if (before) { const b = before; before = null; save(app, b); solid(app); renew(app); return; } before = { quick: own(app), pie: Object.assign({}, pie(app)) }; reset(app); }))];
++}
++function toWheel(app) { drop(app); app.showQuick({ still: true }); solid(app); }
+ /* ---------- the card ---------- */
++const RING = require('./quickRing'), ringHere = (app) => require('./scope').quickAlone(app);
+ const BODY = { look, open: opens, slices, about };
+ function card(app, page) {
++  if (!page && ringHere(app)) return RING.card(app);
+   return h('div', { class: `qs ${page ? 'page' : wait ? 'wait' : ''}`, role: page ? null : 'dialog', 'aria-label': 'MOE Quick settings', 'data-key': 'qs', oncontextmenu: (e) => { if (!page) e.preventDefault(); } },
+     h('div', { class: 'qs-h' },
+       page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { if (tab === 'slices' && perCase(app) && require('./quickCases').back(app)) return; drop(app); app.showQuick({ still: true, soft: true }); glide(app); } }, icon('chevronLeft', 'sm')),
+@@ -169,6 +196,7 @@ function card(app, page) {
+ /** The window is only this card now: Esc closes it, and the panel's own keys (the pie on Q, search on /) wait. */
+ function onKey(e) {
+   if (!host) return;
++  if (!/^(INPUT|TEXTAREA)$/.test((e.target && e.target.tagName) || '') && RING.key(host.app, e)) { e.preventDefault(); e.stopPropagation(); return; }
+   const el = e.target, typing = /^(INPUT|TEXTAREA)$/.test((el && el.tagName) || '');
+   if (e.key === 'Escape') {
+     if (tab === 'slices' && perCase(host.app) && document.documentElement.className.indexOf('moe-scrub') < 0 && require('./quickCases').back(host.app)) { e.preventDefault(); e.stopPropagation(); return; }
+@@ -179,12 +207,13 @@ function onKey(e) {
+   if (!keep) { e.preventDefault(); e.stopPropagation(); }
+ }
+ /** Where the wheel was (app.quickSheet keeps the window open: shell.js showQuick). */
+-function open(app, t) {
++function open(app, t, i) {
++  RING.start(app, t, i); more = null; before = null;
+   if (t) tab = t;
+   if (W.cases) require('./quickCases').start();
+   if (host) host.el.remove(); else document.addEventListener('keydown', onKey, true);
+   app.quickSheet = true; peek = 0; wear(app);
+-  const old = app.quickShape ? document.querySelector('.pie-ov.gone') : null; wait = !!old;
++  const old = app.quickShape ? document.querySelector('.pie-ov.gone') : null; wait = false; if (old) old.remove();
+   const el = card(app); document.querySelectorAll('.qs.gone').forEach((x) => x.remove()); document.body.appendChild(el); host = { el, app };
+   glide(app);
+   /* the card is larger than the wheel: the window grows to it once it is painted, never before (its corners would be black).
+@@ -192,6 +221,7 @@ function open(app, t) {
+      card until the window has the card's outline, and goes then.
+      v1.54 (the owner: a glitch on the way in and back): the two were drawn on each other. The wheel goes into the card's plain ground first, the window is cut while
+      nothing is written on it, and then the card's own words come. Without animation the wheel stands until the cut, and the whole card is there. */
++  if (ringHere(app)) { if (app.quickShape) requestAnimationFrame(() => { if (host) app.quickShape(); }); return; }
+   if (!app.quickShape) return;
+   if (old) { old.classList.add('over'); requestAnimationFrame(() => old.classList.add('fade')); }
+   const since = Date.now();
+@@ -205,12 +235,13 @@ function open(app, t) {
+ function drop(app) {
+   app.quickSheet = false; clearTimeout(peekT); peek = 0; if (!host) return;
+   const el = host.el; host = null; wait = false; document.removeEventListener('keydown', onKey, true);
+-  if (app.quickShape) { el.classList.remove('wait'); el.classList.add('gone'); setTimeout(() => el.remove(), 220); } else el.remove();
++  if (!ringHere(app) && app.quickShape) { el.classList.remove('wait'); el.classList.add('gone'); setTimeout(() => el.remove(), 220); } else el.remove();
+ }
+ function shut(app) { drop(app); if (app.quickHide) app.quickHide(); if (app.quickShape) app.quickShape(); if (app.closeQuick) app.closeQuick(); }
+ /** After a change: the same card, drawn again in place. */
+ function draw(app) {
+   if (!host) return;
++  if (ringHere(app)) { RING.draw(app); if (app.quickShape) app.quickShape(); return; }
+   // a field is a new element after every drawing: what is being typed stays, with its caret
+   const a = document.activeElement, fk = a && host.el.contains(a) && a.getAttribute('data-fk'), was = fk ? [a.value, a.selectionStart, a.selectionEnd] : null;
+   morph(host.el, card(app));
+@@ -219,4 +250,4 @@ function draw(app) {
+   if (app.quickShape) app.quickShape();
+ }
+ 
+-module.exports = { DEF, GLASS, THEMES, ME, own, wear, solid, keyState, open, drop, shut, draw, page: (app) => card(app, true), isOpen: () => !!host, tab: (t) => { tab = t; } };
++module.exports = { set, setPie, toWheel, keyPage, aboutPage, bits, DEF, GLASS, THEMES, ME, own, wear, solid, keyState, open, drop, shut, draw, page: (app) => card(app, true), isOpen: () => !!host, tab: (t) => { tab = t; } };
+diff --git a/extension/css/app.css b/extension/css/app.css
+index 702b84e..bf57a4c 100644
+--- a/extension/css/app.css
++++ b/extension/css/app.css
+@@ -2184,3 +2184,25 @@ body.quick .pie-pro { left: auto; right: 106px; width: auto; min-width: 34px; pa
+ .pro-l button:hover { border-color: var(--line-strong); background: var(--bg-raised); } .pro-l .ic, .pro-l svg { flex: none; }
+ .pro-l button > span { min-width: 0; display: flex; flex-direction: column; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; } .pro-l b { font-size: 12px; color: var(--text); } .pro-l small { font-size: 10px; }
+ .pro-l button:focus-visible { outline-offset: -2px; }
++
++.qs.qr:not(.page) { width: 314px; height: 314px; margin: -157px 0 0 -157px; border: 0; border-radius: 0; background: none; overflow: visible; }
++.qr-disc { position: absolute; inset: 2px; border: 1px solid var(--line-strong); box-sizing: border-box; border-radius: 155px; background: var(--bg-raised); overflow: hidden; touch-action: none; cursor: pointer; }
++.qr-band { position: absolute; left: -3px; top: -3px; width: 314px; height: 314px; } .qr-arc { fill: var(--bg-elev); } .qr-arc.on { fill: var(--bg-active); } .qr-arc.hot { fill: var(--accent); }
++.qr-tags { position: absolute; left: 50%; top: 50%; pointer-events: none; } .qs .qr-i { position: absolute; display: grid; place-items: center; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; color: var(--text-2); } .qr-i .svg-i { width: 16px; height: 16px; } .qs .qr-i.on { color: var(--text); } .qs .qr-i.hot, .qs .qr-i.hot .svg-i { color: var(--accent-ink) !important; }
++.qr-i.fam-key .svg-i { color: var(--k-key); } .qr-i.fam-time .svg-i { color: var(--k-time); } .qr-i.fam-make .svg-i { color: var(--k-make); } .qr-i.fam-place .svg-i { color: var(--k-place); }
++.qr-i u { position: absolute; width: 12px; height: 12px; border-radius: 6px; background: var(--text); color: var(--bg); font: 700 9px/12px var(--font); text-align: center; text-decoration: none; }
++.qr-dot { width: 15px; height: 15px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-strong); } .qr-i.on .qr-dot { box-shadow: 0 0 0 2px var(--bg-active),0 0 0 3.5px var(--text); } .qr-mini { width: 24px; height: 24px; } .qr-mini .pie-disc { stroke-width: 6; } .qr-mini .pie-ticks { display: none; } .qr-i.on .qr-mini { border-radius: 50%; box-shadow: 0 0 0 1.5px var(--text); }
++.qr .qc-w { width: 236px; height: 236px; } .qr .qc-say { width: 80px; height: 80px; margin: -40px 0 0 -40px; align-content: center; gap: 3px; } .qr .qc-say b { max-width: 70px; color: var(--text); font-size: 11px; line-height: 1.15; } .qr .qc-say button { pointer-events: auto; }
++.qs .qr-undo { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 12px; background: var(--bg-active); color: var(--text); font-size: 11px; } 
++.qr-c.back { display: flex; align-items: center; gap: 2px; } .qs .qr-c.back { color: var(--text); padding-left: 5px; }
++.qr-num { pointer-events: auto; overflow: visible; } .qr-num .ky { width: 66px; height: 62px; text-align: left; } .qr-num .ky-e { display: none; } .qr-num .ky-n { left: 50%; transform: translateX(-50%); font-size: 10.5px; } .qr-num .ky-v { left: 50%; transform: translateX(-50%); } 
++.qs .qr-c { position: absolute; height: 24px; min-width: 24px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--bg-raised); color: var(--text-2); font-size: 11px; font-weight: 600; } .qs .qr-c:hover { color: var(--text); border-color: var(--accent); } .qr-c.tl { left: 2px; top: 1px; } .qs .qr-c.tr { right: 27px; top: 1px; display: grid; place-items: center; width: 24px; padding: 0; } .qr-c.bl { left: 0; bottom: -4px; } .qr-c.br { right: 0; bottom: -4px; } .qs .qr-c.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .qs .qr-c.tr .svg-i { color: inherit; }
++.qr-page { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: default; } .qr-page>* { flex: none; width: 212px; }
++.qr-keys { display: grid; gap: 1px; justify-items: center; } .qs .qr-keys button { display: flex; align-items: center; gap: 3px; height: 27px; padding: 0 8px; border-radius: 9px; color: var(--text-2); } .qs .qr-keys button:hover { background: var(--bg-hover); } .qs .qr-keys [aria-checked=true] { background: var(--bg-active); color: var(--text); } .qr-keys small { margin-left: 5px; font-size: 11px; font-weight: 600; } .qr-keys .ok { color: var(--ok); } .qr-keys .warn { color: var(--warn); } .qr-keys span { padding: 0 2px; }
++.qr kbd { padding: 1px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; background: var(--bg-raised); color: inherit; font: 600 11px/1.35 var(--font); }
++.qs .qs-pad { position: relative; height: 30px; border-radius: 10px; overflow: hidden; background: var(--bg-sunken); color: var(--text); touch-action: none; user-select: none; } .qs-pad span { position: relative; } .qs-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(var(--accent-rgb),.4); } .qs-pad u { position: absolute; top: 0; bottom: 0; width: 2px; background: linear-gradient(var(--text-2) 6px,transparent 6px calc(100% - 6px),var(--text-2) calc(100% - 6px)); }
++.qr-page .ky { width: 150px; } .qr-ver { text-align: center; } .qr-ver b { display: block; font: 800 16px/1.2 var(--display); } .qr-ver span { color: var(--text-2); } .qs.qr .qs-upd { width: auto; min-height: 28px; padding: 0 12px; border-radius: 14px; background: none; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text); }
++.qr .qs-tips { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; width: 220px; } .qr .qs-tips li { display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: center; min-height: 22px; } .qr .qs-tips kbd { justify-self: end; color: var(--text-2); }
++.qr-rows { display: grid; justify-items: start; } .qr-page .qr-rows { width: 148px; } .qs .qr-rows button { display: flex; align-items: center; gap: 8px; min-height: 25px; color: var(--text); } .qs .qr-rows button:hover { color: var(--accent); }
++.qs .qr-back { display: flex; align-items: center; justify-content: center; gap: 4px; height: 28px; font-weight: 600; } .qr .qr-long { height: 190px; width: 226px; margin: 0; padding: 0 4px; overflow-y: auto; }
++@keyframes qr-in { from { transform: scale(1.3); } } @keyframes qr-band { from { opacity: 0; } } :root:not([data-motion="reduced"]) .qr.first .qc-w { animation: qr-in 190ms cubic-bezier(.2,.8,.2,1); } :root:not([data-motion="reduced"]) .qr.first .qr-band, :root:not([data-motion="reduced"]) .qr.first .qr-tags { animation: qr-band 160ms 50ms ease-out backwards; }
