@@ -1,5 +1,10 @@
 # Test Report
 
+## 1.53.0 - The eight, chosen on the wheel itself (2027-01-01)
+- `npm run check` 1165 pass; `audit-quick` (115 pictures, five themes, the card and Home), `audit-premiere`, `audit-overlay`, `audit-smooth`, `audit-pictures`: 0. `win-check` for After Effects and Premiere, every way: 0 findings. Seen by eye in the five looks.
+- With the shared files of MOE Quick for Premiere 1.52.0 merged in.
+- Mock, browser and the Windows stand-in only. **Not in After Effects yet.**
+
 ## 1.52.0 - MOE Quick for Premiere: the eight of each state, a click elsewhere, a smooth edge (2027-01-01)
 - **Stand-ins only, nothing here was seen in Premiere Pro.** `npm run check`: 1164 passed, 0 failed. `audit-premiere`: 151 pictures, 0 findings: in all seven states the page opens on the state, one tool is changed, and the wheel has it.
 - `win-check` for Premiere (presses, `--alone`, `--hand`, `--hand --popup`, `--hand --deaf`) and After Effects (`--ae`, `--ae --hand --deaf`): 0 findings; the wheel in 6.7 ms. New there: a command found by typing, whose shortcut is a plain F, reaches the program.

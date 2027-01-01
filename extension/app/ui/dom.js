@@ -88,6 +88,7 @@ function morph(a, b) {
   if (a.nodeType !== 1) { a.replaceWith(b); return b; }
   const ka = a.getAttribute('data-key'), kb = b.getAttribute('data-key');
   const tag = a.nodeName;
+  if (ka && ka === kb && b.hasAttribute('data-keep')) return a; // v1.53 what is on the screen is this already, with its own listeners (quickCases.js, the wheel)
   // an old data-fresh element carries listeners added with addEventListener: it must never be
   // patched into a different element (v0.13: a graph's resize grip became the next graph's wrapper)
   if (ka !== kb || b.hasAttribute('data-fresh') || a.hasAttribute('data-fresh') || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'CANVAS' && !kb)) { a.replaceWith(b); return b; }

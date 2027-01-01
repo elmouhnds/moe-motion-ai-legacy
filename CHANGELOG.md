@@ -4,6 +4,12 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.53.0] - 2027-01-01
+A trial for the owner; not published. **MOE Quick for After Effects: choosing the eight on the wheel itself** (docs/features/QUICK_CASES.md).
+- **Settings, Slices is the wheel**: every slice with its name, where it really is. Click one to change it, drag it on another to swap them.
+- **See a tool before it is chosen**: the mouse on it plays its picture. The tools are in kinds, with a search in all of them.
+- **Undo** for every change, **Remove** to leave a slice empty, **Reset** as before.
+
 ## [1.52.0] - 2027-01-01
 A trial for the owner; not published. **MOE Quick for Premiere Pro only: your own eight for each state, a click elsewhere closes it, a smooth edge** (docs/features/QUICK_PREMIERE.md), approved from a live preview. The shared files of 1.48.0 to 1.51.0, now in Premiere's plugin.
 - **Settings, Slices**: choose the eight for nothing selected, one clip, several clips, picture only, music, a cut and a keyframe, each from its own list; the search finds any other. Drag to swap, Reset for one state.

@@ -153,8 +153,8 @@ const BODY = { look, open: opens, slices, about };
 function card(app, page) {
   return h('div', { class: `qs ${page ? 'page' : ''}`, role: page ? null : 'dialog', 'aria-label': 'MOE Quick settings', 'data-key': 'qs', oncontextmenu: (e) => { if (!page) e.preventDefault(); } },
     h('div', { class: 'qs-h' },
-      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { drop(app); app.showQuick({ still: true, soft: true }); solid(app); } }, icon('chevronLeft', 'sm')),
-      h('div', { class: 'qs-tabs', role: 'tablist' }, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { tab = id; app.render(); } }, t))),
+      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { if (tab === 'slices' && perCase(app) && require('./quickCases').back(app)) return; drop(app); app.showQuick({ still: true, soft: true }); solid(app); } }, icon('chevronLeft', 'sm')),
+      h('div', { class: 'qs-tabs', role: 'tablist' }, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { if (id === 'slices' && perCase(app)) require('./quickCases').top(); tab = id; app.render(); } }, t))),
       page ? null : h('button', { class: 'qs-ib', title: 'Close (Esc)', 'aria-label': 'Close', 'data-key': 'qs-x', onclick: () => shut(app) }, icon('x', 'sm'))),
     h('div', { class: 'qs-b', 'data-key': `qs-body-${tab}` }, BODY[tab](app)));
 }
@@ -163,6 +163,7 @@ function onKey(e) {
   if (!host) return;
   const el = e.target, typing = /^(INPUT|TEXTAREA)$/.test((el && el.tagName) || '');
   if (e.key === 'Escape') {
+    if (tab === 'slices' && perCase(host.app) && document.documentElement.className.indexOf('moe-scrub') < 0 && require('./quickCases').back(host.app)) { e.preventDefault(); e.stopPropagation(); return; }
     if (document.documentElement.className.indexOf('moe-scrub') >= 0 || (typing && (el.closest('.qh-pick') || (el.classList.contains('qc-q') && el.value)))) return; // a drag and the search take their own Esc
     e.preventDefault(); e.stopPropagation(); shut(host.app); return;
   }

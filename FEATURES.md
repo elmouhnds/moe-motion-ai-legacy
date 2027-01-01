@@ -11,6 +11,8 @@
 
 **MOE Quick: your own eight for each selection** (v1.50, docs/features/QUICK_CASES.md): seven selections, sound included, each with its list. Not seen in After Effects yet. v1.51: a click on the wheel keeps it open, and letters go to the search from the first one.
 
+**MOE Quick: the eight are chosen on the wheel** (v1.53, a trial): click a slice, see each tool play, pick it; drag to swap; Undo. Not seen in After Effects yet.
+
 **MOE Quick: smooth edges at 100 %, a click elsewhere closes it, quicker commands** (v1.49, docs/features/QUICK_EDGE.md). Not seen in After Effects yet.
 
 **MOE Quick for Premiere Pro: the light on the wheel** (v1.47): the same light and fades as in After Effects (docs/features/QUICK_SMOOTH.md). Not seen in Premiere yet.

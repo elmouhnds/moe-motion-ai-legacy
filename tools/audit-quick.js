@@ -7,7 +7,7 @@
 const { chromium } = require('playwright');
 const BASE = process.env.MOE_URL || 'http://localhost:5173/';
 const THEMES = ['black', 'dark', 'midnight', 'light', 'auto'];
-const STEPS = [['look'], ['open'], ['slices'], ['slices', 'qc-k-text'], ['slices', 'qc-k-audio'], ['slices', 'qc-8-7'], ['about'], ['about', 'qs-i-new'], ['about', 'qs-i-send']];
+const STEPS = [['look'], ['open'], ['slices'], ['slices', 'qc-k-text'], ['slices', 'qc-k-audio'], ['slices', 'qc-8-7'], ['slices', 'qc-8-0', 'qc-f-fx'], ['about'], ['about', 'qs-i-new'], ['about', 'qs-i-send']];
 (async () => {
   const b = await chromium.launch(), bad = []; let seen = 0;
   const run = async (url, w, h, name) => {
@@ -17,9 +17,9 @@ const STEPS = [['look'], ['open'], ['slices'], ['slices', 'qc-k-text'], ['slices
     if (name === 'wheel') await p.click('.pie-set'); else await p.evaluate(() => window.__app.go('settings'));
     for (const theme of THEMES) {
       await p.evaluate((t) => { const s = window.__app.services.settings; s.update({ ui: { quick: { theme: t }, pie: { qmode: 'ae', mine: [] } } }); window.__app.applyAppearance(); window.__app.render(); }, theme);
-      for (const [tab, click] of STEPS) {
+      for (const [tab, click, then] of STEPS) {
         await p.click(`[data-key=qs-tab-${tab}]`);
-        if (click) { const el = await p.$(`[data-key=${click}]`); if (el) { await el.click(); } }
+        if (click) { const el = await p.$(`[data-key=${click}]`); if (el) { await el.click(); } else if (/^qc/.test(click)) bad.push(`${name} ${click}: it is not there`); if (then) await p.click(`[data-key=${then}]`); }
         await p.mouse.move(1, 1); await p.waitForTimeout(30);
         const r = await p.evaluate(() => {
           const out = [], q = document.querySelector('.qs'), box = q.getBoundingClientRect(), body = q.querySelector('.qs-b');
@@ -34,6 +34,7 @@ const STEPS = [['look'], ['open'], ['slices'], ['slices', 'qc-k-text'], ['slices
             if (own && e.scrollWidth > e.clientWidth + 1 && s.overflowX !== 'visible') out.push(`cut: ${n}`);
           }
           for (const e of q.querySelectorAll('button, input, textarea')) {
+            if (!e.getClientRects().length) continue; // not shown here
             e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
             for (const [dx, dy] of [[-11, 0], [11, 0], [0, -11], [0, 11]]) { const t = document.elementFromPoint(cx + dx, cy + dy); if (!t || !(e === t || e.contains(t) || (e.tagName === 'INPUT' && t.closest('.ky, .qh-pick-h')))) { out.push(`small: ${e.getAttribute('data-key') || e.className}`); break; } }
           }
