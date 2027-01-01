@@ -1,5 +1,12 @@
 # Test Report
 
+## 1.52.0 - MOE Quick for Premiere: the eight of each state, a click elsewhere, a smooth edge (2027-01-01)
+- **Stand-ins only, nothing here was seen in Premiere Pro.** `npm run check`: 1164 passed, 0 failed. `audit-premiere`: 151 pictures, 0 findings: in all seven states the page opens on the state, one tool is changed, and the wheel has it.
+- `win-check` for Premiere (presses, `--alone`, `--hand`, `--hand --popup`, `--hand --deaf`) and After Effects (`--ae`, `--ae --hand --deaf`): 0 findings; the wheel in 6.7 ms. New there: a command found by typing, whose shortcut is a plain F, reaches the program.
+- Found before the build: with the click elsewhere on, Premiere's helper declared one Windows function twice and did not compile (the shortcut would have been dead). A test looks for it now.
+- audit-quick 105 pictures, audit-pictures 784, audit-overlay, `npm run stress`, `audit-smooth 4 --pr`: 0 findings.
+- **Not in Premiere yet**: all three, and how the edge looks on a 100 % screen.
+
 ## 1.51.0 - A click on the wheel, and typing (2026-12-31)
 - The owner in After Effects (1.49 / 1.50): a click on the search or the gear closed the wheel; letters did not reach the search. Both happen on the Windows stand-in when the page's window is no child in Windows' words: 11 findings with 1.50.0 (`win-check --ae --hand --popup`), 0 with 1.51.0; 0 as well with a page that gets no keyboard (`--deaf`).
 - `npm run check` 1148 pass; `win-check` for After Effects and Premiere, every way: 0 findings; `audit-quick`, `audit-premiere`: 0. One run of `--deaf` failed whole and 15 after it did not; the cause was not found. `audit-smooth`: 1 frame of 117 ms, as before.
@@ -35,6 +42,11 @@
 - Click audit of the Motion page, Entry, Text and Settings (the first 25 new controls each click opens): 1,237 presses, 0 JavaScript errors, 0 unnamed; the refusals are tools the sample selection does not fit.
 - **Not in After Effects yet**: the pictures (which image template that computer has, how long eight pictures take), the edits, one Ctrl+Z. **Not with a real key yet**: the cost, about 0.20$, is an estimate.
 
+## 1.47.0 - The light on Premiere's wheel (2026-12-30)
+- **Stand-ins only, nothing here was seen in Premiere Pro.** `audit-smooth 4 --pr`: the black spot in 8 of 36 steps in 1.45.0, 0 now. Opening the settings has one slow frame, 67 to 117 ms with the processor slowed four times (1.45.0: 50 to 83); 2 of 5 runs were over the limit of 100 for it, once each.
+- `npm run check`: 1126 passed. `audit-premiere`: 130 pictures, 0 findings. win-check (Premiere stand-in): the wheel in 5.8 ms, slowest 6.9, 0 findings. audit-quick 95 pictures, audit-pictures 784, audit-overlay, `npm run stress`: 0 findings. The real installer in Wine, 1.45.0 to 1.47.0: 11 of 11.
+- **Not in Premiere yet**: the look, the fades and the cut of the window on the owner's screen.
+
 ## 1.46.1 - The eight, once (2026-12-30)
 - 660 presses in random order, 0 to 60 ms apart, on the settings, Pro, the eight, the tabs and the search (browser, mock): one thing on the screen at the end, nothing left behind. Before the fix the eight lay on itself up to 7 times.
 - The installer, 1.46.0 to 1.46.1, in Wine (a stand-in for Windows): 9 of 9, with After Effects' stand-in open, a held file, and an older version offered.
@@ -46,6 +58,17 @@
 - `node tools/win-check/run.js 6 --ae` (real Windows windows in Wine, a stand-in for After Effects): the wheel 5.9 ms after the press, slowest 6.5; Comp Check's first script 10 ms; 0 findings. Premiere stand-in: 5.6 ms, 0 findings.
 - `npm run check`: 1112 passed. audit-quick 95 pictures, audit-pictures 784, audit-premiere 73, audit-overlay: 0 findings.
 - **Not seen in After Effects**: the look, the fades and the cut on the owner's screen.
+
+## 1.45.0 - MOE Quick for Premiere Pro: the wheel by what is there (2026-12-30)
+- **Stand-ins only, nothing here was seen in Premiere Pro.** `tests/premiere.smart.test.js`: which wheel for what is there; a transition on one cut; L-Cut in step; the eight keyframe commands (places, values, ease, one step, refused before writing); the nine
+  sounds at six lengths each (exact length, the song itself until the join, no click, silence at the end); the ending in the timeline at the clip's volume; what is refused. The song is a made-up one. `npm run check`: 1121 passed. `audit-premiere`: 130 pictures, 0 findings.
+  win-check (stand-in windows): 0 findings, the wheel in 6.1 ms. The real installer in Wine, 1.44.0 to 1.45.0: 11 of 11, the new MOE Quick Link installed once.
+- Found on the way and fixed: a pressed shortcut that gave up could take the answer of the next one, and a link that closed before its first word was waited for without end.
+- **Not in Premiere yet**: how fast it says a cut or a keyframe, reading a real MP3 and joining it, importing the new file and what Ctrl+Z does after it, the ease of a rewritten keyframe, a clip with Audio Gain.
+
+## 1.44.0 - MOE Quick for Premiere Pro: the length of a transition (2026-12-30)
+- **Stand-ins only.** `tests/premiere.test.js`: the length at 25 and 23.976 frames a second, one undo step, a shorter one said, odd numbers refused before writing, the pull, the search in both languages, no link. `npm run check`: 1110 passed. `audit-premiere`: 79 pictures, 0 findings, the pull among them. win-check (stand-in windows): 0 findings, the wheel in 7.6 ms. The real installer in Wine, 1.40.0 to 1.44.0: 11 of 11, the new MOE Quick Link asked for once.
+- **Not in Premiere yet**: whether it takes the length as asked at a cut, and what it does where the clips have no frames beyond the cut.
 
 ## 1.43.0 - MOE Quick's Pro wheel in After Effects (2026-12-30)
 - **Mock and browser only.** `tests/pro.ae.test.js`: the sixteen commands on the mock, with the eases After Effects plays: what is written, what is left out, one Ctrl+Z, nothing moved on screen. `tests/pro.wheel.test.js`: the

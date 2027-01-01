@@ -1,6 +1,6 @@
 # MOE Quick: a smooth edge, a click elsewhere, and quicker commands (v1.49)
 The owner, 2026-12-31: smooth the wheel's edges on a 100 % screen; open, close and run faster; a click anywhere but on the wheel closes it, so the floating X goes; any letter typed while the wheel is open goes to the search.
-MOE Quick's own plugin only (`quickLauncher.LOOSE` / `SOFT`). The Quick inside the full panel and MOE Quick for Premiere stay as they were (`hostWin.js`).
+MOE Quick's own plugin only (`quickLauncher.LOOSE` / `SOFT`). The Quick inside the full panel stays as it was (`hostWin.js`). MOE Quick for Premiere has it since v1.52.
 
 ## The edge
 Windows cuts a window by whole pixels, and After Effects' window cannot be half-transparent inside. So the window is cut one pixel further in, and the helper draws that last pixel in a window of its own right under the wheel, where every pixel has its own alpha

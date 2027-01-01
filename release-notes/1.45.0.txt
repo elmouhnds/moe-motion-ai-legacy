@@ -1,0 +1,8 @@
+MOE Quick في Premiere: العجلة بقت تتغير حسب مكانك، ونهايات جاهزة للموسيقى.
+MOE Quick in Premiere: the wheel follows where you are, and music gets real endings.
+
+• On a cut: eight transitions, with nothing to select. L-Cut is new.
+• On a keyframe: Smooth, Overshoot, Stretch, Loop, Remove, Reverse, Hold and Linear, for all the keyframes of the clip.
+• Music alone: Endings opens eight ways to finish the song where the playhead is, made from the song itself.
+• Fit to Picture makes the music shorter or longer, to the end of the picture.
+• The search finds all of them, in English and Arabic.

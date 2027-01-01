@@ -80,9 +80,9 @@ const KEYS_CS = [
   '    long t0 = Now(); long next = 60;',
   '    while (true) {',
   '      bool held = Down(0x10) || Down(0x11) || Down(0x12) || Down(0x5B) || Down(0x5C) || Down(1) || Down(2) || Down(0x0D);',
-  '      if (Home() && !held) { break; }',
+  `      if (Home() && !held${W.LOOSE ? ' && !taken' : ''}) { break; }`, // v1.52 a letter the wheel still holds would come back to it, not to the program
   '      if (!Home() && Now() - t0 > next) { next += 200; Back(); }',
-  '      if (Now() - t0 > 1500) { Say("UNSENT " + (held ? "keys" : "front")); return; }',
+  `      if (Now() - t0 > 1500) { Say("UNSENT " + (held${W.LOOSE ? ' || taken' : ''} ? "keys" : "front")); return; }`,
   '      Thread.Sleep(5);',
   '    }',
   ...(SEATED ? ['    Seat(30); Thread.Sleep(8);'] : ['    Thread.Sleep(30);']),
@@ -213,7 +213,7 @@ const LOOSE_CS = [
   /* v1.51 a letter typed while the wheel is up is the search's, wherever the program left the keyboard. No hook: for as long as the wheel is on the screen, and After Effects
      in front, these keys are shortcuts of this helper (RegisterHotKey, as the one that opens it), and each is told to the page (TYPED). As soon as the page itself hears a
      key (232 belongs to no key and does nothing anywhere; it is pressed to ask), it says "mine" and has the keyboard to itself. */
-  '  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);',
+  ...(W.KEYS ? [] : ['  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);']),
   '  static bool mine = false; static bool taken = false; static uint oursPid = 0; static bool ours = false;',
   '  static bool Ours() {',
   '    IntPtr f = GetForegroundWindow(); if (f == IntPtr.Zero) { return ours; } uint pid; GetWindowThreadProcessId(f, out pid); if (pid == oursPid) { return ours; }',
@@ -224,13 +224,14 @@ const LOOSE_CS = [
   '  static long beat = 0;',
   '  static void Guard() { while (true) { Thread.Sleep(200); if (taken && Now() - beat > 1500) { Process.GetCurrentProcess().Kill(); } } }',
   '  static void Taking(bool on) {',
-  '    if (on == taken) { return; } beat = Now(); taken = on;',
+  '    if (on == taken) { return; } beat = Now(); if (on) { taken = true; }',
   '    for (uint k = 8; k < 0xC0; k++) {',
   '      bool again = k == 8 || (k > 0x24 && k < 0x29), letter = k > 0x40 && k < 0x5B;',
   '      if (!again && !letter && k != 9 && k != 13 && k != 27 && k != 32 && !(k > 0x2F && k < 0x3A) && !(k > 0x5F && k < 0x6A) && k != 0x6D && k != 0x6E && k != 0xBD && k != 0xBE) { continue; }',
   '      if (!on) { UnregisterHotKey(IntPtr.Zero, 0x100 + (int)k); if (letter) { UnregisterHotKey(IntPtr.Zero, 0x200 + (int)k); } continue; }',
   '      RegisterHotKey(IntPtr.Zero, 0x100 + (int)k, again ? 0u : 0x4000u, k); if (letter) { RegisterHotKey(IntPtr.Zero, 0x200 + (int)k, 0x4004u, k); }',
   '    }',
+  '    taken = on;', // given back: said only once every one of them is
   '  }',
   '  static void Watch() {',
   '    while (true) {',

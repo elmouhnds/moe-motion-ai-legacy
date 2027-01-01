@@ -21,6 +21,14 @@ No new tools before step 1 is finished.
 
 **MOE Quick, the light on the wheel and smooth steps** (v1.46, docs/features/QUICK_SMOOTH.md): [x] the quiet light, as chosen - [x] no black between two drawings - [x] published as 1.46.1 (2026-12-30) - [ ] the owner's trial in After Effects
 
+**MOE Quick for Premiere Pro, the eight of each state, a click elsewhere, a smooth edge** (v1.52): [x] approved from a live preview - [x] built, checked on stand-ins - [ ] the owner's trial in Premiere
+
+**MOE Quick for Premiere Pro, the light on the wheel** (v1.47): [x] brought over as approved - [ ] the owner's trial in Premiere
+
+**MOE Quick for Premiere Pro, the wheel by what is there** (v1.45): [x] five parts built and tested on a stand-in - [ ] the owner's trial in Premiere
+
+**MOE Quick for Premiere Pro, the length of a transition** (v1.44): [x] pulled, typed, read back - [ ] the owner's trial in Premiere
+
 **MOE Quick, the Pro wheel** (v1.40, docs/features/QUICK_PRO.md): [x] Premiere's sixteen, choosing eight - [ ] the owner's trial in Premiere - [x] After Effects' sixteen (v1.43) - [ ] the owner's trial in After Effects
 
 **MOE Quick in Premiere, after the first trial** (v1.39, docs/features/QUICK_PREMIERE.md): [x] Cut Here every time, checked - [x] quicker shortcuts - [x] the answer lower - [ ] the owner's second trial - [ ] new features, by live preview first

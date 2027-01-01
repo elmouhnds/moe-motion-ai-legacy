@@ -1,6 +1,6 @@
 'use strict';
 /**
- * The sixteen Pro commands in Premiere Pro (docs/features/QUICK_PRO.md). plan.js decides, this file reads the timeline, writes and reads back.
+ * The Pro commands in Premiere Pro (docs/features/QUICK_PRO.md; keyframes, L-Cut and music: smart.js). plan.js decides, this file reads the timeline, writes and reads back.
  * Only Adobe's documented classes: ComponentParam, SequenceEditor, VideoClipTrackItem, AudioClipTrackItem, Markers, Metadata.
  *
  *  - keyframes the person made are never touched: such a clip is left out and counted;
@@ -281,6 +281,8 @@ function createPro(ppro, H) {
       const by = {}; found.forEach((x) => { by[x.what] = (by[x.what] || 0) + 1; }); return { done: found.length, skipped: 0, undo: 1, note: found.length ? `${Object.keys(by).map((k) => `${k}: ${by[k]}`).join(' · ')} · marked` : 'nothing found, and the old marks are gone' };
     }
   };
-  return { ids: Object.keys(RUN), async run(id) { if (!Object.prototype.hasOwnProperty.call(RUN, id)) throw oops('BAD_ARGS', 'Not a Pro command'); return RUN[id](await open()); } };
+  const SM = require('./smart.js').createSmart(ppro, H, { T, tick, n, all, open, chosen, video, wrap, tracks, settled, write, param, base, VOLUME, point: pt, num, len });
+  Object.assign(RUN, SM.RUN);
+  return { ids: Object.keys(RUN), here: SM.here, cutHere: SM.cutHere, wrap, music: SM.music, async run(id) { if (!Object.prototype.hasOwnProperty.call(RUN, id)) throw oops('BAD_ARGS', 'Not a Pro command'); return RUN[id](await open()); } };
 }
 module.exports = { createPro };

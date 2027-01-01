@@ -74,7 +74,7 @@ function numbers(app, q) {
 const low = (s) => String(s).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').trim();
 /** A pulled slice. */
 function runAmount(app, s, name, v) {
-  const held = s.prop ? `val:${s.prop}` : (aeItems(app).find((x) => x.kind === 'ae-effect' && x.name === s.fx) || {}).ref || `fx:|${s.fx}`;
+  const held = s.ref ? s.ref : s.prop ? `val:${s.prop}` : (aeItems(app).find((x) => x.kind === 'ae-effect' && x.name === s.fx) || {}).ref || `fx:|${s.fx}`;
   return R.run(app, held, `${name} ${AM.show(s, v)}`, v);
 }
 function lately(app, n = 5) {

@@ -138,7 +138,6 @@ test('v1.51 the keys the helper heard: letters go to the search, 1 to 8 choose, 
   } finally { Date.now = real; QL.LOOSE = was; }
 });
 
-test('Premiere and the full panel keep their page', async () => {
-  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../premiere/overlay/app/ui/host.js'), 'utf8'), /cases/);
+test('the full panel keeps its page', async () => {
   const app = await wheel({ full: true }); S.open(app, 'slices'); assert.equal($('.qc-8'), null); assert.ok($('.qs-eight')); S.drop(app);
 });

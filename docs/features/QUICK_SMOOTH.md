@@ -15,3 +15,6 @@ Windows cuts the window to a new outline a moment after the page asks (about 45 
 ## How it is checked
 `node tools/audit-smooth.js [slow]`: the installed page, black and light, 18 steps, with Windows' cut played late and the processor slowed four times. Every frame is looked at: a bare spot in a colour that is not the theme's, or a frame over 100 ms, is a finding. Before: 8. After: 0.
 It is a browser on the After Effects mock: never an After Effects result.
+
+## In Premiere (v1.47)
+The files are shared, so MOE Quick for Premiere Pro has the same light and the same fades; the owner approved it on Premiere's wheel first (`prototypes/quick-light`). `node tools/audit-smooth.js 4 --pr` watches its page on the stand-in for Premiere. Before: 8. After: 0. Never a Premiere result.

@@ -4,6 +4,14 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.52.0] - 2027-01-01
+A trial for the owner; not published. **MOE Quick for Premiere Pro only: your own eight for each state, a click elsewhere closes it, a smooth edge** (docs/features/QUICK_PREMIERE.md), approved from a live preview. The shared files of 1.48.0 to 1.51.0, now in Premiere's plugin.
+- **Settings, Slices**: choose the eight for nothing selected, one clip, several clips, picture only, music, a cut and a keyframe, each from its own list; the search finds any other. Drag to swap, Reset for one state.
+- **A click anywhere else closes the wheel**, from the first moment, and Premiere gets the click. The X is gone; Esc works as before. The first letter typed goes to the search.
+- **Smooth edges on a 100 % screen.**
+- **Safe shortcuts**: a command whose shortcut is one plain letter (Match Frame, F) waits until the wheel has given the letters back.
+- **Fixed**: *Mark Out* had no icon.
+
 ## [1.51.0] - 2026-12-31
 A trial for the owner; not published. **MOE Quick for After Effects: two faults put right** (docs/features/QUICK_EDGE.md).
 - **A click on the search, the gear, Pro or anywhere on the wheel keeps it open.** Only a click away from it closes it.
@@ -39,6 +47,13 @@ A trial for the owner; not published (1.42.0 to 1.46.1 are MOE Quick's own). **T
 - It needs the person's own Claude key; nothing is written before their yes; the real cost is shown after.
 - Two new rows in the Tool Check (37 in all).
 
+## [1.47.0, MOE Quick for Premiere] - 2026-12-30
+A trial for the owner; not published. **MOE Quick for Premiere Pro only: the quiet light on its wheel** (docs/features/QUICK_SMOOTH.md), as the owner approved it on a live preview. The shared files of 1.46.0 and 1.46.1, now in Premiere's plugin.
+- **The light**: a thin line of violet, rose and peach round the wheel and its middle, thin lines between the slices, and the slice you are on lit by it, on every wheel (a cut, a keyframe, music, picture alone) and every theme.
+- **Moving between things** fades in 0.11 s; the shortcut's wheel is still there at once.
+- **Fixed**: a black spot where the drawing became smaller (the search, and back from the eight); and the page of the eight opening on top of itself.
+- `node tools/audit-smooth.js 4 --pr` watches Premiere's own page.
+
 ## [1.46.1] - 2026-12-30
 **Published on 2026-12-30** on the owner's word: the first MOE Quick for After Effects that customers can get. Not run in a real After Effects before. All of 1.46.0, and:
 - **Fixed**: Enter pressed again on the gear of the Pro side opened the page of the eight on top of itself.
@@ -50,6 +65,22 @@ A trial for the owner; not published (1.44.0 and 1.45.0 are MOE Quick's for Prem
 - **Fixed**: the window's black ground was seen for 4 to 7 frames when the drawing became smaller - typing in the search, emptying it, and coming back from the eight.
 - **Fixed**: the words under a moving picture stay inside the middle.
 - New: `node tools/audit-smooth.js` watches every step frame by frame.
+
+## [1.45.0] - 2026-12-30
+A trial for the owner; not published. **MOE Quick for Premiere Pro only: the wheel by what is there** (docs/features/QUICK_SMART.md), five parts as the owner approved them on a live preview.
+- **The wheel changes** with sound alone, picture alone, a cut under the playhead or a keyframe under it. A clip with its sound has the usual wheel.
+- **On a cut**: eight transitions of picture and sound, with nothing selected. **L-Cut** is new.
+- **On a keyframe**: Smooth, Overshoot, Stretch, Loop, Remove, Reverse, Hold, Linear; for every keyframe of the clip's picture.
+- **Endings**: a second wheel with eight ways to finish a song, made of the song itself, on its beat.
+- **Fit to Picture**: the song shorter or longer, to the end of the picture.
+- Without MOE Quick Link the wheel is as it was.
+- Fixed: a pressed shortcut that gave up could take the answer of the next one; a link that closed before its first word was waited for without end.
+
+## [1.44.0] - 2026-12-30
+A trial for the owner; not published. **MOE Quick for Premiere Pro only: a transition is pulled for its length** (docs/features/QUICK_PREMIERE.md), as the owner approved it on a live preview.
+- **Cross Dissolve has the three dots**: press it, pull outward, and the middle says how many frames. A plain click keeps Premiere's own default length.
+- Every other transition put in My pie does the same, and the search takes the number: `dissolve 12`.
+- Where Premiere makes another length (a clip with no more frames), the answer says which.
 
 ## [1.43.0] - 2026-12-30
 A trial for the owner; not published. **MOE Quick for After Effects: the Pro wheel** (docs/features/QUICK_PRO.md), all sixteen as the owner approved them on a live preview.

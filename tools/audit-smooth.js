@@ -1,21 +1,21 @@
 'use strict';
 /**
  * MOE Quick, moving from one thing to the next (v1.46, docs/features/QUICK_SMOOTH.md): the wheel, its settings, the search, the Pro side and a command that runs, frame by frame.
- *   node tools/audit-smooth.js [slow]      slow = how many times slower than this machine (4)
+ *   node tools/audit-smooth.js [slow] [--pr]      slow = how many times slower than this machine (4); --pr = MOE Quick for Premiere Pro, on its own stand-in
  * The page is the installed one on the After Effects mock (win-check/page-ae.js); Windows' cut is played: it lands CUT ms after the page asks, hiding HIDE ms after.
  * A finding: a bare spot (the window is there and nothing is drawn on it), or a frame that waited longer than LONG ms. Never an After Effects result.
  */
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
-const SLOW = Number(process.argv[2]) || 4, CUT = 45, HIDE = 12, LONG = 100;
-const { TMP } = require('./win-check/page-ae');
+const SLOW = Number(process.argv[2]) || 4, PR = process.argv.includes('--pr'), CUT = 45, HIDE = 12, LONG = 100;
+const { TMP } = require(PR ? './audit-premiere' : './win-check/page-ae');
 
 /** In the page: what the helper does, late, and an eye on every frame. */
-function eye([CUT, HIDE]) {
+function eye([CUT, HIDE, PR]) {
   const S = window.__eye = { cut: null, on: true, frames: [], bare: [], step: '' }, box = (s) => s.split(';').map((p) => p.split(',').map(Number));
   let q = Promise.resolve();
   window.__bus = (t, d) => { d = String(d); if (!/window$/.test(t)) return; const m = /^(\w+) ?(.*)$/.exec(d); q = q.then(() => new Promise((ok) => setTimeout(() => {
     if (m[1] === 'shape') S.cut = m[2] === 'all' ? null : box(m[2]); if (m[1] === 'hide' || m[1] === 'park') S.on = false; if (m[1] === 'ready') S.on = !window.__app.quickParked; ok();
-  }, m[1] === 'shape' ? CUT : HIDE))); setTimeout(() => window.__in('tv.madtomato.moe.quick.heard', 'ok'), 6); };
+  }, m[1] === 'shape' ? CUT : HIDE))); setTimeout(() => window.__in(`tv.madtomato.moe.${PR ? 'quickpr' : 'quick'}.heard`, 'ok'), 6); };
   const inside = (x, y, b, r) => { if (x < b.left || x > b.right || y < b.top || y > b.bottom) return false; const dx = Math.max(b.left + r - x, x - b.right + r, 0), dy = Math.max(b.top + r - y, y - b.bottom + r, 0); return Math.hypot(dx, dy) <= r + 1.5; };
   let was = performance.now();
   const look = (now) => {
@@ -37,7 +37,7 @@ function eye([CUT, HIDE]) {
   for (const theme of ['black', 'light']) {
     const p = await b.newPage({ viewport: { width: 330, height: 344 } }); p.on('pageerror', (e) => bad.push(`${theme}: ${e.message}`));
     await p.goto(`file://${TMP}/quick.html#v=1&a=1&ui=${encodeURIComponent(JSON.stringify({ quick: { theme } }))}`); await p.waitForFunction(() => window.__app && document.querySelector('.pie-disc')); await p.waitForTimeout(700);
-    await p.evaluate(eye, [CUT, HIDE]); await p.evaluate(() => { window.__app.showQuick(); }); await p.waitForTimeout(400);
+    await p.evaluate(eye, [CUT, HIDE, PR]); await p.evaluate(() => { window.__app.showQuick(); }); await p.waitForTimeout(400);
     const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
     const again = async () => { await p.evaluate(() => { const a = window.__app; a.quickParked = false; a.showQuick({ still: true }); a.quickShape && a.quickShape(); window.__eye.on = true; }); await p.waitForTimeout(500); };
     const step = async (name, f, ms = 450) => { await p.evaluate((n) => { window.__eye.step = n; }, name); await f(); await p.waitForTimeout(ms); await p.evaluate(() => { window.__eye.step = ''; }); await p.waitForTimeout(60); };

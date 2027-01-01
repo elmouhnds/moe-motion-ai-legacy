@@ -6,12 +6,13 @@
 const { h, icon, focusOwn } = require('./dom');
 const A = require('./actions');
 const Q = () => require('./quickPie'), HOME = () => require('./views/quickHome');
+const HERE = typeof require('./host').cases === 'object' ? require('./host').cases : null; // another program's own lists (premiere/overlay)
 const E = (n) => `e:${n}`; // an effect, by its English name; the rest are After Effects' menu names
 const LAYER = ['Pre-compose...', 'Duplicate', 'Split Layer', 'Center Anchor Point in Layer Content', 'Fit to Comp', 'Fit to Comp Width', 'Fit to Comp Height', 'Center In View', 'Flip Horizontal', 'Flip Vertical', 'Reset', 'Null Object',
   'Motion Blur', '3D Layer', 'New Mask', 'Bring Layer to Front', 'Send Layer to Back', 'Solo', 'Lock', 'Hide Other Video', 'Add Marker', 'Remove All', 'Copy with Property Links', 'Layer Settings...'];
 const TIME = ['Enable Time Remapping', 'Freeze Frame', 'Time-Reverse Layer', 'Time Stretch...', 'Trim Comp to Work Area'];
 const LOOK = ['Gaussian Blur', 'Glow', 'Drop Shadow', 'Fill', 'Transform'].map(E);
-const LISTS = {
+const LISTS = HERE ? HERE.LISTS : {
   none: ['Solid...', 'Null Object', 'Adjustment Layer', 'Shape Layer', 'Text', 'Camera...', 'Light...', 'New Composition...', 'Import File...', 'New Folder', 'Paste', 'Select All', 'Unlock All Layers', 'Composition Settings...', 'Trim Comp to Work Area', 'Crop Comp to Region of Interest',
     'Add to Render Queue', 'Add to Adobe Media Encoder Queue...', 'Show Grid', 'Show Guides', 'Show Rulers', 'Save', 'Save As...', 'Increment and Save', 'Collect Files...', 'Reduce Project', 'Remove Unused Footage', 'Consolidate All Footage', 'Project Settings...', 'Scripts'],
   layer: LAYER.concat(TIME, ['Auto-trace...', 'Create Shapes from Vector Layer', 'Track Motion', 'Track Camera', 'Stabilize Motion', 'Scene Edit Detection...', 'Frame Mix', 'Auto-Orient...', 'Guide Layer', 'Open Layer', 'Open Layer Source', 'Reveal Layer Source in Project'], LOOK,
@@ -26,7 +27,7 @@ const LISTS = {
   keys: ['Easy Ease', 'Easy Ease In', 'Easy Ease Out', 'Toggle Hold Keyframe', 'Time-Reverse Keyframes', 'Keyframe Velocity...', 'Keyframe Interpolation...', 'Rove Across Time', 'Convert Expression to Keyframes', 'Add Expression', 'Copy Expression Only', 'Copy with Property Links', 'Separate Dimensions',
     'Reveal Properties with Keyframes', 'Save Animation Preset...', 'Copy', 'Cut', 'Paste', 'Duplicate', 'Select All', 'Deselect All', 'Add Marker', 'Motion Blur', 'Frame Mix', 'Auto-Orient...', 'Trim Comp to Work Area', 'Pre-compose...', 'Null Object']
 };
-const CASES = [['none', 'Nothing selected', 'cursor'], ['layer', 'One layer', 'square'], ['layers', 'Several layers', 'layers'], ['text', 'Text', 'type'], ['shapes', 'Shapes', 'shapes'], ['audio', 'Sound', 'lu-audio-waveform'], ['keys', 'Keyframes', 'ease']];
+const CASES = HERE ? HERE.CASES : [['none', 'Nothing selected', 'cursor'], ['layer', 'One layer', 'square'], ['layers', 'Several layers', 'layers'], ['text', 'Text', 'type'], ['shapes', 'Shapes', 'shapes'], ['audio', 'Sound', 'lu-audio-waveform'], ['keys', 'Keyframes', 'ease']];
 /** Several shapes hold what several layers hold (quickPie.SETS says the same eight for both). */
 const fold = (k) => (k === 'shapesMany' ? 'layers' : k);
 const bare = (n) => n.replace(/(\.\.\.|…)$/, '');
@@ -34,6 +35,7 @@ const bare = (n) => n.replace(/(\.\.\.|…)$/, '');
     the wheel offers always (quickPie.catalog: an After Effects in another language may know none of the names). */
 let library = null;
 function one(x, cat) {
+  if (HERE) return x;
   if (!library) library = new Set(require('./quickPictures').COMMANDS.map((c) => c[0]));
   if (x.slice(0, 2) !== 'e:') return cat && library.has(x) && !cat.has.has(bare(x)) ? null : `ae:${x}`;
   const n = x.slice(2), m = [].concat(require('./quickPictures').MATCH[n] || []), id = cat ? m.find((y) => cat.fx.has(y)) : m[0];
@@ -41,6 +43,7 @@ function one(x, cat) {
 }
 let known = null;
 function catOf(app) {
+  if (HERE) return null;
   try { const d = require('./quickSearch').catalogOf(app).data; if (!d) return null;
     if (!known || known.d !== d) known = { d, has: new Set((d.commands || []).map(bare)), fx: new Set((d.effects || []).map((e) => e.m)) };
     return known;

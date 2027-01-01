@@ -1,0 +1,7 @@
+MOE Quick في Premiere: اسحب Cross Dissolve واختار طوله.
+MOE Quick in Premiere: pull Cross Dissolve for its length.
+
+• Press Cross Dissolve and pull outward: the middle shows how many frames, and letting go adds it.
+• A plain click still adds Premiere's own default length.
+• Typing works too: dissolve 12.
+• If Premiere makes it shorter because the clip has no more frames, the answer says so.

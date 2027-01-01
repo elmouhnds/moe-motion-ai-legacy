@@ -6,6 +6,7 @@ module.exports = {
   "check": "<path d=\"M20 6 9 17l-5-5\"/>",
   "chev": "<path d=\"m9 18 6-6-6-6\"/>",
   "chevronLeft": "<path d=\"m15 18-6-6 6-6\"/>",
+  "chevronRight": "<path d=\"m9 18 6-6-6-6\"/>",
   "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>",
   "code": "<path d=\"m16 18 6-6-6-6\"/><path d=\"m8 6-6 6 6 6\"/>",
   "contrast": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 18a6 6 0 0 0 0-12v12z\"/>",
