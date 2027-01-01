@@ -1,0 +1,245 @@
+diff --git a/extension/app/ui/pie.js b/extension/app/ui/pie.js
+index 8bfc63c..57ab3d8 100644
+--- a/extension/app/ui/pie.js
++++ b/extension/app/ui/pie.js
+@@ -107,7 +107,9 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
+   // v1.49 (the owner): a click anywhere else closes the wheel, so MOE Quick's own window has no X. Esc as always
+   const cancel = standalone && require('../quickLauncher').LOOSE ? null : h('button', { class: 'pie-x', title: 'Cancel — nothing runs (Esc)', 'aria-label': 'Cancel', onclick: () => close() }, icon('x', 'sm'));
+   // v1.28 the settings, across from the cancel (docs/features/QUICK_SETTINGS.md): in the plugin's own window only
+-  const gear = standalone && require('./scope').quickAlone(app) ? h('button', { class: 'pie-set', title: pro ? 'Choose your eight' : 'Settings', 'aria-label': pro ? 'Choose your eight' : 'Settings', onclick: () => { if (pro) { PRO.pick(app); return; } app.quickSheet = true; close(); require('./quickSettings').open(app); } }, icon('gear', 'sm')) : null;
++  const gear = standalone && require('./scope').quickAlone(app) ? h('button', { class: 'pie-set', title: pro ? 'Choose your eight' : W.settings ? 'Settings. Right-click a tool on the wheel to change it' : 'Settings', 'aria-label': pro ? 'Choose your eight' : 'Settings', onclick: () => { if (pro) { PRO.pick(app); return; } app.quickSheet = true; close(); require('./quickSettings').open(app); } }, icon('gear', 'sm')) : null;
++  /* A right click on a slice changes it: its tools, and back to the wheel with what was picked (host.js settings: a program with its own pages). */
++  const change = gear && W.settings ? (i) => { if (pro) { PRO.pick(app, i); return; } app.quickSheet = true; close(); require('./quickSettings').open(app, 'slices', i); } : null;
+   const flip = () => { app.pro = !pro; app.showQuick({ still: true, soft: true }); };
+   const other = PRO ? h('button', { class: 'pie-set pie-pro', title: pro ? 'Back to the everyday wheel (Tab)' : 'Pro commands (Tab)', 'aria-pressed': String(pro), onclick: flip }, 'Pro') : null;
+   const list = h('div', { class: 'pie-res-list', role: 'listbox' });
+@@ -294,6 +296,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
+       say.className = 'pie-say'; say.replaceChildren(icon('info', 'sm'), h('b', {}, need[0].toUpperCase() + need.slice(1)), h('span', {}, a.label));
+       return;
+     }
++    if (!a && change) { change(i); return; } // an empty slice asks what goes there
+     if (standalone && a) app.quickPicked = require('./quickPie').picked(app, a);
+     close();
+     if (!a) { app.toast('Empty slot — fill it in MOE Quick Home › My pie', 3000, 'info'); return; }
+@@ -368,7 +371,11 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
+     if (hi >= 0) choose(hi); else { hold = null; highlight(-1); input.focus({ preventScroll: true }); }
+   };
+   const onUp = (e) => { if (hold === 'mouse' && e.button === 2) { e.preventDefault(); hold = null; release(); } };
+-  const onCtx = (e) => e.preventDefault();
++  const onCtx = (e) => {
++    e.preventDefault(); if (!change || app.quickPick || app.quickSheet || (pull && pull.on) || searching() || !e.target.closest || e.target.closest('.pie-set, .pie-centre, .pie-x, .pie-res')) return;
++    const c = centreAbs(), dx = e.clientX - c.x, dy = e.clientY - c.y, on8 = buttons.indexOf(e.target.closest('.pie-slot')), i = on8 >= 0 ? on8 : Math.hypot(dx, dy) <= K.BOX ? sliceAt(dx, dy) : -1;
++    if (i >= 0) change(i);
++  };
+   const onKeyDown = (e) => {
+     if (app.quickPick) return; // the page over the wheel has the keys
+     if (pull && pull.on) { if (e.key !== 'Escape') e.preventDefault(); return; } // Esc puts the slice back (scrub.track), not the wheel away
+diff --git a/extension/app/ui/pro.js b/extension/app/ui/pro.js
+index 0506e39..0bc88b7 100644
+--- a/extension/app/ui/pro.js
++++ b/extension/app/ui/pro.js
+@@ -45,7 +45,7 @@ const ABOUT = {
+   render: ['', 'Into the Render Queue with the next version number. You start it', 'export output version رندر تصدير']
+ };
+ const { BY, all, slots, picture } = P.wheel(AE);
+-const pick = (app) => P.pick(app, { list: AE, about: ABOUT, slots });
++const pick = (app, one) => P.pick(app, { list: AE, about: ABOUT, slots }, one);
+ 
+ /** The tool's own rules on what is selected now: never a second list of them. */
+ function ready(app, id) {
+diff --git a/extension/app/ui/proPick.js b/extension/app/ui/proPick.js
+index 31c1df0..3ed6c91 100644
+--- a/extension/app/ui/proPick.js
++++ b/extension/app/ui/proPick.js
+@@ -16,20 +16,20 @@ function wheel(list) {
+ }
+ 
+ /** Choose eight of the sixteen: over the wheel, one solid surface (main.js SHAPED). Nothing is kept until Done. */
+-function pick(app, { list, about, slots }) {
++function pick(app, { list, about, slots }, one) { // one: the slice that was right-clicked; a single pick fills it and is kept
+   if (app.quickPick) return; // it is open: Enter again on the gear behind it
+-  let mine = slots(app).slice(), say = '';
++  const swap = Number.isInteger(one) && one >= 0; let mine = slots(app).slice(), say = swap ? `For slice ${one + 1}` : '';
+   const box = h('div', { class: 'pro-pick', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Choose eight Pro commands' });
+   const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(); } };
+   const end = (quiet) => { document.removeEventListener('keydown', key, true); app.quickPick = null;
+     if (app.quickShape && quiet !== true) { box.classList.add('gone'); setTimeout(() => box.remove(), 220); } else box.remove(); // v1.46 painted until the wheel has the window (main.js SHAPED)
+     if (quiet !== true) { app.pro = true; app.showQuick({ still: true, soft: true }); } };
+   const keep = () => { const ui = app.services.settings.get().ui; app.services.settings.update({ ui: { pie: Object.assign({}, ui.pie || {}, { pro: mine.slice() }) } }); end(); };
+-  const tap = (id, at) => { say = ''; const free = mine.indexOf(null); if (at >= 0) mine[at] = null; else if (free < 0) say = 'Take one out first'; else mine[free] = id; draw(id); };
++  const tap = (id, at) => { if (swap) { const was = mine[one]; if (at >= 0) mine[at] = was; mine[one] = id; keep(); return; } say = ''; const free = mine.indexOf(null); if (at >= 0) mine[at] = null; else if (free < 0) say = 'Take one out first'; else mine[free] = id; draw(id); };
+   const draw = (at) => {
+     const n = mine.filter(Boolean).length;
+-    box.replaceChildren(h('div', { class: 'pro-h' }, h('b', {}, 'Your eight'), h('span', { role: 'status' }, say || `${n} of 8`),
+-      h('button', { class: 'pro-no', title: 'Leave it as it was (Esc)', onclick: () => end() }, 'Cancel'), h('button', { class: 'pro-ok', disabled: n < 8, onclick: keep }, 'Done')),
++    box.replaceChildren(h('div', { class: 'pro-h' }, h('b', {}, swap ? 'Change it' : 'Your eight'), h('span', { role: 'status' }, say || `${n} of 8`),
++      h('button', { class: 'pro-no', title: 'Leave it as it was (Esc)', onclick: () => end() }, 'Cancel'), swap ? null : h('button', { class: 'pro-ok', disabled: n < 8, onclick: keep }, 'Done')),
+     h('div', { class: 'pro-g' }, ...list.map((x) => { const id = `pro:${x[0]}`, i = mine.indexOf(id); return h('button', { class: i >= 0 ? 'on' : '', 'data-id': id, 'aria-pressed': String(i >= 0), title: about[x[0]][1], onclick: () => tap(id, i) }, i >= 0 ? h('i', {}, String(i + 1)) : null, icon(x[2], 'sm'), h('span', {}, x[1])); })));
+     if (at) { const b = box.querySelector(`[data-id="${at}"]`); if (b) focusOwn(b); }
+   };
+diff --git a/extension/app/ui/quickCases.js b/extension/app/ui/quickCases.js
+index 72e4235..299d720 100644
+--- a/extension/app/ui/quickCases.js
++++ b/extension/app/ui/quickCases.js
+@@ -58,9 +58,9 @@ const sound = () => LISTS.audio.slice(0, 8).map((x) => one(x));
+ function ownOf(kind, pie) { const l = ((pie || {}).byKind || {})[fold(kind)]; return Array.isArray(l) && l.some((r) => typeof r === 'string' && r) ? Array.from({ length: 8 }, (_, i) => (typeof l[i] === 'string' && l[i]) || null) : null; }
+ 
+ /* ---------- the page (quickSettings.js, Slices): the wheel itself, and the tools of the slice that was clicked ---------- */
+-let kase = null, slot = -1, find = '', moved = false, group = 'all', past = [], pl = null, lit = -1, seen = null, wheelOf = null, built = 0;
++let kase = null, slot = -1, find = '', moved = false, group = 'all', past = [], pl = null, lit = -1, seen = null, wheelOf = null, built = 0, home = null; // home: the page was opened from the wheel, for one slice; that is where it goes back to
+ /** Where the page opens: on what is selected, or on the slice that was asked for. */
+-function start(kind, i) { kase = kind ? fold(kind) : null; slot = Number.isInteger(i) && i >= 0 && i < 8 ? i : -1; find = ''; group = 'all'; past = []; lit = -1; seen = null; }
++function start(kind, i, from) { home = from || null; kase = kind ? fold(kind) : null; slot = Number.isInteger(i) && i >= 0 && i < 8 ? i : -1; find = ''; group = 'all'; past = []; lit = -1; seen = null; }
+ /** Any effect, preset or command by name: the wheel's own search. */
+ function found(app, q) {
+   const C = require('./quickSearch').catalogOf(app); if (!C.ready()) C.get().then(() => app.render()).catch(() => { /* the commands are here all the same */ });
+@@ -77,9 +77,9 @@ function play(el, a) {
+   pl = require('./quickLight').player(K.still()); el.appendChild(pl.el); const me = pl; if (el.isConnected) pl.play(d); else setTimeout(() => { if (pl === me) pl.play(d); }, 30); return true;
+ }
+ /** The tab itself: the wheel of the same selection. */
+-function top() { slot = -1; find = ''; play(null); }
++function top() { home = null; slot = -1; find = ''; play(null); }
+ /** Esc on the tools goes back to the wheel. */
+-function back(app) { if (find) { find = ''; app.render(); return true; } if (slot < 0) return false; slot = -1; play(null); app.render(); return true; }
++function back(app) { if (find) { find = ''; app.render(); return true; } if (slot < 0) return false; slot = -1; play(null); if (home) { home(); return true; } app.render(); return true; }
+ function page(app, pie, setPie) {
+   const PIC = HERE && require('./host').settings ? require('./host').settings().pic : null; // the states as its timeline draws them
+   const P = Q(), K = require('./quickLooks'), all = P.modeOf(pie) === 'mine', k = kase || fold(P.kindHere(app, app.state.get().ctx)), mine = pie.byKind || {};
+@@ -88,7 +88,7 @@ function page(app, pie, setPie) {
+   const set = (l) => write(all ? { mine: l } : { qmode: 'ae', byKind: Object.assign({}, mine, { [k]: l && l.join() !== own.join() ? l : null }) });
+   const undo = () => { const was = past.pop(); if (!was) return; kase = was.k; slot = -1; play(null); setPie(app, was.pie); };
+   const head = all ? h('div', { class: 'qc-h' }, h('b', {}, 'Every selection'), h('span', {}), h('button', { 'data-key': 'qc-each', title: 'The wheel changes with what is selected. Your eight are kept', onclick: () => { slot = -1; setPie(app, { qmode: 'ae' }); } }, 'Fit each one'))
+-    : h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: ownOf(id, pie) ? `${t}: your own eight` : t, 'data-key': `qc-k-${id}`, onclick: () => { kase = id; slot = -1; find = ''; group = 'all'; play(null); app.render(); }, onpointerenter: () => { if (PIC && wheelOf) wheelOf.name(t); }, onpointerleave: () => { if (PIC && wheelOf) wheelOf.name(); } }, PIC ? PIC(id) : icon(ic, 'sm'), id === k && !PIC ? h('span', {}, t) : null, ownOf(id, pie) ? h('u', {}) : null)));
++    : h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: ownOf(id, pie) ? `${t}: your own eight` : t, 'data-key': `qc-k-${id}`, onclick: () => { kase = id; slot = -1; find = ''; group = 'all'; play(null); app.render(); }, onpointerenter: () => { if (PIC && wheelOf) wheelOf.name(t); }, onpointerleave: () => { if (PIC && wheelOf) wheelOf.name(); } }, PIC ? PIC(id) : icon(ic, 'sm'), id === k ? h('span', {}, PIC ? (require('./host').KINDS.find((x) => x[0] === id) || [id, t])[1] : t) : null, ownOf(id, pie) ? h('u', {}) : null)));
+   if (slot >= 0) return tools();
+ 
+   /* ---------- the wheel: click a slice to change it, drag it on another to swap them ---------- */
+@@ -99,7 +99,7 @@ function page(app, pie, setPie) {
+   if (wheelOf && wheelOf.sig === sig && wheelOf.el.isConnected) return [head, h('div', { class: 'qc-stage' }, h('div', { 'data-keep': '', 'data-key': wheelOf.key }), corners())];
+   const key = `qc-w-${++built}`, L = K.create(K.idOf(pie)), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+   svg.setAttribute('viewBox', `${-K.BOX} ${-K.BOX} ${K.BOX * 2} ${K.BOX * 2}`); svg.setAttribute('class', `pie-pic look-${K.idOf(pie)}`); svg.setAttribute('aria-hidden', 'true'); svg.append(...L.nodes());
+-  const at = (i, r) => K.polar(i * 45, r), say = h('div', { class: 'qc-say' }), hint = (t) => { say.textContent = ''; say.appendChild(PIC ? h('span', { class: 'ps-hint' }, h('b', {}, t || (all ? 'Always these' : name)), t ? null : h('small', {}, 'Click: change'), t ? null : h('small', {}, 'Drag: swap')) : h('span', {}, 'Click a slice to change it')); };
++  const at = (i, r) => K.polar(i * 45, r), say = h('div', { class: 'qc-say' }), hint = (t) => { say.textContent = ''; say.appendChild(PIC ? h('span', { class: 'ps-hint' }, t || all ? h('b', {}, t || 'Always these') : null, t ? null : h('small', {}, 'Click: change'), t ? null : h('small', {}, 'Drag: swap')) : h('span', {}, 'Click a slice to change it')); };
+   const tags = eight.map((r, i) => { const a = r && A.resolve(r), [x, y] = at(i, (L.byDirection ? 105 : L.r) * SCALE);
+     return h('button', { class: `qc-s ${a ? `fam-${K.famOf(a)}` : 'empty'}`, 'data-key': `qc-8-${i}`, style: { left: `${x.toFixed(1)}px`, top: `${y.toFixed(1)}px` }, title: a ? `${i + 1} · ${a.label}. Click to change it, or drag it on another slice` : `Slice ${i + 1} is empty. Click to fill it`, 'aria-label': `Slice ${i + 1}, ${a ? a.label : 'empty'}`,
+       onclick: (e) => { if (!e.detail) openAt(i); }, onfocus: () => aim(i) }, icon(a ? a.icon || 'bolt' : 'plus', 'sm'), h('span', {}, a ? a.label : 'Add')); });
+@@ -126,7 +126,7 @@ function page(app, pie, setPie) {
+     const now = eight[slot] && A.resolve(eight[slot]), q = find.trim(), list = listOf(k, own, catOf(app)), has = new Set(list.map(groupOf));
+     const hits = q ? found(app, q) : list.filter((r) => group === 'all' || groupOf(r) === group);
+     if (PIC && !q) hits.sort((x, y) => (eight.includes(x) ? 1 : 0) - (eight.includes(y) ? 1 : 0)); // what is not on the wheel yet comes first
+-    const put = (r) => { const l = eight.slice(), n = r ? l.indexOf(r) : -1; if (n === slot) { slot = -1; app.render(); return; } if (n >= 0) l[n] = l[slot]; l[slot] = r; find = ''; slot = -1; play(null); set(l); };
++    const put = (r) => { const l = eight.slice(), n = r ? l.indexOf(r) : -1; if (n === slot) { back(app); return; } if (n >= 0) l[n] = l[slot]; l[slot] = r; find = ''; slot = -1; play(null); if (home) home(() => set(l)); else set(l); };
+     const pic = h('div', { class: 'qc-pic' }), title = h('b', {}), sub = h('small', {});
+     const show = (a, r) => { seen = r || null; title.textContent = a ? a.label : 'Empty'; sub.textContent = !a ? 'Pick a tool for it' : now && a.id === now.id ? `On slice ${slot + 1} now` : now ? `Instead of ${now.label}` : `For slice ${slot + 1}`; if (!play(pic, a)) { pic.textContent = ''; pic.appendChild(icon(a ? a.icon || 'bolt' : 'plus')); } else { const i = pic.querySelector('.svg-i'); if (i) i.remove(); } };
+     const cell = (r) => { const a = A.resolve(r), i = eight.indexOf(r); return a && h('button', { class: `qc-t fam-${K.famOf(a)}`, 'data-key': `qc-t-${r}`, title: a.kbd ? `${a.label} · ${a.kbd}` : a.label, 'aria-pressed': String(i === slot), onpointerenter: () => show(a, r), onfocus: () => show(a, r), onclick: () => put(r) }, icon(a.icon || 'bolt', 'sm'), h('span', {}, a.label), i >= 0 ? h('i', { title: i === slot ? 'On this slice' : `On slice ${i + 1}: they change places` }, String(i + 1)) : null); };
+@@ -145,4 +145,4 @@ function page(app, pie, setPie) {
+     ];
+   }
+ }
+-module.exports = { CASES, LISTS, listOf, isSound, sound, one, fold, ownOf, start, page, back, top };
++module.exports = { where: () => (slot < 0 ? 0 : 1), CASES, LISTS, listOf, isSound, sound, one, fold, ownOf, start, page, back, top };
+diff --git a/extension/app/ui/quickSettings.js b/extension/app/ui/quickSettings.js
+index f630750..097f296 100644
+--- a/extension/app/ui/quickSettings.js
++++ b/extension/app/ui/quickSettings.js
+@@ -163,11 +163,24 @@ const BODY = Object.assign({ look, open: opens, slices, about }, MINE && MINE.BO
+ function card(app, page) {
+   return h('div', { class: `qs ${page ? 'page' : wait ? 'wait' : ''}`, role: page ? null : 'dialog', 'aria-label': 'MOE Quick settings', 'data-key': 'qs', oncontextmenu: (e) => { if (!page) e.preventDefault(); } },
+     h('div', { class: 'qs-h' },
+-      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { if (tab === 'slices' && perCase(app) && require('./quickCases').back(app)) return; drop(app); app.showQuick({ still: true, soft: true }); glide(app); } }, icon('chevronLeft', 'sm')),
+-      h('div', { class: 'qs-tabs', role: 'tablist' }, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { if (id === 'slices' && perCase(app)) require('./quickCases').top(); tab = id; app.render(); } }, t))),
++      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { if (tab === 'slices' && perCase(app) && require('./quickCases').back(app)) return; toWheel(app); } }, icon('chevronLeft', 'sm')),
++      h('div', { class: 'qs-tabs', role: 'tablist' }, MINE && !page ? h('i', { class: 'qs-pill', 'data-key': 'qs-pill', 'aria-hidden': 'true', style: { left: `${pill[0]}px`, width: `${pill[1]}px` } }) : null, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { if (id === 'slices' && perCase(app)) require('./quickCases').top(); tab = id; app.render(); } }, t))),
+       page ? null : h('button', { class: 'qs-ib', title: 'Close (Esc)', 'aria-label': 'Close', 'data-key': 'qs-x', onclick: () => shut(app) }, icon('x', 'sm'))),
+     h('div', { class: 'qs-b', 'data-key': `qs-body-${tab}` }, BODY[tab](app)));
+ }
++const toWheel = (app, keep) => { drop(app); if (keep) keep(); app.showQuick({ still: true, soft: true }); glide(app); };
++/* Premiere's pages (the owner: smooth from page to page): the mark under the tabs slides to the one that was chosen, and the page comes from that side; a slice's tools
++   come from the right, as what is further in. Only what has just been drawn moves, and it moves once. */
++let pill = [0, 0], been = null;
++const spot = () => [tab, tab === 'slices' && perCase(host.app) ? require('./quickCases').where() : 0];
++function arrive() {
++  if (!MINE || !host) return;
++  const el = host.el, t = el.querySelector('.qs-tabs [aria-selected=true]'), m = el.querySelector('.qs-pill'), now = spot(), was = been; been = now;
++  if (t && m) { pill = [t.offsetLeft, t.offsetWidth]; m.style.left = `${pill[0]}px`; m.style.width = `${pill[1]}px`; }
++  if (!was || now.join() === was.join() || document.documentElement.getAttribute('data-motion') === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
++  const at = (x) => TABS.findIndex(([id]) => id === x[0]) * 2 + x[1], b = el.querySelector('.qs-b'), dx = at(now) > at(was) ? 18 : -18;
++  if (b && b.animate) b.animate([{ opacity: 0.02, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
++}
+ /** The window is only this card now: Esc closes it, and the panel's own keys (the pie on Q, search on /) wait. */
+ function onKey(e) {
+   if (!host) return;
+@@ -181,13 +194,13 @@ function onKey(e) {
+   if (!keep) { e.preventDefault(); e.stopPropagation(); }
+ }
+ /** Where the wheel was (app.quickSheet keeps the window open: shell.js showQuick). */
+-function open(app, t) {
++function open(app, t, i) { // i: the slice that was right-clicked on the wheel
+   if (t) tab = t;
+-  if (W.cases) require('./quickCases').start();
++  if (W.cases) require('./quickCases').start(null, i, i >= 0 ? (keep) => toWheel(app, keep) : null);
+   if (host) host.el.remove(); else document.addEventListener('keydown', onKey, true);
+   app.quickSheet = true; peek = 0; wear(app);
+   const old = app.quickShape ? document.querySelector('.pie-ov.gone') : null; wait = !!old;
+-  const el = card(app); document.querySelectorAll('.qs.gone').forEach((x) => x.remove()); document.body.appendChild(el); host = { el, app };
++  const el = card(app); document.querySelectorAll('.qs.gone').forEach((x) => x.remove()); document.body.appendChild(el); host = { el, app }; been = null; arrive();
+   glide(app);
+   /* the card is larger than the wheel: the window grows to it once it is painted, never before (its corners would be black).
+      v1.28.2 (the owner's recording: the card, cut to the wheel's circle, for a fifth of a second): the wheel stays on top of the
+@@ -215,7 +228,7 @@ function draw(app) {
+   if (!host) return;
+   // a field is a new element after every drawing: what is being typed stays, with its caret
+   const a = document.activeElement, fk = a && host.el.contains(a) && a.getAttribute('data-fk'), was = fk ? [a.value, a.selectionStart, a.selectionEnd] : null;
+-  morph(host.el, card(app));
++  morph(host.el, card(app)); arrive();
+   const n = fk && [...host.el.querySelectorAll('[data-fk]')].find((x) => x.getAttribute('data-fk') === fk);
+   if (n && n !== a) { if (n.tagName === 'TEXTAREA') n.value = was[0]; focusOwn(n, { preventScroll: true }); try { n.setSelectionRange(was[1], was[2]); } catch (_) { /* not a text field */ } }
+   if (app.quickShape) app.quickShape();
+diff --git a/premiere/overlay/app/ui/pr.css b/premiere/overlay/app/ui/pr.css
+index 90a76f8..6e8fa39 100644
+--- a/premiere/overlay/app/ui/pr.css
++++ b/premiere/overlay/app/ui/pr.css
+@@ -8,6 +8,7 @@ html.framed, html.framed body.quick { background: var(--bg); }
+ /* the settings (prSettings.js): the states drawn as a timeline draws them */
+ .ps-tl { display: block; width: 32px; height: 22px; } .ps-tl .v { fill: var(--text-2); } .ps-tl .a { fill: none; stroke: var(--text-2); stroke-width: 1.5; } .ps-tl .e { fill: none; stroke: var(--text-3); stroke-width: 1.5; stroke-dasharray: 2 3; } .ps-tl .o { fill: none; stroke: var(--text-2); stroke-width: 1.5; } .ps-tl .p { stroke: var(--accent); stroke-width: 2; } .ps-tl .k { fill: var(--accent); }
+ .qs .qc-k [aria-checked=true] .v { fill: var(--text); } .qs .qc-k [aria-checked=true] .a, .qs .qc-k [aria-checked=true] .o { stroke: var(--text); }
++.qs .qc-k .ps-tl { flex: none; width: 24px; height: 16.5px; } .qs .qc-k button { min-width: 0; } .qs .qc-k [aria-checked=true] { flex: 0 0 auto; gap: 5px; padding: 0 8px 0 7px; } .qs .qc-k [aria-checked=true] span { color: var(--text); font-weight: 600; }
+ .qc-say .ps-hint { display: flex; flex-direction: column; gap: 1px; max-width: 74px; } .ps-hint b { color: var(--text); font-size: 11.5px; line-height: 1.15; } .ps-hint small { font-size: 10px; }
+ .ps-look { display: grid; grid-template-columns: minmax(0,1fr) 112px; gap: 8px; margin: 0 -6px; }
+ .ps-stage { position: relative; height: 126px; border-radius: 14px; overflow: hidden; background: #26272b; }
+@@ -23,3 +24,24 @@ html.framed, html.framed body.quick { background: var(--bg); }
+ .qs .ps-try { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 7px; border-radius: 14px; background: var(--bg-sunken); touch-action: none; user-select: none; } .ps-try em { grid-column: 1/-1; color: var(--text-2); font-style: normal; font-size: 11.5px; } .ps-try span { padding: 6px 8px; border-radius: 9px; background: var(--bg-raised); text-align: left; } .ps-try b, .ps-try small { display: block; } .ps-try small { color: var(--text-2); font-size: 10.5px; line-height: 1.25; } .ps-try span.on { background: var(--accent); } .ps-try span.on b, .ps-try span.on small { color: var(--accent-ink); }
+ .ps-ver { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 6px 14px; padding-bottom: 4px; } .ps-ver b { display: block; font: 800 15px/1.2 var(--display); } .ps-ver span { color: var(--text-2); } .ps-up { display: grid; gap: 4px; } .ps-ver .qs-upd { padding: 0 10px; font-size: 11.5px; } .ps-ver .qs-upd span { color: inherit; }
+ .qs .ps-more>button { min-height: 37px; line-height: 1.25; } .ps-more>button span { flex: 1; } .ps-more small { display: block; color: var(--text-3); font-size: 11px; }
++
++/* each face comes in its own way (the owner): the wheel opens from its middle, slice after slice; the settings' head comes down and its page comes up; a page slides in from its tab's
++   side (quickSettings.js arrive). Only words and pictures move: the discs and the card are what the window is cut to. */
++.qs .qs-tabs { position: relative; } .qs-pill { position: absolute; top: 0; height: 28px; border-radius: 14px; background: var(--bg-active); } .qs .qs-tabs button { position: relative; } .qs:not(.page) .qs-tabs [aria-selected=true] { background: none; }
++.pie-ov.soft .pie-slot:nth-of-type(1) { --sx: -0px; --sy: 34px; --sd: 95ms; }
++.pie-ov.soft .pie-slot:nth-of-type(2) { --sx: -24px; --sy: 24px; --sd: 107ms; }
++.pie-ov.soft .pie-slot:nth-of-type(3) { --sx: -34px; --sy: 0px; --sd: 119ms; }
++.pie-ov.soft .pie-slot:nth-of-type(4) { --sx: -24px; --sy: -24px; --sd: 131ms; }
++.pie-ov.soft .pie-slot:nth-of-type(5) { --sx: -0px; --sy: -34px; --sd: 143ms; }
++.pie-ov.soft .pie-slot:nth-of-type(6) { --sx: 24px; --sy: -24px; --sd: 155ms; }
++.pie-ov.soft .pie-slot:nth-of-type(7) { --sx: 34px; --sy: -0px; --sd: 167ms; }
++.pie-ov.soft .pie-slot:nth-of-type(8) { --sx: 24px; --sy: 24px; --sd: 179ms; }
++@media (prefers-reduced-motion: no-preference) {
++  :root:not([data-motion="reduced"]) .qs-pill { transition: left 220ms cubic-bezier(0.2, 0.8, 0.2, 1), width 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
++  :root:not([data-motion="reduced"]) .pie-ov.soft .pie.standalone.still .pie-slot > * { animation: ps-open 240ms var(--sd) cubic-bezier(0.2, 0.8, 0.2, 1) backwards !important; }
++  :root:not([data-motion="reduced"]) .qs:not(.page):not(.gone):not(.wait) > .qs-h { animation: ps-down 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
++  :root:not([data-motion="reduced"]) .qs:not(.page):not(.gone):not(.wait) > .qs-b { animation: ps-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
++}
++@keyframes ps-open { from { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0.7); } }
++@keyframes ps-down { from { opacity: 0.02; transform: translateY(-8px); } }
++@keyframes ps-up { from { opacity: 0.02; transform: translateY(16px); } }
+diff --git a/premiere/overlay/app/ui/pro.js b/premiere/overlay/app/ui/pro.js
+index b319a25..e945975 100644
+--- a/premiere/overlay/app/ui/pro.js
++++ b/premiere/overlay/app/ui/pro.js
+@@ -105,5 +105,5 @@ function resolve(r) {
+ }
+ const items = () => PR.concat(MORE.filter((x) => x[0] !== 'ends')).map((x) => ({ ref: `pro:${x[0]}`, name: x[1], kind: 'ae-pro', icon: x[2], tag: 'Pro', desc: `${ABOUT[x[0]][1]} ${ABOUT[x[0]][2]} pro` }));
+ 
+-const pick = (app) => P.pick(app, { list: PR, about: ABOUT, slots });
++const pick = (app, one) => P.pick(app, { list: PR, about: ABOUT, slots }, one);
+ module.exports = { MORE, slots, pick, all, picture: pic, resolve, items, ABOUT };

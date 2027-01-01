@@ -9,3 +9,6 @@ The stand-in for Premiere, never Premiere. With 1.54.0 comes its fix: the wheel 
 
 ## The names in the strip (proposal, not built)
 The owner (2027-01-01): the states as tabs, the chosen one with its name beside its picture. `tabs.patch` on 1.55.0, shown in `tabs.html` (as index.html beside before.html and after.html).
+
+## A right click on the wheel, and how each face comes in (proposal, not built)
+The owner (2027-01-01) approved the names in the strip, and asked for these two. `right-click.patch` on 1.55.0 holds all three, shown in `right-click.html`.
