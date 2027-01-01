@@ -107,7 +107,9 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
   // v1.49 (the owner): a click anywhere else closes the wheel, so MOE Quick's own window has no X. Esc as always
   const cancel = standalone && require('../quickLauncher').LOOSE ? null : h('button', { class: 'pie-x', title: 'Cancel — nothing runs (Esc)', 'aria-label': 'Cancel', onclick: () => close() }, icon('x', 'sm'));
   // v1.28 the settings, across from the cancel (docs/features/QUICK_SETTINGS.md): in the plugin's own window only
-  const gear = standalone && require('./scope').quickAlone(app) ? h('button', { class: 'pie-set', title: pro ? 'Choose your eight' : 'Settings', 'aria-label': pro ? 'Choose your eight' : 'Settings', onclick: () => { if (pro) { PRO.pick(app); return; } app.quickSheet = true; close(); require('./quickSettings').open(app); } }, icon('gear', 'sm')) : null;
+  const gear = standalone && require('./scope').quickAlone(app) ? h('button', { class: 'pie-set', title: pro ? 'Choose your eight' : W.settings ? 'Settings. Right-click a tool on the wheel to change it' : 'Settings', 'aria-label': pro ? 'Choose your eight' : 'Settings', onclick: () => { if (pro) { PRO.pick(app); return; } app.quickSheet = true; close(); require('./quickSettings').open(app); } }, icon('gear', 'sm')) : null;
+  /* A right click on a slice changes it: its tools, and back to the wheel with what was picked (host.js settings: a program with its own pages). */
+  const change = gear && W.settings ? (i) => { if (pro) { PRO.pick(app, i); return; } app.quickSheet = true; close(); require('./quickSettings').open(app, 'slices', i); } : null;
   const flip = () => { app.pro = !pro; app.showQuick({ still: true, soft: true }); };
   const other = PRO ? h('button', { class: 'pie-set pie-pro', title: pro ? 'Back to the everyday wheel (Tab)' : 'Pro commands (Tab)', 'aria-pressed': String(pro), onclick: flip }, 'Pro') : null;
   const list = h('div', { class: 'pie-res-list', role: 'listbox' });
@@ -294,6 +296,7 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
       say.className = 'pie-say'; say.replaceChildren(icon('info', 'sm'), h('b', {}, need[0].toUpperCase() + need.slice(1)), h('span', {}, a.label));
       return;
     }
+    if (!a && change) { change(i); return; } // an empty slice asks what goes there
     if (standalone && a) app.quickPicked = require('./quickPie').picked(app, a);
     close();
     if (!a) { app.toast('Empty slot — fill it in MOE Quick Home › My pie', 3000, 'info'); return; }
@@ -368,7 +371,11 @@ function open(app, clientX, clientY, { hold = null, onClose = null, standalone =
     if (hi >= 0) choose(hi); else { hold = null; highlight(-1); input.focus({ preventScroll: true }); }
   };
   const onUp = (e) => { if (hold === 'mouse' && e.button === 2) { e.preventDefault(); hold = null; release(); } };
-  const onCtx = (e) => e.preventDefault();
+  const onCtx = (e) => {
+    e.preventDefault(); if (!change || app.quickPick || app.quickSheet || (pull && pull.on) || searching() || !e.target.closest || e.target.closest('.pie-set, .pie-centre, .pie-x, .pie-res')) return;
+    const c = centreAbs(), dx = e.clientX - c.x, dy = e.clientY - c.y, on8 = buttons.indexOf(e.target.closest('.pie-slot')), i = on8 >= 0 ? on8 : Math.hypot(dx, dy) <= K.BOX ? sliceAt(dx, dy) : -1;
+    if (i >= 0) change(i);
+  };
   const onKeyDown = (e) => {
     if (app.quickPick) return; // the page over the wheel has the keys
     if (pull && pull.on) { if (e.key !== 'Escape') e.preventDefault(); return; } // Esc puts the slice back (scrub.track), not the wheel away

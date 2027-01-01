@@ -163,10 +163,23 @@ const BODY = Object.assign({ look, open: opens, slices, about }, MINE && MINE.BO
 function card(app, page) {
   return h('div', { class: `qs ${page ? 'page' : wait ? 'wait' : ''}`, role: page ? null : 'dialog', 'aria-label': 'MOE Quick settings', 'data-key': 'qs', oncontextmenu: (e) => { if (!page) e.preventDefault(); } },
     h('div', { class: 'qs-h' },
-      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { if (tab === 'slices' && perCase(app) && require('./quickCases').back(app)) return; drop(app); app.showQuick({ still: true, soft: true }); glide(app); } }, icon('chevronLeft', 'sm')),
-      h('div', { class: 'qs-tabs', role: 'tablist' }, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { if (id === 'slices' && perCase(app)) require('./quickCases').top(); tab = id; app.render(); } }, t))),
+      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { if (tab === 'slices' && perCase(app) && require('./quickCases').back(app)) return; toWheel(app); } }, icon('chevronLeft', 'sm')),
+      h('div', { class: 'qs-tabs', role: 'tablist' }, MINE && !page ? h('i', { class: 'qs-pill', 'data-key': 'qs-pill', 'aria-hidden': 'true', style: { left: `${pill[0]}px`, width: `${pill[1]}px` } }) : null, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { if (id === 'slices' && perCase(app)) require('./quickCases').top(); tab = id; app.render(); } }, t))),
       page ? null : h('button', { class: 'qs-ib', title: 'Close (Esc)', 'aria-label': 'Close', 'data-key': 'qs-x', onclick: () => shut(app) }, icon('x', 'sm'))),
     h('div', { class: 'qs-b', 'data-key': `qs-body-${tab}` }, BODY[tab](app)));
+}
+const toWheel = (app, keep) => { drop(app); if (keep) keep(); app.showQuick({ still: true, soft: true }); glide(app); };
+/* Premiere's pages (the owner: smooth from page to page): the mark under the tabs slides to the one that was chosen, and the page comes from that side; a slice's tools
+   come from the right, as what is further in. Only what has just been drawn moves, and it moves once. */
+let pill = [0, 0], been = null;
+const spot = () => [tab, tab === 'slices' && perCase(host.app) ? require('./quickCases').where() : 0];
+function arrive() {
+  if (!MINE || !host) return;
+  const el = host.el, t = el.querySelector('.qs-tabs [aria-selected=true]'), m = el.querySelector('.qs-pill'), now = spot(), was = been; been = now;
+  if (t && m) { pill = [t.offsetLeft, t.offsetWidth]; m.style.left = `${pill[0]}px`; m.style.width = `${pill[1]}px`; }
+  if (!was || now.join() === was.join() || document.documentElement.getAttribute('data-motion') === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const at = (x) => TABS.findIndex(([id]) => id === x[0]) * 2 + x[1], b = el.querySelector('.qs-b'), dx = at(now) > at(was) ? 18 : -18;
+  if (b && b.animate) b.animate([{ opacity: 0.02, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
 }
 /** The window is only this card now: Esc closes it, and the panel's own keys (the pie on Q, search on /) wait. */
 function onKey(e) {
@@ -181,13 +194,13 @@ function onKey(e) {
   if (!keep) { e.preventDefault(); e.stopPropagation(); }
 }
 /** Where the wheel was (app.quickSheet keeps the window open: shell.js showQuick). */
-function open(app, t) {
+function open(app, t, i) { // i: the slice that was right-clicked on the wheel
   if (t) tab = t;
-  if (W.cases) require('./quickCases').start();
+  if (W.cases) require('./quickCases').start(null, i, i >= 0 ? (keep) => toWheel(app, keep) : null);
   if (host) host.el.remove(); else document.addEventListener('keydown', onKey, true);
   app.quickSheet = true; peek = 0; wear(app);
   const old = app.quickShape ? document.querySelector('.pie-ov.gone') : null; wait = !!old;
-  const el = card(app); document.querySelectorAll('.qs.gone').forEach((x) => x.remove()); document.body.appendChild(el); host = { el, app };
+  const el = card(app); document.querySelectorAll('.qs.gone').forEach((x) => x.remove()); document.body.appendChild(el); host = { el, app }; been = null; arrive();
   glide(app);
   /* the card is larger than the wheel: the window grows to it once it is painted, never before (its corners would be black).
      v1.28.2 (the owner's recording: the card, cut to the wheel's circle, for a fifth of a second): the wheel stays on top of the
@@ -215,7 +228,7 @@ function draw(app) {
   if (!host) return;
   // a field is a new element after every drawing: what is being typed stays, with its caret
   const a = document.activeElement, fk = a && host.el.contains(a) && a.getAttribute('data-fk'), was = fk ? [a.value, a.selectionStart, a.selectionEnd] : null;
-  morph(host.el, card(app));
+  morph(host.el, card(app)); arrive();
   const n = fk && [...host.el.querySelectorAll('[data-fk]')].find((x) => x.getAttribute('data-fk') === fk);
   if (n && n !== a) { if (n.tagName === 'TEXTAREA') n.value = was[0]; focusOwn(n, { preventScroll: true }); try { n.setSelectionRange(was[1], was[2]); } catch (_) { /* not a text field */ } }
   if (app.quickShape) app.quickShape();

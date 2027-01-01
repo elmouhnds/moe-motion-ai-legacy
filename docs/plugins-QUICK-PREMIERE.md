@@ -9,7 +9,8 @@ Premiere's plugin is made of MOE Quick's own files plus `premiere/overlay`; `too
   After Effects chat is told. `npm run check`, `audit-quick` and `win-check --ae` must stay at 0 as well.
 
 ## State
-- **1.55.0** is the newest trial: easier settings, Tools, Look, Shortcut, More (docs/features/QUICK_PREMIERE.md). Not seen in Premiere.
+- **1.56.0** is the newest trial: a right click changes a tool, the states as tabs, smoother ways in (docs/features/QUICK_PREMIERE.md). Not seen in Premiere.
+- **1.55.0**: easier settings, Tools, Look, Shortcut, More (docs/features/QUICK_PREMIERE.md). Not seen in Premiere.
 - **1.52.0**: the eight of each state, a click elsewhere closes the wheel, a smooth edge (docs/features/QUICK_PREMIERE.md). Not seen in Premiere.
 - **1.47.0**: the quiet light and the smooth steps of 1.46 (docs/features/QUICK_SMOOTH.md). Not seen in Premiere.
 - **1.45.0**: the wheel by what is there, keyframe commands, music endings (docs/features/QUICK_SMART.md). Not seen in Premiere.

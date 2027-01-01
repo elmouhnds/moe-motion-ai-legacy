@@ -1,5 +1,12 @@
 # Test Report
 
+## 1.56.0 - MOE Quick for Premiere: a right click changes a tool (2027-01-01)
+- **Stand-ins only, nothing here was seen in Premiere Pro.** `npm run check`: 1168 passed, 0 failed. `audit-premiere`: 211 pictures, 0 findings. New in it, in three themes: a right click opens the slice's tools, a pick is on the wheel, Esc changes nothing, the Pro side too, and no state's name is cut in its tab.
+- `audit-smooth 4 --pr`, with the right click and the pick in it: no two screens on each other, no frame over 100 ms, 0 findings.
+- `win-check` for Premiere (`4`, 6 ms; `--hand` with a real right button that leaves the window open, `--hand --deaf`) and After Effects (`--ae`, `--ae --hand --deaf`): 0 findings.
+- After Effects' wheel and settings are unchanged: audit-quick 115 pictures, audit-overlay, audit-pictures, `npm run stress`: 0 findings.
+- **Not in Premiere yet**: the right click on CEP's own page, and how the new ways in feel there.
+
 ## 1.55.0 - MOE Quick for Premiere: easier settings (2027-01-01)
 - **Stand-ins only, nothing here was seen in Premiere Pro.** `npm run check`: 1167 passed, 0 failed. `audit-premiere`: 181 pictures, 0 findings. New in it, in three themes: each of the four pages fits the card, every look and a theme are tried on and nothing is saved before a click (leaving and Esc put back what was), a short and a long press are told apart, Reset is taken back.
 - `win-check` for Premiere (`4`, `--hand`, `--hand --deaf`) and After Effects (`--ae`, `--ae --hand --deaf`): 0 findings; the wheel in 6 ms. `audit-smooth 4 --pr`: 0 findings.

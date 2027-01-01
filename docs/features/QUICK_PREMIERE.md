@@ -67,6 +67,13 @@ The wheel's window is not closed. The next wheel is drawn as soon as one is done
 ## The Pro wheel (v1.40)
 docs/features/QUICK_PRO.md.
 
+## A right click changes a tool (v1.56)
+The owner asked for it, with smoother ways in, and approved the preview (prototypes/quick-settings-premiere, right-click.html).
+- `pie.js change`: a right click on a slice (or a click on an empty one) opens the settings on that slice's tools. `quickCases.js home` is the way back: a pick is saved after the card has left, so the settings' own wheel is never drawn between the two.
+- On the Pro side `proPick.js` takes the slice (`one`): one pick fills it; a command that is on another slice changes places with it.
+- Only where the program has pages of its own (`host.js settings`): After Effects' MOE Quick is unchanged.
+- The ways in are in `pr.css`: the wheel from its middle (`ps-open`, 240 ms, 12 ms from slice to slice), the card's head from above and its page from below (`ps-down`, `ps-up`, 220 ms). From page to page `quickSettings.js arrive` slides the page 18 px from its tab's side; a slice's tools come from the right, as what is further in. What leaves still goes first (QUICK_SMOOTH.md).
+
 ## The settings (v1.55)
 The owner asked for a better experience in the settings and approved four pages on a live preview (prototypes/quick-settings-premiere). Every page shows the thing itself.
 - `premiere/overlay/app/ui/prSettings.js` holds the pages; the card, what is saved and the way in and out stay in `quickSettings.js`, which reads `host.js settings`. After Effects' MOE Quick has none and keeps its own pages.

@@ -58,9 +58,9 @@ const sound = () => LISTS.audio.slice(0, 8).map((x) => one(x));
 function ownOf(kind, pie) { const l = ((pie || {}).byKind || {})[fold(kind)]; return Array.isArray(l) && l.some((r) => typeof r === 'string' && r) ? Array.from({ length: 8 }, (_, i) => (typeof l[i] === 'string' && l[i]) || null) : null; }
 
 /* ---------- the page (quickSettings.js, Slices): the wheel itself, and the tools of the slice that was clicked ---------- */
-let kase = null, slot = -1, find = '', moved = false, group = 'all', past = [], pl = null, lit = -1, seen = null, wheelOf = null, built = 0;
+let kase = null, slot = -1, find = '', moved = false, group = 'all', past = [], pl = null, lit = -1, seen = null, wheelOf = null, built = 0, home = null; // home: the page was opened from the wheel, for one slice; that is where it goes back to
 /** Where the page opens: on what is selected, or on the slice that was asked for. */
-function start(kind, i) { kase = kind ? fold(kind) : null; slot = Number.isInteger(i) && i >= 0 && i < 8 ? i : -1; find = ''; group = 'all'; past = []; lit = -1; seen = null; }
+function start(kind, i, from) { home = from || null; kase = kind ? fold(kind) : null; slot = Number.isInteger(i) && i >= 0 && i < 8 ? i : -1; find = ''; group = 'all'; past = []; lit = -1; seen = null; }
 /** Any effect, preset or command by name: the wheel's own search. */
 function found(app, q) {
   const C = require('./quickSearch').catalogOf(app); if (!C.ready()) C.get().then(() => app.render()).catch(() => { /* the commands are here all the same */ });
@@ -77,9 +77,9 @@ function play(el, a) {
   pl = require('./quickLight').player(K.still()); el.appendChild(pl.el); const me = pl; if (el.isConnected) pl.play(d); else setTimeout(() => { if (pl === me) pl.play(d); }, 30); return true;
 }
 /** The tab itself: the wheel of the same selection. */
-function top() { slot = -1; find = ''; play(null); }
+function top() { home = null; slot = -1; find = ''; play(null); }
 /** Esc on the tools goes back to the wheel. */
-function back(app) { if (find) { find = ''; app.render(); return true; } if (slot < 0) return false; slot = -1; play(null); app.render(); return true; }
+function back(app) { if (find) { find = ''; app.render(); return true; } if (slot < 0) return false; slot = -1; play(null); if (home) { home(); return true; } app.render(); return true; }
 function page(app, pie, setPie) {
   const PIC = HERE && require('./host').settings ? require('./host').settings().pic : null; // the states as its timeline draws them
   const P = Q(), K = require('./quickLooks'), all = P.modeOf(pie) === 'mine', k = kase || fold(P.kindHere(app, app.state.get().ctx)), mine = pie.byKind || {};
@@ -88,7 +88,7 @@ function page(app, pie, setPie) {
   const set = (l) => write(all ? { mine: l } : { qmode: 'ae', byKind: Object.assign({}, mine, { [k]: l && l.join() !== own.join() ? l : null }) });
   const undo = () => { const was = past.pop(); if (!was) return; kase = was.k; slot = -1; play(null); setPie(app, was.pie); };
   const head = all ? h('div', { class: 'qc-h' }, h('b', {}, 'Every selection'), h('span', {}), h('button', { 'data-key': 'qc-each', title: 'The wheel changes with what is selected. Your eight are kept', onclick: () => { slot = -1; setPie(app, { qmode: 'ae' }); } }, 'Fit each one'))
-    : h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: ownOf(id, pie) ? `${t}: your own eight` : t, 'data-key': `qc-k-${id}`, onclick: () => { kase = id; slot = -1; find = ''; group = 'all'; play(null); app.render(); }, onpointerenter: () => { if (PIC && wheelOf) wheelOf.name(t); }, onpointerleave: () => { if (PIC && wheelOf) wheelOf.name(); } }, PIC ? PIC(id) : icon(ic, 'sm'), id === k && !PIC ? h('span', {}, t) : null, ownOf(id, pie) ? h('u', {}) : null)));
+    : h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: ownOf(id, pie) ? `${t}: your own eight` : t, 'data-key': `qc-k-${id}`, onclick: () => { kase = id; slot = -1; find = ''; group = 'all'; play(null); app.render(); }, onpointerenter: () => { if (PIC && wheelOf) wheelOf.name(t); }, onpointerleave: () => { if (PIC && wheelOf) wheelOf.name(); } }, PIC ? PIC(id) : icon(ic, 'sm'), id === k ? h('span', {}, PIC ? (require('./host').KINDS.find((x) => x[0] === id) || [id, t])[1] : t) : null, ownOf(id, pie) ? h('u', {}) : null)));
   if (slot >= 0) return tools();
 
   /* ---------- the wheel: click a slice to change it, drag it on another to swap them ---------- */
@@ -99,7 +99,7 @@ function page(app, pie, setPie) {
   if (wheelOf && wheelOf.sig === sig && wheelOf.el.isConnected) return [head, h('div', { class: 'qc-stage' }, h('div', { 'data-keep': '', 'data-key': wheelOf.key }), corners())];
   const key = `qc-w-${++built}`, L = K.create(K.idOf(pie)), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', `${-K.BOX} ${-K.BOX} ${K.BOX * 2} ${K.BOX * 2}`); svg.setAttribute('class', `pie-pic look-${K.idOf(pie)}`); svg.setAttribute('aria-hidden', 'true'); svg.append(...L.nodes());
-  const at = (i, r) => K.polar(i * 45, r), say = h('div', { class: 'qc-say' }), hint = (t) => { say.textContent = ''; say.appendChild(PIC ? h('span', { class: 'ps-hint' }, h('b', {}, t || (all ? 'Always these' : name)), t ? null : h('small', {}, 'Click: change'), t ? null : h('small', {}, 'Drag: swap')) : h('span', {}, 'Click a slice to change it')); };
+  const at = (i, r) => K.polar(i * 45, r), say = h('div', { class: 'qc-say' }), hint = (t) => { say.textContent = ''; say.appendChild(PIC ? h('span', { class: 'ps-hint' }, t || all ? h('b', {}, t || 'Always these') : null, t ? null : h('small', {}, 'Click: change'), t ? null : h('small', {}, 'Drag: swap')) : h('span', {}, 'Click a slice to change it')); };
   const tags = eight.map((r, i) => { const a = r && A.resolve(r), [x, y] = at(i, (L.byDirection ? 105 : L.r) * SCALE);
     return h('button', { class: `qc-s ${a ? `fam-${K.famOf(a)}` : 'empty'}`, 'data-key': `qc-8-${i}`, style: { left: `${x.toFixed(1)}px`, top: `${y.toFixed(1)}px` }, title: a ? `${i + 1} · ${a.label}. Click to change it, or drag it on another slice` : `Slice ${i + 1} is empty. Click to fill it`, 'aria-label': `Slice ${i + 1}, ${a ? a.label : 'empty'}`,
       onclick: (e) => { if (!e.detail) openAt(i); }, onfocus: () => aim(i) }, icon(a ? a.icon || 'bolt' : 'plus', 'sm'), h('span', {}, a ? a.label : 'Add')); });
@@ -126,7 +126,7 @@ function page(app, pie, setPie) {
     const now = eight[slot] && A.resolve(eight[slot]), q = find.trim(), list = listOf(k, own, catOf(app)), has = new Set(list.map(groupOf));
     const hits = q ? found(app, q) : list.filter((r) => group === 'all' || groupOf(r) === group);
     if (PIC && !q) hits.sort((x, y) => (eight.includes(x) ? 1 : 0) - (eight.includes(y) ? 1 : 0)); // what is not on the wheel yet comes first
-    const put = (r) => { const l = eight.slice(), n = r ? l.indexOf(r) : -1; if (n === slot) { slot = -1; app.render(); return; } if (n >= 0) l[n] = l[slot]; l[slot] = r; find = ''; slot = -1; play(null); set(l); };
+    const put = (r) => { const l = eight.slice(), n = r ? l.indexOf(r) : -1; if (n === slot) { back(app); return; } if (n >= 0) l[n] = l[slot]; l[slot] = r; find = ''; slot = -1; play(null); if (home) home(() => set(l)); else set(l); };
     const pic = h('div', { class: 'qc-pic' }), title = h('b', {}), sub = h('small', {});
     const show = (a, r) => { seen = r || null; title.textContent = a ? a.label : 'Empty'; sub.textContent = !a ? 'Pick a tool for it' : now && a.id === now.id ? `On slice ${slot + 1} now` : now ? `Instead of ${now.label}` : `For slice ${slot + 1}`; if (!play(pic, a)) { pic.textContent = ''; pic.appendChild(icon(a ? a.icon || 'bolt' : 'plus')); } else { const i = pic.querySelector('.svg-i'); if (i) i.remove(); } };
     const cell = (r) => { const a = A.resolve(r), i = eight.indexOf(r); return a && h('button', { class: `qc-t fam-${K.famOf(a)}`, 'data-key': `qc-t-${r}`, title: a.kbd ? `${a.label} · ${a.kbd}` : a.label, 'aria-pressed': String(i === slot), onpointerenter: () => show(a, r), onfocus: () => show(a, r), onclick: () => put(r) }, icon(a.icon || 'bolt', 'sm'), h('span', {}, a.label), i >= 0 ? h('i', { title: i === slot ? 'On this slice' : `On slice ${i + 1}: they change places` }, String(i + 1)) : null); };
@@ -145,4 +145,4 @@ function page(app, pie, setPie) {
     ];
   }
 }
-module.exports = { CASES, LISTS, listOf, isSound, sound, one, fold, ownOf, start, page, back, top };
+module.exports = { where: () => (slot < 0 ? 0 : 1), CASES, LISTS, listOf, isSound, sound, one, fold, ownOf, start, page, back, top };

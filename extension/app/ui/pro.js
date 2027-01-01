@@ -45,7 +45,7 @@ const ABOUT = {
   render: ['', 'Into the Render Queue with the next version number. You start it', 'export output version رندر تصدير']
 };
 const { BY, all, slots, picture } = P.wheel(AE);
-const pick = (app) => P.pick(app, { list: AE, about: ABOUT, slots });
+const pick = (app, one) => P.pick(app, { list: AE, about: ABOUT, slots }, one);
 
 /** The tool's own rules on what is selected now: never a second list of them. */
 function ready(app, id) {

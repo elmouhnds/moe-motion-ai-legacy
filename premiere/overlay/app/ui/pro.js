@@ -105,5 +105,5 @@ function resolve(r) {
 }
 const items = () => PR.concat(MORE.filter((x) => x[0] !== 'ends')).map((x) => ({ ref: `pro:${x[0]}`, name: x[1], kind: 'ae-pro', icon: x[2], tag: 'Pro', desc: `${ABOUT[x[0]][1]} ${ABOUT[x[0]][2]} pro` }));
 
-const pick = (app) => P.pick(app, { list: PR, about: ABOUT, slots });
+const pick = (app, one) => P.pick(app, { list: PR, about: ABOUT, slots }, one);
 module.exports = { MORE, slots, pick, all, picture: pic, resolve, items, ABOUT };
