@@ -1,0 +1,177 @@
+diff --git a/extension/app/ui/quickCases.js b/extension/app/ui/quickCases.js
+index 299d720..daf1e12 100644
+--- a/extension/app/ui/quickCases.js
++++ b/extension/app/ui/quickCases.js
+@@ -58,16 +58,17 @@ const sound = () => LISTS.audio.slice(0, 8).map((x) => one(x));
+ function ownOf(kind, pie) { const l = ((pie || {}).byKind || {})[fold(kind)]; return Array.isArray(l) && l.some((r) => typeof r === 'string' && r) ? Array.from({ length: 8 }, (_, i) => (typeof l[i] === 'string' && l[i]) || null) : null; }
+ 
+ /* ---------- the page (quickSettings.js, Slices): the wheel itself, and the tools of the slice that was clicked ---------- */
+-let kase = null, slot = -1, find = '', moved = false, group = 'all', past = [], pl = null, lit = -1, seen = null, wheelOf = null, built = 0, home = null; // home: the page was opened from the wheel, for one slice; that is where it goes back to
++const FIRST = HERE && HERE.BEST ? 'best' : 'all';
++let kase = null, slot = -1, find = '', moved = false, group = FIRST, past = [], pl = null, lit = -1, seen = null, wheelOf = null, built = 0, home = null; // home: the page was opened from the wheel, for one slice; that is where it goes back to
+ /** Where the page opens: on what is selected, or on the slice that was asked for. */
+-function start(kind, i, from) { home = from || null; kase = kind ? fold(kind) : null; slot = Number.isInteger(i) && i >= 0 && i < 8 ? i : -1; find = ''; group = 'all'; past = []; lit = -1; seen = null; }
++function start(kind, i, from) { home = from || null; kase = kind ? fold(kind) : null; slot = Number.isInteger(i) && i >= 0 && i < 8 ? i : -1; find = ''; group = FIRST; past = []; lit = -1; seen = null; }
+ /** Any effect, preset or command by name: the wheel's own search. */
+ function found(app, q) {
+   const C = require('./quickSearch').catalogOf(app); if (!C.ready()) C.get().then(() => app.render()).catch(() => { /* the commands are here all the same */ });
+   const same = {}; if (!HERE) Object.values(LISTS).forEach((l) => l.forEach((x) => { const r = one(x); if (r && r.slice(0, 3) === 'fx:') same[r.split('|')[0]] = r; })); // an effect of a list is that one in the search too
+   return [...new Set(HOME().pickItems(app, q, null).map((x) => same[String(x.ref).split('|')[0]] || x.ref))].filter((r) => r && A.resolve(r));
+ }
+-const GROUPS = [['all', 'All'], ['place', HERE ? 'Clip' : 'Layer'], ['key', 'Keys'], ['time', 'Time'], ['make', 'New'], ['fx', 'Effects']];
++const GROUPS = (HERE && HERE.BEST ? [['best', 'Best']] : []).concat([['all', 'All'], ['place', HERE ? 'Clip' : 'Layer'], ['key', 'Keys'], ['time', 'Time'], ['make', 'New'], ['fx', 'Effects']]);
+ const SCALE = 0.755; // the wheel of this page, of the wheel it stands for
+ const groupOf = (r) => (/^(fx|pr|tr):/.test(r) ? 'fx' : require('./quickLooks').famOf(A.resolve(r)));
+ /** One picture at a time, in the element that asks for it. */
+@@ -88,7 +89,7 @@ function page(app, pie, setPie) {
+   const set = (l) => write(all ? { mine: l } : { qmode: 'ae', byKind: Object.assign({}, mine, { [k]: l && l.join() !== own.join() ? l : null }) });
+   const undo = () => { const was = past.pop(); if (!was) return; kase = was.k; slot = -1; play(null); setPie(app, was.pie); };
+   const head = all ? h('div', { class: 'qc-h' }, h('b', {}, 'Every selection'), h('span', {}), h('button', { 'data-key': 'qc-each', title: 'The wheel changes with what is selected. Your eight are kept', onclick: () => { slot = -1; setPie(app, { qmode: 'ae' }); } }, 'Fit each one'))
+-    : h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: ownOf(id, pie) ? `${t}: your own eight` : t, 'data-key': `qc-k-${id}`, onclick: () => { kase = id; slot = -1; find = ''; group = 'all'; play(null); app.render(); }, onpointerenter: () => { if (PIC && wheelOf) wheelOf.name(t); }, onpointerleave: () => { if (PIC && wheelOf) wheelOf.name(); } }, PIC ? PIC(id) : icon(ic, 'sm'), id === k ? h('span', {}, PIC ? (require('./host').KINDS.find((x) => x[0] === id) || [id, t])[1] : t) : null, ownOf(id, pie) ? h('u', {}) : null)));
++    : h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: ownOf(id, pie) ? `${t}: your own eight` : t, 'data-key': `qc-k-${id}`, onclick: () => { kase = id; slot = -1; find = ''; group = FIRST; play(null); app.render(); }, onpointerenter: () => { if (PIC && wheelOf) wheelOf.name(t); }, onpointerleave: () => { if (PIC && wheelOf) wheelOf.name(); } }, PIC ? PIC(id) : icon(ic, 'sm'), id === k ? h('span', {}, PIC ? (require('./host').KINDS.find((x) => x[0] === id) || [id, t])[1] : t) : null, ownOf(id, pie) ? h('u', {}) : null)));
+   if (slot >= 0) return tools();
+ 
+   /* ---------- the wheel: click a slice to change it, drag it on another to swap them ---------- */
+@@ -104,7 +105,7 @@ function page(app, pie, setPie) {
+     return h('button', { class: `qc-s ${a ? `fam-${K.famOf(a)}` : 'empty'}`, 'data-key': `qc-8-${i}`, style: { left: `${x.toFixed(1)}px`, top: `${y.toFixed(1)}px` }, title: a ? `${i + 1} · ${a.label}. Click to change it, or drag it on another slice` : `Slice ${i + 1} is empty. Click to fill it`, 'aria-label': `Slice ${i + 1}, ${a ? a.label : 'empty'}`,
+       onclick: (e) => { if (!e.detail) openAt(i); }, onfocus: () => aim(i) }, icon(a ? a.icon || 'bolt' : 'plus', 'sm'), h('span', {}, a ? a.label : 'Add')); });
+   let held = -1;
+-  const openAt = (i) => { slot = i; find = ''; group = 'all'; seen = null; L.stop && L.stop(); play(null); app.render(); };
++  const openAt = (i) => { slot = i; find = ''; group = FIRST; seen = null; L.stop && L.stop(); play(null); app.render(); };
+   const aim = (i) => { if (i === lit) return; lit = i; tags.forEach((t, n) => t.classList.toggle('on', n === i)); const r = eight[held >= 0 ? held : i], a = i >= 0 && r && A.resolve(r); L.aim(i, false, null, null);
+     if (i < 0) { play(null); hint(); return; } say.textContent = ''; if (!play(say, a)) say.appendChild(h('span', {}, a ? a.label : 'Empty')); };
+   const over = (e) => { const b = wheel.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, d = Math.hypot(x, y); return d < 41 || d > 126 ? -1 : (Math.round(Math.atan2(x, -y) * 4 / Math.PI) + 8) % 8; };
+@@ -124,7 +125,7 @@ function page(app, pie, setPie) {
+   /* ---------- the tools of one slice: what each one does is played before it is chosen ---------- */
+   function tools() {
+     const now = eight[slot] && A.resolve(eight[slot]), q = find.trim(), list = listOf(k, own, catOf(app)), has = new Set(list.map(groupOf));
+-    const hits = q ? found(app, q) : list.filter((r) => group === 'all' || groupOf(r) === group);
++    const hits = q ? found(app, q) : list.filter((r) => group === 'all' || (group === 'best' ? HERE.BEST[k].includes(r) : groupOf(r) === group));
+     if (PIC && !q) hits.sort((x, y) => (eight.includes(x) ? 1 : 0) - (eight.includes(y) ? 1 : 0)); // what is not on the wheel yet comes first
+     const put = (r) => { const l = eight.slice(), n = r ? l.indexOf(r) : -1; if (n === slot) { back(app); return; } if (n >= 0) l[n] = l[slot]; l[slot] = r; find = ''; slot = -1; play(null); if (home) home(() => set(l)); else set(l); };
+     const pic = h('div', { class: 'qc-pic' }), title = h('b', {}), sub = h('small', {});
+@@ -140,7 +141,7 @@ function page(app, pie, setPie) {
+       h('div', { class: 'qc-top', 'data-fresh': '', 'data-key': 'qc-top' }, h('button', { class: 'qs-ib', 'data-key': 'qc-back', title: 'Back to the wheel (Esc)', 'aria-label': 'Back to the wheel', onclick: () => back(app) }, icon('chevronLeft', 'sm')), pic, h('div', { class: 'qc-n', role: 'status' }, title, sub),
+         now && eight.filter(Boolean).length > 1 ? h('button', { class: 'qc-x', 'data-key': 'qc-empty', title: 'Leave this slice empty', onclick: () => put(null) }, 'Remove') : null),
+       input,
+-      q ? null : h('div', { class: 'qc-f', role: 'radiogroup', 'aria-label': 'Kind of tool' }, GROUPS.filter(([id]) => id === 'all' || has.has(id)).map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(group === id), 'data-key': `qc-f-${id}`, onclick: () => { group = id; app.render(); } }, t))),
++      q ? null : h('div', { class: 'qc-f', role: 'radiogroup', 'aria-label': 'Kind of tool' }, GROUPS.filter(([id]) => id === 'all' || id === 'best' || has.has(id)).map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(group === id), 'data-key': `qc-f-${id}`, onclick: () => { group = id; app.render(); } }, t))),
+       h('div', { class: 'qc-g', 'data-key': `qc-g-${k}-${q ? 'q' : group}`, onpointerleave: () => show(now) }, hits.map(cell), !hits.length ? h('p', { class: 'qs-p' }, `Nothing is called “${q}”`) : null)
+     ];
+   }
+diff --git a/premiere/overlay/app/ui/prCases.js b/premiere/overlay/app/ui/prCases.js
+index d22531c..52810bf 100644
+--- a/premiere/overlay/app/ui/prCases.js
++++ b/premiere/overlay/app/ui/prCases.js
+@@ -17,6 +17,19 @@ const LISTS = {
+   keys: p('kease', 'kover', 'kfill', 'kloop', 'kdel', 'kback', 'khold', 'klin', 'push', 'punch', 'shake', 'beat').concat(VAL, CLIP.slice(0, 12))
+ };
+ LISTS.cut = LISTS.cut.concat(c('Cross Dissolve', 'Constant Power'), t('Film Dissolve', 'Dip to Black', 'Dip to White', 'Additive Dissolve', 'Push', 'Slide', 'Wipe', 'Cross Zoom', 'Iris Round'), c('Add Marker', 'Match Frame', 'Render In to Out', 'Mark In', 'Mark Out', 'Add Edit to All Tracks'));
++/* what is recommended instead, the most useful first (docs/research/QUICK_PREMIERE_DAILY.md) */
++const Q = 'Ripple Trim Previous Edit to Playhead', E = 'Ripple Trim Next Edit to Playhead', N = c('Nudge Clip Selection Left One Frame', 'Nudge Clip Selection Right One Frame');
++const BEST = {
++  none: c('Import...', 'Mark Clip', 'Export Frame...', 'Clear In and Out', 'Extend Selected Edit to Playhead', 'Add Edit to All Tracks', 'Reverse Match Frame', 'Make Subsequence').concat(p('click', 'check')),
++  clip: c('Cross Dissolve').concat(['val:opacity', 'val:volume'], f('Lumetri Color'), c('Nest...', 'Unlink', 'Audio Gain...'), p('punch', 'push', 'fade'), f('Warp Stabilizer'), c('Match Frame')),
++  clips: ['val:opacity'].concat(c('Group', 'Cross Dissolve', 'Constant Power', 'Mark Selection'), p('beatcut', 'split', 'fade'), f('Lumetri Color'), c('Audio Gain...', 'Copy'), N.slice(1)),
++  picture: ['val:opacity'].concat(p('punch', 'pip', 'fade'), f('Lumetri Color', 'Warp Stabilizer', 'Crop', 'Gaussian Blur', 'Ultra Key'), c('Paste Attributes...', 'Enable', 'Cross Dissolve')),
++  sound: c(Q, E, 'Constant Power', 'Unlink', 'Enable', 'Add Marker').concat(N, p('click'), c('Paste Attributes...', 'Speed/Duration...')),
++  cut: c('Extend Selected Edit to Playhead').concat(p('click', 'gaps'), t('Dip to White', 'Push', 'Film Dissolve'), c(Q, E, 'Add Marker')),
++  keys: ['val:scale', 'val:rotation', 'val:opacity'].concat(c('Copy', 'Paste Attributes...', 'Add Edit'), p('push', 'punch', 'shake', 'beat'))
++};
++LISTS.none = LISTS.none.concat(c(Q, E)); LISTS.clip = LISTS.clip.concat(c(Q, E), N);
++Object.keys(LISTS).forEach((k) => { LISTS[k] = BEST[k].concat(LISTS[k]); });
+ Object.keys(LISTS).forEach((k) => { LISTS[k] = [...new Set(SETS[k].concat(LISTS[k]))]; });
+ const CASES = [['none', 'Nothing selected', 'cursor'], ['clip', 'One clip', 'square'], ['clips', 'Several clips', 'layers'], ['picture', 'Picture only', 'eye'], ['sound', 'Music', 'lu-audio-waveform'], ['cut', 'On a cut', 'scissors'], ['keys', 'On a keyframe', 'ease']];
+-module.exports = { CASES, LISTS };
++module.exports = { CASES, LISTS, BEST };
+diff --git a/premiere/overlay/app/ui/prPictures.js b/premiere/overlay/app/ui/prPictures.js
+index 018f01a..89c9531 100644
+--- a/premiere/overlay/app/ui/prPictures.js
++++ b/premiere/overlay/app/ui/prPictures.js
+@@ -50,8 +50,16 @@ const MOVE = (both) => (d, t) => { const k = G(t, 0.2, 0.75); d.c.save(); d.c.be
+ const WIPE = (d, t) => { const k = G(t, 0.2, 0.75); d.box(12, 8, 68, 44, 3, d.A); if (k > 0.02) d.box(12, 8, 68 * k, 44, 3, d.Y); d.line([[12 + 68 * k, 6], [12 + 68 * k, 54]], d.T, 1.5); };
+ const ZOOM = (d, t) => { const k = Math.sin(Math.PI * t); d.c.save(); d.c.beginPath(); d.c.rect(12, 8, 68, 44); d.c.clip(); d.box(12 - 60 * k, 8 - 40 * k, 68 + 120 * k, 44 + 80 * k, 5, t < 0.5 ? d.A : d.Y); d.rect(34 - 30 * k, 22 - 20 * k, 24 + 60 * k, 16 + 40 * k, d.T, 1.6); d.c.restore(); };
+ const IRIS = (d, t) => { const k = G(t, 0.2, 0.75); d.c.save(); d.c.beginPath(); d.c.rect(12, 8, 68, 44); d.c.clip(); d.box(12, 8, 68, 44, 3, d.A); if (k > 0.02) d.dot(46, 30, 42 * k, d.Y); d.c.restore(); };
+-const TRANS = [[/dip.*black/i, DIP('#000')], [/dip.*white/i, DIP('#fff')], [/dissolve|morph|fade/i, PICS['ae:Cross Dissolve']], [/push/i, MOVE(true)], [/slide|cover|whip/i, MOVE(false)], [/zoom/i, ZOOM], [/iris/i, IRIS], [/wipe|clock|gradient|split/i, WIPE]];
+-const MIN = { 'Add Edit to All Tracks': 'Add Edit', Lift: 'Clear', Extract: 'Ripple Delete', Ungroup: 'Group' };
++const TRANS = [[/morph/i, PICS['ae:Cross Dissolve']], [/dip.*black/i, DIP('#000')], [/dip.*white/i, DIP('#fff')], [/dissolve|morph|fade/i, PICS['ae:Cross Dissolve']], [/push/i, MOVE(true)], [/slide|cover|whip/i, MOVE(false)], [/zoom/i, ZOOM], [/iris/i, IRIS], [/wipe|clock|gradient|split/i, WIPE]];
++const TRIM = (end) => (d, t) => { const k = G(t, 0.15, 0.4), m = G(t, 0.45, 0.75); d.box(6, 24, 20, 18, 4, d.G); d.box(66 - 18 * m, 24, 20, 18, 4, d.G); d.box(end ? 28 : 46 - 18 * m, 24, 18, 18, 3, d.A);
++  if (k < 1) { d.c.save(); d.c.globalAlpha = 1 - k; d.box(end ? 46 : 28, 24, 18, 18, 3, d.A); d.c.restore(); } const x = end ? 46 : 46 - 18 * m; d.line([[x, 10], [x, 52]], d.T, 2); };
++PICS['ae:Ripple Trim Previous Edit to Playhead'] = TRIM(false); PICS['ae:Ripple Trim Next Edit to Playhead'] = TRIM(true);
++PICS['ae:Apply Default Transitions to Selection'] = (d, t) => { [8, 36, 64].forEach((x, i) => { d.box(x, 12, 24, 15, 3, i % 2 ? d.Y : d.A); d.box(x, 33, 24, 12, 3, d.G); }); [34, 62].forEach((x, i) => { const k = G(t, 0.15 + i * 0.2, 0.4 + i * 0.2); if (k) { d.box(x - 7 * k, 10, 14 * k, 19, 3, d.T); d.box(x - 7 * k, 31, 14 * k, 16, 3, d.T); } }); };
++PICS['ae:Extend Selected Edit to Playhead'] = (d, t) => { const x = 34 + 26 * G(t, 0.2, 0.65); d.box(8, 24, x - 9, 18, 4, d.A); d.box(x + 1, 24, 83 - x, 18, 4, d.G); d.line([[60, 10], [60, 52]], d.T, 2); };
++const NUDGE = (s) => (d, t) => { const k = G(t, 0.25, 0.5) * 8 * s; for (let i = 0; i < 9; i++) d.line([[12 + i * 8.5, 46], [12 + i * 8.5, 52]], d.G, 1.4); d.box(30 + k, 20, 32, 18, 4, d.A); d.arrow(46 + 28 * s, 29, s, d.T); };
++PICS['ae:Nudge Clip Selection Left One Frame'] = NUDGE(-1); PICS['ae:Nudge Clip Selection Right One Frame'] = NUDGE(1);
++PICS['ae:Clear In and Out'] = (d, t) => { const k = 1 - G(t, 0.3, 0.6); d.box(8, 26, 76, 16, 4, d.G); if (k) { d.c.save(); d.c.globalAlpha = k; d.box(24, 26, 44, 16, 3, d.A); d.line([[30, 12], [24, 12], [24, 50], [30, 50]], d.T, 2.5); d.line([[62, 12], [68, 12], [68, 50], [62, 50]], d.T, 2.5); d.c.restore(); } };
++const MIN = { 'Reverse Match Frame': 'Match Frame', 'Mark Selection': 'Mark Clip', 'Make Subsequence': 'Nest...', 'Add Edit to All Tracks': 'Add Edit', Lift: 'Clear', Extract: 'Ripple Delete', Ungroup: 'Group' };
+ function of(id) {
+   const s = String(id || '');
+   if (Object.prototype.hasOwnProperty.call(PICS, s)) return PICS[s];
+diff --git a/premiere/overlay/core/pr/commands.js b/premiere/overlay/core/pr/commands.js
+index 2e1a95e..2f2b892 100644
+--- a/premiere/overlay/core/pr/commands.js
++++ b/premiere/overlay/core/pr/commands.js
+@@ -12,6 +12,9 @@
+ const COMMANDS = [
+   ['Add Edit', 'Cut Here', 'Ctrl+K', 'scissors', 'seq', 'time', '', 'cut razor split'],
+   ['Add Edit to All Tracks', 'Cut All Tracks', 'Ctrl+Shift+K', 'scissors', 'seq', 'time', '', 'cut razor split'],
++  ['Ripple Trim Previous Edit to Playhead', 'Trim Start', 'Q', 'chevronLeft', 'seq', 'time', '', 'top head before playhead ripple قص بدايه'],
++  ['Ripple Trim Next Edit to Playhead', 'Trim End', 'W', 'chevronRight', 'seq', 'time', '', 'tail after playhead ripple قص نهايه'],
++  ['Extend Selected Edit to Playhead', 'Extend Edit', 'E', 'resize', 'seq', 'time', '', 'roll trim'],
+   ['Ripple Delete', 'Ripple Delete', 'Shift+Delete', 'trash', 'clip', 'time', 'remove', 'remove close gap'],
+   ['Clear', 'Delete, Keep Gap', 'Delete', 'x', 'clip', 'time', 'clear', 'remove lift'],
+   ['Enable', 'Enable / Disable', 'Shift+E', 'eye', 'clip', 'place', 'enable', 'disable hide mute'],
+@@ -19,6 +22,7 @@ const COMMANDS = [
+   ['Nest...', 'Nest', '', 'layers', 'clip', 'place', '', 'nested sequence'],
+   ['Cross Dissolve', 'Cross Dissolve', 'Ctrl+D', 'grade', 'video', 'make', 'dissolve', 'default video transition'],
+   ['Constant Power', 'Audio Crossfade', 'Ctrl+Shift+D', 'ease', 'audio', 'make', '', 'default audio transition fade'],
++  ['Apply Default Transitions to Selection', 'All Transitions', 'Shift+D', 'grade', 'clip', 'make', '', 'picture sound every cut default'],
+   ['Audio Gain...', 'Audio Gain', 'G', 'sliders', 'audio', 'place', '', 'volume loud'],
+   ['Unlink', 'Link / Unlink', 'Ctrl+L', 'link', 'clip', 'place', '', 'link audio video separate'],
+   ['Group', 'Group', 'Ctrl+G', 'clone', 'clip', 'place', '', ''],
+@@ -28,6 +32,12 @@ const COMMANDS = [
+   ['Paste', 'Paste', 'Ctrl+V', 'copy', 'seq', 'place', '', ''],
+   ['Paste Insert', 'Paste Insert', 'Ctrl+Shift+V', 'copy', 'seq', 'place', '', ''],
+   ['Match Frame', 'Match Frame', 'F', 'target', 'seq', 'place', '', 'source'],
++  ['Reverse Match Frame', 'Find in Timeline', 'Shift+R', 'target', 'seq', 'place', '', 'source'],
++  ['Mark Selection', 'Mark Selection', '/', 'resize', 'clip', 'time', '', 'in out'],
++  ['Clear In and Out', 'Clear In & Out', 'Ctrl+Shift+X', 'x', 'seq', 'time', '', 'marks'],
++  ['Make Subsequence', 'Subsequence', 'Shift+U', 'layers', 'seq', 'place', '', 'in out'],
++  ['Nudge Clip Selection Left One Frame', 'Nudge Left', 'Alt+Left', 'chevronLeft', 'clip', 'time', '', 'move frame'],
++  ['Nudge Clip Selection Right One Frame', 'Nudge Right', 'Alt+Right', 'chevronRight', 'clip', 'time', '', 'move frame'],
+   ['Mark Clip', 'Mark Clip', 'X', 'resize', 'seq', 'time', '', 'in out'],
+   ['Mark In', 'Mark In', 'I', 'chevronLeft', 'seq', 'time', '', ''],
+   ['Mark Out', 'Mark Out', 'O', 'chevronRight', 'seq', 'time', '', ''],
+@@ -66,7 +76,7 @@ const EFFECTS = [['Lumetri Color', 'Color Correction'], ['Gaussian Blur', 'Blur
+   ['Horizontal Flip', 'Transform'], ['Vertical Flip', 'Transform'], ['Edge Feather', 'Transform'], ['Drop Shadow', 'Perspective'], ['Mosaic', 'Stylize'], ['Find Edges', 'Stylize'], ['Posterize', 'Stylize'], ['Strobe Light', 'Stylize'],
+   ['Roughen Edges', 'Stylize'], ['Noise', 'Noise & Grain'], ['Lens Flare', 'Generate'], ['Luma Key', 'Keying'], ['Echo', 'Time'], ['Posterize Time', 'Time']];
+ const CATEGORY = new Map(EFFECTS);
+-const TRANSITIONS = ['Cross Dissolve', 'Film Dissolve', 'Dip to Black', 'Dip to White', 'Additive Dissolve', 'Push', 'Slide', 'Wipe', 'Cross Zoom', 'Iris Round'];
++const TRANSITIONS = ['Cross Dissolve', 'Film Dissolve', 'Dip to Black', 'Dip to White', 'Additive Dissolve', 'Push', 'Slide', 'Wipe', 'Cross Zoom', 'Iris Round', 'Morph Cut'];
+ /* Arabic words -> Premiere's own, before the shared ranking (quickRank.js) reads them */
+ const AR = { قص: 'cut', قطع: 'cut', سرعه: 'speed', انتقال: 'dissolve', ترانزيشن: 'dissolve', ديزولف: 'dissolve', نيست: 'nest', امسح: 'delete', حذف: 'delete', مسح: 'delete', ماركر: 'marker', علامه: 'marker', تثبيت: 'stabilizer',
+   فريم: 'frame', فك: 'unlink', ربط: 'link', الوان: 'lumetri', لون: 'lumetri', كروما: 'ultra', صوت: 'audio', تصدير: 'export', استيراد: 'import', حفظ: 'save', نسخ: 'copy', لصق: 'paste', حجم: 'scale', شفافيه: 'opacity', دوران: 'rotation' };
+@@ -74,17 +84,18 @@ const plain = (w) => w.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g
+ const words = (q) => String(q || '').split(/\s+/).map((w) => { const p = plain(w); return AR[p] || AR[p.replace(/^ال/, '')] || w; }).join(' ');
+ 
+ /* Eight directions per selection (N, NE, E ...): what is done all day is up, across and down. */
++const START = 'Ripple Trim Previous Edit to Playhead', END = 'Ripple Trim Next Edit to Playhead';
+ const SETS = {
+-  clip: ['ae:Add Edit', 'ae:Cross Dissolve', 'ae:Speed/Duration...', 'val:opacity', 'ae:Ripple Delete', 'ae:Enable', 'ae:Nest...', 'val:scale'],
+-  clips: ['ae:Cross Dissolve', 'ae:Nest...', 'ae:Speed/Duration...', 'val:opacity', 'ae:Ripple Delete', 'ae:Enable', 'ae:Group', 'val:scale'],
++  clip: ['ae:Add Edit', 'ae:Speed/Duration...', `ae:${END}`, 'ae:Paste Attributes...', 'ae:Ripple Delete', 'ae:Enable', `ae:${START}`, 'val:scale'],
++  clips: ['ae:Apply Default Transitions to Selection', 'ae:Nest...', 'ae:Speed/Duration...', 'ae:Paste Attributes...', 'ae:Ripple Delete', 'ae:Enable', 'pro:punch', 'val:scale'],
+   audio: ['ae:Add Edit', 'ae:Constant Power', 'ae:Audio Gain...', 'val:volume', 'ae:Ripple Delete', 'ae:Enable', 'ae:Unlink', 'ae:Speed/Duration...'],
+   /* v1.45 by what is there (docs/features/QUICK_SMART.md): with the link only */
+-  picture: ['ae:Add Edit', 'pro:push', 'ae:Speed/Duration...', 'val:opacity', 'ae:Ripple Delete', 'pro:fill', 'pro:punch', 'val:scale'],
+-  cut: ['ae:Cross Dissolve', 'pro:zoom', 'pro:whip', 'tr:|Dip to White', 'tr:|Dip to Black', 'pro:lcut', 'pro:jcut', 'ae:Constant Power'],
++  picture: ['ae:Add Edit', 'ae:Speed/Duration...', `ae:${END}`, 'pro:push', 'ae:Ripple Delete', 'pro:fill', `ae:${START}`, 'val:scale'],
++  cut: ['ae:Cross Dissolve', 'pro:zoom', 'pro:whip', 'tr:|Morph Cut', 'tr:|Dip to Black', 'pro:lcut', 'pro:jcut', 'ae:Constant Power'],
+   keys: ['pro:kease', 'pro:kover', 'pro:kfill', 'pro:kloop', 'pro:kdel', 'pro:kback', 'pro:khold', 'pro:klin'],
+   sound: ['ae:Add Edit', 'pro:ends', 'pro:fit', 'val:volume', 'ae:Ripple Delete', 'pro:fade', 'pro:duck', 'ae:Audio Gain...'],
+   ends: ['pro:e-real', 'pro:e-ring', 'pro:e-echo', 'pro:e-tape', 'pro:e-beat', 'pro:e-under', 'pro:e-hold', 'pro:e-soft'],
+-  none: ['ae:Add Edit', 'ae:Add Marker', 'ae:Export Media...', 'ae:Export Frame...', 'ae:Render In to Out', 'ae:Mark Clip', 'ae:Match Frame', 'ae:Import...']
++  none: ['ae:Add Edit', 'ae:Add Marker', `ae:${END}`, 'ae:Export Media...', 'pro:gaps', 'ae:Render In to Out', `ae:${START}`, 'ae:Match Frame']
+ };
+ /** What is selected, and where the playhead stands: a clip and its linked sound are one clip. */
+ function kindOf(ctx) {
