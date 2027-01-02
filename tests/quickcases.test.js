@@ -12,7 +12,7 @@ global.window = dom.window; global.document = dom.window.document; global.Node =
 global.requestAnimationFrame = dom.window.requestAnimationFrame; global.cancelAnimationFrame = dom.window.cancelAnimationFrame;
 global.CSEvent = global.CSEvent || function CSEvent(type) { this.type = type; };
 const noop = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : noop), apply: () => noop, set: () => true });
-dom.window.HTMLCanvasElement.prototype.getContext = () => noop;
+dom.window.HTMLCanvasElement.prototype.getContext = () => noop; dom.window.HTMLCanvasElement.prototype.toDataURL = () => 'data:,';
 
 const { createTestServices } = require('./helpers/harness');
 const { createState } = require('../extension/app/ui/state');
@@ -26,13 +26,14 @@ const R = require('../extension/core/report');
 test.after(() => dom.window.close()); // its animation clock would keep the file running
 const $ = (s) => document.querySelector(s), $k = (k, el = document) => el.querySelector(`[data-key="${k}"]`);
 /** The wheel's window: of the plugin, or (full) the one that comes with the full panel. */
+let last = null;
 async function wheel({ full = false } = {}) {
-  S.drop({}); document.body.innerHTML = '';
+  if (last) S.drop(last); document.body.innerHTML = '';
   const t = await createTestServices(require('../dev/preview-fixture')), said = [], alpha = [];
   const cs = { getExtensionID: () => (full ? 'tv.madtomato.moe.motionai.quick' : 'tv.madtomato.moe.quick.window'), getExtensions: () => [], dispatchEvent: (e) => said.push([e.type, e.data]), closeExtension: () => said.push(['closed']) };
   const app = { services: t.services, said, alpha, quickAlpha: (n) => alpha.push(n), env: { mode: 'quick', cs }, state: createState({ ctx: null, args: {}, results: {}, view: 'home', update: { phase: 'idle' } }),
-    toast() {}, copy() {}, render: () => S.draw(app), scheduleRender: () => S.draw(app), showQuick: () => { said.push(['wheel']); P.open(app, 0, 0, { standalone: true }); }, closeQuick: () => cs.closeExtension() };
-  app.state.sub(() => app.render());
+    toast() {}, copy() {}, render: () => { if (last === app) S.draw(app); }, scheduleRender: () => app.render(), showQuick: () => { said.push(['wheel']); P.open(app, 0, 0, { standalone: true }); }, closeQuick: () => cs.closeExtension() };
+  last = app; app.state.sub(() => app.render());
   return app;
 }
 const ui = (app) => app.services.settings.get().ui;
@@ -116,15 +117,15 @@ test('a slice dragged on another changes places with it', async () => {
   const l = ui(app).pie.byKind.layer; assert.equal(l[5], was[0]); assert.equal(l[0], was[5]);
   $k('qc-undo').click(); assert.deepEqual(Q.slotsFor(app, ctx(L('solid')), ui(app).pie), was, 'Undo'); assert.equal($k('qc-undo'), null);
   // a plain click anywhere on a slice opens its tools
-  const v = $('.qc-w'); v.getBoundingClientRect = w.getBoundingClientRect; v.dispatchEvent(at('pointerdown', 2)); window.dispatchEvent(at('pointerup', 2, { buttons: 0 })); assert.match($('.qc-n').textContent, /On slice 3 now/);
+  const v = $('.qc-w'); v.getBoundingClientRect = w.getBoundingClientRect; v.dispatchEvent(at('pointerdown', 2)); window.dispatchEvent(at('pointerup', 2, { buttons: 0 })); assert.match($('.qc-n').textContent, /On button 3 now/);
 });
 
 test('the tools of a slice: by kind, what the mouse is on is said before it is chosen, Remove leaves the slice empty', async () => {
   const app = await wheel(); app.state.set({ ctx: ctx(L('text')) }); S.open(app, 'slices'); const was = Q.slotsForKind('text', {}); $k('qc-8-1').click();
-  const keys = () => [...document.querySelectorAll('.qc-t')].map((b) => b.getAttribute('data-key').slice(5)), whole = keys();
+  const keys = () => [...document.querySelectorAll('.qa-t')].map((b) => b.getAttribute('data-key').slice(5)), whole = keys();
   const kinds = [...document.querySelectorAll('.qc-f button')].map((b) => b.getAttribute('data-key')).slice(1), all = []; for (const g of kinds) { $k(g).click(); assert.ok(keys().length, g); all.push(...keys()); }
   assert.deepEqual(all.sort(), whole.slice().sort(), 'every tool is in one kind'); $k('qc-f-fx').click(); assert.ok(keys().every((r) => /^fx:/.test(r)));
-  const glow = keys().find((r) => /Glow/.test(r)); $k(`qc-t-${glow}`).dispatchEvent(new dom.window.Event('pointerenter')); assert.equal($('.qc-n b').textContent, 'Glow'); assert.match($('.qc-n small').textContent, /^Instead of /);
+  const glow = keys().find((r) => /Glow/.test(r)); $k(`qc-t-${glow}`).dispatchEvent(new dom.window.Event('pointermove')); assert.equal($('.qc-n b').textContent, 'Glow'); assert.match($('.qc-n small').textContent, /^Instead of /);
   app.render(); assert.equal($('.qc-n b').textContent, 'Glow', 'and stays after another render');
   $k('qc-empty').click(); assert.equal(ui(app).pie.byKind.text[1], null); assert.equal(names()[1], 'empty'); $k('qc-8-1').click(); assert.equal($k('qc-empty'), null); $k('qc-t-' + was[3]).click();
   assert.deepEqual([names()[1], names()[3]], [A.resolve(was[3]).label, 'empty'], 'a tool that was on the wheel moves'); $k('qc-undo').click(); $k('qc-undo').click(); assert.deepEqual(Q.slotsFor(app, ctx(L('text')), ui(app).pie), was);

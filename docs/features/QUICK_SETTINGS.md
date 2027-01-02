@@ -24,5 +24,16 @@ The owner approved three ideas on a live preview (2026-12-27, prototypes/quick-s
 - Gone from Quick: the frame switch (*Only the wheel*; a copy that had it off is put back on once), *Hold Q* and *Right hold* on this page, the list of MOE plugins.
 - The wheel still runs the tools of the MOE plugins on the computer (docs/features/QUICK_REACH.md): whether it should is the owner's open question.
 
+## The pages since v1.57 (the owner approved the preview, prototypes/quick-settings-rise)
+Made on the base of Premiere's pages (1.55, 1.56), in the same 314 x 328 card: the window never grows. The pages are `app/ui/aeSettings.js`, given by `host.js settings`; everything that saves is still
+`quickSettings.js`.
+- **Tools** (QUICK_CASES.md): `pic` draws each selection, `still` a tool's own picture (drawn once, a few at a time, 7 ms a turn), `mini` the small wheel that wears the tool under the mouse. A tile's picture takes no
+  clicks: a redraw under the press lost the click in the preview.
+- **Look**: what the mouse is on is only tried on (`trying`); nothing is saved without a click, and leaving puts it back. See-through is shown on the page's wheel, not by the window.
+- **Shortcut**: the pad is a real wheel (tap, hold, move, let go). It names what would run and runs nothing.
+- **More**: *Reset look and shortcut* offers *Put my settings back* until something else is chosen or the card is closed.
+- **Right click** on a button of the wheel opens its tools and goes straight back (`pie.js change`, `quickCases.js home`).
+- The full panel's Quick has no gear and keeps its own page.
+
 ## Check
 `tests/quicksettings.test.js`, `quickveil`, `quickbare`; `node tools/audit-quick.js` (5 themes x 8 states x both places). **Not in After Effects yet.**

@@ -1,5 +1,11 @@
 # Test Report
 
+## 1.57.0 - MOE Quick: settings you can see (2027-01-02)
+- `npm run check`: 1172 pass, 0 fail. `audit-quick` (125 pictures, 5 themes, the window and Home), `audit-premiere` (211), `audit-smooth` (4 times slower, with the right click): 0 findings. `win-check --ae` (four presses, by hand, `--popup`, `--deaf`): 0 findings, the wheel in 9.9 ms after the press on the Windows stand-in.
+- The installed page, in Chromium on the mock: a tool put, undone, swapped, searched, removed; looks and colours tried and put back; tap and hold rehearsed; Reset taken back; a right click on the wheel and straight back. Every page fits the card.
+- Found on the way: a press on a tile could be lost when its picture was drawn again under it (fixed before this version).
+- The mock and Chromium are not After Effects. **Not in After Effects yet**: the new pages, the right click, the names.
+
 ## 1.56.0 - MOE Quick for Premiere: a right click changes a tool (2027-01-01)
 - **Stand-ins only, nothing here was seen in Premiere Pro.** `npm run check`: 1168 passed, 0 failed. `audit-premiere`: 211 pictures, 0 findings. New in it, in three themes: a right click opens the slice's tools, a pick is on the wheel, Esc changes nothing, the Pro side too, and no state's name is cut in its tab.
 - `audit-smooth 4 --pr`, with the right click and the pick in it: no two screens on each other, no frame over 100 ms, 0 findings.

@@ -8,6 +8,8 @@
  *   playhead  a round timeline: the eight are its keyframes, the playhead is the hand
  *   halo      nothing but a line of light on the edge
  *
+ * Their names on the page (v1.57, the owner): Cinema, Bloom, Lantern, MOE, Eclipse, in this order. The ids above are what is saved and never change.
+ *
  * A look only DRAWS: which slice is chosen stays in pie.js, the same for all of them. Each look is one round, solid surface
  * of radius DISC (the window is cut to it, app/main.js): no shadow, nothing half-transparent, nothing outside it.
  * Colours are the theme's tokens, so every theme and accent works. The Home draws the same looks, held still.
@@ -21,11 +23,11 @@ const PICS = require('./quickPictures'), W = require('./host'), { player } = req
 const SVGNS = 'http://www.w3.org/2000/svg';
 const EIGHT = [0, 1, 2, 3, 4, 5, 6, 7];
 const LOOKS = [
-  ['screen', 'Live screen', 'The middle plays what the command does'],
-  ['fan', 'Fan', 'The slice you point at opens'],
-  ['light', 'Lamp', 'A light under the slices follows the mouse'],
-  ['playhead', 'Timeline', 'The mouse is the playhead'],
-  ['halo', 'Halo', 'A line of light on the edge']
+  ['screen', 'Cinema', 'The middle plays what the command does'],
+  ['fan', 'Bloom', 'The slice you point at opens'],
+  ['light', 'Lantern', 'A light under the slices follows the mouse'],
+  ['playhead', 'MOE', 'The mouse is the playhead'],
+  ['halo', 'Eclipse', 'A line of light on the edge']
 ];
 const DEFAULT = 'screen';
 const idOf = (pie) => { const v = (pie || {}).look; return LOOKS.some(([id]) => id === v) ? v : DEFAULT; };

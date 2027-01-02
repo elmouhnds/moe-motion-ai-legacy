@@ -7,7 +7,7 @@
 const { chromium } = require('playwright');
 const BASE = process.env.MOE_URL || 'http://localhost:5173/';
 const THEMES = ['black', 'dark', 'midnight', 'light', 'auto'];
-const STEPS = [['look'], ['open'], ['slices'], ['slices', 'qc-k-text'], ['slices', 'qc-k-audio'], ['slices', 'qc-8-7'], ['slices', 'qc-8-0', 'qc-f-fx'], ['about'], ['about', 'qs-i-new'], ['about', 'qs-i-send']];
+const STEPS = [['look'], ['open'], ['slices'], ['slices', 'qc-k-text'], ['slices', 'qc-k-audio'], ['slices', 'qc-8-7'], ['slices', 'qc-8-0', 'qc-f-fx'], ['about'], ['about', 'qs-i-tips'], ['about', 'qs-i-new'], ['about', 'qs-i-send']];
 (async () => {
   const b = await chromium.launch(), bad = []; let seen = 0;
   const run = async (url, w, h, name) => {
@@ -52,6 +52,7 @@ const STEPS = [['look'], ['open'], ['slices'], ['slices', 'qc-k-text'], ['slices
     p.on('pageerror', (e) => bad.push(`pro: ${e.message}`));
     await p.goto(`${BASE}?mode=quick&alone=1`); await p.waitForFunction(() => !!window.__app); await p.waitForTimeout(400);
     const look = async (what, sel) => {
+      await p.waitForTimeout(460); // v1.57 the wheel's words come in one after the other: measured where they stand
       const r = await p.evaluate((q0) => {
         const out = [], q = document.querySelector(q0); if (!q) return ['it is not there'];
         if (q0 === '.pro-pick') { const c = getComputedStyle(q), box = q.getBoundingClientRect(); if (/rgba|transparent/.test(c.backgroundColor) || c.opacity !== '1') out.push('see-through'); if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight) out.push('it leaves the window'); }

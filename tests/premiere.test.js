@@ -406,10 +406,10 @@ test('1.56 a right click changes a tool and goes back to the wheel, in Premiere 
 });
 
 /* ---------- 1.55: the settings (premiere/overlay/app/ui/prSettings.js) ---------- */
-test('1.55 the settings of Premiere’s wheel: its four pages, every state drawn, and After Effects keeps its own', () => {
+test('1.55 the settings of Premiere’s wheel: its four pages, every state drawn, and nothing of After Effects’ in them', () => {
   const src = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), own = src('premiere/overlay/app/ui/prSettings.js');
   const tabs = /const TABS = (\[\[.*\]\]);/.exec(own)[1]; assert.deepEqual([...tabs.matchAll(/\['(\w+)', '(\w+)'\]/g)].map((m) => m[1]), ['slices', 'look', 'open', 'about']);
   for (const [id] of require('../premiere/overlay/app/ui/prCases').CASES) assert.match(own, new RegExp(`[{ ]${id}: `), `${id} has no drawing`);
-  assert.ok(!/settings:/.test(src('extension/app/ui/host.js')), 'After Effects’ MOE Quick has its own pages');
+  assert.match(src('premiere/overlay/app/ui/host.js'), /require\('\.\/prSettings'\)/); assert.match(src('extension/app/ui/host.js'), /require\('\.\/aeSettings'\)/);
   const tryOn = /function tryOn[\s\S]*?\n(?=function)/.exec(own)[0]; assert.ok(!/settings\.update|\.save\(|\.set\(|setPie/.test(tryOn), 'trying on never saves');
 });

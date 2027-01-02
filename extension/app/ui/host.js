@@ -13,6 +13,7 @@ module.exports = {
   reading: 'After Effects’ effects and presets',
   KINDS: [['keys', 'Keys'], ['layer', 'Layer'], ['layers', 'Layers'], ['text', 'Text'], ['shapes', 'Shapes'], ['none', 'Nothing']],
   eight: 'These eight are for one layer. Keyframes, text and shapes get their own.',
+  settings: () => require('./aeSettings'), // the pages of its settings
   cases: true, // v1.50 each selection has its own eight (quickCases.js)
   FIRST: ['Gaussian Blur', 'Glow', 'Drop Shadow', 'Pre-compose', 'New Null', 'Easy Ease'],
   listens: 'Open Window › Extensions › MOE Quick Home: it listens for the shortcut.',

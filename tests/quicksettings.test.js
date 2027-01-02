@@ -13,7 +13,7 @@ global.window = dom.window; global.document = dom.window.document; global.Node =
 global.requestAnimationFrame = dom.window.requestAnimationFrame; global.cancelAnimationFrame = dom.window.cancelAnimationFrame;
 global.CSEvent = global.CSEvent || function CSEvent(type) { this.type = type; };
 const noop = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : noop), apply: () => noop, set: () => true });
-dom.window.HTMLCanvasElement.prototype.getContext = () => noop;
+dom.window.HTMLCanvasElement.prototype.getContext = () => noop; dom.window.HTMLCanvasElement.prototype.toDataURL = () => 'data:,';
 
 const { createTestServices } = require('./helpers/harness');
 const { createState } = require('../extension/app/ui/state');
@@ -27,13 +27,14 @@ const R = require('../extension/core/report');
 test.after(() => dom.window.close()); // its animation clock would keep the file running
 const $ = (s) => document.querySelector(s), $k = (k, el = document) => el.querySelector(`[data-key="${k}"]`);
 /** The wheel's window: of the plugin, or (full) the one that comes with the full panel. */
+let last = null;
 async function wheel({ full = false } = {}) {
-  S.drop({}); document.body.innerHTML = '';
+  if (last) S.drop(last); document.body.innerHTML = '';
   const t = await createTestServices(require('../dev/preview-fixture')), said = [], alpha = [];
   const cs = { getExtensionID: () => (full ? 'tv.madtomato.moe.motionai.quick' : 'tv.madtomato.moe.quick.window'), getExtensions: () => [], dispatchEvent: (e) => said.push([e.type, e.data]), closeExtension: () => said.push(['closed']) };
   const app = { services: t.services, said, alpha, quickAlpha: (n) => alpha.push(n), env: { mode: 'quick', cs }, state: createState({ ctx: null, args: {}, results: {}, view: 'home', update: { phase: 'idle' } }),
-    toast() {}, copy() {}, render: () => S.draw(app), scheduleRender: () => S.draw(app), showQuick: () => { said.push(['wheel']); P.open(app, 0, 0, { standalone: true }); }, closeQuick: () => cs.closeExtension() };
-  app.state.sub(() => app.render());
+    toast() {}, copy() {}, render: () => { if (last === app) S.draw(app); }, scheduleRender: () => app.render(), showQuick: () => { said.push(['wheel']); P.open(app, 0, 0, { standalone: true }); }, closeQuick: () => cs.closeExtension() };
+  last = app; app.state.sub(() => app.render());
   return app;
 }
 const ui = (app) => app.services.settings.get().ui;
@@ -57,7 +58,7 @@ test('theme, colour and motion are Quick’s own; the ones the other plugins sha
   const app = await wheel(), before = JSON.stringify([ui(app).theme, ui(app).accent, ui(app).motion]);
   S.open(app, 'look');
   assert.equal(document.documentElement.getAttribute('data-theme'), 'black', 'as it was previewed');
-  $k('qs-t-light').click(); $k('qs-a-mint').click(); $k('qs-motion').click(); $k('qs-l-fan').click();
+  $k('qs-t-light').click(); $k('qs-a-mint').click(); $k('qs-l-fan').click(); $k('qs-tab-about').click(); $k('qs-motion').click();
   assert.deepEqual(ui(app).quick, { theme: 'light', accent: 'mint', motion: 'reduced', glass: 14 });
   assert.equal(JSON.stringify([ui(app).theme, ui(app).accent, ui(app).motion]), before);
   assert.equal(document.documentElement.getAttribute('data-theme'), 'light'); assert.equal(ui(app).pie.look, 'fan');
@@ -66,13 +67,36 @@ test('theme, colour and motion are Quick’s own; the ones the other plugins sha
   assert.deepEqual(S.own(app), { theme: 'black', accent: 'moe', motion: 'calm', glass: 40 }, 'a damaged file is read as something it knows');
 });
 
+test('v1.57 a look, a theme or a colour is only tried on: nothing is saved without a click, and it goes back when the mouse leaves', async () => {
+  const app = await wheel(); S.open(app, 'look'); const was = JSON.stringify([ui(app).quick, ui(app).pie]), go = (k, t) => $k(k).dispatchEvent(new dom.window.Event(t));
+  assert.deepEqual(require('../extension/app/ui/quickLooks').LOOKS.map((l) => l.slice(0, 2)), [['screen', 'Cinema'], ['fan', 'Bloom'], ['light', 'Lantern'], ['playhead', 'MOE'], ['halo', 'Eclipse']], 'the saved ids never change');
+  go('qs-l-playhead', 'pointerenter'); assert.ok($('.qa-stage .look-playhead')); go('qs-t-light', 'pointerenter'); assert.equal(document.documentElement.getAttribute('data-theme'), 'light');
+  assert.equal(JSON.stringify([ui(app).quick, ui(app).pie]), was);
+  $('.qs-dots').dispatchEvent(new dom.window.Event('pointerleave')); assert.equal(document.documentElement.getAttribute('data-theme'), 'black'); assert.ok($('.qa-stage .look-screen'));
+  go('qs-t-light', 'pointerenter'); S.drop(app); assert.equal(document.documentElement.getAttribute('data-theme'), 'black', 'leaving the settings puts it back too');
+});
+
+test('v1.57 the shortcut is rehearsed on a real wheel, and nothing runs', async () => {
+  const app = await wheel(); let ran = 0; app.runTool = () => { ran++; }; app.services.executor.run = async () => { ran++; }; S.open(app, 'open');
+  const pad = $('.qa-pad'), b = { left: 0, top: 0, width: 100, height: 100 }; $('.qa-big').getBoundingClientRect = () => b;
+  const at = (t, x, y, o) => Object.assign(new dom.window.Event(t, { bubbles: true, cancelable: true }), { clientX: x, clientY: y, button: 0, buttons: 1, pointerId: 1 }, o);
+  pad.dispatchEvent(at('pointerdown', 50, 50)); await new Promise((r) => setTimeout(r, P.tapMs(app) + 60)); assert.ok(pad.classList.contains('open'));
+  for (const el of [window, pad]) el.dispatchEvent(at('pointermove', 50, 10)); for (const el of [window, pad]) el.dispatchEvent(at('pointerup', 50, 10, { buttons: 0 }));
+  assert.match(pad.textContent, /That is how it runs/); assert.equal(ran, 0); S.drop(app);
+});
+
+test('v1.57 a right click on the wheel changes that button and goes straight back', async () => {
+  const app = await wheel(); app.state.set({ ctx: { comp: { id: 1 }, layers: [{ id: 1, type: 'text', name: 'L' }], properties: [] } }); P.open(app, 0, 0, { standalone: true });
+  const s = document.querySelectorAll('.pie-slot')[2]; s.dispatchEvent(Object.assign(new dom.window.Event('contextmenu', { bubbles: true, cancelable: true }), { button: 2 }));
+  assert.ok(S.isOpen() && $('.qa-top')); $k('qc-t-ae:Motion Blur').click(); assert.equal(ui(app).pie.byKind.text[2], 'ae:Motion Blur'); assert.ok(P.isOpen() && !S.isOpen(), 'not through the settings');  P.close();
+});
+
 test('See-through is the window’s: 0 to 40 %, the card itself stays solid', async () => {
   assert.deepEqual([0, 14, 40, 90, 'x'].map(HK.alphaFor), [255, 219, 153, 153, 255]);
   const app = await wheel();
   S.open(app, 'look'); await new Promise((r) => setTimeout(r, 260)); assert.deepEqual(app.alpha.slice(-6), [225, 231, 237, 243, 249, 255], 'in steps, not in one jump (1.54)');
   const n = $('.ky input'); n.value = '30'; n.dispatchEvent(new dom.window.Event('change'));
-  assert.equal(ui(app).quick.glass, 30); assert.equal(app.alpha.pop(), HK.alphaFor(30), 'shown for a moment');
-  await new Promise((r) => setTimeout(r, 1200)); assert.equal(app.alpha.pop(), 255, 'and solid again');
+  assert.equal(ui(app).quick.glass, 30); assert.equal(app.alpha.pop(), 255, 'the card stays solid'); assert.equal($('.qa-stage .qa-w').style.opacity, '0.7', 'the wheel on the page shows it (1.57)');
   S.drop(app); S.solid(app); assert.equal(app.alpha.pop(), HK.alphaFor(30));
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../extension/css/app.css'), 'utf8'), /\.qs[^{]*\{[^}]*[; ]opacity: 0?\.[0-6]/);
 });
@@ -80,7 +104,7 @@ test('See-through is the window’s: 0 to 40 %, the card itself stays solid', as
 test('the shortcut: said "Ready" only when the panel that holds it said so', async () => {
   const app = await wheel(), st = app.services.store, claim = (at) => st.set(QL.CLAIM_KEY, { token: 'panel:1', at });
   S.open(app, 'open');
-  const say = () => { app.render(); return $k('qs-key').textContent + (($k('qs-key-say') || {}).textContent || ''); };
+  const say = () => { app.render(); return $k('qs-key-say').textContent; };
   assert.match(say(), /MOE Quick Home/);
   claim(Date.now()); st.set(QL.KEY_STATE, { combo: 'ctrl+shift+space', on: true });
   assert.match(say(), /Ready/);
@@ -91,7 +115,7 @@ test('the shortcut: said "Ready" only when the panel that holds it said so', asy
   assert.match($k('qs-key-say').textContent, /One moment/, 'said at once: never a warning about a shortcut that is only starting (1.28.2)');
   assert.match(say(), /One moment/, 'the old answer is about the old shortcut');
   st.set(QL.KEY_STATE, { combo: 'ctrl+alt+q', on: true }); assert.match(say(), /Ready/);
-  $k('qs-c-off').click(); assert.match(say(), /No shortcut/); assert.doesNotMatch(say(), /Ready/);
+  $k('qs-c-off').click(); assert.match(say(), /Window › Extensions › MOE Quick/); assert.doesNotMatch(say(), /Ready/);
 });
 
 test('the panel that holds the shortcut takes the new one when it is asked, writes the answer, and stops answering when it stops', async () => {
@@ -140,8 +164,9 @@ test('about: the update is the real one, a problem is only the person’s words,
   assert.deepEqual(Object.keys(r).sort(), ['app', 'at', 'id', 'kind', 'note', 'v', 'versions']);
   assert.match(R.asText(r), /^it stopped\n\nMOE-\w{6} · A problem in MOE Quick\nMOE /);
   app.services.settings.update({ ui: { quick: { theme: 'light', glass: 3 }, pie: { mine: ['ae:Easy Ease'], look: 'halo', globalKey: 'off' } } }); app.render();
-  $k('qs-i-reset').click();
+  const was = () => JSON.stringify([S.own(app), ui(app).pie.look, ui(app).pie.globalKey, ui(app).pie.mine]), chosen = was(); $k('qs-i-reset').click();
   assert.deepEqual(ui(app).quick, S.DEF); assert.equal(ui(app).pie.look, 'screen'); assert.equal(ui(app).pie.globalKey, 'ctrl+shift+space'); assert.deepEqual(ui(app).pie.mine, ['ae:Easy Ease']);
+  $k('qs-i-reset').click(); assert.equal(was(), chosen, 'and one press puts them back');
 });
 
 test('the keyboard: Esc closes the window, a drag and the search keep theirs, and Q opens no second pie', async () => {
@@ -160,7 +185,7 @@ test('nothing in the card names another plugin, and Home shows the same card', a
 });
 
 test('the real window’s talk: the wheel see-through, the card solid and cut to its own shape, the next press brings the wheel', async () => {
-  S.drop({}); P.close(); document.body.innerHTML = '<div id="app"></div>';
+  if (last) S.drop(last); P.close(); document.body.innerHTML = '<div id="app"></div>';
   const t = await createTestServices(require('../dev/preview-fixture')), on = {}, told = [];
   let at = -156; // v1.28.2: the window has no size yet, the wheel stands round its corner
   dom.window.Element.prototype.getBoundingClientRect = function () { const c = this.classList; const w = c.contains('qs') ? 314 : c.contains('pie-disc') ? 312 : 0; return { left: at, top: at, width: w, height: w ? (w === 314 ? 328 : 312) : 0, right: at + w, bottom: 336 }; };

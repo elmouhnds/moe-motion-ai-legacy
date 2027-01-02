@@ -4,6 +4,15 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.57.0] - 2027-01-02
+A trial for the owner; not published. **MOE Quick for After Effects: settings you can see** (docs/features/QUICK_SETTINGS.md), approved from a live preview.
+- **Tools** opens first. The selections are drawn as After Effects draws them. A button's tools are pictures, four a row: the mouse on one plays it, and the small wheel on top wears it before it is chosen.
+- **Look**: your own wheel, over a comp, tries on the look, theme or colour under the mouse; a click keeps it.
+- **The looks have new names**: Cinema, Bloom, Lantern, MOE, Eclipse (were Live screen, Fan, Lamp, Timeline, Halo). What was chosen stays chosen.
+- **Shortcut**: a real small wheel to rehearse on, tap or hold. Nothing is run there.
+- **More**: the update, four quick moves, what is new, *Reset* that can be taken back, *Animation*.
+- **A right click on a button of the wheel** changes its tool and goes straight back.
+
 ## [1.56.0] - 2027-01-01
 A trial for the owner; not published. **MOE Quick for Premiere Pro only: change a tool from the wheel** (docs/features/QUICK_PREMIERE.md), approved from a live preview.
 - **A right click on a slice** opens the tools for it; picking one goes straight back to the wheel. The arrow or Esc leaves it as it was. On the Pro side one pick swaps it. An empty slice asks with a plain click.

@@ -15,6 +15,8 @@
 
 **MOE Quick: your own eight for each selection** (v1.50, docs/features/QUICK_CASES.md): seven selections, sound included, each with its list. Not seen in After Effects yet. v1.51: a click on the wheel keeps it open, and letters go to the search from the first one.
 
+**MOE Quick: settings you can see** (v1.57, a trial): tools by their own pictures, looks tried on your own wheel, a wheel to rehearse the shortcut on, a right click to change a button; the looks are Cinema, Bloom, Lantern, MOE, Eclipse (docs/features/QUICK_SETTINGS.md). Not seen in After Effects yet.
+
 **MOE Quick: the eight are chosen on the wheel** (v1.53, a trial): click a slice, see each tool play, pick it; drag to swap; Undo. Not seen in After Effects yet.
 
 **MOE Quick: smooth edges at 100 %, a click elsewhere closes it, quicker commands** (v1.49, docs/features/QUICK_EDGE.md). Not seen in After Effects yet.
@@ -49,7 +51,7 @@
 
 **MOE Quick by number** (v1.27): type `blur 40`, `opacity 50`, `scale 120`, `easy ease 80` or `fill #ff5a3c`, or press a slice with three dots and pull it outward for its number (docs/features/QUICK_NUMBERS.md).
 
-**MOE Quick's looks** (v1.26): one wheel in five looks (Live screen, Fan, Lamp, Timeline, Halo), a colour for what a slice does, an answer after a run, a search that remembers, and My pie with any effect or preset (docs/features/QUICK_LOOKS.md).
+**MOE Quick's looks** (v1.26): one wheel in five looks (since v1.57: Cinema, Bloom, Lantern, MOE, Eclipse), a colour for what a slice does, an answer after a run, a search that remembers, and My pie with any effect or preset (docs/features/QUICK_LOOKS.md).
 
 **MOE Quick on its own** (v1.25): all of After Effects from one wheel and one search, plus the tools of the MOE plugins on the computer; ready on the first letter, forgives typos, knows Arabic words, learns what you use (docs/features/QUICK_REACH.md).
 

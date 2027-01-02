@@ -177,7 +177,7 @@ function arrive() {
   if (!MINE || !host) return;
   const el = host.el, t = el.querySelector('.qs-tabs [aria-selected=true]'), m = el.querySelector('.qs-pill'), now = spot(), was = been; been = now;
   if (t && m) { pill = [t.offsetLeft, t.offsetWidth]; m.style.left = `${pill[0]}px`; m.style.width = `${pill[1]}px`; }
-  if (!was || now.join() === was.join() || document.documentElement.getAttribute('data-motion') === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!was || now.join() === was.join() || document.documentElement.getAttribute('data-motion') === 'reduced' || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   const at = (x) => TABS.findIndex(([id]) => id === x[0]) * 2 + x[1], b = el.querySelector('.qs-b'), dx = at(now) > at(was) ? 18 : -18;
   if (b && b.animate) b.animate([{ opacity: 0.02, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
 }

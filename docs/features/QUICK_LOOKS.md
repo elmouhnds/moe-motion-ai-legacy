@@ -8,11 +8,11 @@ fourteen, and six changes around them. The other nine are not built.
 ## The five looks (`app/ui/quickLooks.js`)
 | Look | What it does |
 |---|---|
-| **Live screen** (the default) | the middle is a small screen that plays what the command does |
-| Fan | the slice you point at opens and shows its shortcut; the others make room |
-| Lamp | a light under the slices follows the mouse |
-| Timeline | the eight are keyframes on a round timeline, the mouse is the playhead |
-| Halo | nothing but a line of light on the edge |
+| **Cinema** (the default; was Live screen) | the middle is a small screen that plays what the command does |
+| Bloom (was Fan) | the slice you point at opens and shows its shortcut; the others make room |
+| Lantern (was Lamp) | a light under the slices follows the mouse |
+| **MOE** (was Timeline) | the eight are keyframes on a round timeline, the mouse is the playhead |
+| Eclipse (was Halo) | nothing but a line of light on the edge |
 
 - **A look only draws.** Which slice is chosen, and how, is `pie.js`, the same for all of them. `create(id)` gives `{ r, nodes(), aim(i, blocked,
   action, say), move?, onPlace?, byDirection?, stop? }`.
@@ -50,9 +50,12 @@ Mock and browser preview only: `tests/quicklooks.test.js`, `quickbare`, `plugins
 compared pixel by pixel with what is drawn at 100 % and 300 %. **Not in After Effects yet**: how the round window looks over the timeline, and how smooth
 the moving looks are there.
 
-## The light on Live screen (v1.46)
+## The light on Cinema (v1.46, then Live screen)
 The owner, 2026-12-30: "why has the main wheel become so plain, with no touch of beauty". They saw three strengths on a live preview and chose the quiet one.
 - `quickLooks.js screenLook`: one gradient from the lower left (violet) to the upper right (peach), the light of `quickLight.js`. It is mixed into the theme's ground, so every line is solid: the edge 60 %, the ring of the middle 42 %, the lines between slices 16 %, the lit slice 30 %, its rim whole.
 - The icons take `--lt-1` ... `--lt-5` (app.css) by where they stand; a dark and a light set.
 - Drawn once when the wheel is drawn; nothing in it runs by itself. A slice fades by opacity alone.
 - The colour chosen in the settings is still the search's, the number's and Pro's. The other four looks are as they were.
+
+## Names (v1.57)
+The owner asked for more creative names, and for the timeline look to be called MOE. Only the names changed: `screen`, `fan`, `light`, `playhead`, `halo` are what is saved.

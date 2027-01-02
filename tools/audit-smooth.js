@@ -57,7 +57,7 @@ function eye([CUT, HIDE, PR]) {
     await step('another look', () => p.click('[data-key=qs-l-fan]'), 250); await step('the look back', () => p.click('[data-key=qs-l-screen]'), 250);
     await step('back to the wheel', () => p.click('[data-key=qs-back]'));
     await step('Pro', () => p.click('.pie-pro')); await step('the eight', () => p.click('.pie-set:not(.pie-pro)')); await step('back from the eight', () => p.keyboard.press('Escape')); await step('Pro off', () => p.click('.pie-pro'));
-    if (PR) { await step('right click', () => p.mouse.click(...at(2), { button: 'right' })); await step('a tool picked', () => p.click('.qc-t')); await p.mouse.move(165, 172); }
+    { await step('right click', () => p.mouse.click(...at(2), { button: 'right' })); await step('a tool picked', () => p.click('.qc-t, .qa-t')); await p.mouse.move(165, 172); }
     await step('search', () => p.mouse.click(165, 172)); await step('a letter', () => p.keyboard.type('b')); await step('fewer', () => p.keyboard.type('lur 4')); await step('one', () => p.keyboard.type('0 zz')); await step('nothing typed', async () => { for (let i = 0; i < 9; i++) await p.keyboard.press('Backspace'); });
     await again(); await p.mouse.move(165, 172);
     await step('a command', () => p.keyboard.press('1'), 2600);

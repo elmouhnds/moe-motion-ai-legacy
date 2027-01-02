@@ -474,6 +474,7 @@ manifest and installer, sharing the data folder `%APPDATA%\MOE Panels`. A plugin
   The wheel's window waits at 0 % instead of closing, in After Effects too since v1.32 (`hostWin.STAY`, docs/features/QUICK_FAST.md; `core/platform/psRun.js` starts the helpers): `hotkeyWin.js` Lift / Park, `quickLauncher.js` park, `main.js` park.
 - MOE Quick's pictures (v1.29, docs/features/QUICK_PICTURES.md): `app/ui/quickPictures.js` is one table of picture, icon and name; `quickPie` resolves slices from it, `quickLooks.demoOf` plays it.
   Since v1.36 `quickLight.js` is the one style (the canvas, the pen, the samples, the shapes from outside) and `quickPicturesMore.js` holds the second half of the library.
+- A program's pages of those settings: `host.js settings` gives `app/ui/aeSettings.js` in After Effects (v1.57), `premiere/overlay/app/ui/prSettings.js` in Premiere.
 - MOE Quick's own settings (v1.28, docs/features/QUICK_SETTINGS.md): `app/ui/quickSettings.js` draws one card for the wheel's window and for Home, on `ui.quick` and `ui.pie`.
   `scope.quickAlone` tells the plugin from the Quick of the full panel. `quickLauncher`: `RENEW` / `CHANGED` events, `quick-key` in the store; `hotkeyWin`: the line `alpha N`.
 - MOE Quick by number (v1.27, docs/features/QUICK_NUMBERS.md): `quickapply/amounts.js` (pure) is the one table of what takes a number and reads the words; `quickSearch.numbers`

@@ -1,0 +1,4 @@
+- New settings: every tool is shown by its own picture, and looks and colours are tried on your own wheel before you choose.
+- The looks have new names: Cinema, Bloom, Lantern, MOE and Eclipse. Your choice stays as it is.
+- Right-click a button on the wheel to put another tool there.
+- Rehearse the shortcut in the settings: tap to keep the wheel open, hold and let go to run.

@@ -2,6 +2,7 @@
 The owner, 2026-12-31: the user should choose their own tools for every case (text, several layers, sound, keyframes...), with most tools in each list and eight of them on the wheel; Pro stays as it is. Approved from a live preview (prototypes/quick-cases).
 MOE Quick's own plugin for After Effects only: `host.js cases` and `scope.quickAlone`. The Quick of the full panel keeps its page. MOE Quick for Premiere has it since v1.52, with its own states and lists (`premiere/overlay/app/ui/prCases.js`).
 
+- **Since v1.57** the page is *Tools*: each tool is its own picture, and a small wheel wears it (QUICK_SETTINGS.md).
 - **Settings, Slices** (v1.53, the owner: "make the setting for customize buttons better"; approved from a live preview, prototypes/quick-slices): the page is the wheel itself, in the person's own look.
   - Seven selections on top (nothing, one layer, several, text, shapes, sound, keyframes), the chosen one with its name. It opens on what is selected. A dot marks one that was changed.
   - The mouse on a slice plays its picture in the middle. **Click a slice** for its tools; **drag it on another** and they change places.
