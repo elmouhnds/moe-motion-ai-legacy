@@ -393,3 +393,23 @@ test('1.33 the whole way in the page that is always open: the trial is found, do
   await app.checkUpdates(false);
   assert.deepEqual(ran, [`${U.TRIAL}${B.P.file}-Setup-10.0.0.exe`, '/LIVE']); assert.equal(services.updater.installedVersion(), '10.0.0'); assert.equal(reloads, 1);
 });
+
+/* ---------- 1.56: a right click on the wheel changes that tool ---------- */
+test('1.56 a right click changes a tool and goes back to the wheel, in Premiere only', () => {
+  const src = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), pie = src('extension/app/ui/pie.js'), C = src('extension/app/ui/quickCases.js');
+  assert.match(pie, /const change = gear && W\.settings \?/, 'After Effects’ wheel is as it was');
+  assert.match(C, /if \(home\) home\(\(\) => set\(l\)\); else set\(l\)/, 'saved on the way back, never drawn in the settings between');
+  assert.match(src('extension/app/ui/quickSettings.js'), /const toWheel = \(app, keep\) => \{ drop\(app\); if \(keep\) keep\(\); app\.showQuick/);
+  const css = src('premiere/overlay/app/ui/pr.css'), moving = css.split('\n').filter((l) => /animation: ps-|transition: left/.test(l));
+  assert.equal(moving.length, 4); moving.forEach((l) => assert.match(l, /data-motion="reduced"/)); assert.ok(!/pie-disc|pie-ring/.test(moving.join()), 'what the window is cut to stands still');
+  const names = require('../premiere/overlay/app/ui/host').KINDS.map((k) => k[0]); for (const [id] of require('../premiere/overlay/app/ui/prCases').CASES) assert.ok(names.includes(id), `${id} has no name for its tab`);
+});
+
+/* ---------- 1.55: the settings (premiere/overlay/app/ui/prSettings.js) ---------- */
+test('1.55 the settings of Premiere’s wheel: its four pages, every state drawn, and After Effects keeps its own', () => {
+  const src = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), own = src('premiere/overlay/app/ui/prSettings.js');
+  const tabs = /const TABS = (\[\[.*\]\]);/.exec(own)[1]; assert.deepEqual([...tabs.matchAll(/\['(\w+)', '(\w+)'\]/g)].map((m) => m[1]), ['slices', 'look', 'open', 'about']);
+  for (const [id] of require('../premiere/overlay/app/ui/prCases').CASES) assert.match(own, new RegExp(`[{ ]${id}: `), `${id} has no drawing`);
+  assert.ok(!/settings:/.test(src('extension/app/ui/host.js')), 'After Effects’ MOE Quick has its own pages');
+  const tryOn = /function tryOn[\s\S]*?\n(?=function)/.exec(own)[0]; assert.ok(!/settings\.update|\.save\(|\.set\(|setPie/.test(tryOn), 'trying on never saves');
+});

@@ -1,0 +1,268 @@
+diff --git a/extension/app/ui/ccControls.js b/extension/app/ui/ccControls.js
+index 2b1e67e..c9d51fb 100644
+--- a/extension/app/ui/ccControls.js
++++ b/extension/app/ui/ccControls.js
+@@ -64,7 +64,7 @@ function slider(key, o0) {
+     fine ? h('span', { class: 'ky-e', 'aria-hidden': 'true' }, o.fine(o.value)) : null);
+   const put = (v) => o.commit(Math.max(o.min, Math.min(o.max, v)));
+   require('./scrub').attach(input, { axis: 'x', curve, surface: o.disabled ? null : box, reset: o.reset, min: o.min, max: o.max, step: o.step, fill: box, commit: (v) => o.commit(v),
+-    live: (v) => { input.style.width = `${numWidth(v)}em`; const b = input.closest('.ky'); if (!b) return; b.classList[own(v) ? 'add' : 'remove']('own');
++    live: (v) => { if (o.live) o.live(v); input.style.width = `${numWidth(v)}em`; const b = input.closest('.ky'); if (!b) return; b.classList[own(v) ? 'add' : 'remove']('own');
+       const q = fine && b.querySelector('.ky-e'); if (q) { const d = v - o.value, moved = Math.abs(d) > 1e-9; b.classList[moved ? 'add' : 'remove']('moved'); q.textContent = moved ? `${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(dec)}` : o.fine(v); } } });
+   input.addEventListener('change', (e) => { const v = Number(String(e.target.value).replace(',', '.')); if (Number.isFinite(v)) put(v); });
+   return box;
+diff --git a/extension/app/ui/quickCases.js b/extension/app/ui/quickCases.js
+index c566d83..72e4235 100644
+--- a/extension/app/ui/quickCases.js
++++ b/extension/app/ui/quickCases.js
+@@ -81,13 +81,14 @@ function top() { slot = -1; find = ''; play(null); }
+ /** Esc on the tools goes back to the wheel. */
+ function back(app) { if (find) { find = ''; app.render(); return true; } if (slot < 0) return false; slot = -1; play(null); app.render(); return true; }
+ function page(app, pie, setPie) {
++  const PIC = HERE && require('./host').settings ? require('./host').settings().pic : null; // the states as its timeline draws them
+   const P = Q(), K = require('./quickLooks'), all = P.modeOf(pie) === 'mine', k = kase || fold(P.kindHere(app, app.state.get().ctx)), mine = pie.byKind || {};
+   const own = P.slotsForKind(k, { qmode: 'ae' }), eight = P.slotsHere(app, k, pie), name = (CASES.find(([id]) => id === k) || CASES[0])[1];
+   const write = (p) => { past.push({ k, slot, pie: { qmode: pie.qmode, mine: pie.mine, byKind: Object.assign({}, mine, { [k]: mine[k] || null }) } }); if (past.length > 30) past.shift(); setPie(app, p); };
+   const set = (l) => write(all ? { mine: l } : { qmode: 'ae', byKind: Object.assign({}, mine, { [k]: l && l.join() !== own.join() ? l : null }) });
+   const undo = () => { const was = past.pop(); if (!was) return; kase = was.k; slot = -1; play(null); setPie(app, was.pie); };
+   const head = all ? h('div', { class: 'qc-h' }, h('b', {}, 'Every selection'), h('span', {}), h('button', { 'data-key': 'qc-each', title: 'The wheel changes with what is selected. Your eight are kept', onclick: () => { slot = -1; setPie(app, { qmode: 'ae' }); } }, 'Fit each one'))
+-    : h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: ownOf(id, pie) ? `${t}: your own eight` : t, 'data-key': `qc-k-${id}`, onclick: () => { kase = id; slot = -1; find = ''; group = 'all'; play(null); app.render(); } }, icon(ic, 'sm'), id === k ? h('span', {}, t) : null, ownOf(id, pie) ? h('u', {}) : null)));
++    : h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: ownOf(id, pie) ? `${t}: your own eight` : t, 'data-key': `qc-k-${id}`, onclick: () => { kase = id; slot = -1; find = ''; group = 'all'; play(null); app.render(); }, onpointerenter: () => { if (PIC && wheelOf) wheelOf.name(t); }, onpointerleave: () => { if (PIC && wheelOf) wheelOf.name(); } }, PIC ? PIC(id) : icon(ic, 'sm'), id === k && !PIC ? h('span', {}, t) : null, ownOf(id, pie) ? h('u', {}) : null)));
+   if (slot >= 0) return tools();
+ 
+   /* ---------- the wheel: click a slice to change it, drag it on another to swap them ---------- */
+@@ -98,7 +99,7 @@ function page(app, pie, setPie) {
+   if (wheelOf && wheelOf.sig === sig && wheelOf.el.isConnected) return [head, h('div', { class: 'qc-stage' }, h('div', { 'data-keep': '', 'data-key': wheelOf.key }), corners())];
+   const key = `qc-w-${++built}`, L = K.create(K.idOf(pie)), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+   svg.setAttribute('viewBox', `${-K.BOX} ${-K.BOX} ${K.BOX * 2} ${K.BOX * 2}`); svg.setAttribute('class', `pie-pic look-${K.idOf(pie)}`); svg.setAttribute('aria-hidden', 'true'); svg.append(...L.nodes());
+-  const at = (i, r) => K.polar(i * 45, r), say = h('div', { class: 'qc-say' }), hint = () => { say.textContent = ''; say.appendChild(h('span', {}, 'Click a slice to change it')); };
++  const at = (i, r) => K.polar(i * 45, r), say = h('div', { class: 'qc-say' }), hint = (t) => { say.textContent = ''; say.appendChild(PIC ? h('span', { class: 'ps-hint' }, h('b', {}, t || (all ? 'Always these' : name)), t ? null : h('small', {}, 'Click: change'), t ? null : h('small', {}, 'Drag: swap')) : h('span', {}, 'Click a slice to change it')); };
+   const tags = eight.map((r, i) => { const a = r && A.resolve(r), [x, y] = at(i, (L.byDirection ? 105 : L.r) * SCALE);
+     return h('button', { class: `qc-s ${a ? `fam-${K.famOf(a)}` : 'empty'}`, 'data-key': `qc-8-${i}`, style: { left: `${x.toFixed(1)}px`, top: `${y.toFixed(1)}px` }, title: a ? `${i + 1} · ${a.label}. Click to change it, or drag it on another slice` : `Slice ${i + 1} is empty. Click to fill it`, 'aria-label': `Slice ${i + 1}, ${a ? a.label : 'empty'}`,
+       onclick: (e) => { if (!e.detail) openAt(i); }, onfocus: () => aim(i) }, icon(a ? a.icon || 'bolt' : 'plus', 'sm'), h('span', {}, a ? a.label : 'Add')); });
+@@ -117,13 +118,14 @@ function page(app, pie, setPie) {
+         commit: (n) => { moved = false; lit = -1; wheelOf = null; if (n === null || n < 0 || n === from) { app.render(); return; } const l = eight.slice(); [l[from], l[n]] = [l[n], l[from]]; set(l); } });
+     } }, svg, say, tags);
+   if (L.onPlace) L.onPlace((i, x, y) => { tags[i].style.left = `${(x * SCALE).toFixed(1)}px`; tags[i].style.top = `${(y * SCALE).toFixed(1)}px`; }); // the Fan moves its slices
+-  hint(); lit = -1; wheelOf = { sig, key, el: wheel };
++  hint(); lit = -1; wheelOf = { sig, key, el: wheel, name: hint };
+   return [head, h('div', { class: 'qc-stage' }, wheel, corners())];
+ 
+   /* ---------- the tools of one slice: what each one does is played before it is chosen ---------- */
+   function tools() {
+     const now = eight[slot] && A.resolve(eight[slot]), q = find.trim(), list = listOf(k, own, catOf(app)), has = new Set(list.map(groupOf));
+     const hits = q ? found(app, q) : list.filter((r) => group === 'all' || groupOf(r) === group);
++    if (PIC && !q) hits.sort((x, y) => (eight.includes(x) ? 1 : 0) - (eight.includes(y) ? 1 : 0)); // what is not on the wheel yet comes first
+     const put = (r) => { const l = eight.slice(), n = r ? l.indexOf(r) : -1; if (n === slot) { slot = -1; app.render(); return; } if (n >= 0) l[n] = l[slot]; l[slot] = r; find = ''; slot = -1; play(null); set(l); };
+     const pic = h('div', { class: 'qc-pic' }), title = h('b', {}), sub = h('small', {});
+     const show = (a, r) => { seen = r || null; title.textContent = a ? a.label : 'Empty'; sub.textContent = !a ? 'Pick a tool for it' : now && a.id === now.id ? `On slice ${slot + 1} now` : now ? `Instead of ${now.label}` : `For slice ${slot + 1}`; if (!play(pic, a)) { pic.textContent = ''; pic.appendChild(icon(a ? a.icon || 'bolt' : 'plus')); } else { const i = pic.querySelector('.svg-i'); if (i) i.remove(); } };
+diff --git a/extension/app/ui/quickSettings.js b/extension/app/ui/quickSettings.js
+index 09fa7a5..f630750 100644
+--- a/extension/app/ui/quickSettings.js
++++ b/extension/app/ui/quickSettings.js
+@@ -14,14 +14,15 @@ const K = require('./quickLooks'), X = require('./ccControls'), T = require('./t
+ const QL = require('../quickLauncher'), W = require('./host');
+ const HOME = () => require('./views/quickHome');
+ 
+-const TABS = [['look', 'Look'], ['open', 'Shortcut'], ['slices', 'Slices'], ['about', 'About']];
++const MINE = W.settings ? W.settings() : null; // another program's own pages (premiere/overlay)
++const TABS = MINE ? MINE.TABS : [['look', 'Look'], ['open', 'Shortcut'], ['slices', 'Slices'], ['about', 'About']];
+ /** [id, name, what it means, the panel's grey, the surface on it] */
+ const THEMES = [['auto', 'Auto', `As ${W.app}`, '#4a4a4a', '#1d1d1d'], ['black', 'Black', '', '#0b0b0b', '#1f1f1f'], ['dark', 'Dark', '', '#232323', '#383838'], ['midnight', 'Midnight', '', '#0f1524', '#27324d'], ['light', 'Light', '', '#f4f4f6', '#cfcfd6']];
+ const DEF = { theme: 'black', accent: 'moe', motion: 'calm', glass: 14 }, GLASS = 40, KEY = require('../../core/platform/hostWin').COMBOS[0];
+ const ME = `w${Math.random().toString(36).slice(2, 10)}`; // this page: it does not answer its own news
+ const PEEK = 1100, WAIT = 5000, OUT = 80; // OUT: how long what leaves takes to go (app.css qk-in)
+ 
+-let host = null, wait = false, ramp = null, tab = 'look', more = null, peek = 0, peekT = null, asked = 0;
++let host = null, wait = false, ramp = null, tab = TABS[0][0], more = null, peek = 0, peekT = null, asked = 0;
+ const ui = (app) => app.services.settings.get().ui;
+ const pie = (app) => ui(app).pie || {};
+ /** Quick's own look, with only values it knows. */
+@@ -80,12 +81,13 @@ function keyState(app) {
+   if (app.env.mode === 'panel') return { bad: true, say: 'Not listening yet' };
+   return { bad: true, say: W.listens };
+ }
++const useKey = (app, id) => { asked = Date.now(); setPie(app, { globalKey: id }); renew(app); };
+ function opens(app) {
+   const p = pie(app), key = p.globalKey || KEY, where = p.globalTarget || 'window', C = HOME().COMBOS, caps = (C.find(([id]) => id === key) || C[0])[1], k = keyState(app);
+   return [
+     h('div', { class: 'qs-key', 'data-key': 'qs-key' }, k.off ? h('span', { class: 'qs-off' }, 'No shortcut. Open it from Window › Extensions › MOE Quick') : [caps.map((c) => h('kbd', {}, c)), k.on ? h('span', { class: 'qs-on' }, 'Ready') : null]),
+     k.say ? h('p', { class: `qs-p ${k.bad ? 'warn' : ''}`, role: 'status', 'data-key': 'qs-key-say' }, k.say) : null,
+-    h('div', { class: 'qs-chips', role: 'radiogroup', 'aria-label': 'Shortcut' }, C.map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(key === id), 'data-key': `qs-c-${id}`, onclick: () => { asked = Date.now(); setPie(app, { globalKey: id }); renew(app); } }, t.join(' ')))),
++    h('div', { class: 'qs-chips', role: 'radiogroup', 'aria-label': 'Shortcut' }, C.map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(key === id), 'data-key': `qs-c-${id}`, onclick: () => useKey(app, id) }, t.join(' ')))),
+     W.inPanel === false ? null : row('Opens', seg('where', 'Opens', [['window', 'At the mouse'], ['panel', 'In its panel']], where, (v) => setPie(app, { globalTarget: v }))),
+     X.slider('qs-tap', { label: 'A quick press keeps it open', unit: 'ms', value: P.tapMs(app), min: P.TAP.min, max: P.TAP.max, step: 10, reset: P.TAP.def, title: 'Shorter than this is a press: the wheel stays. Longer is a hold: let go on a slice to run it', commit: (v) => setPie(app, { tapMs: Math.round(v / 10) * 10 }) })
+   ];
+@@ -137,7 +139,7 @@ function problem(app) {
+     h('div', { class: 'qs-two' }, h('button', { class: 'qs-do', 'data-key': 'qs-pb-s', onclick: () => PB.send(app, 'app') }, 'Open the email'), h('button', { class: 'qs-do', 'data-key': 'qs-pb-g', onclick: () => PB.send(app, 'gmail') }, 'Gmail'))];
+ }
+ function reset(app) {
+-  more = null; tab = 'look';
++  more = null; if (!MINE) tab = 'look';
+   save(app, { quick: Object.assign({}, DEF), pie: Object.assign({}, pie(app), { look: 'screen', globalKey: KEY, globalTarget: 'window', tapMs: P.TAP.def, qmode: 'ae' }) });
+   solid(app); renew(app);
+ }
+@@ -157,7 +159,7 @@ function about(app) {
+ }
+ 
+ /* ---------- the card ---------- */
+-const BODY = { look, open: opens, slices, about };
++const BODY = Object.assign({ look, open: opens, slices, about }, MINE && MINE.BODY);
+ function card(app, page) {
+   return h('div', { class: `qs ${page ? 'page' : wait ? 'wait' : ''}`, role: page ? null : 'dialog', 'aria-label': 'MOE Quick settings', 'data-key': 'qs', oncontextmenu: (e) => { if (!page) e.preventDefault(); } },
+     h('div', { class: 'qs-h' },
+@@ -203,7 +205,7 @@ function open(app, t) {
+ }
+ /** The card stays painted for a moment under what comes next, out of the window's shape (pie.js cleanup says why). */
+ function drop(app) {
+-  app.quickSheet = false; clearTimeout(peekT); peek = 0; if (!host) return;
++  app.quickSheet = false; clearTimeout(peekT); peek = 0; if (!host) return; if (MINE) { MINE.left(); wear(app); }
+   const el = host.el; host = null; wait = false; document.removeEventListener('keydown', onKey, true);
+   if (app.quickShape) { el.classList.remove('wait'); el.classList.add('gone'); setTimeout(() => el.remove(), 220); } else el.remove();
+ }
+@@ -219,4 +221,4 @@ function draw(app) {
+   if (app.quickShape) app.quickShape();
+ }
+ 
+-module.exports = { DEF, GLASS, THEMES, ME, own, wear, solid, keyState, open, drop, shut, draw, page: (app) => card(app, true), isOpen: () => !!host, tab: (t) => { tab = t; } };
++module.exports = { row, sw, set, setPie, save, renew, reset, update, problem, useKey, DEF, GLASS, THEMES, ME, own, wear, solid, keyState, open, drop, shut, draw, page: (app) => card(app, true), isOpen: () => !!host, tab: (t) => { tab = t; } };
+diff --git a/premiere/overlay/app/ui/host.js b/premiere/overlay/app/ui/host.js
+index bdc828a..84f8a6c 100644
+--- a/premiere/overlay/app/ui/host.js
++++ b/premiere/overlay/app/ui/host.js
+@@ -1,7 +1,7 @@
+ 'use strict';
+ /** Premiere Pro's words for the shared pages (extension/app/ui/host.js says what each one is). */
+ module.exports = {
+-  cases: require('./prCases'),
++  cases: require('./prCases'), settings: () => require('./prSettings'),
+   app: 'Premiere Pro', ONE: 'clip', MANY: 'clips', adjust: false, inPanel: false, first: 'clip',
+   search: 'Search Premiere Pro commands, effects and transitions',
+   reading: 'Premiere Pro’s effects and transitions',
+diff --git a/premiere/overlay/app/ui/pr.css b/premiere/overlay/app/ui/pr.css
+index 0952268..03e7229 100644
+--- a/premiere/overlay/app/ui/pr.css
++++ b/premiere/overlay/app/ui/pr.css
+@@ -4,3 +4,22 @@
+ 
+ /* the wheel's window as Windows gives it, until the helper has taken its frame off */
+ html.framed, html.framed body.quick { background: var(--bg); }
++
++/* the settings (prSettings.js): the states drawn as a timeline draws them */
++.ps-tl { display: block; width: 32px; height: 22px; } .ps-tl .v { fill: var(--text-2); } .ps-tl .a { fill: none; stroke: var(--text-2); stroke-width: 1.5; } .ps-tl .e { fill: none; stroke: var(--text-3); stroke-width: 1.5; stroke-dasharray: 2 3; } .ps-tl .o { fill: none; stroke: var(--text-2); stroke-width: 1.5; } .ps-tl .p { stroke: var(--accent); stroke-width: 2; } .ps-tl .k { fill: var(--accent); }
++.qs .qc-k [aria-checked=true] .v { fill: var(--text); } .qs .qc-k [aria-checked=true] .a, .qs .qc-k [aria-checked=true] .o { stroke: var(--text); }
++.qc-say .ps-hint { display: flex; flex-direction: column; gap: 1px; max-width: 74px; } .ps-hint b { color: var(--text); font-size: 11.5px; line-height: 1.15; } .ps-hint small { font-size: 10px; }
++.ps-look { display: grid; grid-template-columns: minmax(0,1fr) 112px; gap: 8px; margin: 0 -6px; }
++.ps-stage { position: relative; height: 126px; border-radius: 14px; overflow: hidden; background: #26272b; }
++.ps-seq { position: absolute; inset: 10px 0; display: grid; gap: 4px; } .ps-seq div { display: grid; grid-template-columns: 3fr 5fr 2fr; gap: 2px; } .ps-seq i { border-radius: 3px; background: #7a86d8; } .ps-seq i.s { background: #b57fd0; } .ps-seq i.a { background: #4f9f86; } .ps-seq i.a.s { background: #3f7f95; }
++.ps-w { position: absolute; left: 50%; top: 50%; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; } .ps-w .pie-pic { position: absolute; inset: 0; } .ps-w .pie-disc { fill: var(--bg); stroke: var(--line-strong); stroke-width: 2; opacity: 1; }
++.ps-i { position: absolute; display: grid; place-items: center; width: 16px; height: 16px; margin: 54px 0 0 54px; color: var(--text); } .ps-w.look-screen .ps-i .svg-i { color: var(--lt-4); } .ps-w.look-screen .ps-i:nth-of-type(2) .svg-i { color: var(--lt-5); } .ps-w.look-screen .ps-i:nth-of-type(4n) .svg-i { color: var(--lt-3); } .ps-w.look-screen .ps-i:nth-of-type(5) .svg-i, .ps-w.look-screen .ps-i:nth-of-type(7) .svg-i { color: var(--lt-2); } .ps-w.look-screen .ps-i:nth-of-type(6) .svg-i { color: var(--lt-1); }
++.ps-w.look-fan .ps-i.on .svg-i, .ps-w.look-light .ps-i.on .svg-i { color: var(--accent-ink); }
++.ps-say { position: absolute; inset: 41px; display: grid; place-items: center; border-radius: 50%; overflow: hidden; color: var(--text-2); } .ps-say .pie-screen { width: 100%; height: 100%; }
++.ps-list { display: flex; flex-direction: column; justify-content: space-between; } .qs .ps-list button { display: flex; align-items: center; justify-content: space-between; height: 25px; padding: 0 8px; border-radius: 8px; color: var(--text-2); text-align: left; } .qs .ps-list button:hover { background: var(--bg-hover); color: var(--text); } .qs .ps-list [aria-checked=true] { background: var(--bg-active); color: var(--text); font-weight: 600; }
++.ps-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .qs .ps-keys button { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; border-radius: 12px; background: var(--bg-sunken); color: var(--text-2); } .qs .ps-keys button:hover { color: var(--text); } .qs .ps-keys [aria-checked=true] { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); }
++.ps-keys kbd { padding: 3px 7px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; background: var(--bg-raised); font: 600 11.5px/1.2 var(--font); }
++.ps-st { margin: 0; color: var(--text-2); font-size: 11.5px; text-align: center; } .ps-st.ok { color: var(--ok); } .ps-st.warn { color: var(--warn); }
++.qs .ps-try { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 7px; border-radius: 14px; background: var(--bg-sunken); touch-action: none; user-select: none; } .ps-try em { grid-column: 1/-1; color: var(--text-2); font-style: normal; font-size: 11.5px; } .ps-try span { padding: 6px 8px; border-radius: 9px; background: var(--bg-raised); text-align: left; } .ps-try b, .ps-try small { display: block; } .ps-try small { color: var(--text-2); font-size: 10.5px; line-height: 1.25; } .ps-try span.on { background: var(--accent); } .ps-try span.on b, .ps-try span.on small { color: var(--accent-ink); }
++.ps-ver { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 6px 14px; padding-bottom: 4px; } .ps-ver b { display: block; font: 800 15px/1.2 var(--display); } .ps-ver span { color: var(--text-2); } .ps-up { display: grid; gap: 4px; } .ps-ver .qs-upd { padding: 0 10px; font-size: 11.5px; } .ps-ver .qs-upd span { color: inherit; }
++.qs .ps-more>button { min-height: 44px; } .ps-more>button span { flex: 1; } .ps-more small { display: block; color: var(--text-3); font-size: 11px; }
+diff --git a/premiere/overlay/app/ui/prSettings.js b/premiere/overlay/app/ui/prSettings.js
+new file mode 100644
+index 0000000..b8a4428
+--- /dev/null
++++ b/premiere/overlay/app/ui/prSettings.js
+@@ -0,0 +1,94 @@
++'use strict';
++/**
++ * The wheel's settings in Premiere Pro (docs/features/QUICK_PREMIERE.md): Tools, Look, Shortcut, More. The card, its frame and what it saves are quickSettings.js's;
++ * here is what its pages hold. Every page shows the thing itself: the wheel of a state, the wheel in a look, a press.
++ */
++const { h, icon } = require('./dom');
++const K = require('./quickLooks'), X = require('./ccControls'), T = require('./theme'), P = require('./pie'), A = require('./actions'), Q = require('./quickPie'), W = require('./host');
++const QS = () => require('./quickSettings');
++const TABS = [['slices', 'Tools'], ['look', 'Look'], ['open', 'Shortcut'], ['about', 'More']];
++
++/* ---------- Tools: each state drawn as Premiere's timeline draws it (quickCases.js asks for it) ---------- */
++const NS = 'http://www.w3.org/2000/svg';
++const DRAW = (() => {
++  const v = (x, w) => `<rect class="v" x="${x}" y="3" width="${w}" height="7" rx="2"/>`, a = (x, w) => `<rect class="a" x="${x}" y="12" width="${w}" height="7" rx="2"/>`, e = '<path class="e" d="M3 6.500h26M3 15.500h26"/>', head = '<path class="p" d="M16 1v20"/>';
++  return { none: e, clip: v(6, 20) + a(6, 20), clips: [2, 12, 22].map((x) => v(x, 8) + a(x, 8)).join(''), picture: '<path class="e" d="M3 15.500h26"/>' + v(4, 24), sound: '<path class="e" d="M3 6.500h26"/>' + a(4, 24),
++    cut: v(2, 13) + a(2, 13) + v(17, 13) + a(17, 13) + head, keys: '<rect class="v o" x="3" y="6" width="26" height="10" rx="2.500"/><path class="k" d="M16 6.500l4.500 4.500-4.500 4.500-4.500-4.500z"/>' };
++})();
++function pic(id) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 32 22'); s.setAttribute('class', 'ps-tl'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = DRAW[id] || DRAW.none; return s; }
++
++/* ---------- Look: the person's own wheel, wearing what the mouse is on; a click keeps it ---------- */
++let trying = null, lit = 1;
++const wearing = (app) => { const o = QS().own(app); return Object.assign({ look: K.idOf(app.services.settings.get().ui.pie || {}) }, o, trying || {}); };
++function tryOn(app, p) { const now = JSON.stringify(trying); trying = p; if (JSON.stringify(p) === now) return; const o = wearing(app); T.apply(Object.assign({}, app.services.settings.get().ui, { theme: o.theme, accent: o.accent, motion: o.motion })); app.render(); }
++function stage(app, o) {
++  const refs = Q.slotsHere(app, Q.kindHere(app, app.state.get().ctx), app.services.settings.get().ui.pie || {}), acts = refs.map((r) => r && A.resolve(r));
++  const L = K.create(o.look, { hold: o.motion === 'reduced' }), svg = document.createElementNS(NS, 'svg'), k = 62 / K.BOX;
++  svg.setAttribute('viewBox', `${-K.BOX} ${-K.BOX} ${K.BOX * 2} ${K.BOX * 2}`); svg.setAttribute('class', `pie-pic look-${o.look}`); svg.append(...L.nodes());
++  const tags = acts.map((a, i) => { const [x, y] = K.polar(i * 45, (L.byDirection ? 105 : L.r) * k); return h('i', { class: `ps-i ${a ? `fam-${K.famOf(a)}` : ''}`, style: { left: `${x}px`, top: `${y}px` } }, icon(a ? a.icon || 'bolt' : 'plus', 'sm')); });
++  if (L.onPlace) L.onPlace((i, x, y) => { tags[i].style.left = `${x * k}px`; tags[i].style.top = `${y * k}px`; });
++  const say = h('div', { class: 'ps-say' });
++  const aim = (i) => { lit = i; tags.forEach((t, n) => t.classList.toggle('on', n === i)); say.textContent = ''; if (o.look !== 'screen') { say.appendChild(icon('search', 'sm')); } L.aim(i, false, acts[i], o.look === 'screen' ? say : null); };
++  const wheel = h('div', { class: `ps-w qk-wheel look-${o.look}`, style: { opacity: String(1 - o.glass / 100) }, onpointermove: (e) => { const b = wheel.getBoundingClientRect(), x = e.clientX - b.left - 62, y = e.clientY - b.top - 62, i = (Math.round(Math.atan2(x, -y) * 4 / Math.PI) + 8) % 8; if (L.move) L.move(x / k, y / k); if (i !== lit) aim(i); } }, svg, say, tags);
++  setTimeout(() => aim(lit), 0);
++  return h('div', { class: 'ps-stage', 'data-fresh': '', 'data-key': 'ps-stage', 'aria-hidden': 'true' }, h('div', { class: 'ps-seq' }, ['v', 'v s', 'a', 'a s'].map((c) => h('div', {}, [0, 1, 2].map(() => h('i', { class: c }))))), wheel);
++}
++function look(app) {
++  const S = QS(), o = wearing(app), own = S.own(app), at = K.idOf(app.services.settings.get().ui.pie || {}), off = () => tryOn(app, null), keep = (f) => () => { trying = null; f(); };
++  const dots = (key, name, list, cur) => h('div', { class: 'qs-dots', role: 'radiogroup', 'aria-label': name, onpointerleave: off }, list.map(([id, label, back]) => h('button', { class: key === 'theme' ? 'qs-th' : 'qs-ac', role: 'radio', 'aria-checked': String(cur === id), 'aria-label': label, title: label, 'data-key': `qs-${key[0]}-${id}`, onpointerenter: () => tryOn(app, { [key]: id }), onclick: keep(() => S.set(app, { [key]: id })) }, h('i', { style: { background: back } }))));
++  const nameOf = (l, id) => (l.find((x) => x[0] === id) || l[0])[1].replace('MOE ', '');
++  return [
++    h('div', { class: 'ps-look' }, stage(app, o),
++      h('div', { class: 'ps-list', role: 'radiogroup', 'aria-label': 'Look of the wheel', onpointerleave: off }, K.LOOKS.map(([id, label, hint]) => h('button', { role: 'radio', 'aria-checked': String(at === id), 'data-key': `qs-l-${id}`, title: hint, onpointerenter: () => tryOn(app, { look: id }), onclick: keep(() => S.setPie(app, { look: id })) }, h('span', {}, label), at === id ? icon('check', 'sm') : null)))),
++    S.row('Theme', dots('theme', 'Theme', S.THEMES.map(([id, label, , a, b]) => [id, label, `linear-gradient(135deg, ${a} 50%, ${b} 50%)`]), own.theme), h('b', { class: 'qs-v' }, nameOf(S.THEMES, o.theme))),
++    S.row('Colour', dots('accent', 'Colour', T.ACCENTS.map(([id, label, hex]) => [id, label.replace('MOE ', ''), hex]), own.accent)),
++    X.slider('qs-glass', { label: 'See-through', unit: '%', value: own.glass, min: 0, max: S.GLASS, step: 1, reset: S.DEF.glass, title: `How much of ${W.app} shows through the wheel`,
++      live: (v) => { const w = document.querySelector('.qs:not(.gone) .ps-w'); if (w) w.style.opacity = String(1 - v / 100); }, commit: (v) => S.set(app, { glass: Math.round(v) }) })
++  ];
++}
++
++/* ---------- Shortcut: the keys, and a place to feel what a tap and a hold are ---------- */
++let said = null, downAt = 0, timer = null;
++function press(app, on) {
++  const ms = P.tapMs(app);
++  if (on) { if (downAt) return; downAt = Date.now(); said = { hold: false }; clearTimeout(timer); timer = setTimeout(() => { said = { hold: true }; app.render(); }, ms); app.render(); return; }
++  if (!downAt) return; clearTimeout(timer); const t = Date.now() - downAt; downAt = 0; said = { hold: t >= ms, ms: t }; app.render();
++}
++function open(app) {
++  const S = QS(), p = app.services.settings.get().ui.pie || {}, C = require('./views/quickHome').COMBOS, key = p.globalKey || C[0][0], k = S.keyState(app), ms = P.tapMs(app);
++  const card = (hold, name, line) => h('span', { class: said && said.hold === hold ? 'on' : '' }, h('b', {}, name), h('small', {}, line));
++  return [
++    h('div', { class: 'ps-keys', role: 'radiogroup', 'aria-label': 'Shortcut' }, C.map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(key === id), 'data-key': `qs-c-${id}`, onclick: () => S.useKey(app, id) }, id === 'off' ? 'No shortcut' : t.map((c) => h('kbd', {}, c))))),
++    h('p', { class: `ps-st ${k.off ? '' : k.on && !k.bad ? 'ok' : k.bad ? 'warn' : ''}`, role: 'status', 'data-key': 'qs-key-say' }, k.off ? 'Open it from Window › Extensions › MOE Quick' : k.say || (k.on ? `Ready. Press it anywhere in ${W.app}` : 'One moment…')),
++    h('button', { class: 'ps-try', 'data-key': 'ps-try', title: 'Press here the way you press the shortcut',
++      onpointerdown: (e) => { if (e.button) return; press(app, true); const up = () => { window.removeEventListener('pointerup', up); window.removeEventListener('blur', up); press(app, false); }; window.addEventListener('pointerup', up); window.addEventListener('blur', up); },
++      onkeydown: (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) press(app, true); }, onkeyup: (e) => { if (e.key === ' ' || e.key === 'Enter') press(app, false); } },
++      h('em', { role: 'status' }, said && said.ms ? `You pressed for ${said.ms} ms` : 'Try it here: press short, then long'), card(false, 'Tap', 'The wheel stays open'), card(true, 'Hold', 'Let go to run a slice')),
++    X.slider('qs-tap', { label: 'Longer than this is a hold', unit: 'ms', value: ms, min: P.TAP.min, max: P.TAP.max, step: 10, reset: P.TAP.def, title: 'Raise it if the wheel closes when you only meant to tap', commit: (v) => S.setPie(app, { tapMs: Math.round(v / 10) * 10 }) })
++  ];
++}
++
++/* ---------- More ---------- */
++let more = null, before = null;
++function about(app) {
++  const S = QS(), set = app.services.settings.get(), up = set.updates || {}, changes = JSON.stringify([S.own(app), set.ui.pie]);
++  if (before && before.now !== changes) before = null; // something was chosen since: there is nothing to put back
++  const news = () => h('ul', {}, require('./chrome').PLUGIN_NEWS.quick.slice(0, 4).map(([, t, d]) => h('li', {}, h('b', {}, t), ` ${d}`)));
++  const items = [['keys', 'Premiere’s shortcuts', 'The keys the wheel presses for you', 'menu', () => require('./prKeys').list(app)], ['new', 'What’s new', '', 'gift', news], ['send', 'Send a problem', 'In an email of your own', 'mail', () => S.problem(app)]];
++  const tap = (id) => { more = more === id ? null : id; if (id === 'send' && more) require('./problem').fresh({ kind: 'note' }); app.render(); };
++  const reset = () => { if (before) { const b = before; before = null; S.save(app, b.was); S.renew(app); return; }
++    const was = { quick: S.own(app), pie: Object.assign({}, set.ui.pie) }; S.reset(app); const n = app.services.settings.get().ui; before = { was, now: JSON.stringify([S.own(app), n.pie]) }; app.render(); };
++  const line = (ic, t, d) => [icon(ic, 'sm'), h('span', {}, t, d ? h('small', {}, d) : null)];
++  return [
++    h('div', { class: 'ps-ver' }, h('div', {}, h('b', {}, 'MOE Quick'), h('span', {}, `Version ${app.services.version}`)), h('div', { class: 'ps-up' }, S.update(app))),
++    h('div', { class: 'qs-list ps-more' }, items.map(([id, t, d, ic, body]) => [
++      h('button', { 'data-key': `qs-i-${id}`, 'aria-expanded': String(more === id), onclick: () => tap(id) }, line(ic, t, d), icon(more === id ? 'chevronDown' : 'chevronRight', 'sm')),
++      more === id ? h('div', { class: 'qs-in', 'data-key': `qs-b-${id}` }, body()) : null]),
++    h('button', { 'data-key': 'qs-i-reset', onclick: reset }, before ? line('undo', 'Put my settings back', 'The look and the shortcut are as they came') : line('restore', 'Reset look and shortcut', 'Your tools stay as they are'))),
++    S.sw('motion', 'Animation', '', S.own(app).motion !== 'reduced', () => S.set(app, { motion: S.own(app).motion === 'reduced' ? 'calm' : 'reduced' })),
++    typeof up.trial === 'boolean' ? S.sw('trial', 'Trial versions', up.trial ? 'They install by themselves' : 'Released versions only', up.trial, () => { app.services.settings.update({ updates: { trial: !up.trial } }); app.render(); }) : null
++  ];
++}
++/** The card was left: nothing is being tried any more. */
++function left() { trying = null; said = null; more = null; before = null; clearTimeout(timer); downAt = 0; }
++module.exports = { TABS, BODY: { look, open, about }, pic, left };

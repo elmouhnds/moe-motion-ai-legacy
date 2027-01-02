@@ -4,3 +4,44 @@
 
 /* the wheel's window as Windows gives it, until the helper has taken its frame off */
 html.framed, html.framed body.quick { background: var(--bg); }
+
+/* the settings (prSettings.js): the states drawn as a timeline draws them */
+.ps-tl { display: block; width: 32px; height: 22px; } .ps-tl .v { fill: var(--text-2); } .ps-tl .a { fill: none; stroke: var(--text-2); stroke-width: 1.5; } .ps-tl .e { fill: none; stroke: var(--text-3); stroke-width: 1.5; stroke-dasharray: 2 3; } .ps-tl .o { fill: none; stroke: var(--text-2); stroke-width: 1.5; } .ps-tl .p { stroke: var(--accent); stroke-width: 2; } .ps-tl .k { fill: var(--accent); }
+.qs .qc-k [aria-checked=true] .v { fill: var(--text); } .qs .qc-k [aria-checked=true] .a, .qs .qc-k [aria-checked=true] .o { stroke: var(--text); }
+.qs .qc-k .ps-tl { flex: none; width: 24px; height: 16.5px; } .qs .qc-k button { min-width: 0; } .qs .qc-k [aria-checked=true] { flex: 0 0 auto; gap: 5px; padding: 0 8px 0 7px; } .qs .qc-k [aria-checked=true] span { color: var(--text); font-weight: 600; }
+.qc-say .ps-hint { display: flex; flex-direction: column; gap: 1px; max-width: 74px; } .ps-hint b { color: var(--text); font-size: 11.5px; line-height: 1.15; } .ps-hint small { font-size: 10px; }
+.ps-look { display: grid; grid-template-columns: minmax(0,1fr) 112px; gap: 8px; margin: 0 -6px; }
+.ps-stage { position: relative; height: 126px; border-radius: 14px; overflow: hidden; background: #26272b; }
+.ps-seq { position: absolute; inset: 10px 0; display: grid; gap: 4px; } .ps-seq div { display: grid; grid-template-columns: 3fr 5fr 2fr; gap: 2px; } .ps-seq i { border-radius: 3px; background: #7a86d8; } .ps-seq i.s { background: #b57fd0; } .ps-seq i.a { background: #4f9f86; } .ps-seq i.a.s { background: #3f7f95; }
+.ps-w { position: absolute; left: 50%; top: 50%; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; } .ps-w .pie-pic { position: absolute; inset: 0; } .ps-w .pie-disc { fill: var(--bg); stroke: var(--line-strong); stroke-width: 2; opacity: 1; }
+.ps-i { position: absolute; display: grid; place-items: center; width: 16px; height: 16px; margin: 54px 0 0 54px; color: var(--text); } .ps-w.look-screen .ps-i .svg-i { color: var(--lt-4); } .ps-w.look-screen .ps-i:nth-of-type(2) .svg-i { color: var(--lt-5); } .ps-w.look-screen .ps-i:nth-of-type(4n) .svg-i { color: var(--lt-3); } .ps-w.look-screen .ps-i:nth-of-type(5) .svg-i, .ps-w.look-screen .ps-i:nth-of-type(7) .svg-i { color: var(--lt-2); } .ps-w.look-screen .ps-i:nth-of-type(6) .svg-i { color: var(--lt-1); }
+.ps-w.look-fan .ps-i.on .svg-i, .ps-w.look-light .ps-i.on .svg-i { color: var(--accent-ink); }
+.ps-say { position: absolute; inset: 41px; display: grid; place-items: center; border-radius: 50%; overflow: hidden; color: var(--text-2); } .ps-say .pie-screen { width: 100%; height: 100%; }
+.ps-list { display: flex; flex-direction: column; justify-content: space-between; } .qs .ps-list button { display: flex; align-items: center; justify-content: space-between; height: 25px; padding: 0 8px; border-radius: 8px; color: var(--text-2); text-align: left; } .qs .ps-list button:hover { background: var(--bg-hover); color: var(--text); } .qs .ps-list [aria-checked=true] { background: var(--bg-active); color: var(--text); font-weight: 600; }
+.ps-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .qs .ps-keys button { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; border-radius: 12px; background: var(--bg-sunken); color: var(--text-2); } .qs .ps-keys button:hover { color: var(--text); } .qs .ps-keys [aria-checked=true] { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); }
+.ps-keys kbd { padding: 3px 7px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; background: var(--bg-raised); font: 600 11.5px/1.2 var(--font); }
+.ps-st { margin: 0; color: var(--text-2); font-size: 11.5px; text-align: center; } .ps-st.ok { color: var(--ok); } .ps-st.warn { color: var(--warn); }
+.qs .ps-try { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 7px; border-radius: 14px; background: var(--bg-sunken); touch-action: none; user-select: none; } .ps-try em { grid-column: 1/-1; color: var(--text-2); font-style: normal; font-size: 11.5px; } .ps-try span { padding: 6px 8px; border-radius: 9px; background: var(--bg-raised); text-align: left; } .ps-try b, .ps-try small { display: block; } .ps-try small { color: var(--text-2); font-size: 10.5px; line-height: 1.25; } .ps-try span.on { background: var(--accent); } .ps-try span.on b, .ps-try span.on small { color: var(--accent-ink); }
+.ps-ver { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 6px 14px; padding-bottom: 4px; } .ps-ver b { display: block; font: 800 15px/1.2 var(--display); } .ps-ver span { color: var(--text-2); } .ps-up { display: grid; gap: 4px; } .ps-ver .qs-upd { padding: 0 10px; font-size: 11.5px; } .ps-ver .qs-upd span { color: inherit; }
+.qs .ps-more>button { min-height: 37px; line-height: 1.25; } .ps-more>button span { flex: 1; } .ps-more small { display: block; color: var(--text-3); font-size: 11px; }
+
+/* each face comes in its own way (the owner): the wheel opens from its middle, slice after slice; the settings' head comes down and its page comes up; a page slides in from its tab's
+   side (quickSettings.js arrive). Only words and pictures move: the discs and the card are what the window is cut to. */
+.qs .qs-tabs { position: relative; } .qs-pill { position: absolute; top: 0; height: 28px; border-radius: 14px; background: var(--bg-active); } .qs .qs-tabs button { position: relative; } .qs:not(.page) .qs-tabs [aria-selected=true] { background: none; }
+.pie-ov.soft .pie-slot:nth-of-type(1) { --sx: -0px; --sy: 34px; --sd: 95ms; }
+.pie-ov.soft .pie-slot:nth-of-type(2) { --sx: -24px; --sy: 24px; --sd: 107ms; }
+.pie-ov.soft .pie-slot:nth-of-type(3) { --sx: -34px; --sy: 0px; --sd: 119ms; }
+.pie-ov.soft .pie-slot:nth-of-type(4) { --sx: -24px; --sy: -24px; --sd: 131ms; }
+.pie-ov.soft .pie-slot:nth-of-type(5) { --sx: -0px; --sy: -34px; --sd: 143ms; }
+.pie-ov.soft .pie-slot:nth-of-type(6) { --sx: 24px; --sy: -24px; --sd: 155ms; }
+.pie-ov.soft .pie-slot:nth-of-type(7) { --sx: 34px; --sy: -0px; --sd: 167ms; }
+.pie-ov.soft .pie-slot:nth-of-type(8) { --sx: 24px; --sy: 24px; --sd: 179ms; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .qs-pill { transition: left 220ms cubic-bezier(0.2, 0.8, 0.2, 1), width 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  :root:not([data-motion="reduced"]) .pie-ov.soft .pie.standalone.still .pie-slot > * { animation: ps-open 240ms var(--sd) cubic-bezier(0.2, 0.8, 0.2, 1) backwards !important; }
+  :root:not([data-motion="reduced"]) .qs:not(.page):not(.gone):not(.wait) > .qs-h { animation: ps-down 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  :root:not([data-motion="reduced"]) .qs:not(.page):not(.gone):not(.wait) > .qs-b { animation: ps-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
+@keyframes ps-open { from { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0.7); } }
+@keyframes ps-down { from { opacity: 0.02; transform: translateY(-8px); } }
+@keyframes ps-up { from { opacity: 0.02; transform: translateY(16px); } }

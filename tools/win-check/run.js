@@ -111,6 +111,8 @@ const until = async (f, ms = 6000) => { const t = Date.now(); while (!f()) { if 
       await open(); const n = log.length; say(`click ${700 + dx} ${420 + dy}`); await wait(260); const now = up(), out = log.slice(n).includes('helper OUTSIDE');
       if (now !== !!stays || out === !!stays) bad.push(`a click on ${what}: ${now ? 'stayed' : 'closed'}`);
     }
+    // v1.56 a right button on a slice changes it: the wheel's window stays (Wine gives no click on it to the page, left or right: that it arrives is for the real program)
+    { await open(); const n = log.length; say('right 700 315'); await wait(300); if (!up() || log.slice(n).includes('helper OUTSIDE')) bad.push('a right click on a slice: closed'); }
     for (const [what, ks, want] of [['one letter', [66], 'b'], ['a word', [66, 76, 85, 82, 32, 52, 48], 'blur 40'], ['and back', [66, 76, 8], 'b']]) {
       for (const soon of [0, 300]) { await open(); await page.evaluate(() => 0); if (!soon) { await page.keyboard.press('Escape'); await until(() => !up(), 2000); await wait(450); say('press 700 420'); await until(up, 3000); }
         if (!soon) await wait(25); // nobody types sooner than that after a press

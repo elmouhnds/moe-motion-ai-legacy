@@ -67,6 +67,21 @@ The wheel's window is not closed. The next wheel is drawn as soon as one is done
 ## The Pro wheel (v1.40)
 docs/features/QUICK_PRO.md.
 
+## A right click changes a tool (v1.56)
+The owner asked for it, with smoother ways in, and approved the preview (prototypes/quick-settings-premiere, right-click.html).
+- `pie.js change`: a right click on a slice (or a click on an empty one) opens the settings on that slice's tools. `quickCases.js home` is the way back: a pick is saved after the card has left, so the settings' own wheel is never drawn between the two.
+- On the Pro side `proPick.js` takes the slice (`one`): one pick fills it; a command that is on another slice changes places with it.
+- Only where the program has pages of its own (`host.js settings`): After Effects' MOE Quick is unchanged.
+- The ways in are in `pr.css`: the wheel from its middle (`ps-open`, 240 ms, 12 ms from slice to slice), the card's head from above and its page from below (`ps-down`, `ps-up`, 220 ms). From page to page `quickSettings.js arrive` slides the page 18 px from its tab's side; a slice's tools come from the right, as what is further in. What leaves still goes first (QUICK_SMOOTH.md).
+
+## The settings (v1.55)
+The owner asked for a better experience in the settings and approved four pages on a live preview (prototypes/quick-settings-premiere). Every page shows the thing itself.
+- `premiere/overlay/app/ui/prSettings.js` holds the pages; the card, what is saved and the way in and out stay in `quickSettings.js`, which reads `host.js settings`. After Effects' MOE Quick has none and keeps its own pages.
+- **Tools** is the page of `quickCases.js` (1.53). `host.js settings` also draws the states (`pic`): the picture says what is on the timeline, the middle of the wheel says its name.
+- **Look**: `tryOn` draws the look under the mouse and saves nothing; a click saves, leaving puts back what was. The timeline behind the wheel is a drawing, never the person's own.
+- **Shortcut**: a press is measured against the same number as the wheel's (`pie.tapMs`).
+- **More**: *Put my settings back* stands until something else is changed or the card is left.
+
 ## The eight of each state, a click elsewhere, a smooth edge (v1.52)
 The owner approved the three from a live preview (prototypes/quick-edge-premiere). They are After Effects' (docs/features/QUICK_CASES.md, QUICK_EDGE.md), on the same files; Premiere's part:
 - `hostWin.LOOSE` and `SOFT`; `host.cases` is `prCases.js`: seven states (nothing, one clip, several, picture only, music, a cut, a keyframe) and what is offered for each. A list holds only what its state can run (tested).

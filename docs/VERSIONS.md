@@ -1,6 +1,6 @@
 # Every version of MOE
 
-Written by `npm run versions` - do not edit. 209 versions; each number opens its code on GitHub.
+Written by `npm run versions` - do not edit. 211 versions; each number opens its code on GitHub.
 
 ## Going back to one
 - **An installer of an old version:** `npm run versions -- --build 1.24.11 --for animate` (or `full`, `mograph`, `design`, `look`, `quick`). It builds from the version's own commit, beside
@@ -29,6 +29,8 @@ Written by `npm run versions` - do not edit. 209 versions; each number opens its
 ## The versions
 | Version | Date | What it brought |
 |---|---|---|
+| [1.56.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/937d84a9aaed9cfcc262e7029819e7a3b0d0bef8) | 2027-01-01 | A right click on a slice |
+| [1.55.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/d7644393e4ff9de6878577d5db8e37d6fefff32d) | 2027-01-01 | Tools |
 | [1.54.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/85909453c05f2386ede82daf81ec0c48ad5b4608) | 2027-01-01 | The wheel and the settings were drawn on each other for about a tenth of a second, and the see-through changed in one jump |
 | [1.53.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/50c049ada3596182e38a48c292b826a4a68e0f39) | 2027-01-01 | Settings, Slices is the wheel |
 | [1.52.0](https://github.com/elmouhnds/moe-motion-ai-legacy/tree/9df2c5c168cdd8b754a2592b86b41d8a3deb910f) | 2027-01-01 | Settings, Slices |

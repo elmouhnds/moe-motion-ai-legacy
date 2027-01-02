@@ -78,6 +78,33 @@ const CHECK = () => { const o = []; for (const e of document.querySelectorAll('b
     if (await p.getAttribute(`[data-key=qc-k-${k}]`, 'aria-checked') !== 'true') bad.push(`eight-${k}: it opened on another state`); await look('page'); if ((await p.$$eval('.qc-t', (l) => l.filter((x) => !x.querySelector('svg') || !x.querySelector('svg').innerHTML).map((x) => x.textContent))).length) bad.push(`eight-${k}: a tool with no icon`);
     await p.click('[data-key=qc-8-2]'); const want = await p.$eval('.qc-t span', (e) => e.textContent); await p.click('.qc-t'); await p.waitForTimeout(150); await look('changed'); await p.click('[data-key=qs-back]'); await p.waitForTimeout(600); if ((await labels(p))[2] !== want) bad.push(`eight-${k}: ${want} is not on the wheel (${await labels(p)})`); await look('wheel');
   }));
+  // v1.56 a right click on a slice: its tools, one is picked, the wheel has it; Esc changes nothing; the Pro side too; every state's tab shows its whole name
+  for (const theme of ['black', 'light', 'midnight']) jobs.push(() => go('quick', `v=1&a=1&ui=${encodeURIComponent(JSON.stringify({ pie: { look: 'screen', qmode: 'ae' }, quick: { theme } }))}`, 330, 344, `right-${theme}`, async (p, look) => {
+    const say = (x) => bad.push(`right-${theme}: ${x}`), right = async (i) => { await p.mouse.click(...at(i), { button: 'right' }); await p.waitForTimeout(600); }, now = async () => (await p.$$eval('.pie-ov:not(.gone) .pie-l', (l) => l.map((x) => x.textContent))).join();
+    await middle(p); const was = await now(); await right(2); await look('tools'); await p.keyboard.press('Escape'); await p.waitForTimeout(600); if (await now() !== was) say(`Esc left ${await now()}`);
+    await right(4); const want = await p.$eval('.qc-t span', (e) => e.textContent); await p.click('.qc-t'); await p.waitForTimeout(600); if ((await now()).split(',')[4] !== want || await p.$('.qs')) say(`${want} is not on the wheel (${await now()})`); await look('wheel');
+    await p.click('.pie-pro'); await p.waitForTimeout(500); await right(1); await look('pro'); const pro = await p.$eval('.pro-g button:not(.on) span', (e) => e.textContent); await p.click('.pro-g button:not(.on)'); await p.waitForTimeout(600); if ((await now()).split(',')[1] !== pro) say(`Pro: ${pro} is not on the wheel (${await now()})`);
+    await p.click('.pie-pro'); await p.waitForTimeout(500); await p.click('.pie-set:not(.pie-pro)'); await p.waitForTimeout(400);
+    for (const k of ['none', 'clip', 'clips', 'picture', 'sound', 'cut', 'keys']) { await p.click(`[data-key=qc-k-${k}]`); await p.waitForTimeout(80); const cut = await p.$eval('.qc-k', (s) => s.scrollWidth > s.clientWidth || [...s.children].some((b) => b.scrollWidth > b.clientWidth)); if (cut || !await p.$eval(`[data-key=qc-k-${k}] span`, (x) => x.textContent)) say(`the tab of ${k} is cut or has no name`); await look(`tab-${k}`); }
+  }));
+  // v1.55 the settings: nothing is saved before a click, a press says what it is, a reset can be taken back; every page fits the card in every theme
+  const sheet = (t, theme, fn) => () => go('quick', `v=1&a=1&ui=${encodeURIComponent(JSON.stringify({ pie: { look: 'screen', qmode: 'ae' }, quick: { theme, glass: 20 } }))}`, 330, 344, `set-${t}-${theme}`, async (p, look) => {
+    await middle(p); await p.evaluate(() => { window.__app.quickKey = { combo: 'alt+q', on: true }; window.__app.services.settings.update({ updates: { trial: true } }); document.querySelector('.pie-set').click(); }); await p.waitForTimeout(300); await p.click(`[data-key=qs-tab-${t}]`); await p.waitForTimeout(250); await look('page');
+    const say = (x) => bad.push(`set-${t}-${theme}: ${x}`), saved = () => p.evaluate(() => JSON.stringify(window.__app.services.settings.get().ui)), over = await p.$eval('.qs:not(.gone) .qs-b', (b) => b.scrollHeight - b.clientHeight); if (over > 1) say(`${over} px do not fit`); if (fn) await fn(p, look, say, saved);
+  });
+  for (const t of ['black', 'light', 'midnight']) {
+    jobs.push(sheet('slices', t), sheet('look', t, async (p, look, say, saved) => {
+      const was = await saved(), th = () => p.evaluate(() => document.documentElement.getAttribute('data-theme')); for (const l of ['fan', 'light', 'playhead', 'halo']) { await p.hover(`[data-key=qs-l-${l}]`); await p.waitForTimeout(120); if (!await p.$(`.ps-w.look-${l}`)) say(`${l} was not tried on`); await look(l); }
+      const other = t === 'dark' ? 'light' : 'dark'; await p.hover(`[data-key=qs-t-${other}]`); await p.waitForTimeout(80); if (await th() !== other) say('the theme was not tried on'); await p.hover('.qs-h'); await p.waitForTimeout(80); if (await saved() !== was || await th() !== t) say('trying on left something');
+      await p.hover(`[data-key=qs-t-${other}]`); await p.keyboard.press('Escape'); await p.waitForTimeout(120); if (await saved() !== was || await th() !== t) say('Esc while trying on left something');
+    }), sheet('open', t, async (p, look, say) => {
+      const b = await (await p.$('.ps-try')).boundingBox(), on = () => p.$$eval('.ps-try span.on b', (l) => l.map((x) => x.textContent).join()); await p.mouse.move(b.x + 40, b.y + 40); await p.mouse.down(); await p.waitForTimeout(40); await p.mouse.up(); await p.waitForTimeout(80); if (await on() !== 'Tap') say(`a tap: ${await on()}`);
+      await p.mouse.down(); await p.waitForTimeout(600); if (await on() !== 'Hold') say(`a hold: ${await on()}`); await p.mouse.up(); await p.waitForTimeout(80); if (await on() !== 'Hold') say('the hold was forgotten'); await look('held');
+    }), sheet('about', t, async (p, look, say, saved) => {
+      const was = await saved(); await p.click('[data-key=qs-i-reset]'); await p.waitForTimeout(120); if (await saved() === was) say('Reset did nothing'); await look('reset'); await p.click('[data-key=qs-i-reset]'); await p.waitForTimeout(120);
+      const a = JSON.parse(was), n = JSON.parse(await saved()); if (Object.keys(a.quick).some((x) => a.quick[x] !== n.quick[x]) || n.pie.look !== a.pie.look) say('the settings did not come back');
+    }));
+  }
   jobs.push(() => go('quick', `a=1&at=30&ui=${ui({})}`, 330, 344, 'endings', async (p, look) => {
     await middle(p); await p.keyboard.press('2'); await p.waitForTimeout(500); if ((await labels(p)).join() !== 'Real Ending,Hit and Ring,Echo Out,Tape Stop,Stop on Beat,Under Water,Held Chord,Soft Fade') bad.push(`endings: ${await labels(p)}`); await look('open');
     await p.mouse.move(165, 172); for (let i = 0; i < 8; i++) { await p.mouse.move(...at(i), { steps: 3 }); await p.waitForTimeout(260); await look(`s${i + 1}`, i % 3 === 0); } await p.keyboard.press('1'); await over(p); await look('done');

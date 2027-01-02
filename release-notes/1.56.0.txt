@@ -1,0 +1,6 @@
+MOE Quick for Premiere Pro: change a tool from the wheel.
+
+• Right-click a tool on the wheel to change it. Pick another and you are back on the wheel.
+• An empty slice: click it to fill it.
+• Settings, Tools: every state is a tab with its name.
+• Smoother: the wheel, the settings and every page come in their own way.

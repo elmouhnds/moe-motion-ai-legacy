@@ -4,6 +4,20 @@ All notable changes. Versioning: semver, independent of other MOE products.
 
 ## [Unreleased]
 
+## [1.56.0] - 2027-01-01
+A trial for the owner; not published. **MOE Quick for Premiere Pro only: change a tool from the wheel** (docs/features/QUICK_PREMIERE.md), approved from a live preview.
+- **A right click on a slice** opens the tools for it; picking one goes straight back to the wheel. The arrow or Esc leaves it as it was. On the Pro side one pick swaps it. An empty slice asks with a plain click.
+- **The states are tabs**: the chosen one has its name beside its picture.
+- **Smoother**: the wheel opens from its middle, slice after slice; the settings' head comes down and its page comes up; a page slides in from its tab's side and the mark slides with it. The wheel of the shortcut still shows at once. *Animation* off turns all of it off.
+
+## [1.55.0] - 2027-01-01
+A trial for the owner; not published. **MOE Quick for Premiere Pro only: easier settings** (docs/features/QUICK_PREMIERE.md), approved from a live preview. With it the shared files of 1.53.0 and 1.54.0.
+- **Tools** opens first, and it is the wheel: click a slice to change it, drag it on another to swap them. The seven states are drawn as the timeline draws them. What is not on the wheel yet comes first in the list.
+- **Look**: your own wheel tries on the look, the theme or the colour under the mouse; a click keeps it. See-through is seen while it is dragged.
+- **Shortcut**: said once, with its state, and a place to press that says *Tap* or *Hold*.
+- **More**: every line says what it does, *Reset* can be taken back, *Animation* is here.
+- Fixed: the wheel and the settings were drawn on each other for a moment (1.54.0).
+
 ## [1.54.0] - 2027-01-01
 A trial for the owner; not published. **MOE Quick: no glitch between the wheel and its settings** (docs/features/QUICK_SMOOTH.md).
 - The wheel and the settings were drawn on each other for about a tenth of a second, and the see-through changed in one jump. Now one leaves, the window takes its new outline while nothing is written on it, and the other comes.

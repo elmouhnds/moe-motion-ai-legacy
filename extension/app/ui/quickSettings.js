@@ -14,14 +14,15 @@ const K = require('./quickLooks'), X = require('./ccControls'), T = require('./t
 const QL = require('../quickLauncher'), W = require('./host');
 const HOME = () => require('./views/quickHome');
 
-const TABS = [['look', 'Look'], ['open', 'Shortcut'], ['slices', 'Slices'], ['about', 'About']];
+const MINE = W.settings ? W.settings() : null; // another program's own pages (premiere/overlay)
+const TABS = MINE ? MINE.TABS : [['look', 'Look'], ['open', 'Shortcut'], ['slices', 'Slices'], ['about', 'About']];
 /** [id, name, what it means, the panel's grey, the surface on it] */
 const THEMES = [['auto', 'Auto', `As ${W.app}`, '#4a4a4a', '#1d1d1d'], ['black', 'Black', '', '#0b0b0b', '#1f1f1f'], ['dark', 'Dark', '', '#232323', '#383838'], ['midnight', 'Midnight', '', '#0f1524', '#27324d'], ['light', 'Light', '', '#f4f4f6', '#cfcfd6']];
 const DEF = { theme: 'black', accent: 'moe', motion: 'calm', glass: 14 }, GLASS = 40, KEY = require('../../core/platform/hostWin').COMBOS[0];
 const ME = `w${Math.random().toString(36).slice(2, 10)}`; // this page: it does not answer its own news
 const PEEK = 1100, WAIT = 5000, OUT = 80; // OUT: how long what leaves takes to go (app.css qk-in)
 
-let host = null, wait = false, ramp = null, tab = 'look', more = null, peek = 0, peekT = null, asked = 0;
+let host = null, wait = false, ramp = null, tab = TABS[0][0], more = null, peek = 0, peekT = null, asked = 0;
 const ui = (app) => app.services.settings.get().ui;
 const pie = (app) => ui(app).pie || {};
 /** Quick's own look, with only values it knows. */
@@ -80,12 +81,13 @@ function keyState(app) {
   if (app.env.mode === 'panel') return { bad: true, say: 'Not listening yet' };
   return { bad: true, say: W.listens };
 }
+const useKey = (app, id) => { asked = Date.now(); setPie(app, { globalKey: id }); renew(app); };
 function opens(app) {
   const p = pie(app), key = p.globalKey || KEY, where = p.globalTarget || 'window', C = HOME().COMBOS, caps = (C.find(([id]) => id === key) || C[0])[1], k = keyState(app);
   return [
     h('div', { class: 'qs-key', 'data-key': 'qs-key' }, k.off ? h('span', { class: 'qs-off' }, 'No shortcut. Open it from Window › Extensions › MOE Quick') : [caps.map((c) => h('kbd', {}, c)), k.on ? h('span', { class: 'qs-on' }, 'Ready') : null]),
     k.say ? h('p', { class: `qs-p ${k.bad ? 'warn' : ''}`, role: 'status', 'data-key': 'qs-key-say' }, k.say) : null,
-    h('div', { class: 'qs-chips', role: 'radiogroup', 'aria-label': 'Shortcut' }, C.map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(key === id), 'data-key': `qs-c-${id}`, onclick: () => { asked = Date.now(); setPie(app, { globalKey: id }); renew(app); } }, t.join(' ')))),
+    h('div', { class: 'qs-chips', role: 'radiogroup', 'aria-label': 'Shortcut' }, C.map(([id, t]) => h('button', { role: 'radio', 'aria-checked': String(key === id), 'data-key': `qs-c-${id}`, onclick: () => useKey(app, id) }, t.join(' ')))),
     W.inPanel === false ? null : row('Opens', seg('where', 'Opens', [['window', 'At the mouse'], ['panel', 'In its panel']], where, (v) => setPie(app, { globalTarget: v }))),
     X.slider('qs-tap', { label: 'A quick press keeps it open', unit: 'ms', value: P.tapMs(app), min: P.TAP.min, max: P.TAP.max, step: 10, reset: P.TAP.def, title: 'Shorter than this is a press: the wheel stays. Longer is a hold: let go on a slice to run it', commit: (v) => setPie(app, { tapMs: Math.round(v / 10) * 10 }) })
   ];
@@ -137,7 +139,7 @@ function problem(app) {
     h('div', { class: 'qs-two' }, h('button', { class: 'qs-do', 'data-key': 'qs-pb-s', onclick: () => PB.send(app, 'app') }, 'Open the email'), h('button', { class: 'qs-do', 'data-key': 'qs-pb-g', onclick: () => PB.send(app, 'gmail') }, 'Gmail'))];
 }
 function reset(app) {
-  more = null; tab = 'look';
+  more = null; if (!MINE) tab = 'look';
   save(app, { quick: Object.assign({}, DEF), pie: Object.assign({}, pie(app), { look: 'screen', globalKey: KEY, globalTarget: 'window', tapMs: P.TAP.def, qmode: 'ae' }) });
   solid(app); renew(app);
 }
@@ -157,14 +159,27 @@ function about(app) {
 }
 
 /* ---------- the card ---------- */
-const BODY = { look, open: opens, slices, about };
+const BODY = Object.assign({ look, open: opens, slices, about }, MINE && MINE.BODY);
 function card(app, page) {
   return h('div', { class: `qs ${page ? 'page' : wait ? 'wait' : ''}`, role: page ? null : 'dialog', 'aria-label': 'MOE Quick settings', 'data-key': 'qs', oncontextmenu: (e) => { if (!page) e.preventDefault(); } },
     h('div', { class: 'qs-h' },
-      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { if (tab === 'slices' && perCase(app) && require('./quickCases').back(app)) return; drop(app); app.showQuick({ still: true, soft: true }); glide(app); } }, icon('chevronLeft', 'sm')),
-      h('div', { class: 'qs-tabs', role: 'tablist' }, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { if (id === 'slices' && perCase(app)) require('./quickCases').top(); tab = id; app.render(); } }, t))),
+      page ? null : h('button', { class: 'qs-ib', title: 'Back to the wheel', 'aria-label': 'Back to the wheel', 'data-key': 'qs-back', onclick: () => { if (tab === 'slices' && perCase(app) && require('./quickCases').back(app)) return; toWheel(app); } }, icon('chevronLeft', 'sm')),
+      h('div', { class: 'qs-tabs', role: 'tablist' }, MINE && !page ? h('i', { class: 'qs-pill', 'data-key': 'qs-pill', 'aria-hidden': 'true', style: { left: `${pill[0]}px`, width: `${pill[1]}px` } }) : null, TABS.map(([id, t]) => h('button', { role: 'tab', 'aria-selected': String(tab === id), 'data-key': `qs-tab-${id}`, onclick: () => { if (id === 'slices' && perCase(app)) require('./quickCases').top(); tab = id; app.render(); } }, t))),
       page ? null : h('button', { class: 'qs-ib', title: 'Close (Esc)', 'aria-label': 'Close', 'data-key': 'qs-x', onclick: () => shut(app) }, icon('x', 'sm'))),
     h('div', { class: 'qs-b', 'data-key': `qs-body-${tab}` }, BODY[tab](app)));
+}
+const toWheel = (app, keep) => { drop(app); if (keep) keep(); app.showQuick({ still: true, soft: true }); glide(app); };
+/* Premiere's pages (the owner: smooth from page to page): the mark under the tabs slides to the one that was chosen, and the page comes from that side; a slice's tools
+   come from the right, as what is further in. Only what has just been drawn moves, and it moves once. */
+let pill = [0, 0], been = null;
+const spot = () => [tab, tab === 'slices' && perCase(host.app) ? require('./quickCases').where() : 0];
+function arrive() {
+  if (!MINE || !host) return;
+  const el = host.el, t = el.querySelector('.qs-tabs [aria-selected=true]'), m = el.querySelector('.qs-pill'), now = spot(), was = been; been = now;
+  if (t && m) { pill = [t.offsetLeft, t.offsetWidth]; m.style.left = `${pill[0]}px`; m.style.width = `${pill[1]}px`; }
+  if (!was || now.join() === was.join() || document.documentElement.getAttribute('data-motion') === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const at = (x) => TABS.findIndex(([id]) => id === x[0]) * 2 + x[1], b = el.querySelector('.qs-b'), dx = at(now) > at(was) ? 18 : -18;
+  if (b && b.animate) b.animate([{ opacity: 0.02, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
 }
 /** The window is only this card now: Esc closes it, and the panel's own keys (the pie on Q, search on /) wait. */
 function onKey(e) {
@@ -179,13 +194,13 @@ function onKey(e) {
   if (!keep) { e.preventDefault(); e.stopPropagation(); }
 }
 /** Where the wheel was (app.quickSheet keeps the window open: shell.js showQuick). */
-function open(app, t) {
+function open(app, t, i) { // i: the slice that was right-clicked on the wheel
   if (t) tab = t;
-  if (W.cases) require('./quickCases').start();
+  if (W.cases) require('./quickCases').start(null, i, i >= 0 ? (keep) => toWheel(app, keep) : null);
   if (host) host.el.remove(); else document.addEventListener('keydown', onKey, true);
   app.quickSheet = true; peek = 0; wear(app);
   const old = app.quickShape ? document.querySelector('.pie-ov.gone') : null; wait = !!old;
-  const el = card(app); document.querySelectorAll('.qs.gone').forEach((x) => x.remove()); document.body.appendChild(el); host = { el, app };
+  const el = card(app); document.querySelectorAll('.qs.gone').forEach((x) => x.remove()); document.body.appendChild(el); host = { el, app }; been = null; arrive();
   glide(app);
   /* the card is larger than the wheel: the window grows to it once it is painted, never before (its corners would be black).
      v1.28.2 (the owner's recording: the card, cut to the wheel's circle, for a fifth of a second): the wheel stays on top of the
@@ -203,7 +218,7 @@ function open(app, t) {
 }
 /** The card stays painted for a moment under what comes next, out of the window's shape (pie.js cleanup says why). */
 function drop(app) {
-  app.quickSheet = false; clearTimeout(peekT); peek = 0; if (!host) return;
+  app.quickSheet = false; clearTimeout(peekT); peek = 0; if (!host) return; if (MINE) { MINE.left(); wear(app); }
   const el = host.el; host = null; wait = false; document.removeEventListener('keydown', onKey, true);
   if (app.quickShape) { el.classList.remove('wait'); el.classList.add('gone'); setTimeout(() => el.remove(), 220); } else el.remove();
 }
@@ -213,10 +228,10 @@ function draw(app) {
   if (!host) return;
   // a field is a new element after every drawing: what is being typed stays, with its caret
   const a = document.activeElement, fk = a && host.el.contains(a) && a.getAttribute('data-fk'), was = fk ? [a.value, a.selectionStart, a.selectionEnd] : null;
-  morph(host.el, card(app));
+  morph(host.el, card(app)); arrive();
   const n = fk && [...host.el.querySelectorAll('[data-fk]')].find((x) => x.getAttribute('data-fk') === fk);
   if (n && n !== a) { if (n.tagName === 'TEXTAREA') n.value = was[0]; focusOwn(n, { preventScroll: true }); try { n.setSelectionRange(was[1], was[2]); } catch (_) { /* not a text field */ } }
   if (app.quickShape) app.quickShape();
 }
 
-module.exports = { DEF, GLASS, THEMES, ME, own, wear, solid, keyState, open, drop, shut, draw, page: (app) => card(app, true), isOpen: () => !!host, tab: (t) => { tab = t; } };
+module.exports = { row, sw, set, setPie, save, renew, reset, update, problem, useKey, DEF, GLASS, THEMES, ME, own, wear, solid, keyState, open, drop, shut, draw, page: (app) => card(app, true), isOpen: () => !!host, tab: (t) => { tab = t; } };

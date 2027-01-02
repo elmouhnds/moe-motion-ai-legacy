@@ -1,0 +1,34 @@
+diff --git a/extension/app/ui/quickCases.js b/extension/app/ui/quickCases.js
+index 72e4235..bc34b90 100644
+--- a/extension/app/ui/quickCases.js
++++ b/extension/app/ui/quickCases.js
+@@ -88,7 +88,7 @@ function page(app, pie, setPie) {
+   const set = (l) => write(all ? { mine: l } : { qmode: 'ae', byKind: Object.assign({}, mine, { [k]: l && l.join() !== own.join() ? l : null }) });
+   const undo = () => { const was = past.pop(); if (!was) return; kase = was.k; slot = -1; play(null); setPie(app, was.pie); };
+   const head = all ? h('div', { class: 'qc-h' }, h('b', {}, 'Every selection'), h('span', {}), h('button', { 'data-key': 'qc-each', title: 'The wheel changes with what is selected. Your eight are kept', onclick: () => { slot = -1; setPie(app, { qmode: 'ae' }); } }, 'Fit each one'))
+-    : h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: ownOf(id, pie) ? `${t}: your own eight` : t, 'data-key': `qc-k-${id}`, onclick: () => { kase = id; slot = -1; find = ''; group = 'all'; play(null); app.render(); }, onpointerenter: () => { if (PIC && wheelOf) wheelOf.name(t); }, onpointerleave: () => { if (PIC && wheelOf) wheelOf.name(); } }, PIC ? PIC(id) : icon(ic, 'sm'), id === k && !PIC ? h('span', {}, t) : null, ownOf(id, pie) ? h('u', {}) : null)));
++    : h('div', { class: 'qc-k', role: 'radiogroup', 'aria-label': 'When this is selected' }, CASES.map(([id, t, ic]) => h('button', { role: 'radio', 'aria-checked': String(id === k), 'aria-label': t, title: ownOf(id, pie) ? `${t}: your own eight` : t, 'data-key': `qc-k-${id}`, onclick: () => { kase = id; slot = -1; find = ''; group = 'all'; play(null); app.render(); }, onpointerenter: () => { if (PIC && wheelOf) wheelOf.name(t); }, onpointerleave: () => { if (PIC && wheelOf) wheelOf.name(); } }, PIC ? PIC(id) : icon(ic, 'sm'), id === k ? h('span', {}, PIC ? (require('./host').KINDS.find((x) => x[0] === id) || [id, t])[1] : t) : null, ownOf(id, pie) ? h('u', {}) : null)));
+   if (slot >= 0) return tools();
+ 
+   /* ---------- the wheel: click a slice to change it, drag it on another to swap them ---------- */
+@@ -99,7 +99,7 @@ function page(app, pie, setPie) {
+   if (wheelOf && wheelOf.sig === sig && wheelOf.el.isConnected) return [head, h('div', { class: 'qc-stage' }, h('div', { 'data-keep': '', 'data-key': wheelOf.key }), corners())];
+   const key = `qc-w-${++built}`, L = K.create(K.idOf(pie)), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+   svg.setAttribute('viewBox', `${-K.BOX} ${-K.BOX} ${K.BOX * 2} ${K.BOX * 2}`); svg.setAttribute('class', `pie-pic look-${K.idOf(pie)}`); svg.setAttribute('aria-hidden', 'true'); svg.append(...L.nodes());
+-  const at = (i, r) => K.polar(i * 45, r), say = h('div', { class: 'qc-say' }), hint = (t) => { say.textContent = ''; say.appendChild(PIC ? h('span', { class: 'ps-hint' }, h('b', {}, t || (all ? 'Always these' : name)), t ? null : h('small', {}, 'Click: change'), t ? null : h('small', {}, 'Drag: swap')) : h('span', {}, 'Click a slice to change it')); };
++  const at = (i, r) => K.polar(i * 45, r), say = h('div', { class: 'qc-say' }), hint = (t) => { say.textContent = ''; say.appendChild(PIC ? h('span', { class: 'ps-hint' }, t || all ? h('b', {}, t || 'Always these') : null, t ? null : h('small', {}, 'Click: change'), t ? null : h('small', {}, 'Drag: swap')) : h('span', {}, 'Click a slice to change it')); };
+   const tags = eight.map((r, i) => { const a = r && A.resolve(r), [x, y] = at(i, (L.byDirection ? 105 : L.r) * SCALE);
+     return h('button', { class: `qc-s ${a ? `fam-${K.famOf(a)}` : 'empty'}`, 'data-key': `qc-8-${i}`, style: { left: `${x.toFixed(1)}px`, top: `${y.toFixed(1)}px` }, title: a ? `${i + 1} · ${a.label}. Click to change it, or drag it on another slice` : `Slice ${i + 1} is empty. Click to fill it`, 'aria-label': `Slice ${i + 1}, ${a ? a.label : 'empty'}`,
+       onclick: (e) => { if (!e.detail) openAt(i); }, onfocus: () => aim(i) }, icon(a ? a.icon || 'bolt' : 'plus', 'sm'), h('span', {}, a ? a.label : 'Add')); });
+diff --git a/premiere/overlay/app/ui/pr.css b/premiere/overlay/app/ui/pr.css
+index 90a76f8..3f855f2 100644
+--- a/premiere/overlay/app/ui/pr.css
++++ b/premiere/overlay/app/ui/pr.css
+@@ -8,6 +8,7 @@ html.framed, html.framed body.quick { background: var(--bg); }
+ /* the settings (prSettings.js): the states drawn as a timeline draws them */
+ .ps-tl { display: block; width: 32px; height: 22px; } .ps-tl .v { fill: var(--text-2); } .ps-tl .a { fill: none; stroke: var(--text-2); stroke-width: 1.5; } .ps-tl .e { fill: none; stroke: var(--text-3); stroke-width: 1.5; stroke-dasharray: 2 3; } .ps-tl .o { fill: none; stroke: var(--text-2); stroke-width: 1.5; } .ps-tl .p { stroke: var(--accent); stroke-width: 2; } .ps-tl .k { fill: var(--accent); }
+ .qs .qc-k [aria-checked=true] .v { fill: var(--text); } .qs .qc-k [aria-checked=true] .a, .qs .qc-k [aria-checked=true] .o { stroke: var(--text); }
++.qs .qc-k .ps-tl { flex: none; width: 24px; height: 16.5px; } .qs .qc-k button { min-width: 0; } .qs .qc-k [aria-checked=true] { flex: 0 0 auto; gap: 5px; padding: 0 8px 0 7px; } .qs .qc-k [aria-checked=true] span { color: var(--text); font-weight: 600; }
+ .qc-say .ps-hint { display: flex; flex-direction: column; gap: 1px; max-width: 74px; } .ps-hint b { color: var(--text); font-size: 11.5px; line-height: 1.15; } .ps-hint small { font-size: 10px; }
+ .ps-look { display: grid; grid-template-columns: minmax(0,1fr) 112px; gap: 8px; margin: 0 -6px; }
+ .ps-stage { position: relative; height: 126px; border-radius: 14px; overflow: hidden; background: #26272b; }
