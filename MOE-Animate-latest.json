@@ -1,0 +1,16 @@
+{
+  "format": "moe-update",
+  "version": 1,
+  "product": "tv.madtomato.moe.animate",
+  "release": {
+    "version": "1.47.0",
+    "published": "2026-12-30T12:55:43.517Z",
+    "notes": "## [1.47.0] - 2026-12-30\nA trial for the owner; not published (1.42.0 to 1.46.1 are MOE Quick's own). The Director, as the owner approved him on a live preview (docs/features/DIRECTOR.md). In the full panel and Animate, from the Assistant or the search.\n- He looks at the advert itself: eight pictures of the open comp, taken by After Effects, with the layers' data. Measuring (size on a phone, reading time, edges, overlaps, contrast) is free and needs no key.\n- Three problems at most, pinned on the picture, each with its reason and its proof: a close-up before and after, or the entrances as bars.\n- He does it, not only says it: every fix is tried on a temporary copy. Before / after, a switch for each, one Apply, one Ctrl+Z. A line under the answer asks for one more change.\n- He looks at his own result once more and corrects it before he hands it over.\n- Your own pictures or video: up to eight pictures, advice only.\n- It needs the person's own Claude key; nothing is written before their yes; the real cost is shown after.\n- Two new rows in the Tool Check (37 in all).",
+    "minAE": "25.0"
+  },
+  "installer": {
+    "url": "MOE-Animate-Setup-1.47.0.exe",
+    "sha256": "aa7ae99f952eaa201eca8c97cfe972e1998645c1b60a3b9d9055fec1ea4a201f",
+    "size": 3642816
+  }
+}

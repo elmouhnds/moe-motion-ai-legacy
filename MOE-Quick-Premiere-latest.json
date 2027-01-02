@@ -1,0 +1,16 @@
+{
+  "format": "moe-update",
+  "version": 1,
+  "product": "tv.madtomato.moe.quickpr",
+  "release": {
+    "version": "1.56.0",
+    "published": "2027-01-01T21:54:52.510Z",
+    "notes": "## [1.56.0] - 2027-01-01\nA trial for the owner; not published. MOE Quick for Premiere Pro only: change a tool from the wheel (docs/features/QUICK_PREMIERE.md), approved from a live preview.\n- A right click on a slice opens the tools for it; picking one goes straight back to the wheel. The arrow or Esc leaves it as it was. On the Pro side one pick swaps it. An empty slice asks with a plain click.\n- The states are tabs: the chosen one has its name beside its picture.\n- Smoother: the wheel opens from its middle, slice after slice; the settings' head comes down and its page comes up; a page slides in from its tab's side and the mark slides with it. The wheel of the shortcut still shows at once. *Animation* off turns all of it off.",
+    "minAE": "25.0"
+  },
+  "installer": {
+    "url": "MOE-Quick-Premiere-Setup-1.56.0.exe",
+    "sha256": "f02e5980804813f12940833f35e16756e873cf8c13df87ad0ee50e2b243c1364",
+    "size": 684651
+  }
+}
